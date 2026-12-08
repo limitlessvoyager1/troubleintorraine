@@ -1,0 +1,1118 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const test=require('node:test');
+const html=fs.readFileSync(path.join(__dirname,'../dist/index.html'),'utf8');
+const assetScripts=Array.from(html.matchAll(/<script src="(assets\/[^"]+)"><\/script>/g), match=>
+ fs.readFileSync(path.join(__dirname,'../dist',match[1]),'utf8'));
+const script=assetScripts.join('\n')+'\n'+html.split('<script>')[1].split('</script>')[0];
+const context={Math:Object.create(Math)};
+const flameCanvas={getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})};
+vm.runInNewContext(script.split("const $=q=>")[0]+
+ '\nthis.gladeAPI={Glade,readPad,magneticSword,heroKey,heroPlacement,playerDefinition,paintElementHits,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT};',context);
+const {Glade,readPad,magneticSword,heroKey,heroPlacement,playerDefinition,paintElementHits,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT}=context.gladeAPI;
+
+function practice(gem,gap=116){
+ const g=new Glade({gem,start:'arena',ai:'idle'});
+ g.t.x=g.p.x+gap;
+ g.d.hp=0;
+ return g;
+}
+function hits(g){
+ return g.timeline.filter(e=>e.who==='troll').slice().reverse();
+}
+function ticks(g,n){
+ for(let i=0;i<n;i++)g.tick();
+}
+function tap(g,kind='attack'){
+ g.actionInput(kind,true);g.actionInput(kind,false);
+}
+function seekComboHit(g,poses,forces){
+ const m=g.p.move;
+ const window=m.def.windows[0];
+ ticks(g,window.first-(g.frame-m.start)-2);
+ poses?.push(heroKey(g));
+ ticks(g,2);
+ poses?.push(heroKey(g));forces?.push(g.t.recoil*m.dir);
+ ticks(g,m.def.length-window.first);
+}
+test('Regular and Ice combos require a tap for each distinct contact and pose',()=>{
+ for(const [form,sequence] of [
+  ['normal',['charge1','combo2','comboDown','charge2']],
+  ['ice',['combo1','combo2','slash2']]
+ ]){
+  for(const side of [-1,1]){
+   const g=practice(form);g.p.x=1610;g.p.face=side;g.t.x=g.p.x+side*104;
+   const frames=[],forces=[];
+   for(const expected of sequence){
+    tap(g);
+    seekComboHit(g,frames,forces);
+    assert.equal(frames.at(-1),expected);
+   }
+   assert.equal(hits(g).length,sequence.length);
+   assert(forces.at(-1)>forces.at(-2)*3);
+  }
+ }
+});
+test('One Magnetic attack sends the sword to the closest enemy for three heavy slashes',()=>{
+ const g=practice('magnetic',-280);g.p.face=1;g.d.hp=g.d.max;g.d.x=g.p.x+415;
+ tap(g);
+ assert.equal(g.p.face,-1);assert.equal(g.p.move.target,g.t);
+ ticks(g,8);assert.equal(heroKey(g),'comboPoint');assert.equal(Boolean(magneticSword(g).outbound),false);
+ ticks(g,6);assert.ok(magneticSword(g).outbound);assert.ok(magneticSword(g).x<g.p.x-56);
+ ticks(g,20);assert.equal(hits(g).length,1);assert.equal(magneticSword(g).comboBlade,true);
+ ticks(g,17);assert.equal(hits(g).length,2);assert.equal(magneticSword(g).comboBlade,true);
+ ticks(g,25);assert.equal(hits(g).length,3);assert.equal(magneticSword(g).comboBlade,true);assert.ok(g.t.elements.magnetic.end>g.frame);
+ assert.equal(hits(g).at(-1).knocked,true);
+ assert.equal(g.timeline.some(h=>h.who==='dwarf'),false);
+ ticks(g,34);assert.equal(Boolean(magneticSword(g).outbound),false);
+ const interrupted=practice('magnetic',250);tap(interrupted);ticks(interrupted,30);
+ interrupted.applyDamage('hero',6,100,-1,'Enemy hit');ticks(interrupted,90);
+ assert.equal(hits(interrupted).length,1);assert.equal(Boolean(magneticSword(interrupted).outbound),false);
+});
+test('Attack holds wait a full second and release only the matching charge in all six forms',()=>{
+ for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+  const g=practice(form);
+  g.actionInput('attack',true,'controller');ticks(g,59);
+  assert.equal(g.p.move,null,form);assert.equal(hits(g).length,0,form);
+  assert.equal(g.visualFrame-g.chargeGesture.start,59,form);
+  ticks(g,1);g.actionInput('attack',false,'controller');
+  assert.equal(g.p.move.id,'charge',form);assert.equal(g.p.move.form,form);
+  ticks(g,105);assert(hits(g).every(e=>e.move===g.lastMove.p.def.name),form);
+  const tapOnly=practice(form);tap(tapOnly);ticks(tapOnly,100);
+  assert.equal(hits(tapOnly).length,form==='magnetic'?3:1,form);
+  const ranged=practice(form);ranged.actionInput('power',true);ticks(ranged,59);ranged.actionInput('power',false);
+  assert.equal(ranged.p.move,null,form);
+  ranged.actionInput('power',true);ticks(ranged,60);ranged.actionInput('power',false);
+  assert.equal(ranged.p.move.id,'power',form);
+ }
+});
+test('Storm alone can dodge in midair while all forms retain their ground dodge',()=>{
+ for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+  const g=practice(form);assert(g.playerMove('dodge'),form);
+  ticks(g,50);g.p.y=72;g.p.vy=160;
+  const x=g.p.x;
+  assert.equal(g.playerMove('dodge'),form==='storm',form);
+  assert.equal(g.p.x,x,form);
+  if(form==='storm'){
+   ticks(g,10);assert.equal(g.p.x,x);ticks(g,4);assert.equal(g.p.x-x,177);
+   ticks(g,9);assert.equal(g.p.x-x,177);
+  }
+ }
+});
+test('Every form animates while walking or running with a held charge',()=>{
+ for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+  for(const kind of ['attack','power']){
+   const g=practice(form,650);g.input.x=1;g.actionInput(kind,true);
+   const walk=new Set(),run=new Set();
+   for(let i=0;i<60;i++){
+    if(i===28)g.input.run=true;
+    ticks(g,1);
+    (i<28?walk:run).add(heroKey(g));
+   }
+   assert(walk.size>=3&&[...walk].every(pose=>pose.startsWith('walk')),form);
+   assert(run.size>=3&&[...run].every(pose=>pose.startsWith('run')),form);
+   g.actionInput(kind,false);
+   assert.equal(g.p.move.id,kind==='attack'?'charge':'power');
+  }
+ }
+});
+test('Storm sword contacts show both elements and Chain Lightning electrocutes on impact',()=>{
+ const combo=practice('storm',91);tap(combo);ticks(combo,combo.p.move.def.windows[0].first);
+ assert(combo.t.elements.storm.wind);
+ assert(combo.effects.some(f=>f.kind==='stormSweep'));
+ for(const resisted of [false,true]){
+  const g=practice('storm',235);
+  if(resisted)g.t.resistances=['storm'];
+  assert(g.playerMove('flying'));
+  const cue=g.p.move.def.windows[0].first;
+  ticks(g,cue);assert(g.p.move.thrownBlade);assert.equal(hits(g).length,0);
+  ticks(g,14);assert.equal(hits(g).length,1);assert.equal(hits(g)[0].move,'Chain Lightning');
+  assert.equal(g.t.shockUntil>g.frame,!resisted);
+  if(!resisted)assert(!g.trollMove('swing'));
+  ticks(g,100);assert.equal(hits(g).length,1);assert.equal(g.p.move,null);
+ }
+});
+test('Storm sword combo uses five taps and keeps both elements on its finisher',()=>{
+ const g=practice('storm',92);
+ const poses=new Set();
+ for(let i=0;i<5;i++){
+  tap(g);
+  const move=g.p.move;assert.equal(move.comboIndex,i);assert.equal(move.comboCount,5);
+  ticks(g,move.def.windows[0].first);poses.add(heroKey(g));
+  assert.equal(hits(g).length,i+1);assert(g.t.elements.storm.wind);
+  ticks(g,move.def.length-move.def.windows[0].first);
+ }
+ assert.equal(poses.size,5);
+});
+test('A rapid five-tap Storm combo buffers each strike and connects at even intervals',()=>{
+ const g=practice('storm',92);
+ for(let i=0;i<5;i++){tap(g);ticks(g,3);}
+ ticks(g,92);
+ const contacts=hits(g);
+ assert.equal(contacts.length,5);
+ for(let i=1;i<5;i++)assert.equal(contacts[i].frame-contacts[i-1].frame,14);
+});
+test('Power Surge holds the sword up through the strike and tracks its seven-second buff',()=>{
+ const g=practice('storm',300);assert(g.playerMove('dragon'));
+ const start=g.p.move.def.windows[0].first;assert.equal(start,48);
+ ticks(g,8);assert.equal(heroKey(g),'dragon0');
+ ticks(g,1);assert.equal(heroKey(g),'dragon1');
+ ticks(g,8);assert.equal(heroKey(g),'dragon1');
+ ticks(g,1);assert.equal(heroKey(g),'dragon2');assert.equal(g.p.surge,0);
+ ticks(g,29);assert.equal(heroKey(g),'dragon2');assert.equal(g.p.surge,0);
+ ticks(g,1);assert.equal(g.p.surgeStarted,g.frame);assert.equal(g.p.surge-g.frame,420);
+ assert(g.effects.some(f=>f.kind==='surgeStrike'&&f.move===g.p.move));
+ ticks(g,11);assert.equal(heroKey(g),'dragon2');
+ ticks(g,1);assert.equal(heroKey(g),'dragon3');assert(g.p.surge>g.frame);
+});
+test('Vortex Slash stays fixed for three seconds and ticks repeatedly',()=>{
+ const g=practice('storm',106);assert(g.playerMove('charge'));
+ ticks(g,g.p.move.def.windows[1].first);
+ const v=g.vortex,x=v.x,count=hits(g).length;
+ assert.equal(v.until-g.frame,180);
+ ticks(g,179);assert.equal(g.vortex.x,x);assert(hits(g).length>=count+8);
+ ticks(g,1);assert.equal(g.vortex,null);
+ assert(g.effects.some(f=>f.kind==='gust'));
+});
+test('Tornado Strike spins without flattening and hurls a troll and a loose object',()=>{
+ for(const dir of [-1,1]){
+  const g=practice('storm');g.input.x=dir;g.p.face=dir;g.p.x=dir>0?1450:2070;
+  g.t.x=g.p.x+dir*328;const prop={x:g.p.x+dir*200,y:0,kind:'stone'};g.looseObjects=[prop];
+  const x=g.p.x;
+  g.command('special');
+  const move=g.p.move;assert.equal(move.def.windows[0].first,36);
+  const frames=[];
+  for(let i=0;i<36;i++){frames.push(heroKey(g));if(i<35)g.tick();}
+  assert.deepEqual(frames.slice(0,12),frames.slice(12,24));
+  assert.deepEqual(frames.slice(0,12),frames.slice(24,36));
+  assert.equal(g.p.x,x);assert.equal(g.projectiles.length,0);
+  ticks(g,1);
+  const [funnel]=g.projectiles;assert.equal(g.projectiles.length,1);assert.equal(funnel.height,148*1.74);assert.equal(funnel.widthScale,1.20);
+  ticks(g,35);
+  assert(prop.carry===funnel&&prop.y>0&&g.t.y>50&&g.t.tornadoCarry===funnel);
+  ticks(g,90);
+  assert.equal(g.t.y,0);assert.equal(g.t.tornadoCarry,null);assert.equal(prop.carry,null);assert.equal(prop.y,0);
+  assert.deepEqual(Array.from(hits(g),h=>h.damage),[20.9,35.2]);
+  assert.equal(g.projectiles.length,0);
+ }
+ const clear=new Glade({gem:'storm',gemTime:'unlimited',ai:'idle'});
+ clear.p.x=365;clear.input.x=1;clear.command('special');ticks(clear,36);
+ const [funnel]=clear.projectiles;
+ assert.equal(funnel.end-funnel.x,1120);
+ ticks(clear,112);assert.equal(funnel.x,funnel.end);
+});
+test('A solid Ice Wall dissipates Tornado Strike before it can touch anything behind it',()=>{
+ for(const dir of [-1,1]){
+  const g=practice('storm');g.input.x=dir;g.p.face=dir;g.p.x=dir>0?1450:2070;
+  g.wall={x:g.p.x+dir*210,until:300,hp:3,dir:0};g.t.x=g.p.x+dir*310;
+  const rock={x:g.t.x+dir*30,y:0,kind:'stone'};g.looseObjects=[rock];
+  g.command('special');ticks(g,65);
+  assert.equal(g.projectiles.length,0);assert.equal(g.wall.hp,3);
+  assert(g.effects.some(f=>f.kind==='tornadoDissipate'));
+  assert.equal(rock.y,0);assert.equal(g.t.tornadoCarry,undefined);assert.equal(hits(g).length,0);
+ }
+});
+test('Chain Lightning arcs once to the other enemy for half damage and shocks both',()=>{
+ for(const primary of ['troll','dwarf']){
+  const g=practice('storm',200);g.d.hp=g.d.max;
+  g.t.x=g.p.x+(primary==='troll'?200:385);g.d.x=g.p.x+(primary==='dwarf'?200:385);
+  assert(g.playerMove('flying'));ticks(g,30);
+  const hits=g.timeline.filter(h=>h.move==='Chain Lightning'||h.move==='Chain Lightning Arc').reverse();
+  assert.equal(hits.length,2);
+  assert.equal(hits[0].who,primary);assert.notEqual(hits[1].who,primary);
+  assert.equal(hits[1].damage,hits[0].damage/2);
+  assert(g.d.shockUntil>g.frame&&g.t.shockUntil>g.frame);
+  assert(g.effects.some(f=>f.kind==='stormChain'));
+ }
+ const far=practice('storm',185);far.d.hp=far.d.max;far.d.x=far.p.x+640;
+ assert(far.playerMove('flying'));ticks(far,35);assert.equal(far.d.hp,far.d.max);
+});
+test('The dwarf throws and replaces his axe, hits three times in a combo, and tracks a leap before chopping',()=>{
+ const make=gap=>{
+  const g=practice('normal',400);g.t.hp=0;g.d.hp=g.d.max;g.d.x=g.p.x+gap;g.options.heroHP=true;
+  return g;
+ };
+ const thrower=make(245);assert(thrower.dwarfMove('throw'));ticks(thrower,19);
+ assert.equal(thrower.d.hasAxe,false);assert(thrower.projectiles.some(q=>q.style==='dwarfAxe'));
+ ticks(thrower,47);assert.equal(thrower.d.hasAxe,true);assert(thrower.timeline.some(h=>h.move==='Axe Throw'&&h.who==='hero'));
+ assert(thrower.dwarfMove('throw'));ticks(thrower,19);assert(thrower.projectiles.some(q=>q.style==='dwarfAxe'));
+ const swords=make(70);assert(swords.dwarfMove('combo'));ticks(swords,66);
+ assert.equal(swords.timeline.filter(h=>h.move==='Triple Axe Slash'&&h.who==='hero').length,3);
+ const leaper=make(207);assert(leaper.dwarfMove('chop'));ticks(leaper,27);assert(leaper.d.y>=95);
+ ticks(leaper,16);assert.equal(leaper.d.y,0);assert(leaper.timeline.some(h=>h.move==='Leaping Axe Chop'&&h.knocked));
+});
+test('Ice freezes for three simulation seconds, or applies the separate slow status',()=>{
+ const g=practice('ice');const target=g.t;
+ try{
+  context.Math.random=()=>.01;
+  assert(g.applyDamage('troll',12,80,1,'Freezing Thrust',0,'ice'));
+  assert.equal(target.frozenUntil-g.frame,180);
+  const x=target.x,y=target.y;
+  ticks(g,179);assert.equal(target.x,x);assert.equal(target.y,y);assert(!g.trollMove('swing'));
+  ticks(g,1);assert(!g.trollMove('swing'));
+  assert.equal(g.effects.filter(f=>f.kind==='iceShatter').length,1);
+  assert.equal(trollKey(g),'stagger');
+  ticks(g,7);assert.equal(trollKey(g),'idle');assert(!g.trollMove('swing'));
+  ticks(g,5);assert(g.trollMove('swing'));
+  assert.equal(g.effects.filter(f=>f.kind==='iceShatter').length,1);
+  context.Math.random=()=>.42;
+  assert(g.applyDamage('troll',7,60,1,'Freezing Ray',0,'ice'));
+  assert.equal(target.frozenUntil,0);assert.equal(target.slow-g.frame,112);
+  ticks(g,112);assert(target.slow<=g.frame);
+  const resistant=practice('ice');resistant.t.resistances=['ice'];context.Math.random=()=>0;
+  resistant.applyDamage('troll',12,80,1,'Freezing Thrust',0,'ice');
+  assert.equal(resistant.t.frozenUntil,0);assert.equal(resistant.t.slow,0);
+ }finally{delete context.Math.random;}
+});
+test('A follow-up strike shatters the frozen shell once and gives the troll thaw recovery',()=>{
+ const g=practice('ice'),source={};
+ try{
+  context.Math.random=()=>0;
+  g.applyDamage('troll',7,0,1,'Freezing Ray',0,'ice',0,source);
+  g.applyDamage('troll',7,0,1,'Freezing Ray',0,'ice',1,source);
+  assert.equal(g.t.frozenUntil-g.frame,180);
+  g.applyDamage('troll',12,0,1,'Freezing Thrust',0,'ice',0,{});
+  assert.equal(g.t.frozenUntil,0);
+  assert.equal(g.t.thawUntil-g.frame,12);
+  assert.equal(g.effects.filter(f=>f.kind==='iceShatter').length,1);
+  assert(!g.trollMove('swing'));
+  ticks(g,7);assert.equal(trollKey(g),'idle');
+  ticks(g,12);assert(g.trollMove('swing'));
+ }finally{delete context.Math.random;}
+});
+test('Freezing Ray starts exactly at the drawn sword tip on both sides and only hits ahead',()=>{
+ const meta=ASSETS.ice.hyper2;
+ art.ice={hyper2:{...meta,image:{width:318,height:280}}};
+ for(const dir of [-1,1]){
+  const g=practice('ice',250*dir);g.p.x=1650;g.p.face=dir;g.t.x=g.p.x+250*dir;
+  g.playerMove('hyper');ticks(g,g.p.move.def.windows[0].first);
+  const placement=heroPlacement(g,1120),ray=iceRaySegment(g,1120,placement);
+  const [x,y]=effectPoint(placement,312,65);
+  assert.equal(ray.x,x);assert.equal(ray.y,y);assert.equal(hits(g).length,1);
+  assert(!placement.key.armAngle);
+  assert.equal(g.p.x,1650);
+  ticks(g,12);assert(!heroPlacement(g,1120).key.armAngle);
+  assert.equal(ray.end,dir>0?1120:0);
+ }
+ const miss=practice('ice',-250);miss.playerMove('hyper');ticks(miss,55);
+ assert.equal(hits(miss).length,0);
+});
+test('Freezing Ray raises the sword through separate positions before firing',()=>{
+ const g=practice('ice',250);
+ assert(g.playerMove('hyper'));
+ const start=g.p.move.def.windows[0].first;
+ assert(start>=23);
+ assert.equal(heroKey(g),'hyper2');
+ ticks(g,6);const low=heroPlacement(g,0);
+ ticks(g,8);const raised=heroPlacement(g,0);
+ assert(low.key.armAngle>raised.key.armAngle&&raised.key.armAngle>0);
+ assert.equal(iceRaySegment(g,0,raised),null);
+ ticks(g,start-14);
+ assert.equal(heroPlacement(g,0).key.armAngle,undefined);
+ assert.ok(iceRaySegment(g,0,heroPlacement(g,0)));
+});
+test('Freezing Ray plants Reina throughout the cast, even with movement and residual recoil',()=>{
+ for(const dir of [-1,1]){
+  const g=practice('ice',250*dir);g.p.x=1650;g.p.face=dir;g.t.x=1650+250*dir;
+  g.p.recoil=180;g.input.x=dir;g.input.run=true;
+  const x=g.p.x;
+  assert(g.playerMove('hyper'));
+  const length=g.p.move.def.length;
+  for(let i=0;i<length;i++){
+   g.tick();assert.equal(g.p.x,x);assert.equal(g.p.y,0);
+  }
+  assert.equal(g.p.recoil,0);
+  g.tick();assert((g.p.x-x)*dir>0);
+ }
+});
+test('Freezing Thrust holds its draw-back before a forward step, extension, and contact',()=>{
+ const g=practice('ice',149),x=g.p.x;
+ g.actionInput('attack',true);ticks(g,60);g.actionInput('attack',false);
+ const first=g.p.move.def.windows[0].first;
+ ticks(g,first-5);
+ assert.equal(heroKey(g),'charge3');assert.equal(g.p.x,x);assert.equal(hits(g).length,0);
+ const meta=ASSETS.ice.charge3;
+ art.ice.charge3={...meta,image:{width:257,height:256}};
+ const placement=heroPlacement(g,0);
+ assert(placement.key.armAngle>.3);
+ for(const sole of [[27,251],[194,248]]){
+  assert(Math.abs(effectPoint(placement,...sole)[1]-FLOOR)<.3);
+ }
+ ticks(g,5);
+ assert.equal(heroKey(g),'charge1');assert(g.p.x>x);assert.equal(hits(g).length,1);
+ ticks(g,5);assert.equal(heroKey(g),'charge2');
+});
+test('Fire wheel dives faster toward the ground and steers toward nearby enemies',()=>{
+ const g=practice('fire',245);g.p.y=153;const from=g.p.x;
+ g.playerMove('spin');ticks(g,7);const first=g.p.y;
+ ticks(g,7);const second=g.p.y;
+ assert(first-second>153-first);assert(g.p.x>from+90);
+ ticks(g,14);assert.equal(g.p.y,0);assert(g.t.hp<g.t.max);
+ const empty=practice('fire',580);empty.p.y=130;const x=empty.p.x;
+ empty.playerMove('spin');ticks(empty,28);assert.equal(empty.p.x,x);assert.equal(empty.p.y,0);
+});
+test('An elemental hit causes a brief reaction, and resistance suppresses only the corresponding effect',()=>{
+ for(const form of ['fire','ice','storm','magnetic','earth']){
+  const g=practice(form);g.playerMove('combo');ticks(g,playerDefinition(form,'combo').windows[0].first);
+  assert.ok(g.t.reel>g.frame,form);
+  assert.ok(g.t.elements[form].end>g.frame,form);
+  const old=g.t.hp;
+  g.t.resistances=[form];g.t.elements={};g.applyDamage('troll',5,40,1,'test',0,form);
+  assert.ok(g.t.hp<old,form);
+  assert.equal(g.t.elements[form],undefined,form);
+ }
+ const g=practice('fire');
+ g.playerMove('shot');ticks(g,12);g.activate('normal');ticks(g,14);
+ assert.ok(g.t.elements.fire.end>g.frame);
+ assert.equal(g.t.elements.normal,undefined);
+});
+test('Moved enemies retain their elemental effects and the effect stops drawing when expired',()=>{
+ const coords=[];
+ const c=new Proxy({},{
+  get(_t,k){
+   if(k==='createRadialGradient'||k==='createLinearGradient')return ()=>({addColorStop(){}});
+   if(k==='moveTo'||k==='translate')return (x,y)=>coords.push([x,y]);
+   return ()=>{};
+  }
+ });
+ context.document={createElement:()=>flameCanvas};
+ for(const gem of ['fire','ice','storm','magnetic','earth']){
+  const g=practice(gem);g.applyDamage('troll',5,50,1,'Tornado Strike',0,gem);
+  const hit=g.t.elements[gem];
+  for(const front of [true,false])formAura(c,g,200,400,gem,front);
+  coords.length=0;paintElementHits(c,g.t,5,200,400);assert.ok(coords.length,gem);
+  const first=coords[0][0];coords.length=0;paintElementHits(c,g.t,5,270,400);
+  assert.ok(Math.abs(coords[0][0]-first-70)<.001,gem);
+  coords.length=0;paintElementHits(c,g.t,hit.end,270,400);
+  assert.equal(coords.length,0,gem);
+ }
+ delete context.document;
+});
+test('Every form keeps arrows at a fixed render height with the grounded silhouette touching the floor',()=>{
+ const originalHeights={normal:131,fire:144,ice:139,storm:136,magnetic:149,earth:151};
+ for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+  art[form]={};
+  for(const key of ['idle','shot0','shot1','shot2','shot3','power0','power1','power2','power3']){
+   let meta=ASSETS[form][key];
+   while(meta.alias)meta=ASSETS[form][meta.alias];
+   const image={width:204,height:350};
+   art[form][key]={...meta,image,support:[[75,320],[175,327]]};
+  }
+  const grounded=practice(form);
+  const p=heroPlacement(grounded,0);
+  assert.ok(Math.abs(p.key.scale-art[form].idle.scale*1.10)<1e-10,form);
+  assert.ok(Math.abs(p.placedY+(327-p.key.py)*p.key.scale-FLOOR)<.00001);
+  const heights=new Set();
+  for(const command of ['shot','power']){
+   const g=practice(form);g.playerMove(command);
+   const length=g.p.move.def.length;
+   for(let i=0;i<length;i++){
+    const pose=heroPlacement(g,0);heights.add(Math.round(pose.key.scale*pose.key.image.height));
+    assert.ok(Math.abs(pose.placedY+(327-pose.key.py)*pose.key.scale-FLOOR)<.00001,form);
+    g.tick();
+   }
+  }
+  assert.deepEqual([...heights],[Math.round(originalHeights[form]*1.10)],form);
+ }
+});
+test('All Fire moves register their intended impacts in the live simulation',()=>{
+ const scenes=[['combo',104,3],['charge',115,1],['slash',118,1],['drop',164,1],['dodge',141,1],
+  ['flying',78,4],['dragon',89,2],['hyper',246,2],['spin',136,3],['shot',230,1],['power',230,2]];
+ for(const [move,gap,count] of scenes){
+  const g=practice('fire',gap);
+  if(move==='dodge'){
+   assert.ok(g.trollMove('swing'));ticks(g,18);
+  }
+  if(move==='spin')g.p.y=125;
+  assert.ok(g.playerMove(move));
+  const counts=new Set();
+  let slowed=false,sawFireball=false;
+  for(let i=0;i<165;i++){
+   if(move==='combo'&&(i===24||i===56))tap(g);
+   g.advance();
+   for(const hit of g.effects)if(hit.kind==='fireImpact'){
+    counts.add(hit);
+    assert.equal(hit.blue,move==='dragon');
+   }
+   slowed ||= g.visualFrame-g.frame>0;
+   sawFireball ||= g.projectiles.some(q=>q.style==='fireball');
+  }
+  assert.ok(counts.size>=count,move+' impacts '+counts.size);
+  assert.ok(slowed,move);
+  if(move==='flying'){assert.equal(counts.size,4);assert.ok(sawFireball);}
+  assert.equal(g.effects.filter(f=>f.kind==='fireImpact'&&f.visualStart+f.life<=g.visualFrame).length,0);
+ }
+});
+test('Running Flame Uppercut chains three rising hits and a knockdown into a lower fireball',()=>{
+ for(const [pose,width,height] of [['flying1',310,299],['flying2',318,313]]){
+  const meta=ASSETS.fire[pose].alias?ASSETS.fire[ASSETS.fire[pose].alias]:ASSETS.fire[pose];
+  art.fire[pose]={...meta,image:{width,height}};
+ }
+ for(const dir of [-1,1]){
+  const g=practice('fire',dir*118);g.p.x=1650;g.t.x=1650+dir*118;g.p.face=dir;
+  g.input.x=dir;g.input.run=true;tap(g);
+  const move=g.p.move,windows=move.def.windows,first=windows[0].first,last=windows.at(-1).last;
+  assert.equal(move.id,'flying');assert.equal(windows.length,3);assert.equal(first,19);
+  assert(windows.every((w,i)=>!i||windows[i-1].last<w.first));
+  ticks(g,first-1);
+  assert.equal(heroKey(g),'flying1');assert.equal(g.p.y,0);
+  assert(g.effects.some(f=>f.kind==='fireGround'));assert.equal(hits(g).length,0);
+  ticks(g,1);assert.equal(heroKey(g),'flying2');assert.equal(hits(g)[0].move,'Running Flame Uppercut');
+  ticks(g,last-first);
+  const q=g.projectiles.find(f=>f.style==='fireball');assert.equal(q.dir,dir);assert.equal(q.radius,23);
+  assert.equal(q.speed,700);assert.equal(q.life,15);
+  assert(q.y>65&&q.y<140);
+  assert.equal(hits(g).length,3);assert.equal(hits(g).filter(hit=>hit.knocked).length,1);
+  assert(g.t.down>g.frame&&g.t.y>0);assert(!g.trollMove('swing'));
+  const poses=[];
+  g.input.x=0;g.input.run=false;
+  for(let i=last;i<move.def.length;i++){ticks(g,1);poses.push(heroKey(g));}
+  assert(!poses.includes('flying3'));
+  assert.equal(heroKey(g),'idle');assert.equal(g.p.move,null);
+  assert.equal(hits(g)[3].move,'Uppercut Fireball');assert.equal(hits(g)[3].knocked,false);
+  ticks(g,66);assert(!g.t.move&&g.t.down<=g.frame&&g.t.y===0);
+ }
+});
+test('A fireball-only hit causes a standing reaction and never knocks the troll down',()=>{
+ const g=practice('fire',234);
+ g.input.x=1;g.input.run=true;tap(g);
+ ticks(g,60);assert.equal(hits(g).length,1);
+ assert.equal(hits(g)[0].move,'Uppercut Fireball');assert(!hits(g)[0].knocked);
+ assert.equal(g.t.down,0);assert.equal(g.t.y,0);
+});
+test('Fire aerial neutral slash hits without spawning a separate fire trail',()=>{
+ const g=practice('fire',100);
+ g.p.y=70;g.p.vy=30;tap(g);
+ assert.equal(g.p.move.id,'slash');
+ ticks(g,g.p.move.def.windows[0].first);
+ assert.equal(heroKey(g),'slash2');
+ assert.equal(hits(g)[0].move,'Flame Slice');
+ assert(!g.effects.some(f=>f.kind==='fireSweep'));
+});
+test('Flame Slice accelerates downward on the strike and reaches the floor sooner',()=>{
+ const fire=practice('fire',550),normal=practice('normal',550);
+ for(const g of [fire,normal]){
+  g.p.y=168;g.p.vy=180;
+  tap(g);
+  assert.equal(g.p.move.id,'slash');
+ }
+ const at=fire.p.move.def.windows[0].first;
+ ticks(fire,at);ticks(normal,at);
+ assert(fire.p.vy<-570);
+ assert(normal.p.vy>-570);
+ ticks(fire,17);ticks(normal,17);
+ assert.equal(fire.p.y,0);
+ assert(normal.p.y>0);
+});
+test('Fire forward aerial kick plants on landing and holds a short, inactive recovery',()=>{
+ for(const [side,height,vy] of [[1,12,-160],[-1,152,340],[1,83,-52]]){
+  const g=practice('fire',side*300);g.p.x=1650;g.p.face=side;g.t.x=1650+side*300;
+  g.p.y=height;g.p.vy=vy;g.input.x=side;g.input.run=true;
+  tap(g);
+  const move=g.p.move;assert.equal(move.id,'drop');
+  for(let i=0;i<110&&move.landedAt===undefined;i++)g.tick();
+  assert.equal(move.landedAt,g.frame);
+  assert.equal(g.p.y,0);assert.equal(g.p.speed,0);assert.equal(heroKey(g),'drop0');
+  const planted=g.p.x;
+  for(let i=0;i<13;i++){
+   assert.equal(g.playerMove('combo'),false);
+   g.command('jump');assert.equal(g.p.vy,0);
+   g.tick();assert.equal(g.p.x,planted);assert.equal(hits(g).length,0);
+  }
+  assert.equal(g.p.move,null);
+  g.tick();assert((g.p.x-planted)*side>0);
+ }
+});
+test('Fire combo taps connect a little sooner while retaining three separate hits',()=>{
+ const g=practice('fire',102);
+ const expected=[9,8,8];
+ for(const [index,first] of expected.entries()){
+  tap(g);
+  const move=g.p.move;
+  assert.equal(move.comboIndex,index);assert.equal(move.def.windows[0].first,first);
+  ticks(g,move.def.length);
+  assert.equal(hits(g).length,index+1);
+ }
+});
+test('Confirmed Fire impact slows simulation briefly and manual stepping stays exact',()=>{
+ const hit=practice('fire');hit.playerMove('charge');
+ while(!hits(hit).length)hit.advance();
+ assert.ok(hit.t.vy>95);
+ const frame=hit.frame;
+ for(let i=0;i<10;i++)hit.advance();
+ assert.ok(hit.frame-frame>=4&&hit.frame-frame<=5);
+ hit.advance(true);assert.equal(hit.motionCarry,0);
+ while(hit.visualFrame<=hit.slowUntil)hit.advance();
+ const recovered=hit.frame;
+ for(let i=0;i<10;i++)hit.advance();
+ assert.equal(hit.frame-recovered,10);
+ const miss=practice('fire',500);miss.playerMove('charge');
+ for(let i=0;i<70;i++)miss.advance();
+ assert.equal(miss.visualFrame,miss.frame);
+ assert.equal(hits(miss).length,0);
+});
+test('Standard and raw DualSense inputs map to the advertised controls',()=>{
+ const pad=(mapping,buttons,axes=[0,0])=>({id:'Sony DualSense 054c',mapping,axes,
+  buttons:Array.from({length:18},(_,i)=>({pressed:buttons.includes(i)}))});
+ const standard=readPad(pad('standard',[0,1,2,6,9,15]));
+ const raw=readPad(pad('',[0,1,2,6,9,17]));
+ for(const input of [standard,raw]){
+  assert.deepEqual(Array.from(input.actions),['dodge','jump','attack']);
+  assert.equal(input.x,1);assert.equal(input.guard,true);assert.equal(input.options,true);
+  assert.equal(input.jumpHeld,true);
+ }
+ assert.equal(readPad(pad('standard',[2]),standard.buttons).actions.length,0);
+ assert.equal(readPad(pad('',[],[-.55,0])).x,-1);
+});
+
+function firePad(g,buttons,previous=[],axes=[0,0],mapping='standard'){
+ const pad={id:'Sony DualSense 054c',mapping,axes,
+  buttons:Array.from({length:18},(_,i)=>({pressed:buttons.includes(i)}))};
+ const info=readPad(pad,previous);
+ g.input.x=info.x;
+ for(const id of info.actions)g.actionInput(id,true,'controller');
+ if(info.uniqueDirection)g.cycleManipulation(info.uniqueDirection);
+ for(const id of info.releases)g.actionInput(id,false,'controller');
+ return info.buttons;
+}
+test('Triangle routes to the three Fire specials and Square still charges Power Slice',()=>{
+ for(const mapping of ['standard','']){
+  const neutral=practice('fire',100);
+  const held=firePad(neutral,[3],[],[0,0],mapping);assert.equal(neutral.p.move.def.name,'Raging Flames');
+  assert.equal(neutral.chargeGesture,null);firePad(neutral,[],held,[0,0],mapping);
+  ticks(neutral,neutral.p.move.def.windows[0].first);
+  assert(neutral.ragingFlames);assert(neutral.effects.some(f=>f.kind==='fireIgnition'&&f.blue));
+  const forward=practice('fire',-270);
+  firePad(forward,[3],[],[-.9,0],mapping);
+  assert.equal(forward.p.move.def.name,'Flame Crests');assert.equal(forward.p.move.dir,-1);
+  const aerial=practice('fire',245);aerial.p.y=155;
+  firePad(aerial,[3],[],[0,0],mapping);
+  assert.equal(aerial.p.move.def.name,'Blazing Wheel');assert.equal(aerial.p.move.wheelTarget,aerial.t);
+  const charge=practice('fire',110),square=mapping==='standard'?2:0;
+  const attack=firePad(charge,[square],[],[0,0],mapping);
+  ticks(charge,60);firePad(charge,[],attack,[0,0],mapping);
+  assert.equal(charge.p.move.def.name,'Power Slice');
+  ticks(charge,charge.p.move.def.windows[0].first);
+  assert(charge.effects.some(f=>f.kind==='fireSweep'&&f.move==='charge'));
+ }
+});
+test('Flame Crests launch twice in quick succession and each travels three quarters of a screen',()=>{
+ const g=practice('fire',950);g.p.x=1200;g.t.hp=0;
+ firePad(g,[3],[],[.9,0]);
+ const seen=new Map();
+ for(let i=0;i<100;i++){
+  ticks(g,1);
+  for(const q of g.projectiles){
+   if(!seen.has(q))seen.set(q,{start:q.x,life:q.life,fired:q.fired});
+   seen.get(q).end=q.x;
+  }
+ }
+ assert.equal(seen.size,2);
+ const [first,second]=seen.values();
+ assert.equal(second.fired-first.fired,12);
+ for(const q of seen.keys())assert.equal(q.speed/60*50,840);
+ assert(first.end-first.start>=820&&second.end-second.start>=820);
+});
+test('A crescent disappears at the first solid target it hits',()=>{
+ for(const dir of [-1,1]){
+  for(const wallFirst of [true,false]){
+   const g=practice('fire');g.p.x=1660;
+   g.wall={x:g.p.x+dir*(wallFirst?200:370),hp:3,until:300,dir:0};
+   g.t.x=g.p.x+dir*(wallFirst?370:200);
+   firePad(g,[3],[],[dir,0]);ticks(g,80);
+   assert.equal(hits(g).length,wallFirst?0:2);
+   assert.equal(g.wall.hp,wallFirst?1:3);
+   assert.equal(g.projectiles.length,0);
+  }
+ }
+});
+test('Raging Flames boosts damage, burns in reach only and expires',()=>{
+ const g=practice('fire',90);
+ g.playerMove('dragon');
+ ticks(g,g.p.move.def.windows[0].first);
+ const until=g.p.infernal;
+ const normal=practice('fire');normal.applyDamage('troll',10,0,1,'test',0,'fire');
+ g.applyDamage('troll',10,0,1,'test',0,'fire');
+ assert(hits(g)[0].damage>hits(normal)[0].damage);
+ ticks(g,32);assert(hits(g).some(h=>h.move==='Raging Flames aura'));
+ assert(g.t.elements.fire.blue);
+ const count=hits(g).length;g.p.y=200;
+ ticks(g,22);g.t.x=g.p.x+360;ticks(g,35);
+ assert.equal(hits(g).length,count);
+ ticks(g,until-g.frame);assert(!g.ragingFlames);
+ g.applyDamage('troll',10,0,1,'test',0,'fire');
+ assert.equal(hits(g).at(-1).damage,hits(normal)[0].damage);
+ assert.equal(g.t.elements.fire.blue,false);
+});
+test('A DualSense takes over from an idle controller and Options resumes a mouse-opened developer panel',()=>{
+ const nodes=new Map();
+ function element(selector){
+  if(!nodes.has(selector))nodes.set(selector,{
+   hidden:true,value:'t',textContent:'',classList:{toggle(){}},addEventListener(){},setAttribute(){},getContext(){},
+   querySelectorAll:()=>[],replaceChildren(){},blur(){},focus(){},scrollIntoView(){},
+  });
+  return nodes.get(selector);
+ }
+ let pads=[];
+ const browser={
+  navigator:{getGamepads:()=>pads},
+  document:{querySelector:element,querySelectorAll:()=>[],createElement:()=>({})},
+  window:{addEventListener(){}},
+ };
+ vm.runInNewContext(script.split('loadSprites().then(')[0]+
+  '\nthis.api={pads,togglePanel,isPaused,g,setPlayKey,keyboardRun};',browser);
+ const make=(index,button)=>({index,connected:true,mapping:'standard',
+  id:index===0?'Generic Controller':'Sony DualSense',
+  buttons:Array.from({length:18},(_,i)=>({pressed:i===button})),axes:[0,0]});
+ pads=[make(0),make(1)];
+ browser.api.pads();
+ browser.api.togglePanel(true);
+ assert.equal(browser.api.isPaused(),true);
+ pads=[make(0),make(1,9)];
+ browser.api.pads();
+ assert.equal(browser.api.isPaused(),false);
+ assert.equal(element('#developer').hidden,true);
+ assert.match(element('#pad-state').textContent,/DualSense connected/);
+ pads=[make(0),make(1,2)];
+ assert.deepEqual(Array.from(browser.api.pads().actions),['attack']);
+ pads=[make(1)];assert.deepEqual(Array.from(browser.api.pads(10).releases),['attack']);
+ const {pads:poll,setPlayKey,keyboardRun}=browser.api;
+ setPlayKey('ArrowRight',true,50);
+ setPlayKey('ArrowRight',true,80);
+ assert.equal(keyboardRun.running,false);
+ setPlayKey('ArrowRight',false,100);
+ setPlayKey('ArrowRight',true,160);
+ assert.equal(keyboardRun.running,true);
+ setPlayKey('ArrowRight',false,210);
+ assert.equal(keyboardRun.running,false);
+ setPlayKey('KeyA',true,220);
+ setPlayKey('KeyA',false,260);
+ setPlayKey('KeyA',true,520);
+ assert.equal(keyboardRun.running,false);
+ setPlayKey('KeyD',true,530);
+ setPlayKey('KeyA',false,540);
+ assert.equal(keyboardRun.running,false);
+ pads=[make(1,15)];assert.equal(poll(600).directionalRun,false);
+ pads=[make(1)];assert.equal(poll(660).directionalRun,false);
+ pads=[make(1,15)];assert.equal(poll(730).directionalRun,true);
+ assert.equal(poll(1180).directionalRun,true);
+ pads=[make(1)];assert.equal(poll(1200).directionalRun,false);
+ const stick=x=>({...make(1),axes:[x,0]});
+ pads=[stick(-.58)];assert.equal(poll(1300).directionalRun,false);
+ pads=[stick(0)];poll(1340);
+ pads=[stick(-.58)];assert.equal(poll(1450).directionalRun,true);
+ browser.api.togglePanel(true);assert.equal(poll(1460).directionalRun,false);
+});
+
+test('The standalone playtest includes the maintained, layered elemental renderer',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../src/elemental-effects.js'),'utf8').trimEnd();
+ assert.ok(html.includes('/* BEGIN TORRAINE ELEMENTAL EFFECTS */\n'+source+'\n/* END TORRAINE ELEMENTAL EFFECTS */'));
+ assert.match(script,/formAura\(c,g,x,y,form,false,placement\);[\s\S]*?sprite\(c,key/);
+ assert.match(script,/paintSpriteFinish\(c,placement,g\);[\s\S]*?formAura\(c,g,x,y,form,true,placement\)/);
+ assert.match(script,/TorraineElementalEffects\.paintTornado/);
+});
+test('Aura layers move with Reina, remain finite on both facings, and render through whole effect cycles',()=>{
+ const {paintAura,paintTornado}=require('../src/elemental-effects.js');
+ const coordinates=[];
+ const ctx=new Proxy({globalAlpha:1},{
+  get(target,property){
+   if(property==='createRadialGradient'||property==='createLinearGradient')
+    return (...args)=>{assert.ok(args.every(Number.isFinite));return {addColorStop(t){assert.ok(t>=0&&t<=1);}};};
+   if(property==='moveTo'||property==='translate')
+    return (x,y)=>{assert.ok(Number.isFinite(x)&&Number.isFinite(y));coordinates.push([x,y]);};
+   return target[property]??(()=>{});
+  },
+ });
+ const state={x:400,y:475,frame:72,body:140,drift:6,face:1,blade:null};
+ for(const form of ['fire','ice','storm','magnetic','earth']){
+  for(const front of [false,true]){
+   for(const face of [-1,1]){
+    for(let frame=0;frame<112;frame+=7){
+     ctx.globalAlpha=1;
+     paintAura(ctx,{...state,form,front,face,frame});
+    }
+   }
+   if(form==='earth'&&!front)continue;
+   coordinates.length=0;ctx.globalAlpha=1;
+   paintAura(ctx,{...state,form,front});
+   const from=coordinates[0];
+   coordinates.length=0;ctx.globalAlpha=1;
+   paintAura(ctx,{...state,x:437,y:427,form,front});
+   assert.ok(Math.abs(coordinates[0][0]-from[0]-37)<.00001,form);
+   assert.ok(Math.abs(coordinates[0][1]-from[1]+48)<.00001,form);
+  }
+ }
+ coordinates.length=0;ctx.globalAlpha=1;
+ paintTornado(ctx,440,470,72,20);
+ assert.ok(coordinates.length>20);
+});
+
+test('Practice enemy selection updates the encounter and inspects dwarf frame data',()=>{
+ const nodes=new Map();
+ function element(selector){
+  if(!nodes.has(selector))nodes.set(selector,{
+   hidden:true,value:'t',textContent:'',disabled:false,handlers:{},dataset:{},
+   addEventListener(event,callback){this.handlers[event]=callback;},
+   getContext(){},replaceChildren(){},
+  });
+  return nodes.get(selector);
+ }
+ const setting=element('practice enemy');setting.dataset.setting='practiceEnemy';
+ const axe=element('dwarf combo');axe.dataset.dwarf='combo';
+ const club=element('troll swing');club.dataset.troll='swing';
+ const developer=element('#developer');
+ developer.querySelectorAll=selector=>({
+  '[data-setting]':[setting],'[data-dwarf]':[axe],'[data-troll]':[club],
+ })[selector]??[];
+ const browser={
+  document:{querySelector:element,querySelectorAll:()=>[],createElement:()=>({})},
+  window:{addEventListener(){}},
+ };
+ vm.runInNewContext(script.split('loadSprites().then(')[0]+'\nthis.api={g,refresh};',browser);
+ const {g,refresh}=browser.api,inspect=element('#inspect');
+ assert.match(html,/<select id="inspect">[^<]*(?:<option[^>]*>[^<]*<\/option>)*<option value="d">Axe Dwarf<\/option>/);
+ assert.equal(setting.value,'both');
+ function select(value){setting.value=value;setting.handlers.change();}
+ select('dwarf');
+ assert.deepEqual(Array.from(g.enemies(),actor=>actor.kind),['dwarf']);
+ assert.equal(g.t.hp,0);
+ assert.equal(g.d.hp,g.d.max);
+ assert.equal(club.disabled,true);
+ assert.equal(axe.disabled,false);
+ assert.equal(inspect.value,'d');
+ axe.handlers.click();
+ assert.equal(element('#move-name').textContent,'Triple Axe Slash');
+ assert.equal(element('#frame-phase').textContent,'Startup');
+ assert.equal(element('#frame-active').textContent.split(' / ').length,3);
+ assert.equal(element('#frame-total').textContent,g.d.move.def.length);
+ ticks(g,g.d.move.def.windows[0].first);
+ refresh();
+ assert.equal(element('#frame-phase').textContent,'Active');
+ inspect.value='p';inspect.handlers.change();
+ assert.equal(element('#move-name').textContent,'—');
+ inspect.value='d';inspect.handlers.change();
+ assert.equal(element('#move-name').textContent,'Triple Axe Slash');
+ g.reset('arena');
+ assert.deepEqual(Array.from(g.enemies(),actor=>actor.kind),['dwarf']);
+ select('troll');
+ assert.deepEqual(Array.from(g.enemies(),actor=>actor.kind),['troll']);
+ assert.equal(g.d.hp,0);
+ assert.equal(axe.disabled,true);
+ assert.equal(inspect.value,'t');
+ select('both');
+ assert.deepEqual(Array.from(g.enemies(),actor=>actor.kind),['troll','dwarf']);
+ assert.equal(club.disabled,false);
+ assert.equal(axe.disabled,false);
+});
+
+test('Bolt Teleport follows all eight digital directions, including up from the ground',()=>{
+ for(const y of [-1,0,1])for(const x of [-1,0,1]){
+  if(!x&&!y)continue;
+  const g=practice('storm',600),p=g.p;
+  p.y=y===-1?0:200;
+  const [startX,startY]=[p.x,p.y],length=Math.hypot(x,y);
+  g.input.x=x;g.input.y=y;g.command('dodge');
+  ticks(g,10);
+  assert.equal(p.x,startX);assert.equal(p.y,startY);
+  ticks(g,2);
+  assert.ok(Math.abs((p.x-startX)-x*88.5/length)<1e-8);
+  assert.ok(Math.abs((p.y-startY)+y*88.5/length)<1e-8);
+  ticks(g,11);
+  assert.ok(Math.abs((p.x-startX)-x*177/length)<1e-8);
+  assert.ok(Math.abs((p.y-startY)+y*177/length)<1e-8);
+  ticks(g,1);
+  assert.ok(p.y<startY-y*177/length,'gravity resumes after rematerialization');
+ }
+});
+
+test('Bolt Teleport accepts late aim and analog angles and obeys level bounds',()=>{
+ const g=practice('storm',600),p=g.p;
+ const analog=readPad({mapping:'standard',axes:[.24,-.89],buttons:[]});
+ assert.deepEqual(Array.from(analog.aim),[.24,-.89]);
+ const origin=p.x;
+ g.command('dodge');ticks(g,6);g.input.teleportAim=analog.aim;ticks(g,8);
+ assert.ok(Math.abs(p.x-origin-177*.24/Math.hypot(.24,.89))<1e-8);
+ assert.ok(Math.abs(p.y-177*.89/Math.hypot(.24,.89))<1e-8);
+ const down=practice('storm',600);down.p.y=35;down.input.y=1;
+ down.command('dodge');ticks(down,23);assert.equal(down.p.y,0);
+ const edge=practice('storm',600);edge.p.x=36;edge.p.y=290;edge.input.x=-1;edge.input.y=-1;
+ edge.command('dodge');ticks(edge,23);assert.equal(edge.p.x,30);assert.equal(edge.p.y,FLOOR-166);
+});
+
+test('Aerial Lightning keeps its aim and stops at the ground surface',()=>{
+ for(const [x,y] of [[0,1],[-1,1],[1,1],[0,-1],[1,0]]){
+  const g=practice('storm',600);
+  g.p.y=140;g.input.x=x;g.input.y=y;g.command('special');
+  const cue=g.p.move.def.windows[0].first;
+  ticks(g,cue);
+  const bolt=g.effects.find(f=>f.kind==='stormBolt');
+  assert.equal(bolt.clipToGround,true);
+  const startY=FLOOR-bolt.y;
+  const length=Math.hypot(x,y),dx=x/length,dy=y/length;
+  const reach=dy>0?(FLOOR-startY)/dy:480;
+  assert.ok(Math.abs(bolt.to-(bolt.x+dx*reach))<1e-8);
+  assert.ok(Math.abs(bolt.toY-(dy>0?FLOOR:startY+dy*reach))<1e-8);
+ }
+});
+
+test('Magnetic charge lifts armor and divides loose metal between onscreen targets',()=>{
+ const g=practice('magnetic',240);g.options.trollHP=true;
+ g.d.hp=g.d.max;g.d.x=g.p.x+420;g.d.metalArmor=true;
+ g.looseObjects=Array.from({length:3},(_,i)=>({x:g.p.x+i*58,y:0,kind:'metal'}));
+ assert(g.playerMove('charge'));ticks(g,36);
+ assert.equal(g.metalLift.entries.length,4);assert(g.d.y>60&&g.d.magneticCarry);
+ ticks(g,19);
+ const thrown=g.projectiles.filter(q=>q.style==='magMetal');
+ assert.equal(thrown.length,4);
+ assert.equal(thrown.filter(q=>q.target===g.t).length,2);
+ assert.equal(thrown.filter(q=>q.target===g.d).length,2);
+ assert.equal(thrown.filter(q=>q.actor===g.d&&q.target===g.t).length,1);
+ ticks(g,50);assert(!g.d.magneticCarry);
+ assert(g.timeline.some(e=>e.who==='troll'&&e.move==='Magnetic Lift and Hurl'));
+ const dry=practice('magnetic',180);assert(dry.playerMove('charge'));ticks(dry,11);
+ assert.equal(dry.metalLift.entries.length,4);
+ assert(dry.metalLift.entries.every(e=>e.item.kind==='metal'));
+ dry.applyDamage('hero',7,80,-1,'Abort');ticks(dry,1);assert.equal(dry.metalLift,null);
+});
+
+test('Magnetic boomerang hits outbound and returning, and neutral special deploys and launches orbs',()=>{
+ const g=practice('magnetic',227);g.options.trollHP=true;g.input.x=1;g.command('special');
+ assert.equal(g.p.move.id,'hyper');
+ const move=g.p.move;
+ ticks(g,137);assert.equal(g.magneticBlade,null);assert(move.caughtAt>0);
+ assert.equal(hits(g).filter(e=>e.move==='Magnetic Boomerang').length,2);
+ ticks(g,15);g.input.x=0;g.command('special');ticks(g,46);assert.equal(g.p.orbs,3);
+ g.actionInput('attack',true);assert.equal(g.p.orbs,0);
+ assert.equal(g.projectiles.filter(q=>q.style==='magOrb'&&q.radius===14).length,3);
+});
+
+test('Magnetic shield blocks damage, staggers the attacker, then expires',()=>{
+ const g=practice('magnetic',104);g.command('dodge');
+ const health=g.p.hp;assert(g.trollMove('swing'));ticks(g,23);
+ assert.equal(g.p.hp,health);assert(g.t.stagger>g.frame+20);assert.equal(g.t.move,null);
+ ticks(g,8);g.applyDamage('hero',10,130,-1,'Late strike',0,'normal',0,g.t);
+ assert.equal(g.p.hp,health-10);
+});
+
+test('Magnetic aerial wave boosts machine damage and sends robots after both sides',()=>{
+ for(const allyNearest of [false,true]){
+  const g=new Glade({gem:'magnetic',start:'arena',ai:'idle',practiceEnemy:'machine',trollHP:true,heroHP:true});
+  g.p.x=1450;g.p.y=80;g.d.x=allyNearest?1730:1530;g.t.x=allyNearest?1814:1940;
+  const guardX=g.d.x,trollX=g.t.x;
+  g.command('special');ticks(g,29);
+  assert(g.p.y>=89);assert.equal(g.timeline.filter(h=>h.move==='Magnetic Shockwave').length,0);
+  ticks(g,27);
+  assert(g.d.berserk>g.frame);
+  assert(g.d.x>guardX+24&&g.t.x>trollX+24);
+  assert(g.d.waveRecoil>g.frame||g.t.waveRecoil>g.frame);
+  const hits=g.timeline.filter(h=>h.move==='Magnetic Shockwave');
+  assert.equal(hits.length,2);
+  assert(hits.find(h=>h.who==='dwarf').damage>hits.find(h=>h.who==='troll').damage*1.6);
+  ticks(g,94);
+  assert(g.timeline.some(h=>h.who===(allyNearest?'troll':'hero')&&h.move==='Berserk Piston Strike'));
+ }
+});
+
+test('Magnetic palm strike launches enemies and both magnetic arrows travel faster',()=>{
+ const g=practice('magnetic',148);g.input.x=1;g.input.run=true;tap(g);
+ assert.equal(g.p.move.id,'flying');ticks(g,18);
+ assert(g.t.y>0&&g.t.down>g.frame);
+ for(const id of ['shot','power']){
+  const shot=practice('magnetic',310),normal=practice('normal',310);
+  shot.playerMove(id);normal.playerMove(id);
+  ticks(shot,shot.p.move.def.windows[0].first);ticks(normal,normal.p.move.def.windows[0].first);
+  assert(shot.projectiles[0].speed>normal.projectiles[0].speed);
+  assert(shot.projectiles[0].damage>normal.projectiles[0].damage);
+ }
+});
+
+test('Orbiting Magnetic Orbs hit by contact, sometimes stun and launch only the surviving slots',()=>{
+ for(const roll of [.1,.92]){
+  const g=practice('magnetic',315);
+  g.command('special');ticks(g,46);assert.equal(g.p.orbs,3);
+  const x=g.orbPosition(0).x;
+  g.t.x=x+(x>g.p.x?47:-47);
+  context.Math.random=()=>roll;
+  try{g.updateOrbitingOrbs();}finally{delete context.Math.random;}
+  assert.equal(g.p.orbs,2);
+  assert(!g.p.orbSlots.includes(0));
+  assert.equal(g.t.stagger>g.frame,roll<.35);
+  g.actionInput('attack',true);
+  assert.equal(g.p.orbs,0);
+  assert.equal(g.projectiles.filter(q=>q.style==='magOrb').length,2);
+ }
+});
+
+test('R2 is the unique action on standard and raw DualSense, while R1 taps or charges arrows',()=>{
+ for(const mapping of ['standard','']){
+  const g=practice('magnetic',220);g.d.hp=g.d.max;g.d.x=g.p.x+138;
+  const r2=firePad(g,[7],[],[0,0],mapping);
+  assert.equal(g.manipulation.candidate.type,'heldAxe');
+  assert.equal(g.chargeGesture,null);firePad(g,[],r2,[0,0],mapping);
+  const anchor=g.manipulationPosition();
+  ticks(g,15);
+  assert.equal(g.d.hasAxe,true);assert.equal(g.disarmStruggling(),true);
+  assert.equal(g.manipulationPosition().x,anchor.x);
+  assert.equal(g.projectiles.some(q=>q.axe),false);
+  ticks(g,1);assert.equal(g.disarmStruggling(),false);
+  ticks(g,7);assert.notEqual(g.manipulationPosition().x,anchor.x);
+  assert.equal(g.projectiles.some(q=>q.axe),false);
+  ticks(g,5);
+  assert.equal(g.d.hasAxe,false);
+  assert.equal(g.manipulation,null);
+  assert.equal(g.projectiles.find(q=>q.axe).speed,43);
+  const normal=practice('normal',200);
+  const unique=firePad(normal,[7],[],[0,0],mapping);firePad(normal,[],unique,[0,0],mapping);
+  assert.equal(normal.p.move,null);
+  const r1=firePad(normal,[5],[],[0,0],mapping);firePad(normal,[],r1,[0,0],mapping);
+  assert.equal(normal.p.move.id,'shot');
+  ticks(normal,40);
+  const charge=firePad(normal,[5],[],[0,0],mapping);ticks(normal,60);firePad(normal,[],charge,[0,0],mapping);
+  assert.equal(normal.p.move.id,'power');
+ }
+});
+
+test('Magnetic Manipulation catches a flying axe and redirects it to its original owner',()=>{
+ const g=practice('magnetic',550);g.d.hp=g.d.max;g.d.x=g.p.x+310;
+ assert(g.dwarfMove('throw'));ticks(g,31);
+ const original=g.projectiles.find(q=>q.style==='dwarfAxe');
+ assert(original);
+ g.actionInput('unique',true);assert.equal(g.manipulation.candidate.object,original);
+ const x=original.x;ticks(g,22);assert.equal(original.x,x);
+ g.actionInput('unique',false);ticks(g,1);
+ assert(!g.projectiles.includes(original));
+ assert.equal(g.projectiles.find(q=>q.axe).target,g.d);
+ ticks(g,15);assert(g.timeline.some(h=>h.who==='dwarf'&&h.move==='Magnetic Axe Return'));
+ assert.equal(g.d.elements?.magnetic,undefined);
+});
+
+test('Holding unique action can select armor, hold it rigid and throw it, or draw and fire metal scrap',()=>{
+ const g=practice('magnetic',440);g.d.hp=g.d.max;g.d.x=g.p.x+280;
+ const metal={x:g.p.x+132,y:0,kind:'metal'};g.looseObjects=[metal];
+ let held=firePad(g,[7]);assert.equal(g.manipulation.candidate.object,metal);
+ held=firePad(g,[7,15],held);assert.equal(g.manipulation.candidate.type,'heldAxe');
+ held=firePad(g,[7],held);held=firePad(g,[7,15],held);assert.equal(g.manipulation.candidate.type,'armor');
+ ticks(g,18);
+ assert(g.d.manipulated&&g.d.y>77&&g.d.move===null);
+ firePad(g,[],held);ticks(g,1);assert(g.d.magneticCarry&&!g.d.manipulated);
+ ticks(g,25);assert(!g.d.magneticCarry);assert(g.d.hasAxe);
+ assert(g.timeline.some(h=>h.who==='troll'&&h.move==='Magnetic Armor Throw'));
+ g.actionInput('unique',true);assert.equal(g.manipulation.candidate.object,metal);
+ ticks(g,16);assert(g.manipulationPosition().x<metal.x);
+ g.actionInput('unique',false);ticks(g,1);
+ const scrap=g.projectiles.find(q=>q.name==='Magnetic Metal Shot');
+ assert(scrap&&scrap.target===g.d);
+ assert(!g.looseObjects.includes(metal));
+});
+
+test('Reprogramming freezes the guard during the hold and makes it attack enemies on release',()=>{
+ const g=new Glade({gem:'magnetic',start:'arena',ai:'idle',practiceEnemy:'machine',heroHP:true,trollHP:true});
+ g.p.x=1450;g.d.x=1534;g.t.x=1690;
+ g.actionInput('unique',true);
+ assert.equal(g.manipulation.candidate.type,'robot');
+ ticks(g,48);assert(g.d.manipulated);assert.equal(g.d.x,1534);assert.equal(g.d.move,null);
+ g.actionInput('unique',false);ticks(g,1);
+ assert(g.d.reprogrammed>g.frame&&!g.d.manipulated);
+ ticks(g,100);assert(g.timeline.some(h=>h.who==='troll'&&h.move==='Reprogrammed Piston Strike'));
+ assert(!g.timeline.some(h=>h.who==='hero'));
+ const held=practice('magnetic',410);held.d.hp=held.d.max;held.d.hasAxe=false;held.d.x=held.p.x+180;
+ held.actionInput('unique',true);ticks(held,16);held.activate('storm');
+ assert(!held.d.manipulated);assert.equal(held.d.y,0);assert.equal(held.manipulation,null);
+});
+
+test('Magnetic disarm tether and release follow the raised palm on both facings',()=>{
+ const previous=art.magnetic;
+ art.magnetic={};
+ for(const [pose,width,height] of [['dragon1',182,318],['dodge2',267,300]]){
+  art.magnetic[pose]={...ASSETS.magnetic[pose],image:{width,height}};
+ }
+ try{
+  for(const face of [-1,1]){
+   const g=practice('magnetic',400);g.p.x=1600;g.d.hp=g.d.max;g.d.x=g.p.x+face*185;g.d.face=-face;
+   g.actionInput('unique',true);ticks(g,8);
+   const [x,y]=magneticDisarmHand(g,1120),placement=heroPlacement(g,1120);
+   assert.equal(placement.pose,'dragon1');
+   const expected=effectPoint(placement,164,57);
+   assert.equal(x,expected[0]);assert.equal(y,expected[1]);
+   assert.equal(Math.sign(x-placement.x),face);
+   g.actionInput('unique',false);ticks(g,20);
+   const palm=g.effects.find(f=>f.kind==='magPalm');
+   const release=heroPlacement(g,0),tip=effectPoint(release,246,65);
+   assert.equal(release.pose,'dodge2');
+   assert.equal(palm.x,tip[0]);assert.equal(FLOOR-palm.y,tip[1]);
+  }
+ }finally{art.magnetic=previous;}
+});
+
+test('Sunmirror Lake rejects jump routes until Ice form freezes the crossing at the marker',()=>{
+ const g=new Glade({start:'lake',ai:'idle'});
+ assert.equal(g.room,LAKE.room);
+ g.p.x=LAKE.left-4;g.input.x=1;g.input.run=true;
+ g.jump();ticks(g,20);g.jump();
+ for(let i=0;i<100&&!g.lake.splash;i++)ticks(g,1);
+ assert.equal(g.p.x,LAKE.marker);assert(g.lake.splash);assert(!g.lake.crossed);
+ g.p.x=LAKE.stone;
+ let buttons=firePad(g,[7]);firePad(g,[],buttons);
+ assert.equal(g.currentGem(),'ice');assert.equal(g.p.move,null);
+ g.p.x=LAKE.marker-40;buttons=firePad(g,[7]);firePad(g,[],buttons);
+ assert.equal(g.p.move,null);
+ g.p.x=LAKE.marker;buttons=firePad(g,[7]);firePad(g,[],buttons);
+ assert.equal(g.p.move.id,'freezeLake');
+ ticks(g,LAKE.aim);assert.equal(g.lake.progress,0);
+ ticks(g,45);assert(g.lake.progress>.30&&g.lake.progress<.45);
+ assert.equal(g.p.x,LAKE.marker);assert(!g.lake.frozen);
+ ticks(g,LAKE.duration-LAKE.aim-45);
+ assert.equal(g.lake.progress,1);assert(g.lake.frozen);
+ g.activate('normal');g.input.x=1;g.input.run=false;ticks(g,290);
+ assert(g.p.x>LAKE.right&&g.lake.crossed);assert.equal(g.p.y,0);
+ g.reset('lake');assert(!g.lake.frozen&&!g.lake.crossed);
+});
+
+test('The lake stops Storm teleport before the far bank and holds the beam on the impact while the ice front spreads outward',()=>{
+ const g=new Glade({start:'lake',gem:'storm',gemTime:'unlimited',ai:'idle'});
+ g.p.x=LAKE.right-50;g.p.y=70;g.input.x=1;
+ g.command('dodge');ticks(g,18);
+ assert(g.p.x<LAKE.right&&!g.lake.crossed);
+ const previous=art.ice;
+ art.ice={hyper2:{...ASSETS.ice.hyper2,image:{width:318,height:265}}};
+ try{
+  g.reset('lake');g.activate('ice');g.p.x=LAKE.marker;g.actionInput('unique',true);ticks(g,LAKE.aim+27);
+  const a=lakeBeamSegment(g,LAKE.room*1120,heroPlacement(g,LAKE.room*1120));
+  assert.equal(a.endY,FLOOR);assert(a.x<a.endX&&a.y<a.endY);
+  ticks(g,50);
+  const b=lakeBeamSegment(g,LAKE.room*1120,heroPlacement(g,LAKE.room*1120));
+  assert.equal(a.endX,LAKE.impact-LAKE.room*1120);
+  assert.equal(b.endX,a.endX);assert.equal(b.endY,FLOOR);
+  const first=lakeIceFront(.2),later=lakeIceFront(.65);
+  assert(later[0][0]>first[0][0]);assert(later[30][1]>first[30][1]);
+  assert(later[60][0]<first[60][0]);assert(later[90][1]<first[90][1]);
+ }finally{art.ice=previous;}
+});
+
+test('Distant canopies sway independently while the forest floor and seams stay anchored',()=>{
+ for(const scene of GLADE_SCENERY){
+  const x=scene.canopy[0][0];
+  assert.notEqual(canopyDisplacement(scene,x,40,0),canopyDisplacement(scene,x,40,1.3));
+  const [center,,top,base]=scene.distant[0],sample=top+(base-top)*.34;
+  assert.notEqual(canopyDisplacement(scene,center,sample,0),canopyDisplacement(scene,center,sample,1.3));
+  for(const time of [0,1.3,5.2]){
+   assert.equal(Math.abs(canopyDisplacement(scene,x,448,time)),0);
+   assert.equal(Math.abs(canopyDisplacement(scene,0,40,time)),0);
+  }
+ }
+});
+
+test('The sixth Ice Wall block catches projectiles at its new height',()=>{
+ assert.equal(ICE_WALL_BLOCKS,6);assert.equal(ICE_WALL_HEIGHT,168);
+ assert.ok(ASSETS.ice.wallColumn.src.startsWith('data:image/webp;'));
+ const g=practice('ice',450);
+ assert(g.playerMove('dragon'));ticks(g,g.p.move.def.windows[0].first);
+ assert.equal(g.wall.hp,3);
+ const axe=y=>({x:g.wall.x-29,y,dir:1,speed:516,vy:0,style:'dwarfAxe',life:10});
+ g.projectiles.push(axe(151));ticks(g,1);
+ assert.equal(g.wall.hp,2);assert.equal(g.projectiles.length,0);
+ g.projectiles.push(axe(ICE_WALL_HEIGHT+1));ticks(g,1);
+ assert.equal(g.wall.hp,2);assert.equal(g.projectiles.length,1);
+});

@@ -4,13 +4,14 @@ Sunny Glade is the current playable build. It includes Woodland Entrance, Stream
 
 ## Run locally
 
-Open `dist/index.html` in a browser. The standalone build contains its game assets and requires no package installation. For localhost playback, run `python3 -m http.server 8000`, then open `http://localhost:8000/dist/`.
+Open `dist/index.html` in a browser with the `dist/assets/` directory alongside it. For localhost playback, run `python3 -m http.server 8000`, then open `http://localhost:8000/dist/`.
 
-## Work on the game
+## Project files
 
-- `dist/index.html` contains the game, stage data, UI and embedded art.
+- `dist/index.html` contains the game, stage data, and UI.
+- `dist/assets/` contains the current sprite and scenery bundles. The original image bytes are preserved.
 - `src/elemental-effects.js` contains the source renderer for elemental auras and effects.
-- `tools/build-elemental-effects.cjs` updates the elemental renderer in the standalone build.
+- `tools/build-elemental-effects.cjs` updates the elemental renderer in the playable build.
 - `tests/sunny-glade.test.cjs` covers gameplay. Run `node --test tests/*.test.cjs`.
 - `ELEMENTAL-EFFECTS.md` documents the current visual requirements.
 
