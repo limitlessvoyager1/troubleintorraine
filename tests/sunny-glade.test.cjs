@@ -418,7 +418,7 @@ test('Every form keeps arrows at a fixed render height with the grounded silhoue
  }
 });
 test('All Fire moves register their intended impacts in the live simulation',()=>{
- const scenes=[['combo',104,3],['drop',164,1],['dodge',141,1],
+ const scenes=[['combo',104,3],['dodge',141,1],
   ['flying',78,4],['dragon',89,2],['hyper',246,2],['spin',136,3],['shot',230,1],['power',230,2]];
  for(const [move,gap,count] of scenes){
   const g=practice('fire',gap);
@@ -482,15 +482,22 @@ test('A fireball-only hit causes a standing reaction and never knocks the troll 
  assert.equal(hits(g)[0].move,'Uppercut Fireball');assert(!hits(g)[0].knocked);
  assert.equal(g.t.down,0);assert.equal(g.t.y,0);
 });
-test('A Fire neutral jump has six takeoff frames and does not attack without an airborne press',()=>{
- const g=practice('fire',550),x=g.p.x;
- g.command('jump');ticks(g,5);
- assert.equal(g.p.y,0);assert.equal(heroKey(g),'fireAir2');
- g.input.x=1; ticks(g,1);assert(g.p.y>0);
- ticks(g,17);assert(Math.abs(g.p.y-126)<.001);
- ticks(g,18);
- assert.equal(g.p.y,0);assert.equal(g.p.move,null);assert.equal(g.p.leap,null);
- assert.equal(hits(g).length,0);assert.equal(g.p.x,x);
+test('Fire jumps have six takeoff frames and preserve their original direction without attacking',()=>{
+ for(const dir of [-1,0,1]){
+  const g=practice('fire',550),x=g.p.x;
+  g.input.x=dir;g.command('jump');ticks(g,5);
+  assert.equal(g.p.y,0);
+  assert.equal(heroKey(g),dir?'fireAir5':'fireAir2');
+  g.input.x=-dir;
+  ticks(g,1);assert(g.p.y>0);
+  ticks(g,17);assert(Math.abs(g.p.y-126)<.001);
+  ticks(g,18);
+  assert.equal(g.p.y,0);
+  assert.equal(g.p.move,null);
+  assert.equal(g.p.leap,null);
+  assert.equal(hits(g).length,0);
+  assert(Math.abs(g.p.x-x-dir*258*36/60)<.01);
+ }
 });
 test('Rakuen is a planted-axis axe kick, crumples standing enemies and slams airborne ones',()=>{
  for(const airborne of [false,true]){
@@ -519,30 +526,48 @@ test('Rakuen is a planted-axis axe kick, crumples standing enemies and slams air
   assert.equal(hits(g).length,1);
  }
 });
-test('Fire forward aerial kick plants on landing and holds a short, inactive recovery',()=>{
- for(const [side,height,vy] of [[1,12,-160],[-1,152,340],[1,83,-52]]){
-  const g=practice('fire',side*300);g.p.x=1650;g.p.face=side;g.t.x=1650+side*300;
-  g.p.y=height;g.p.vy=vy;g.input.x=side;g.input.run=true;
-  tap(g);
-  const move=g.p.move;assert.equal(move.id,'drop');
-  for(let i=0;i<110&&move.landedAt===undefined;i++)g.tick();
-  assert.equal(move.landedAt,g.frame);
-  assert.equal(g.p.y,0);assert.equal(g.p.speed,0);assert.equal(heroKey(g),'drop0');
-  const planted=g.p.x;
-  for(let i=0;i<13;i++){
-   assert.equal(g.playerMove('combo'),false);
-   g.command('jump');assert.equal(g.p.vy,0);
-   g.tick();assert.equal(g.p.x,planted);assert.equal(hits(g).length,0);
-  }
-  assert.equal(g.p.move,null);
-  g.tick();assert((g.p.x-planted)*side>0);
+test('Hōō Zan uses one airborne wing slash and locks Reina in place for either landing recovery',()=>{
+ for(const [dir,press,recovery] of [[1,15,5],[-1,20,5],[1,31,10]]){
+  const g=practice('fire',dir*(press===31?178:193)),x=g.p.x;
+  g.input.x=dir;g.command('jump');ticks(g,press);
+  g.input.x=-dir;tap(g);
+  const m=g.p.move,w=m.def.windows[0];
+  assert.equal(m.def.name,'Hōō Zan');
+  assert.equal(m.dir,dir);assert.equal(w.first,8);assert.equal(w.last,12);
+  assert.equal(heroKey(g),'houou0');
+  ticks(g,7);assert.equal(hits(g).length,0);
+  ticks(g,1);assert.equal(heroKey(g),'houou2');
+  assert.equal(hits(g)[0]?.move,'Hōō Zan');assert.equal(hits(g)[0]?.knocked,false);
+  assert.equal(g.hitstopFrames,5);assert(g.t.fireBurn.until>g.frame);
+  assert(g.effects.some(f=>f.kind==='fireWing'));
+  assert((g.p.x-x)*dir>75);
+  while(m.landedAt===undefined){tap(g);g.advance();}
+  assert.equal(m.landingRecovery,recovery);
+  assert.equal(heroKey(g),'fireAir5');
+  const landed=g.p.x;
+  for(let n=0;n<recovery;n++){assert.equal(g.playerMove('combo'),false);g.advance();assert.equal(g.p.x,landed);}
+  assert.equal(g.p.move,null);assert.equal(hits(g).length,1);
  }
 });
-test('Rakuen ignores attack presses too late in the descent',()=>{
- const g=practice('fire',120);
- g.command('jump');ticks(g,36);tap(g);
- assert.equal(g.p.move,null);
- ticks(g,12);assert.equal(hits(g).length,0);
+test('Hōō Zan sweeps the sword overhead, down and back across Reina',()=>{
+ const g=practice('fire',550);
+ g.input.x=1;g.command('jump');ticks(g,15);tap(g);
+ const quadrants=[];
+ for(const advance of [0,4,4,3]){
+  ticks(g,advance);
+  const [guardX,guardY,tipX,tipY]=ASSETS.fire[heroKey(g)].sword;
+  quadrants.push([Math.sign(tipX-guardX),Math.sign(tipY-guardY)]);
+ }
+ assert.deepEqual(quadrants,[[-1,1],[1,-1],[1,1],[-1,1]]);
+ assert.equal(g.projectiles.length,0);
+});
+test('Both Fire aerials consistently ignore attack presses too late in the descent',()=>{
+ for(const dir of [0,1]){
+  const g=practice('fire',120);
+  g.input.x=dir;g.command('jump');ticks(g,36);tap(g);
+  assert.equal(g.p.move,null);
+  ticks(g,12);assert.equal(hits(g).length,0);
+ }
 });
 test('Enbu uses deliberate three-part timing, knockdown and exact hitstop',()=>{
  const g=practice('fire',102);
