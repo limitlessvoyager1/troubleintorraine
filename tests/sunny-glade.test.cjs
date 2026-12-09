@@ -1811,3 +1811,57 @@ test('Hanabi direct contact knocks down, burns, and limits fragment hits per ene
  for(const enemy of ['troll','dwarf'])
   assert(g.timeline.filter(e=>e.who===enemy&&e.move==='Hanabi Fragment').length<=2);
 });
+
+test('Hyakka Ryōran confirms one target, then applies nine thrusts, a finisher and a standing pushback',()=>{
+ for(const dir of [-1,1]){
+  const g=practice('normal');
+  g.p.x=1610;g.t.x=1610+dir*245;g.d.x=g.t.x+dir*12;g.d.hp=g.d.max;
+  g.input.x=dir;tap(g,'special');g.input.x=0;
+  const m=g.p.move;
+  assert.equal(m.def.name,'Hyakka Ryōran');
+  ticks(g,7);assert.equal(g.p.x,1610);assert.equal(hits(g).length,0);
+  ticks(g,1);assert.equal(g.p.x,1610+dir*16.325);
+  while(m.confirmAt===undefined&&g.frame<24)g.advance();
+  assert.equal(m.target,g.t);assert.equal(hits(g).length,1);consumeHitstop(g,4);
+  const plant=g.p.x,target=g.t.x;
+  const verifyTip=()=>{
+   const spark=g.effects.find(f=>f.kind==='hyakkaTip'&&f.start===g.frame);
+   assert.ok(spark);
+   const asset=ASSETS.normal[heroKey(g)],scale=asset.scale*1.1;
+   const tip=asset.sword.slice(2);
+   assert.ok(Math.abs(spark.x-plant-dir*(tip[0]-asset.px)*scale)<1e-8);
+   assert.ok(Math.abs(spark.y-(Math.max(...asset.support.map(([,y])=>y))-tip[1])*scale)<1e-8);
+  };
+  verifyTip();
+  for(let i=0;i<9;i++){
+   for(let f=0;f<4;f++)g.advance();
+   assert.equal(hits(g).length,2+i);assert.equal(g.p.x,plant);assert.equal(g.t.x,target);
+   verifyTip();consumeHitstop(g,1);
+  }
+  ticks(g,7);verifyTip();consumeHitstop(g,6);assert.equal(hits(g).at(-1).damage,22);
+  ticks(g,9);consumeHitstop(g,4);
+  assert.equal(hits(g).at(-1).knocked,false);assert.equal(g.t.down,0);assert.ok(g.p.y>0);
+  ticks(g,11);const landed=g.p.x;assert.equal(g.p.y,0);
+  ticks(g,13);assert.equal(g.p.x,landed);assert.equal(g.p.move,m);
+  ticks(g,1);assert.equal(g.p.move,null);
+  assert.ok((g.t.x-g.p.x)*dir>325);assert.equal(g.d.hp,g.d.max);
+ }
+});
+
+test('A missed Hyakka Ryōran has 24 frames of recovery and an interrupted flurry cannot deal more hits',()=>{
+ const g=practice('normal',410),x=g.p.x;
+ g.input.x=1;tap(g,'special');g.input.x=0;
+ const m=g.p.move;
+ ticks(g,24);assert.ok(Math.abs(g.p.x-x+102-.8*(352+102))<1e-8);assert.equal(g.frame-m.landedAt,0);
+ assert.equal(g.effects.filter(f=>f.kind==='hyakkaTip').length,1);
+ ticks(g,23);assert.equal(g.p.move,m);assert.equal(m.target,undefined);assert.equal(hits(g).length,0);
+ ticks(g,1);assert.equal(g.p.move,null);
+ const interrupted=practice('normal',220);
+ interrupted.input.x=1;tap(interrupted,'special');interrupted.input.x=0;
+ ticks(interrupted,16);assert.ok(hits(interrupted).length>=1);
+ const hp=interrupted.t.hp;
+ interrupted.applyDamage('hero',9,120,-1,'Enemy attack');
+ ticks(interrupted,100);assert.equal(interrupted.t.hp,hp);
+ const earth=practice('earth');earth.input.x=1;tap(earth,'special');
+ assert.equal(earth.p.move.def.name,'Hyper Slashes + Thrust');
+});
