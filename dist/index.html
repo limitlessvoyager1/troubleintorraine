@@ -123,6 +123,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="assets/sakura-tsumuji.js"></script>
 <script src="assets/reina-jump.js"></script>
 <script src="assets/hien-zan.js"></script>
+<script src="assets/tenku-hanagiri.js"></script>
 <script>
 /* BEGIN TORRAINE ELEMENTAL EFFECTS */
 (function(root){
@@ -693,6 +694,7 @@ const GLADE_MUZZLES={"normal":{"shot":[49,98],"power":[49,98]},"earth":{"shot":[
 
 
 
+
 'use strict';
 
 const W=1120,H=630,FLOOR=477,HZ=60,DT=1/HZ,GRAVITY=1370;
@@ -780,13 +782,22 @@ function hienBladeAngle(age){
  const active=age-HIEN_ZAN.startup;
  return active<=2?Math.PI*(-1/3+clamp(active/2,0,1)/3):Math.PI*2/3*clamp((active-2)/5,0,1);
 }
+const TENKU={launch:5,rise:9,finisher:14,fall:20,land:39,recovery:30,height:145};
+const TENKU_HITS=[
+ {frame:TENKU.launch,reach:71,damage:12,stop:2},
+ {frame:TENKU.rise,reach:84,damage:15,stop:3},
+ {frame:TENKU.finisher,reach:157,damage:27,stop:12}
+];
+const isTenku=m=>m?.form==='normal'&&m.id==='dragon';
+const tenkuRiseHeight=age=>TENKU.height*(.10+.90*Math.sin((age-TENKU.launch)/(TENKU.finisher-TENKU.launch)*Math.PI/2));
 const OVERRIDES={
  fire:{
   combo:{cues:[.15,.42,.71]},charge:{damage:[34],cues:[.42]},flying:{damage:[6,7,10],cues:[.32,.40,.48],duration:.91,range:119},dragon:{damage:[],cues:[.37]},
   hyper:{damage:[14,16],cues:[.24,.43],duration:.81},dodge:{damage:[],cues:[]}
  },
  normal:{combo:{name:'Hanafubuki',damage:HANAFUBUKI.map(hit=>hit.damage),cues:HANAFUBUKI.map(hit=>hit.startup/HZ),duration:2.07},charge:{name:'Sakura Tsumuji',duration:40/HZ,cues:[6/HZ,16/HZ],damage:[18,34],range:148},
-  slash:{name:'Rakka',cues:[5/HZ]},drop:{name:'Ōka Geri',cues:[6/HZ]},flying:{name:'Hien Zan',duration:38/HZ,cues:[8/HZ],damage:[28],range:158,travel:0}},
+  slash:{name:'Rakka',cues:[5/HZ]},drop:{name:'Ōka Geri',cues:[6/HZ]},
+  dragon:{name:'Tenkū Hanagiri',duration:50/HZ,cues:[5/HZ,9/HZ,14/HZ],damage:[12,15,27],rise:0},flying:{name:'Hien Zan',duration:38/HZ,cues:[8/HZ],damage:[28],range:158,travel:0}},
  earth:{charge:{damage:[30,13],cues:[.41,.63]},flying:{travel:280}},
  ice:{
   combo:{cues:[.18,.46,.77],duration:1.08},
@@ -833,6 +844,7 @@ function phase(move,frame){
  const age=frame-move.start,last=move.def.windows.at(-1),first=move.def.windows[0];
  if(move.landedAt!==undefined)return {age,state:'Recovery',pulse:-1};
  if(!first)return {age,state:'Action',pulse:-1};
+ if(isTenku(move)&&age>TENKU.finisher&&age<TENKU.fall)return {age,state:'Apex',pulse:-1};
  const pulse=move.def.windows.findIndex(w=>age>=w.first&&age<=w.last);
  return {age,pulse,state:pulse>=0?'Active':age<first.first?'Startup':age>last.last?'Recovery':'Between hits'};
 }
@@ -843,7 +855,7 @@ class Glade{
   this.reset();
  }
  reset(place=this.options.start){
-  this.cancelManipulation();this.frame=0;this.visualFrame=0;this.chargeGesture=null;this.comboLink=null;this.slowUntil=0;this.hitstopFrames=0;this.hanafubukiImpact=null;this.sakuraImpact=null;this.hienImpact=null;this.motionCarry=0;this.lastFireImpact=null;
+  this.cancelManipulation();this.frame=0;this.visualFrame=0;this.chargeGesture=null;this.comboLink=null;this.slowUntil=0;this.hitstopFrames=0;this.hanafubukiImpact=null;this.sakuraImpact=null;this.hienImpact=null;this.tenkuImpact=null;this.motionCarry=0;this.lastFireImpact=null;
   this.effects=[];this.projectiles=[];this.magneticBlade=null;this.magneticRecall=null;this.magneticWave=null;this.metalLift=null;this.timeline=[];this.last=null;this.lastMove={};this.wall=null;this.vortex=null;
   this.looseObjects=[{x:1580,y:0,kind:'branch'},{x:1840,y:0,kind:'stone'}];
   this.lake={progress:0,frozen:false,crossed:false,splash:null};
@@ -1029,6 +1041,7 @@ class Glade{
    cmd=p.y>2?(leapDirection?'drop':'slash'):(this.input.x&&this.input.run?'flying':'combo');
   }
   if(cmd==='special'){
+   if(this.currentGem()==='normal'&&p.y===0&&!this.input.x&&this.input.y)return;
    if(!p.move&&this.input.x)p.face=Math.sign(this.input.x);
    cmd=p.y>3?'spin':this.input.x?'hyper':'dragon';
   }
@@ -1047,9 +1060,12 @@ class Glade{
   const p=this.p,form=this.currentGem();
   if(!REGULAR_MOVES[id]||p.move||p.down>this.frame||p.stagger>this.frame||p.hp<=0)return false;
   if(id==='dodge'&&(p.y>0||p.vy>0)&&form!=='storm')return false;
-  const hien=form==='normal'&&id==='flying';
+  const hien=form==='normal'&&id==='flying',tenku=isTenku({id,form});
+  if(tenku&&(p.y>0||p.vy!==0||p.leap))return false;
   if(hien&&(p.y>0||p.vy!==0||p.leap||!this.input.run||!this.input.x||p.hienRunSpent))return false;
   let def=playerDefinition(form,id),comboIndex=0,comboCount=0;
+  if(tenku)def={...def,length:TENKU.fall+TENKU.recovery,windows:
+   TENKU_HITS.map(hit=>windowOf(hit.frame,1,hit.damage,hit.reach,154,0))};
   const aerial=form==='normal'?REINA_AIR_ATTACKS[id]:null;
   if(aerial){
    if(p.y<=0||p.leap?.attackUsed)return false;
@@ -1094,6 +1110,11 @@ class Glade{
   if(id==='slash'&&form==='fire'&&p.y>0)p.vy=Math.min(p.vy,100);
   if(id==='flying'&&p.y===0&&usesFlyingKick(form))p.vy=348;
   const m=p.move={id,form,def,start:this.frame,dir:p.face,spent:new Set(),contacts:new Set(),comboIndex,comboCount};
+  if(tenku){
+   m.tenkuLinks=new Set();p.recoil=0;p.speed=0;
+   this.fx('tenkuStartup',p.x,p.y,{dir:m.dir,life:18});
+   this.sound?.('tenkuStartup');
+  }
   if(aerial&&id==='slash')this.fx('rakkaGlint',p.x,p.y,{dir:m.dir,life:5});
   if(isSakuraMove(m)){
    m.power=power;m.sakuraLinked=new Set();p.recoil=0;
@@ -1155,6 +1176,7 @@ class Glade{
   const p=this.p,t=this.t,target=which==='hero'?p:which==='dwarf'?this.d:t;
   if(target.hp<=0)return false;
   const form=this.currentGem(),age=phase(p.move,this.frame).age;
+  if(which==='hero'&&isTenku(p.move)&&age<=TENKU.rise)return false;
   if(which==='hero'&&p.move?.form==='magnetic'&&p.move.id==='dodge'&&age<MAGNETIC_SHIELD_FRAMES){
    if(element==='normal'&&source&&source.hp>0){
     source.move=null;source.stagger=Math.max(source.stagger,this.frame+45);
@@ -1277,11 +1299,12 @@ class Glade{
   }
   if(target.down<=this.frame||uppercutFinish)target.recoil=target.frozenUntil>this.frame?0:force*dir;
   const magneticKnock=which!=='hero'&&element==='magnetic'&&force>=510;
-  const reinaKnock=which!=='hero'&&(isHienZan(source)||source?.form==='normal'&&source.id==='drop');
+  const tenkuKnock=which!=='hero'&&isTenku(source)&&(part===2||target.y>12&&!source.tenkuLinks.has(target));
+  const reinaKnock=which!=='hero'&&(isHienZan(source)||source?.form==='normal'&&source.id==='drop'||tenkuKnock);
   const knocked=which==='hero'&&force>=510||uppercutFinish||magneticKnock||reinaKnock;
   if(target.frozenUntil<=this.frame&&(knocked||launch>95))target.vy=Math.max(target.vy,launch);
   if(knocked){
-   target.down=this.frame+(uppercutFinish?57:49);target.move=null;
+   target.down=this.frame+(tenkuKnock&&part===2?78:uppercutFinish?57:49);target.move=null;
    if(uppercutFinish||magneticKnock||reinaKnock){target.downStart=this.frame;target.downDir=dir;target.downLanded=false;}
   }
   else if(which==='hero'&&form!=='earth'){
@@ -1452,6 +1475,59 @@ class Glade{
  }
  jumpGravity(){
   return this.p.leap&&!this.p.double&&this.currentGem()==='normal'?REINA_JUMP_GRAVITY:GRAVITY;
+ }
+ updateTenku(m){
+  const p=this.p,age=this.frame-m.start;
+  const {launch,rise,finisher,fall,land,height}=TENKU;
+  p.y=age<launch?0:age<=finisher?tenkuRiseHeight(age):
+   age<fall?height:height*(1-clamp((age-fall)/(land-fall),0,1)**2);
+  p.vy=0;
+  if(age===launch)this.fx('tenkuPush',p.x,0,{dir:m.dir,life:24});
+  if(age===rise)this.fx('tenkuPillar',p.x,0,{dir:m.dir,move:m,life:34});
+  if(age===launch)this.fx('tenkuSweep',p.x,0,{dir:m.dir,path:tenkuBladePath(),life:24});
+  if(age===fall)this.sound?.('tenkuFall');
+  if(age===land)this.fx('dust',p.x,0,{life:20});
+  if(age===46)this.fx('tenkuFlick',p.x,65,{dir:m.dir,life:13});
+  if(age>=m.def.length){p.move=null;return;}
+  const index=m.def.windows.findIndex(w=>w.first===age);
+  if(index<0)return;
+  const w=m.def.windows[index],last=index===2,dir=m.dir;
+  let connected=false;
+  if(this.room===1)for(const enemy of this.enemies()){
+   if(enemy.hp<=0)continue;
+   const gap=(enemy.x-p.x)*dir,margin=enemyRadius(enemy)*.38;
+   const low=last?p.y-126:p.y-(index===0?36:78),high=p.y+(last?155:118);
+   if(gap<-margin||gap>w.reach+margin||enemy.y+enemyHeight(enemy)<low||enemy.y>high)continue;
+   const airborne=enemy.y>12&&!m.tenkuLinks.has(enemy);
+   if(!this.applyDamage(this.enemyKey(enemy),w.damage,last?980:0,dir,m.def.name,last?505:0,'normal',index,m))continue;
+   enemy.move=null;
+   connected=true;
+   const strikeY=clamp(p.y+(last?104:index===1?52:39),enemy.y+13,enemy.y+enemyHeight(enemy));
+   this.fx('tenkuSpark',enemy.x-dir*enemyRadius(enemy)*.3,strikeY,{dir,part:index,life:last?26:19});
+   if(last)enemy.tenkuLaunch={started:this.frame,dir,bounced:false};
+   else{
+    if(airborne)enemy.vy=Math.min(enemy.vy,-155);
+    else{
+     m.tenkuLinks.add(enemy);
+     enemy.vy=index===1?136:0;
+    }
+    enemy.recoil=0;enemy.stagger=Math.max(enemy.stagger,this.frame+19);
+   }
+  }
+  if(connected){
+   this.hitstopFrames=Math.max(this.hitstopFrames,TENKU_HITS[index].stop);
+   if(last)this.tenkuImpact=this.visualFrame;
+   this.sound?.(['tenkuLow','tenkuMiddle','tenkuFinal'][index]);
+  }else if(last)this.sound?.('tenkuFall');
+  if(last)this.fx('tenkuBurst',p.x,p.y,{dir,move:m,life:26,connected});
+ }
+ finishTenkuLanding(target){
+  const launch=target.tenkuLaunch;
+  if(!launch||target.y>0||target.vy>0||this.frame===launch.started)return;
+  if(launch.bounced){target.tenkuLaunch=null;return;}
+  target.vy=122;target.recoil=0;launch.bounced=true;
+  this.fx('tenkuLand',target.x,0,{dir:launch.dir,life:25});
+  this.sound?.('tenkuLand');
  }
  hienContact(m,w,age){
   const p=this.p,dir=m.dir;
@@ -1705,6 +1781,7 @@ class Glade{
  updatePlayer(){
   const p=this.p,m=p.move,form=this.currentGem();
   if(p.hp<=0)return;
+  if(isTenku(m)&&p.down<=this.frame&&p.stagger<=this.frame){this.updateTenku(m);return;}
   const petalStrike=hanafubukiStep(m),aerial=reinaAirAttack(m),leap=p.leap,hien=isHienZan(m);
   if(!this.input.run&&!hien)p.hienRunSpent=false;
   if(leap&&!leap.launched){
@@ -2209,7 +2286,7 @@ class Glade{
   if(d.manipulated||d.tornadoCarry||d.magneticCarry||d.frozenUntil>this.frame)return;
   if(d.down>this.frame){
    this.physics(d,W+28,ARENA_END-28);
-   this.finishTornadoSlam(d);
+   this.finishTornadoSlam(d);this.finishTenkuLanding(d);
    return;
   }
   if(d.hp<=0||this.room!==1){d.move=null;return;}
@@ -2269,7 +2346,7 @@ class Glade{
   if(t.frozenUntil>this.frame){t.move=null;t.speed=0;return;}
   if(t.down>this.frame){
    this.physics(t,W+42,ARENA_END-54);
-   this.finishTornadoSlam(t);
+   this.finishTornadoSlam(t);this.finishTenkuLanding(t);
    return;
   }
   if(t.hp<=0||this.room!==1){t.move=null;t.speed=0;return;}
@@ -2452,6 +2529,21 @@ function heroKey(g){
   return ['power','arrowTrigger'].includes(g.chargeGesture.kind)?'power1':g.chargeGesture.form==='ice'?'charge3':'charge0';
  if(m){
   const age=g.frame-m.start,percent=age/m.def.length;
+  if(isTenku(m)){
+   if(age<2)return 'tenku4';
+   if(age<TENKU.launch)return 'tenku0';
+   if(age<TENKU.rise)return 'tenku5';
+   if(age<TENKU.finisher)return 'tenku1';
+   if(age<TENKU.finisher+2)return 'tenku2';
+   if(age<TENKU.fall)return 'tenku3';
+   if(age<27)return 'tenku6';
+   if(age<TENKU.land)return 'tenku7';
+   if(age<42)return 'tenku8';
+   if(age<44)return 'tenku9';
+   if(age<47)return 'tenku10';
+   if(age<49)return 'tenku11';
+   return 'idle';
+  }
   if(isHienZan(m))return age<2?'hien4':age<5?'hien5':age<8?'hien0':age<10?'hien3':
    age<12?'hien1':age<15?'hien6':age<17?'hien2':age<21?'hien7':age<27?'hien8':
    age<31?'hien9':age<35?'hien10':age<37?'hien11':'idle';
@@ -3160,7 +3252,9 @@ function paintEnemy(c,g,offset,t){
  const flight=t.sakuraFlight,twist=t.sakuraTwist;
  const launchLean=flight?flight.dir*(flight.landing===undefined?1.18:.86):
   twist?.until>g.frame?twist.dir*.26*(twist.until-g.frame)/14:null;
- const angle=frozen?0:t.manipulated?struggle:launchLean??(falling?fallTilt:lean),drawY=y-(angle?spriteBottom(key,mirror,angle):0);
+ const tenkuSpin=t.tenkuLaunch&&!t.tenkuLaunch.bounced?
+  t.tenkuLaunch.dir*(Math.PI*2+1.52)*clamp((g.frame-t.tenkuLaunch.started)/42,0,1):null;
+ const angle=frozen?0:t.manipulated?struggle:tenkuSpin??launchLean??(falling?fallTilt:lean),drawY=y-(angle?spriteBottom(key,mirror,angle):0);
  const shockAge=g.frame-(t.shockStart??0),shocked=!frozen&&t.shockUntil>g.frame;
  const skeleton=shocked&&shockAge%8<4;
  if(skeleton){
@@ -4054,6 +4148,171 @@ function paintHienEffects(c,g,offset){
   }
  }
 }
+function tenkuBladePath(){
+ const keys=[[0,21,24]];
+ for(const [age,pose] of [[TENKU.launch,'tenku5'],[TENKU.rise,'tenku1'],[TENKU.finisher,'tenku2']]){
+  const frame=ASSETS.normal[pose],scale=frame.scale*REINA_SCALE;
+  const [x,y]=frame.tip;
+  keys.push([age,(x-frame.px)*scale,tenkuRiseHeight(age)+(frame.py-y)*scale]);
+ }
+ return keys;
+}
+function tenkuSlashPoint(keys,age){
+ const i=keys.findIndex(([frame])=>frame>=age);
+ if(i<=0)return keys[i===0?0:keys.length-1].slice(1);
+ const first=keys[i-1],last=keys[i],before=keys[Math.max(0,i-2)],after=keys[Math.min(i+1,keys.length-1)];
+ const span=last[0]-first[0],t=(age-first[0])/span,t2=t*t,t3=t2*t;
+ return [1,2].map(axis=>{
+  const a=first[axis],b=last[axis];
+  const initialSlope=(b-before[axis])*span/(last[0]-before[0]);
+  const finalSlope=(after[axis]-a)*span/(after[0]-first[0]);
+  return a*(2*t3-3*t2+1)+initialSlope*(t3-2*t2+t)+b*(3*t2-2*t3)+finalSlope*(t3-t2);
+ });
+}
+function paintTenkuSlash(c,x,f,age){
+ const progress=Math.min(TENKU.finisher,age+TENKU.launch);
+ const fade=1-clamp((age-11)/13,0,1);
+ if(fade<=0)return;
+ const tail=Math.max(0,age-13)*.75,d=f.dir;
+ const points=Array.from({length:42},(_,i)=>{
+  const t=i/41,[px,py]=tenkuSlashPoint(f.path,tail+(progress-tail)*t);
+  const waist=Math.sin(Math.PI*t)**.65;
+  return {x:x+px*d,y:FLOOR-py,width:(28+progress*1.52)*waist*fade};
+ });
+ const from=points[0],tip=points.at(-1);
+ const ink=c.createLinearGradient(from.x,from.y,tip.x,tip.y);
+ ink.addColorStop(0,rgb('255,87,164',0));
+ ink.addColorStop(.21,rgb('255,110,184',fade*.74));
+ ink.addColorStop(.58,rgb('255,175,219',fade*.96));
+ ink.addColorStop(1,rgb('255,245,251',fade));
+ const core=c.createLinearGradient(from.x,from.y,tip.x,tip.y);
+ core.addColorStop(0,rgb('255,188,228',0));
+ core.addColorStop(.36,rgb('255,196,230',fade*.88));
+ core.addColorStop(.68,rgb('255,246,254',fade));
+ core.addColorStop(1,rgb('255,255,255',fade));
+ const edges=points.map((point,i)=>{
+  const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];
+  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
+  return [dy/len*d,-dx/len*d];
+ });
+ const edge=(amount)=>points.map((point,i)=>[point.x+edges[i][0]*point.width*amount,point.y+edges[i][1]*point.width*amount]);
+ const ribbon=(outer,inner,fill)=>poly(c,[...edge(outer),...edge(inner).reverse()],null,1,fill);
+ c.save();c.globalCompositeOperation='screen';
+ ribbon(.46,-1.34,rgb('255,98,174',fade*.22));
+ ribbon(.16,-1,ink);
+ ribbon(.02,-.64,core);
+ poly(c,edge(-.03).slice(12,40),rgb('255,243,251',fade*.76),1.85);
+ c.restore();
+ for(let i=0;i<13;i++){
+  const p=points[11+i*2],spread=(age*.7+i%4*3);
+  const sparkX=p.x-edges[11+i*2][0]*(p.width*.68+spread);
+  const sparkY=p.y-edges[11+i*2][1]*(p.width*.68+spread)+age*.45;
+  if(i%3===0)stroke(c,sparkX,sparkY,sparkX-d*(4+i%4),sparkY+6+i%3,rgb('255,233,247',fade*.7),1);
+  else sakuraPetal(c,sparkX,sparkY,i+age*.21,1.3+i%3*.45,fade*.9);
+ }
+}
+function paintTenku(c,g,offset,front){
+ for(const f of g.effects){
+  if(!f.kind.startsWith('tenku'))continue;
+  const age=g.frame-f.start,u=clamp(age/f.life,0,1),alpha=1-u,d=f.dir;
+  if(alpha<=0)continue;
+  const x=f.x-offset,y=FLOOR-f.y;
+  if(f.kind==='tenkuPillar'){
+   const rise=clamp(.24+age*.18,0,1),fall=clamp((age-11)/18,0,1);
+   const length=rise*170+(1-rise)*68,base=FLOOR-3;
+   const intensity=rise*(1-fall)**1.35;
+   if(!front&&intensity>0){
+    c.save();c.globalCompositeOperation='screen';
+    const width=29+rise*48+fall*20;
+    const gradient=c.createLinearGradient(x-width,base,x+width,base);
+    gradient.addColorStop(0,rgb('255,99,172',0));
+    gradient.addColorStop(.26,rgb('255,138,197',intensity*.39));
+    gradient.addColorStop(.45,rgb('255,225,249',intensity*.83));
+    gradient.addColorStop(.54,rgb('255,255,255',intensity*.89));
+    gradient.addColorStop(.74,rgb('255,160,222',intensity*.53));
+    gradient.addColorStop(1,rgb('255,99,172',0));
+    poly(c,[[x-width,base],[x-width*.62,base-length*.83],[x,base-length*1.14],
+     [x+width*.62,base-length*.83],[x+width,base]],null,1,gradient);
+    for(let i=0;i<5;i++){
+     const sx=x+(i-2)*13,wiggle=Math.sin(age*.17+i)*7;
+     stroke(c,sx,base,sx+wiggle,base-length*(.70+i*.064),rgb('255,244,253',intensity*.72),1.2+i*.45);
+    }
+    sakuraRing(c,x,base,40+rise*42,7+rise*7,intensity*.84,1.8);
+    c.restore();
+   }
+   for(let i=0;i<48;i++){
+    const a=age*.32+i*2.399963,close=Math.sin(a)>=0;
+    if(close!==front)continue;
+    const t=(i*.377+age*.027)%1;
+    const px=x+Math.cos(a)*(22+t*34+fall*51);
+    const py=base-t*(length+fall*88)+Math.sin(a)*9;
+    sakuraPetal(c,px,py,a+age*.13,1.6+i%6*.59,alpha*(.46+i%3*.16));
+    if(i%7===0)stroke(c,px,py+4,px+Math.cos(a)*7,py-12,rgb('255,228,248',alpha*.54),1);
+   }
+   continue;
+  }
+  if(f.kind==='tenkuStartup'&&!front){
+   const radius=30+40*u;
+   const halo=c.createRadialGradient(x,y-78,0,x,y-78,radius);
+   halo.addColorStop(0,rgb('255,243,250',alpha*.95));
+   halo.addColorStop(.34,rgb('255,149,209',alpha*.71));
+   halo.addColorStop(1,rgb('255,123,192',0));
+   c.fillStyle=halo;c.fillRect(x-radius,y-78-radius,radius*2,radius*2);
+  }
+  if(!front)continue;
+  if(f.kind==='tenkuSweep'){
+   paintTenkuSlash(c,x,f,age);
+   continue;
+  }else if(f.kind==='tenkuSpark'){
+   const strength=[9,17,28][f.part];
+   sakuraStar(c,x,y,strength*alpha+3,alpha);
+   stroke(c,x-strength*.72,y+strength*.60,x+strength*.72,y-strength*.60,rgb('255,204,238',alpha),1.8);
+  }else if(f.kind==='tenkuBurst'){
+   const place=heroPlacement(g,offset);
+   const [tx,ty]=g.p.move===f.move&&place.key.tip?effectPoint(place,...place.key.tip):[x+4*d,y-218];
+   const power=f.connected?1:.64,radius=power*(36+82*u);
+   const glow=c.createRadialGradient(tx,ty,2,tx,ty,radius);
+   glow.addColorStop(0,rgb('255,255,255',alpha*.98));
+   glow.addColorStop(.26,rgb('255,216,240',alpha*.91));
+   glow.addColorStop(.55,rgb('254,119,193',alpha*.61));
+   glow.addColorStop(1,rgb('255,88,174',0));
+   c.fillStyle=glow;c.fillRect(tx-radius,ty-radius,radius*2,radius*2);
+   sakuraStar(c,tx,ty,32*power*alpha,alpha);
+   for(let i=0;i<3;i++)sakuraRing(c,tx,ty,radius*(.54+i*.19),radius*(.37+i*.16),alpha*(.75-i*.14),1.7);
+   for(let i=0;i<54;i++){
+    const a=i*2.399963,r=power*(28+u*(56+i%8*13));
+    sakuraPetal(c,tx+Math.cos(a)*r,ty+Math.sin(a)*r+29*u*u,a+8*u,1.6+i%5*.79,alpha);
+   }
+   continue;
+  }else if(f.kind==='tenkuPush'||f.kind==='tenkuLand'){
+   sakuraRing(c,x,y-2,23+91*u,5+14*u,alpha*.65,1.4);
+   for(let i=0;i<12;i++){
+    const rx=Math.cos(i*2.399963)*(17+u*(29+i*6));
+    const dy=Math.sin(u*Math.PI)*(5+i%4*6);
+    ellipse(c,x+rx,y-dy-2,5+i%5+9*u,2+6*u,rgb('194,153,119',alpha*.36));
+   }
+  }else if(f.kind==='tenkuFlick'){
+   poly(c,[[x+22*d,y+14],[x+40*d,y+3],[x+50*d,y-16]],rgb('255,197,230',alpha),1.4);
+  }
+  const pieces=f.kind==='tenkuPush'?21:f.kind==='tenkuLand'?24:f.kind==='tenkuStartup'?18:11;
+  for(let i=0;i<pieces;i++){
+   const a=i*2.399963,r=11+u*(24+i%6*15);
+   const px=x+Math.cos(a)*r,py=y-Math.abs(Math.sin(a))*(6+u*50);
+   sakuraPetal(c,px,py,a+u*7,1.8+i%4*.65,alpha*.92);
+  }
+ }
+ if(!front)return;
+ for(const enemy of g.enemies()){
+  const launch=enemy.tenkuLaunch;
+  if(!launch||launch.bounced)continue;
+  const x=enemy.x-offset,y=FLOOR-enemy.y-enemyHeight(enemy)*.44;
+  const t=g.frame-launch.started;
+  for(let i=0;i<11;i++){
+   const px=x-launch.dir*(i*8+9),py=y+(i-5)*4+Math.sin(t*.43+i)*13;
+   sakuraPetal(c,px,py,t*.49+i,2+i%4*.62,.91-i*.056);
+  }
+ }
+}
 function effects(c,g,offset){
  if(g.vortex){
   c.save();
@@ -4498,7 +4757,9 @@ function paint(c,g,settings={}){
  const impact=g.hanafubukiImpact?g.visualFrame-g.hanafubukiImpact.frame:Infinity;
  const hit=g.lastFireImpact,elapsed=hit?g.visualFrame-hit.frame:Infinity;
  const hienHit=g.visualFrame-(g.hienImpact??-Infinity);
- const shake=hienHit<16?Math.sin(hienHit*1.73)*(1-hienHit/16)*10:
+ const tenkuHit=g.visualFrame-(g.tenkuImpact??-Infinity);
+ const shake=tenkuHit<24?Math.sin(tenkuHit*1.41)*(1-tenkuHit/24)*14:
+  hienHit<16?Math.sin(hienHit*1.73)*(1-hienHit/16)*10:
   burst<16?Math.sin(burst*1.78)*(1-burst/16)*(sakura.kick?10:3):
   impact<18?8*Math.sin(impact*1.65)*(1-impact/18):elapsed<20?(hit.heavy?5.5:2.4)*Math.sin(elapsed*1.15)*(1-elapsed/20):0;
  c.save();
@@ -4513,14 +4774,19 @@ function paint(c,g,settings={}){
  darkness.addColorStop(0,'#1c2b21bd');darkness.addColorStop(1,'#1c2b2100');
  c.fillStyle=darkness;c.fillRect(0,0,W,122);
  paintGladeMotes(c,g,time);
- const heroInFront=isHienZan(g.p.move)||g.p.move?.wheelStart!==undefined&&g.frame-g.p.move.start<28;
+ const heroInFront=isTenku(g.p.move)||isHienZan(g.p.move)||g.p.move?.wheelStart!==undefined&&g.frame-g.p.move.start<28;
  if(g.room===0){
   round(c,892,394,185,29,6,'#2c3b25d6');text(c,'TRAIL TO THE CLEARING  →',985,413,12,'#f8eaca','center',true);
  }else if(g.room===1)for(const enemy of g.enemies())if(enemy.x<g.p.x||heroInFront)paintEnemy(c,g,offset,enemy);
  if(g.room===1&&g.p.x>=ARENA_END-210){
   round(c,946,394,154,29,6,'#2c3b25d6');text(c,'SUNMIRROR LAKE  →',1023,413,12,'#f8eaca','center',true);
  }
+ const tenku=g.p.move,tenkuAge=g.frame-(tenku?.start??-Infinity);
+ if(isTenku(tenku)&&tenkuAge<TENKU.launch){
+  c.fillStyle=rgb('20,11,30',.57*(1-tenkuAge*.095));c.fillRect(0,0,W,H);
+ }
  paintEclipseMoon(c,g,offset);
+ paintTenku(c,g,offset,false);
  paintSakuraCharge(c,g,offset,false);
  paintHero(c,g,offset);
  const eclipse=g.p.move;
@@ -4536,6 +4802,8 @@ function paint(c,g,settings={}){
  paintSakuraEffects(c,g,offset);
  paintReinaAirEffects(c,g,offset);
  paintHienEffects(c,g,offset);
+ paintTenku(c,g,offset,true);
+ if(tenkuHit<2){c.fillStyle=rgb('255,246,252',tenkuHit===0?.81:.34);c.fillRect(0,0,W,H);}
  if(burst===0&&sakura.kick){c.fillStyle='#fff9ffe0';c.fillRect(0,0,W,H);}
  for(const effect of g.effects)if(effect.kind==='hanafubukiSlash'||effect.kind==='hanafubukiImpact')paintHanafubuki(c,g,effect,offset);
  if(impact<3){c.fillStyle=rgb('255,255,255',.76*(1-impact/3));c.fillRect(0,0,W,H);}
@@ -4594,7 +4862,7 @@ function paint(c,g,settings={}){
  }
 }
 
-const SAKURA_SOUNDS={sakuraReady:.28,sakuraRelease:.22,sakuraSlash:.18,sakuraKick:.36,rakkaSwing:.12,rakkaContact:.14,okaSwing:.14,okaContact:.22,hienStep:.12,hienGlint:.19,hienSwing:.26,hienImpact:.30};
+const SAKURA_SOUNDS={sakuraReady:.28,sakuraRelease:.22,sakuraSlash:.18,sakuraKick:.36,rakkaSwing:.12,rakkaContact:.14,okaSwing:.14,okaContact:.22,hienStep:.12,hienGlint:.19,hienSwing:.26,hienImpact:.30,tenkuStartup:.20,tenkuLow:.13,tenkuMiddle:.18,tenkuFinal:.48,tenkuFall:.24,tenkuLand:.18};
 function sakuraSoundSample(cue,t){
  const length=SAKURA_SOUNDS[cue];
  if(t<0||t>=length)return 0;
@@ -4602,6 +4870,11 @@ function sakuraSoundSample(cue,t){
  const fade=Math.min(t/.006,1)*(1-u)**2;
  if(cue==='sakuraReady')return fade*.23*(Math.sin(tau*1046.5*t)+.64*Math.sin(tau*1568*t));
  if(cue==='sakuraRelease')return Math.sin(Math.PI*u)**2*.30*(noise+.24*Math.sin(tau*(133*t-95*t*t)));
+ if(cue==='tenkuStartup')return fade*(Math.sin(tau*(111*t-93*t*t))*.42+noise*.16);
+ if(cue==='tenkuLow'||cue==='tenkuMiddle')return fade*(noise*.28+Math.sin(tau*(cue==='tenkuLow'?590:840)*t)*.21);
+ if(cue==='tenkuFinal')return fade*(Math.sin(tau*(133*t-100*t*t))*.65+noise*.34+.21*Math.sin(tau*1480*t));
+ if(cue==='tenkuFall')return Math.sin(Math.PI*u)**2*noise*.31;
+ if(cue==='tenkuLand')return fade*(.32*Math.sin(tau*94*t)+.21*noise);
  if(cue==='hienStep')return fade*(noise*.16+Math.sin(tau*(106*t-78*t*t))*.12);
  if(cue==='hienGlint')return fade*.19*(Math.sin(tau*1880*t)+.47*Math.sin(tau*2550*t));
  if(cue==='hienSwing')return Math.sin(Math.PI*u)**2*(noise*.39+.27*Math.sin(tau*(281*t-229*t*t)));
@@ -4964,7 +5237,7 @@ async function loadSprites(){
  for(const form of Object.keys(ASSETS))art[form]={};
  const critical=[['background','panorama'],['background','lake'],['troll','idle'],['dwarf','idle'],['magnetic','weapon'],['magnetic','dragon1'],['magnetic','dodge2'],['ice','hyper2'],['ice','wallColumn']];
  for(const form of Object.keys(GEM))critical.push([form,'idle']);
- for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien)\d+$/.test(pose))critical.push(['normal',pose]);
+ for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all(critical.map(([form,key])=>loadSprite(form,key)));
 }
 async function warmSprites(){

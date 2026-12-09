@@ -1420,3 +1420,59 @@ test('Hien Zan knocks down each enemy in the frontal sweep once and holds six im
  g.t.x=g.p.x-75;g.input.x=1;g.input.run=true;tap(g);ticks(g,40);
  assert.equal(hits(g).length,0);
 });
+
+test('Tenkū Hanagiri rises vertically, links all three close hits, and leaves 30 recovery frames',()=>{
+ for(const face of [-1,1]){
+  const g=practice('normal',69),x=g.p.x;
+  g.p.face=face;g.t.x=x+face*69;
+  g.command('special');
+  const move=g.p.move;
+  assert.equal(move.def.name,'Tenkū Hanagiri');
+  assert.deepEqual(Array.from(move.def.windows,w=>w.first),[5,9,14]);
+  assert.equal(move.def.length,50);
+  ticks(g,4);assert.equal(g.p.y,0);assert.equal(hits(g).length,0);
+  for(const [index,[wait,stop]] of [[1,2],[4,3],[5,12]].entries()){
+   ticks(g,wait);
+   assert.equal(hits(g).length,index+1);
+   assert.equal(hits(g).at(-1).knocked,index===2);
+   assert.equal(g.hitstopFrames,stop);
+   const frame=g.frame;
+   for(let i=0;i<stop;i++){g.advance();assert.equal(g.frame,frame);}
+  }
+  assert.equal(g.p.y,145);assert.equal(g.p.x,x);
+  assert.ok(g.t.vy>420);assert.ok(g.t.down>g.frame);
+  ticks(g,5);assert.equal(g.p.y,145);
+  ticks(g,1);assert.equal(g.frame-move.start,20);assert.equal(g.p.y,145);
+  ticks(g,29);assert.equal(g.p.move,move);assert.equal(g.p.y,0);assert.equal(g.p.x,x);
+  ticks(g,1);assert.equal(g.p.move,null);
+  ticks(g,21);
+  assert.equal(g.t.y,0);assert.equal(g.t.tenkuLaunch,null);
+  assert.ok((g.t.x-(x+face*69))*face>110);
+ }
+});
+test('Tenkū Hanagiri is invincible through hit two and only the finisher reaches a distant target',()=>{
+ const g=practice('normal',149);
+ g.command('special');
+ assert.equal(g.applyDamage('hero',10,0,-1,'Enemy'),false);
+ ticks(g,9);
+ assert.equal(g.applyDamage('hero',10,0,-1,'Enemy'),false);
+ assert.equal(hits(g).length,0);
+ ticks(g,5);assert.equal(hits(g).length,1);assert.equal(hits(g)[0].knocked,true);
+ const vulnerable=practice('normal',500);vulnerable.command('special');ticks(vulnerable,10);
+ assert.equal(vulnerable.applyDamage('hero',10,0,-1,'Enemy'),true);
+ assert.equal(vulnerable.p.move,null);
+ const far=practice('normal',280);far.command('special');ticks(far,49);
+ assert.equal(hits(far).length,0);assert.equal(far.hitstopFrames,0);assert.ok(far.p.move);
+ ticks(far,1);assert.equal(far.p.move,null);
+});
+test('Tenkū Hanagiri knocks down a jumping enemy on the early hit and leaves aerial special intact',()=>{
+ const g=practice('normal',72);g.command('special');ticks(g,4);
+ g.t.y=77;g.t.vy=220;ticks(g,1);
+ assert.equal(hits(g).length,1);assert.ok(hits(g)[0].knocked);
+ assert.ok(g.t.down>g.frame);assert.ok(g.t.vy<0);
+ const air=practice('normal',85);
+ air.command('jump');ticks(air,12);air.command('special');
+ assert.equal(air.p.move.id,'spin');
+ const forward=practice('normal',85);
+ forward.input.x=1;forward.command('special');assert.equal(forward.p.move.id,'hyper');
+});
