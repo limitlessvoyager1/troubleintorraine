@@ -2494,9 +2494,11 @@ function paintHero(c,g,offset){
    if(flash>0)c.filter='brightness('+(1+2.25*flash)+') saturate('+(1-.55*flash)+')';
   }
   if(form==='normal'&&pose==='idle'){
-   const [handX,handY]=effectPoint(placement,33,163);
-   const sword=magneticWeapon();
-   sprite(c,{...sword,scale:.25},handX,handY,mirror,mirror?-2.13:2.13);
+   // Seat the wrapped grip in the middle of the fist. The body layer covers
+   // the handle between the visible pommel and guard.
+   const [handX,handY]=effectPoint(placement,34,152);
+   const sword={...magneticWeapon(),px:42,py:21,scale:.25};
+   sprite(c,sword,handX,handY,mirror,mirror?-2.38:2.38);
   }
   sprite(c,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge);c.restore();
  }
