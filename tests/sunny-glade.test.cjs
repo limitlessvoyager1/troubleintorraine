@@ -1152,8 +1152,9 @@ test('Idle, walk, and run use consistent scale and grounded contact across all f
 
 test('Regular and Earth flying kicks clear the ground and stay planted through recovery',()=>{
  for(const form of ['normal','earth'])for(const face of [-1,1]){
-  const g=practice(form,106);
-  g.t.x=g.p.x+face*106;
+  const gap=form==='normal'?238:228;
+  const g=practice(form,gap);
+  g.t.x=g.p.x+face*gap;
   g.p.face=face;
   g.input.x=face;
   g.input.run=true;
