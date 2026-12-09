@@ -79,7 +79,7 @@ test('Holding Attack does not strike until release and arrow charging still take
   assert.equal(g.visualFrame-g.chargeGesture.start,59,form);
   ticks(g,1);g.actionInput('attack',false,'controller');
   assert.equal(g.p.move.id,'charge',form);assert.equal(g.p.move.form,form);
-  ticks(g,105);assert(hits(g).every(e=>e.move===g.lastMove.p.def.name),form);
+  ticks(g,105);assert(hits(g).every(e=>e.move===g.lastMove.p.def.name||form==='fire'&&e.move==='Hanabi Fragment'),form);
   const tapOnly=practice(form);tap(tapOnly);ticks(tapOnly,100);
   assert.equal(hits(tapOnly).length,form==='magnetic'?3:1,form);
   const ranged=practice(form);ranged.actionInput('power',true);ticks(ranged,59);ranged.actionInput('power',false);
@@ -103,7 +103,7 @@ test('Storm alone can dodge in midair while all forms retain their ground dodge'
 });
 test('Every form animates while walking or running with a held charge',()=>{
  for(const form of ['normal','fire','ice','storm','magnetic','earth']){
-  for(const kind of form==='normal'?['power']:['attack','power']){
+  for(const kind of ['normal','fire'].includes(form)?['power']:['attack','power']){
    const g=practice(form,650);g.input.x=1;g.actionInput(kind,true);
    const walk=new Set(),run=new Set();
    for(let i=0;i<60;i++){
@@ -418,7 +418,7 @@ test('Every form keeps arrows at a fixed render height with the grounded silhoue
  }
 });
 test('All Fire moves register their intended impacts in the live simulation',()=>{
- const scenes=[['combo',104,3],['charge',115,1],['slash',118,1],['drop',164,1],['dodge',141,1],
+ const scenes=[['combo',104,3],['slash',118,1],['drop',164,1],['dodge',141,1],
   ['flying',78,4],['dragon',89,2],['hyper',246,2],['spin',136,3],['shot',230,1],['power',230,2]];
  for(const [move,gap,count] of scenes){
   const g=practice('fire',gap);
@@ -559,7 +559,7 @@ test('Enbu burns for two seconds, extends the burn on Gōka, and respects fire r
   if(resist)g.t.resistances=['fire'];
   tap(g);ticks(g,9);
   const hp=g.t.hp;
-  assert.equal(Boolean(g.t.enbuBurn),!resist);
+  assert.equal(Boolean(g.t.fireBurn),!resist);
   ticks(g,120);
   assert.ok(Math.abs(g.t.hp-hp+(resist?0:8))<.01);
  }
@@ -569,16 +569,16 @@ test('Enbu burns for two seconds, extends the burn on Gōka, and respects fire r
  blue.d.hp=blue.d.max;blue.d.x=blue.p.x+213;
  tap(blue);ticks(blue,18);
  assert.ok(blue.effects.some(f=>f.kind==='enbuGround'&&f.blue));
- assert.equal(blue.t.enbuBurn.until-blue.frame,180);
+ assert.equal(blue.t.fireBurn.until-blue.frame,180);
  assert.equal(blue.t.elements.fire.blue,true);
  ticks(blue,4);
  assert.equal(blue.timeline.filter(e=>e.who==='dwarf'&&e.move==='Enbu').length,1);
- assert.ok(blue.d.down>blue.frame&&blue.d.enbuBurn.blue);
+ assert.ok(blue.d.down>blue.frame&&blue.d.fireBurn.blue);
 });
 test('Confirmed Fire impact slows simulation briefly and manual stepping stays exact',()=>{
- const hit=practice('fire');hit.playerMove('charge');
+ const hit=practice('fire',164);hit.p.y=80;hit.playerMove('drop');
  while(!hits(hit).length)hit.advance();
- assert.ok(hit.t.vy>95);
+ assert.ok(hit.visualFrame<hit.slowUntil);
  const frame=hit.frame;
  for(let i=0;i<10;i++)hit.advance();
  assert.ok(hit.frame-frame>=4&&hit.frame-frame<=5);
@@ -587,7 +587,7 @@ test('Confirmed Fire impact slows simulation briefly and manual stepping stays e
  const recovered=hit.frame;
  for(let i=0;i<10;i++)hit.advance();
  assert.equal(hit.frame-recovered,10);
- const miss=practice('fire',500);miss.playerMove('charge');
+ const miss=practice('fire',500);miss.playerMove('slash');
  for(let i=0;i<70;i++)miss.advance();
  assert.equal(miss.visualFrame,miss.frame);
  assert.equal(hits(miss).length,0);
@@ -616,7 +616,7 @@ function firePad(g,buttons,previous=[],axes=[0,0],mapping='standard'){
  for(const id of info.releases)g.actionInput(id,false,'controller');
  return info.buttons;
 }
-test('Triangle routes to the three Fire specials and Square still charges Power Slice',()=>{
+test('Triangle routes to the three Fire specials and Square charges Hanabi',()=>{
  for(const mapping of ['standard','']){
   const neutral=practice('fire',100);
   const held=firePad(neutral,[3],[],[0,0],mapping);assert.equal(neutral.p.move.def.name,'Raging Flames');
@@ -632,9 +632,9 @@ test('Triangle routes to the three Fire specials and Square still charges Power 
   const charge=practice('fire',110),square=mapping==='standard'?2:0;
   const attack=firePad(charge,[square],[],[0,0],mapping);
   ticks(charge,60);firePad(charge,[],attack,[0,0],mapping);
-  assert.equal(charge.p.move.def.name,'Power Slice');
-  ticks(charge,charge.p.move.def.windows[0].first);
-  assert(charge.effects.some(f=>f.kind==='fireSweep'&&f.move==='charge'));
+  assert.equal(charge.p.move.def.name,'Hanabi');
+  ticks(charge,12);
+  assert(charge.projectiles.some(q=>q.style==='hanabiBomb'));
  }
 });
 test('Flame Crests launch twice in quick succession and each travels three quarters of a screen',()=>{
@@ -1564,4 +1564,69 @@ test('Shidare Zakura recovery matches Normal Reina’s standing scale',()=>{
  const standingHeight=recover.support[0][1]*recover.scale*1.10;
  assert.ok(Math.abs(standingHeight-166)<3);
  assert.ok(Math.max(...frames.map(f=>f.scale))-Math.min(...frames.map(f=>f.scale))<.03);
+});
+test('Hanabi has planted 20F/50F charge thresholds, a 12F throw, 24F recovery and hurt cancellation',()=>{
+ for(const frames of [19,20,49,50]){
+  const g=practice('fire',550),sounds=[];
+  const x=g.p.x;
+  g.sound=cue=>sounds.push(cue);g.input.x=1;g.input.run=true;
+  g.actionInput('attack',true);
+  for(let i=0;i<frames;i++)g.advance();
+  assert.equal(g.p.x,x);assert.equal(g.p.move,null);
+  assert.equal(sounds.filter(cue=>cue==='hanabiReady').length,frames===50?1:0);
+  g.input.x=0;g.input.run=false;g.actionInput('attack',false);
+  if(frames===19){assert.equal(g.p.move.def.name,'Enbu');continue;}
+  assert.equal(g.p.move.def.name,'Hanabi');
+  assert.equal(g.p.move.power,(frames-20)/30);
+  ticks(g,11);assert.equal(g.projectiles.length,0);
+  ticks(g,1);assert.equal(g.projectiles[0]?.style,'hanabiBomb');
+  ticks(g,23);assert.equal(g.p.move?.id,'charge');
+  ticks(g,1);assert.equal(g.p.move,null);
+ }
+ const interrupted=practice('fire',150);
+ interrupted.actionInput('attack',true);ticks(interrupted,32);
+ interrupted.applyDamage('hero',8,82,-1,'Enemy attack');
+ interrupted.actionInput('attack',false);ticks(interrupted,50);
+ assert.equal(interrupted.chargeGesture,null);
+ assert(!interrupted.projectiles.some(q=>q.style==='hanabiBomb'));
+});
+test('Hanabi arcs to the ground over charge-scaled distances and scatters four or eight matching fragments',()=>{
+ for(const [held,dir,count,blue] of [[20,1,4,false],[50,-1,8,true]]){
+  const g=practice('fire');
+  g.t.hp=0;g.p.x=dir===1?1380:1980;g.p.face=dir;
+  if(blue){g.p.infernal=1000;g.p.infernalNext=1000;}
+  g.actionInput('attack',true);ticks(g,held);g.actionInput('attack',false);ticks(g,12);
+  const bomb=g.projectiles[0],x=bomb.x,y=bomb.y,launchFrame=g.frame;
+  ticks(g,14);assert(bomb.y>y);assert((bomb.x-x)*dir>0);
+  for(let i=0;i<80&&bomb.life>0;i++)g.advance();
+  const blast=g.effects.find(f=>f.kind==='hanabiBlast');
+  assert.equal(blast.y,0);
+  assert.equal(blast.blue,blue);
+  assert(Math.abs((blast.x-x)*dir-1120*(held===50?2:1)/3)<1);
+  assert.equal(blast.start-launchFrame,held===50?55:40);
+  assert.equal(blast.radius,held===50?106:57);
+  assert.equal(g.projectiles.filter(q=>q.style==='hanabiFragment'&&q.blue===blue).length,count);
+  assert.equal(g.hitstopFrames,8);
+  const stopped=g.frame;
+  for(let i=0;i<8;i++)g.advance();
+  assert.equal(g.frame,stopped);assert.equal(g.hitstopFrames,0);
+  g.advance();assert.equal(g.frame,stopped+1);
+ }
+});
+test('Hanabi direct contact knocks down, burns, and limits fragment hits per enemy',()=>{
+ const g=practice('fire',340);g.p.x=1500;g.t.x=1840;
+ g.d.hp=g.d.max;g.d.x=1845;
+ g.actionInput('attack',true);ticks(g,20);g.actionInput('attack',false);
+ for(let i=0;i<100&&!hits(g).length;i++)g.advance();
+ assert.equal(hits(g)[0]?.move,'Hanabi');
+ assert.equal(hits(g)[0]?.knocked,true);
+ assert(g.t.fireBurn.until>g.frame);
+ let fragmentStop=false;
+ for(let i=0;i<68;i++){
+  const prior=g.timeline[0];g.advance();
+  if(g.timeline[0]!==prior&&g.timeline[0]?.move==='Hanabi Fragment')fragmentStop ||= g.hitstopFrames===2;
+ }
+ assert(fragmentStop);
+ for(const enemy of ['troll','dwarf'])
+  assert(g.timeline.filter(e=>e.who===enemy&&e.move==='Hanabi Fragment').length<=2);
 });
