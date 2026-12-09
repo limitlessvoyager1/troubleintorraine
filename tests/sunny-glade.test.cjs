@@ -71,7 +71,7 @@ test('One Magnetic attack sends the sword to the closest enemy for three heavy s
  interrupted.applyDamage('hero',6,100,-1,'Enemy hit');ticks(interrupted,90);
  assert.equal(hits(interrupted).length,1);assert.equal(Boolean(magneticSword(interrupted).outbound),false);
 });
-test('Attack holds wait a full second and release only the matching charge in all six forms',()=>{
+test('Holding Attack does not strike until release and arrow charging still takes one second',()=>{
  for(const form of ['normal','fire','ice','storm','magnetic','earth']){
   const g=practice(form);
   g.actionInput('attack',true,'controller');ticks(g,59);
@@ -103,7 +103,7 @@ test('Storm alone can dodge in midair while all forms retain their ground dodge'
 });
 test('Every form animates while walking or running with a held charge',()=>{
  for(const form of ['normal','fire','ice','storm','magnetic','earth']){
-  for(const kind of ['attack','power']){
+  for(const kind of form==='normal'?['power']:['attack','power']){
    const g=practice(form,650);g.input.x=1;g.actionInput(kind,true);
    const walk=new Set(),run=new Set();
    for(let i=0;i<60;i++){
@@ -1223,4 +1223,75 @@ test('Hanafubuki buffers follow-up presses during the hop and never completes on
  ticks(chain,20);assert.equal(chain.p.move.comboIndex,3);
  tap(chain);ticks(chain,75);
  assert.equal(hits(chain).length,5);
+});
+
+test('Sakura Tsumuji supports tap, partial charge, the full cue and interruption',()=>{
+ function held(frames){
+  const g=practice('normal',105);g.input.x=1;g.input.run=true;
+  const start=g.p.x,cues=[];g.sound=cue=>cues.push(cue);
+  g.actionInput('attack',true);
+  for(let i=0;i<frames;i++)g.advance();
+  assert.equal(g.p.x,start);
+  assert.equal(g.p.move,null);
+  g.input.x=0;g.input.run=false;
+  g.actionInput('attack',false);
+  return [g,cues];
+ }
+ const [tap]=held(19);
+ assert.equal(tap.p.move.def.name,'Hanafubuki');
+ const [partial,partialCues]=held(20);
+ assert.equal(partial.p.move.power,0);
+ assert.deepEqual(partialCues,['sakuraRelease']);
+ const [almost]=held(44);
+ assert.ok(almost.p.move.power<1);
+ for(const duration of [45,80]){
+  const [full,cues]=held(duration);
+  assert.equal(full.p.move.def.name,'Sakura Tsumuji');
+  assert.equal(full.p.move.power,1);
+  assert.deepEqual(cues,['sakuraReady','sakuraRelease']);
+ }
+ const interrupted=practice('normal');
+ interrupted.actionInput('attack',true);ticks(interrupted,30);
+ interrupted.applyDamage('hero',6,100,-1,'Enemy hit');
+ interrupted.actionInput('attack',false);
+ assert.equal(interrupted.p.move,null);
+ assert.equal(interrupted.chargeGesture,null);
+});
+test('Sakura Tsumuji cuts both directions, links the forward kick, and launches at scaled distances',()=>{
+ for(const frames of [20,45])for(const direction of [-1,1]){
+  const g=practice('normal',92);g.p.x=1680;g.p.face=direction;g.t.x=1680+direction*103;
+  g.d.hp=g.d.max;g.d.x=1680-direction*90;
+  const origin=g.t.x;
+  g.actionInput('attack',true);ticks(g,frames);g.actionInput('attack',false);
+  const m=g.p.move;
+  assert.equal(m.def.length,40);
+  assert.deepEqual(Array.from(m.def.windows,w=>[w.first,w.last]),[[6,9],[16,19]]);
+  ticks(g,6);assert.equal(g.hitstopFrames,4);
+  assert.equal(g.t.face,direction);
+  assert.equal(g.timeline.filter(e=>e.who==='dwarf').length,1);
+  for(let i=0;i<4;i++){const f=g.frame;g.advance();assert.equal(g.frame,f);}
+  ticks(g,10);assert.equal(g.hitstopFrames,10);
+  assert.equal(hits(g).length,2);
+  assert.equal(g.d.sakuraFlight,undefined);
+  assert.ok(Math.abs(g.t.sakuraFlight.range-(frames===20?336:672))<1e-9);
+  for(let i=0;i<10;i++){const f=g.frame;g.advance();assert.equal(g.frame,f);}
+  ticks(g,60);assert.equal(g.t.y,0);
+  const dx=(g.t.x-origin)*direction;
+  if(frames===20)assert.ok(Math.abs(dx-336)<1);
+  else assert.ok(dx>410&&dx<672);
+  assert.equal(g.t.sakuraFlight,null);
+ }
+});
+test('Sakura Tsumuji full launch damages a bystander once and wall-splats before the bounce',()=>{
+ const g=practice('normal');g.p.x=1480;g.t.x=1590;g.d.hp=g.d.max;g.d.x=1920;
+ g.actionInput('attack',true);ticks(g,45);g.actionInput('attack',false);
+ ticks(g,40);
+ assert.ok(g.timeline.some(e=>e.who==='dwarf'&&e.move==='Sakura Tsumuji body collision'));
+ const events=g.timeline.filter(e=>e.who==='dwarf'&&e.move==='Sakura Tsumuji body collision');
+ assert.equal(events.length,1);
+ ticks(g,10);
+ assert.ok(g.t.sakuraFlight.wall);
+ ticks(g,19);
+ assert.equal(g.t.sakuraFlight,null);
+ assert.equal(g.t.y,0);
 });

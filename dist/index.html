@@ -120,6 +120,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="assets/magnetic.js"></script>
 <script src="assets/earth.js"></script>
 <script src="assets/hanafubuki.js"></script>
+<script src="assets/sakura-tsumuji.js"></script>
 <script>
 /* BEGIN TORRAINE ELEMENTAL EFFECTS */
 (function(root){
@@ -687,6 +688,7 @@ const REGULAR_MOVES={
 const GLADE_MUZZLES={"normal":{"shot":[49,98],"power":[49,98]},"earth":{"shot":[51.615,127.3356],"power":[54,122]},"fire":{"shot":[47,95],"power":[47,95]},"ice":{"shot":[45,119],"power":[50,119]},"storm":{"shot":[47,94],"power":[47,94]},"magnetic":{"shot":[54,111],"power":[53,111]}};
 
 
+
 'use strict';
 
 const W=1120,H=630,FLOOR=477,HZ=60,DT=1/HZ,GRAVITY=1370;
@@ -757,12 +759,16 @@ const HANAFUBUKI=[
   poses:[[0,19],[6,20],[10,21],[14,22],[19,23],[32,4],[36,0],[39,'idle']]}
 ];
 const hanafubukiStep=m=>m?.form==='normal'&&m.id==='combo'?HANAFUBUKI[m.comboIndex]:null;
+const SAKURA_MIN=20,SAKURA_FULL=45,SAKURA_LAUNCH_SCALE=.90;
+const isSakuraGesture=g=>Boolean(g?.form==='normal'&&(g.kind==='attack'||g.kind==='charge'));
+const isSakuraMove=m=>Boolean(m?.form==='normal'&&m.id==='charge');
+const sakuraLevel=frames=>clamp((frames-SAKURA_MIN)/(SAKURA_FULL-SAKURA_MIN),0,1);
 const OVERRIDES={
  fire:{
   combo:{cues:[.15,.42,.71]},charge:{damage:[34],cues:[.42]},flying:{damage:[6,7,10],cues:[.32,.40,.48],duration:.91,range:119},dragon:{damage:[],cues:[.37]},
   hyper:{damage:[14,16],cues:[.24,.43],duration:.81},dodge:{damage:[],cues:[]}
  },
- normal:{combo:{name:'Hanafubuki',damage:HANAFUBUKI.map(hit=>hit.damage),cues:HANAFUBUKI.map(hit=>hit.startup/HZ),duration:2.07},flying:{travel:280}},
+ normal:{combo:{name:'Hanafubuki',damage:HANAFUBUKI.map(hit=>hit.damage),cues:HANAFUBUKI.map(hit=>hit.startup/HZ),duration:2.07},charge:{name:'Sakura Tsumuji',duration:40/HZ,cues:[6/HZ,16/HZ],damage:[18,34],range:148},flying:{travel:280}},
  earth:{charge:{damage:[30,13],cues:[.41,.63]},flying:{travel:280}},
  ice:{
   combo:{cues:[.18,.46,.77],duration:1.08},
@@ -819,7 +825,7 @@ class Glade{
   this.reset();
  }
  reset(place=this.options.start){
-  this.cancelManipulation();this.frame=0;this.visualFrame=0;this.chargeGesture=null;this.comboLink=null;this.slowUntil=0;this.hitstopFrames=0;this.hanafubukiImpact=null;this.motionCarry=0;this.lastFireImpact=null;
+  this.cancelManipulation();this.frame=0;this.visualFrame=0;this.chargeGesture=null;this.comboLink=null;this.slowUntil=0;this.hitstopFrames=0;this.hanafubukiImpact=null;this.sakuraImpact=null;this.motionCarry=0;this.lastFireImpact=null;
   this.effects=[];this.projectiles=[];this.magneticBlade=null;this.magneticRecall=null;this.magneticWave=null;this.metalLift=null;this.timeline=[];this.last=null;this.lastMove={};this.wall=null;this.vortex=null;
   this.looseObjects=[{x:1580,y:0,kind:'branch'},{x:1840,y:0,kind:'stone'}];
   this.lake={progress:0,frozen:false,crossed:false,splash:null};
@@ -889,7 +895,7 @@ class Glade{
  }
  jump(){
   const p=this.p,form=this.currentGem();
-  if(p.hp<=0||p.down>this.frame||p.move)return;
+  if(p.hp<=0||p.down>this.frame||p.move||isSakuraGesture(this.chargeGesture))return;
   const scale=form==='earth'?.82:1;
   if(p.y<=0){
    p.vy=Math.sqrt(2*GRAVITY*126*scale);p.double=false;p.gust=false;p.jumpStart=this.frame;
@@ -921,7 +927,14 @@ class Glade{
   if(!gesture||gesture.kind!==kind||gesture.source!==source)return;
   this.chargeGesture=null;
   if(p.hp<=0||p.down>this.frame||p.stagger>this.frame||gesture.form!==this.currentGem())return;
-  if(this.visualFrame-gesture.start>=CHARGE_FRAMES){
+  const held=this.visualFrame-gesture.start;
+  if(isSakuraGesture(gesture)&&held>=SAKURA_MIN&&p.y<=2){
+   this.comboLink=null;
+   if(p.move?.id==='combo')p.move=null;
+   this.playerMove('charge',sakuraLevel(held));
+   return;
+  }
+  if(!isSakuraGesture(gesture)&&held>=CHARGE_FRAMES){
    this.comboLink=null;if(p.move?.id==='combo')p.move=null;
    this.playerMove(['power','arrowTrigger'].includes(kind)?'power':'charge');
   }else if(kind==='attack')this.command('attack');
@@ -991,11 +1004,16 @@ class Glade{
   t.to=clamp(t.from+horizontal*distance,30,WORLD-30);
   t.toY=clamp(t.fromY-dy*distance,0,STORM_TELEPORT.ceiling);
  }
- playerMove(id){
+ playerMove(id,power=1){
   const p=this.p,form=this.currentGem();
   if(!REGULAR_MOVES[id]||p.move||p.down>this.frame||p.stagger>this.frame||p.hp<=0)return false;
   if(id==='dodge'&&(p.y>0||p.vy>0)&&form!=='storm')return false;
   let def=playerDefinition(form,id),comboIndex=0,comboCount=0;
+  if(isSakuraMove({id,form})){
+   if(p.y>2)return false;
+   def={...def,windows:[windowOf(6,4,11+7*power,105,41,0),
+    windowOf(16,4,22+12*power,148,30,0)]};
+  }
   if(id==='combo'&&form!=='magnetic'){
    const link=this.comboLink;
    comboCount=def.windows.length;
@@ -1019,6 +1037,10 @@ class Glade{
   if(id==='slash'&&form==='fire'&&p.y>0)p.vy=Math.min(p.vy,100);
   if(id==='flying'&&p.y===0&&usesFlyingKick(form))p.vy=form==='earth'?348:386;
   const m=p.move={id,form,def,start:this.frame,dir:p.face,spent:new Set(),contacts:new Set(),comboIndex,comboCount};
+  if(isSakuraMove(m)){
+   m.power=power;m.sakuraLinked=new Set();p.recoil=0;
+   this.sound?.('sakuraRelease');
+  }
   if(id==='hyper'&&['ice','storm'].includes(form))p.recoil=0;
   if(id==='spin'&&form==='fire'){
    m.wheelStart=Math.max(p.y,28);
@@ -1369,6 +1391,85 @@ class Glade{
    if(m.form==='storm'&&!resists(target,'storm')&&m.id==='spin')target.stagger=this.frame+24;
   }
  }
+ sakuraContact(m,i,w){
+  if(this.room!==1)return;
+  const p=this.p;
+  for(const enemy of this.enemies()){
+   const delta=enemy.x-p.x,forward=delta*m.dir;
+   const waist=p.y+84,chest=p.y+94;
+   const inReach=i===0?Math.abs(delta)<=w.reach+enemyRadius(enemy)*.42&&
+    waist>=enemy.y-w.height&&waist<=enemy.y+enemyHeight(enemy)+w.height:
+    forward>=0&&forward<=w.reach+enemyRadius(enemy)*.36&&
+    chest>=enemy.y-w.height&&chest<=enemy.y+enemyHeight(enemy)+w.height;
+   if(!inReach&&!(i===1&&m.sakuraLinked.has(enemy)))continue;
+   const key=this.enemyKey(enemy),contact=i+(enemy===this.d?100:0);
+   if(enemy.hp<=0||m.contacts.has(contact))continue;
+   const dir=i===0?Math.sign(delta)||m.dir:m.dir;
+   if(!this.applyDamage(key,w.damage,0,dir,m.def.name,0,'normal',i,m))continue;
+   m.contacts.add(contact);enemy.move=null;enemy.recoil=0;
+   const stops=i===0?4:10;
+   if(!m.sakuraImpactParts?.has(i)){
+    (m.sakuraImpactParts??=new Set()).add(i);
+    this.hitstopFrames=Math.max(this.hitstopFrames,stops);
+    this.sakuraImpact={frame:this.visualFrame,kick:i===1};
+    this.sound?.(i===0?'sakuraSlash':'sakuraKick');
+   }
+   this.fx(i===0?'sakuraCut':'sakuraKick',enemy.x-dir*enemyRadius(enemy)*.42,
+    Math.min(chest,enemy.y+enemyHeight(enemy)*.8),{dir,power:m.power,life:i===0?17:29});
+   if(i===0){
+    enemy.stagger=this.frame+23;enemy.face=dir;
+    enemy.sakuraTwist={until:this.frame+14,dir};
+    if(forward>=0)m.sakuraLinked.add(enemy);
+   }else{
+    enemy.face=-dir;
+    enemy.downStart=this.frame;enemy.downDir=dir;enemy.down=this.frame+57;
+    enemy.stagger=this.frame+57;enemy.vy=0;
+    enemy.sakuraFlight={origin:enemy.x,originY:enemy.y,dir,power:m.power,start:this.frame,
+     range:W*SAKURA_LAUNCH_SCALE*(1+m.power)/3,struck:new Set()};
+   }
+  }
+ }
+ updateSakuraFlight(enemy){
+  const flight=enemy.sakuraFlight;
+  if(!flight)return false;
+  const {dir,power}=flight;
+  if(flight.landing!==undefined){
+   const age=this.frame-flight.landing,duration=power===1&&flight.wall?17:12;
+   enemy.y=Math.sin(Math.PI*clamp(age/duration,0,1))*(flight.wall?20:17);
+   if(age>=duration){
+    enemy.y=0;enemy.sakuraFlight=null;
+    this.fx('dust',enemy.x,0,{life:20});
+   }
+   return true;
+  }
+  const age=this.frame-flight.start,progress=clamp(age/(23+power*7),0,1);
+  const old=enemy.x,min=W+32,max=ARENA_END-33;
+  const destination=flight.origin+dir*flight.range*(1-(1-progress)**1.45);
+  const wallX=this.wall?.until>this.frame?this.wall.x-dir*(enemyRadius(enemy)+16):null;
+  const iceBlocked=wallX!==null&&(wallX-old)*dir>=0&&(destination-wallX)*dir>=0;
+  enemy.x=iceBlocked?wallX:clamp(destination,min,max);
+  enemy.y=flight.originY*(1-progress)+Math.sin(Math.PI*progress)*(27+power*28);
+  if(power===1)for(const other of this.enemies()){
+   if(other===enemy||other.hp<=0||other.sakuraFlight||flight.struck.has(other))continue;
+   const range=enemyRadius(other)+enemyRadius(enemy)*.65;
+   if((other.x-old)*dir < -range||(other.x-enemy.x)*dir>range)continue;
+   if(Math.abs(enemy.y-other.y)>enemyHeight(other))continue;
+   flight.struck.add(other);
+   this.applyDamage(this.enemyKey(other),7,100,dir,'Sakura Tsumuji body collision');
+   other.move=null;other.stagger=Math.max(other.stagger,this.frame+19);
+  }
+  if(progress===1||enemy.x!==destination){
+   flight.wall=enemy.x!==destination;flight.landing=this.frame;
+   enemy.y=0;
+   this.fx('sakuraLand',enemy.x,0,{dir,power,life:27,wall:flight.wall});
+   if(flight.wall&&power===1){
+    this.sakuraImpact={frame:this.visualFrame,kick:false};
+    enemy.down+=13;enemy.stagger+=13;
+   }
+   if(iceBlocked&&--this.wall.hp<=0)this.wall=null;
+  }
+  return true;
+ }
  updateTornado(tornado){
   const dir=tornado.dir,previous=tornado.x;
   const next=previous+dir*Math.min(Math.abs(tornado.end-previous),STORM_TORNADO_SPEED*DT);
@@ -1515,8 +1616,8 @@ class Glade{
   const rate=form==='earth'?.88:p.surge>this.frame?1.18:1;
   if(p.down<=this.frame&&p.stagger<=this.frame){
    if(!m){
-    const speed=this.manipulation?0:this.input.run?352:205;
-    if(this.input.x&&!this.manipulation)p.face=Math.sign(this.input.x);
+    const speed=this.manipulation||isSakuraGesture(this.chargeGesture)?0:this.input.run?352:205;
+    if(this.input.x&&!this.manipulation&&!isSakuraGesture(this.chargeGesture))p.face=Math.sign(this.input.x);
     this.travel(p,this.input.x*speed*rate*(this.input.guard?.45:1));
    }else{
     const age=this.frame-m.start;
@@ -1564,6 +1665,10 @@ class Glade{
      speed=nearTarget?0:age<strike.first-3?276:age<strike.first?138:age<strike.first+3?92:0;
     }
     if(flyingKick&&p.vy<0)speed*=clamp(p.y/22,0,1);
+    if(isSakuraMove(m)){
+     speed=age<6?125:age>=8&&age<16?70:age>=19&&age<=22?-73:0;
+     if(age===20)this.fx('dust',p.x-m.dir*17,0,{life:16});
+    }
     this.travel(p,m.dir*speed*rate);
     if(petalStrike&&age===(m.comboIndex===4?14:m.comboIndex===3?17:-1)){
      const landing=m.comboIndex===4;
@@ -1594,6 +1699,13 @@ class Glade{
     const hover=m.id==='spin'&&['ice','storm','magnetic'].includes(m.form);
     if(hover&&age<40){p.y=Math.max(p.y,89);p.vy=0;}
     for(const [i,w] of m.def.windows.entries()){
+     if(isSakuraMove(m)){
+      if(age>=w.first&&age<=w.last){
+       if(i===0&&age===w.first)this.fx('sakuraRing',p.x,p.y+84,{dir:m.dir,power:m.power,life:16});
+       this.sakuraContact(m,i,w);
+      }
+      continue;
+     }
      if(age===w.first&&!m.spent.has(i)){m.spent.add(i);this.playerPulse(m,i,w);}
      else if(age>w.first&&age<=w.last)for(const target of this.enemies())if(this.near(p,target,w))this.playerContact(m,i,w,target);
     }
@@ -1913,6 +2025,7 @@ class Glade{
  }
  updateDwarf(){
   const d=this.d,p=this.p;
+  if(this.updateSakuraFlight(d))return;
   if(d.manipulated||d.tornadoCarry||d.magneticCarry||d.frozenUntil>this.frame)return;
   if(d.down>this.frame){
    this.physics(d,W+28,ARENA_END-28);
@@ -1971,6 +2084,7 @@ class Glade{
  }
  updateTroll(){
   const t=this.t,p=this.p;
+  if(this.updateSakuraFlight(t))return;
   if(t.manipulated||t.tornadoCarry||t.magneticCarry){t.move=null;t.speed=0;return;}
   if(t.frozenUntil>this.frame){t.move=null;t.speed=0;return;}
   if(t.down>this.frame){
@@ -2026,6 +2140,8 @@ class Glade{
  }
  advance(step=false){
   this.visualFrame++;
+  const gesture=this.chargeGesture;
+  if(isSakuraGesture(gesture)&&this.visualFrame-gesture.start===SAKURA_FULL)this.sound?.('sakuraReady');
   if(!step&&this.hitstopFrames>0){this.hitstopFrames--;return;}
   this.motionCarry+=this.visualFrame<this.slowUntil ? .46 : 1;
   if(step||this.motionCarry>=1){
@@ -2148,10 +2264,16 @@ function heroKey(g){
  if(p.down>g.frame)return p.y>3?'knockAir':p.down-g.frame>12?'knockGround':'recover';
  if(p.stagger>g.frame||p.flash>g.frame&&!m)return 'stagger';
  if(!m&&(g.manipulation||p.manipulationPoseUntil>g.frame))return g.manipulation?'dragon1':'dodge2';
+ if(!m&&p.y===0&&isSakuraGesture(g.chargeGesture)){
+  const age=g.visualFrame-g.chargeGesture.start;
+  return age<8?'sakura4':age>=SAKURA_FULL&&age<SAKURA_FULL+6?'sakura0':'sakura5';
+ }
  if(!m&&p.y===0&&Math.abs(p.speed)<=20&&g.chargeGesture&&g.visualFrame-g.chargeGesture.start>=9)
   return ['power','arrowTrigger'].includes(g.chargeGesture.kind)?'power1':g.chargeGesture.form==='ice'?'charge3':'charge0';
  if(m){
   const age=g.frame-m.start,percent=age/m.def.length;
+  if(isSakuraMove(m))return age<3?'sakura6':age<6?'sakura1':age<10?'sakura7':
+   age<16?'sakura8':age<20?'sakura2':age<24?'sakura3':age<31?'sakura9':age<37?'sakura10':'idle';
   if(m.id==='freezeLake')return 'hyper2';
   if(m.id==='flying'&&usesFlyingKick(m.form)){
    if(m.landedAt!==undefined)return g.frame-m.landedAt<8?'drop3':'idle';
@@ -2839,7 +2961,10 @@ function paintEnemy(c,g,offset,t){
  const fallTilt=t.downDir*1.52*clamp(downAge/19,0,1)*(t.hp<=0?1:clamp(remaining/13,0,1));
  const tug=dwarf&&g.disarmStruggling();
  const struggle=tug?(Math.sign(t.x-g.p.x)||1)*(.13+.085*Math.sin((g.frame-g.manipulation.start)*1.02)):0;
- const angle=frozen?0:t.manipulated?struggle:falling?fallTilt:lean,drawY=y-(angle?spriteBottom(key,mirror,angle):0);
+ const flight=t.sakuraFlight,twist=t.sakuraTwist;
+ const launchLean=flight?flight.dir*(flight.landing===undefined?1.18:.86):
+  twist?.until>g.frame?twist.dir*.26*(twist.until-g.frame)/14:null;
+ const angle=frozen?0:t.manipulated?struggle:launchLean??(falling?fallTilt:lean),drawY=y-(angle?spriteBottom(key,mirror,angle):0);
  const shockAge=g.frame-(t.shockStart??0),shocked=!frozen&&t.shockUntil>g.frame;
  const skeleton=shocked&&shockAge%8<4;
  if(skeleton){
@@ -3298,10 +3423,12 @@ function paintIceShatter(c,x,y,f,a){
  for(let i=0;i<6;i++)fireFlash(c,x+(i%2?1:-1)*a*74,y-(i+.55)*30,18+a*42,ICE_IMPACT_PALETTE,.43*alpha*alpha);
 }
 function paintChargeMeter(c,g,gesture){
- const amount=clamp((g.visualFrame-gesture.start)/CHARGE_FRAMES,0,1);
+ const sakura=isSakuraGesture(gesture),held=g.visualFrame-gesture.start;
+ const amount=clamp(held/(sakura?SAKURA_FULL:CHARGE_FRAMES),0,1);
  const ready=amount===1,color=GEM[gesture.form].color;
  round(c,22,114,295,36,7,'#152a22ef');
- text(c,ready?'CHARGE READY · RELEASE':['power','arrowTrigger'].includes(gesture.kind)?'CHARGING ARROWS':'CHARGING ATTACK',
+ text(c,ready?'CHARGE READY · RELEASE':sakura&&held>=SAKURA_MIN?'PARTIAL CHARGE · KEEP HOLDING':
+  ['power','arrowTrigger'].includes(gesture.kind)?'CHARGING ARROWS':'CHARGING ATTACK',
   39,130,12,ready?'#fff5b0':'#eef0db','left',true);
  bar(c,39,137,261,amount,ready?'#fff3a6':color);
 }
@@ -3533,6 +3660,100 @@ function paintEclipseMoon(c,g,offset){
  halo.addColorStop(0,rgb('247,228,255',alpha*.17));halo.addColorStop(.60,rgb('255,237,253',alpha*.57));
  halo.addColorStop(1,rgb('248,198,229',0));
  c.fillStyle=halo;c.fillRect(x-93,y-93,186,186);
+}
+function sakuraPetal(c,x,y,angle,size,alpha){
+ c.save();c.translate(x,y);c.rotate(angle);
+ c.fillStyle=rgb('255,151,199',alpha);
+ c.beginPath();c.moveTo(-size,0);c.quadraticCurveTo(-size*.32,-size,size,0);
+ c.quadraticCurveTo(.7,size*.72,-size,0);c.fill();
+ c.restore();
+}
+function sakuraRing(c,x,y,rx,ry,alpha,line){
+ c.save();
+ c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+ c.strokeStyle=rgb('250,139,201',alpha*.71);c.lineWidth=line+4;c.stroke();
+ c.strokeStyle=rgb('255,248,255',alpha);c.lineWidth=line;c.stroke();
+ c.restore();
+}
+function sakuraStar(c,x,y,size,alpha){
+ stroke(c,x-size,y,x+size,y,rgb('255,210,239',alpha),2.4);
+ stroke(c,x,y-size,x,y+size,rgb('255,251,255',alpha),1.6);
+ ellipse(c,x,y,3.8,3.8,rgb('255,255,255',alpha));
+}
+function paintSakuraCharge(c,g,offset,front){
+ const gesture=g.chargeGesture;
+ if(!isSakuraGesture(gesture)||g.p.move)return;
+ const elapsed=g.visualFrame-gesture.start,f=clamp(elapsed/SAKURA_FULL,0,1);
+ const x=g.p.x-offset,y=FLOOR-g.p.y,time=(elapsed*.091+Math.min(elapsed,SAKURA_FULL)**2*.0035)+
+  Math.max(0,elapsed-SAKURA_FULL)*.22;
+ const power=.24+.76*f;
+ const slots=5+Math.floor(f*18);
+ for(let i=0;i<slots;i++){
+  const a=time+i*2.399963,close=Math.sin(a)>=0;
+  if(close!==front)continue;
+  const z=(i*.618+(time%1000)*.15)%1,r=42+z*46;
+  const px=x+Math.cos(a)*r,py=y-14-z*(90+f*62)+Math.sin(a)*(9+z*13);
+  sakuraPetal(c,px,py,a,2.1+(i%4)*.69,power*.93);
+  if(i%3===0)stroke(c,px,py,px+Math.sin(a)*16,py-5,rgb('255,246,251',power*.57),1.05);
+ }
+ if(!front)return;
+ const n=elapsed-SAKURA_FULL;
+ const placement=heroPlacement(g,offset);
+ const [tx,ty]=effectPoint(placement,...(placement.key.chargeTip??[4,placement.key.py-19]));
+ if(f>.1){
+  const blade=c.createRadialGradient(tx,ty,0,tx,ty,8+f*16);
+  blade.addColorStop(0,rgb('255,223,246',f*.88));blade.addColorStop(1,rgb('255,84,184',0));
+  c.fillStyle=blade;c.fillRect(tx-25,ty-25,50,50);
+ }
+ if(f>.55)for(let i=0;i<6;i++){
+  const dir=i%2?1:-1,r=15+i*8,ox=x+dir*11;
+  poly(c,[[ox,y],[ox+dir*r*.33,y+1],[ox+dir*r*.64,y+4],[ox+dir*r,y+7]],
+   rgb('90,53,63',f*.6),1.25);
+  ellipse(c,ox+dir*r,y-(elapsed+i*5)%24,3,1.4,rgb('216,169,123',f*.33));
+ }
+ if(n>=0&&n<16){
+  const u=n/16;
+  sakuraStar(c,tx,ty,19-10*u,1-u);
+  sakuraRing(c,x,y-1,33+111*u,5+18*u,1-u,1.3);
+ }
+}
+function paintSakuraEffects(c,g,offset){
+ for(const f of g.effects){
+  if(!f.kind.startsWith('sakura'))continue;
+  const u=clamp((g.frame-f.start)/f.life,0,1),alpha=1-u,x=f.x-offset,y=FLOOR-f.y;
+  const ring=f.kind==='sakuraRing',kick=f.kind==='sakuraKick',land=f.kind==='sakuraLand';
+  const power=.63+f.power*.37;
+  if(ring&&u<.72)sakuraRing(c,x,y,75+52*u,16+18*u,alpha**2,1.5+power);
+  if(kick){
+   const radius=7+u*95;
+   const glow=c.createRadialGradient(x,y,0,x,y,21+radius*power);
+   glow.addColorStop(0,rgb('255,255,255',alpha**2));
+   glow.addColorStop(.28,rgb('255,107,181',alpha*.85));glow.addColorStop(1,rgb('255,77,160',0));
+   c.fillStyle=glow;c.fillRect(x-122,y-122,244,244);
+   for(let i=0;i<3;i++)sakuraRing(c,x+i*4*f.dir,y,(radius+i*8)*power,(radius+i*8)*(.57+i*.18)*power,alpha*(.8-i*.16),2.2);
+  }else if(!ring&&!land)sakuraStar(c,x,y,21*alpha,alpha);
+  if(land)for(let i=0;i<12;i++){
+   const dx=Math.cos(i*2.4)*(23+u*(58+i*4)),dy=Math.sin(u*Math.PI)*(3+i%5*7);
+   ellipse(c,x+dx,y-dy,5+i%4+u*13,1.7+u*5,rgb('197,153,119',alpha*.43));
+  }
+  const count=kick?33:ring?17:land?22:14;
+  for(let i=0;i<count;i++){
+   const theta=i*2.4,reach=(kick?112:ring?102:53)*power;
+   const px=x+Math.cos(theta)*(10+u*reach)*(1+i%3*.25);
+   const py=y+Math.sin(theta)*(7+u*(land?43:reach*.62))+19*u*u;
+   sakuraPetal(c,px,land?Math.min(y,py):py,theta+u*8,2+i%4*.68,alpha*.95);
+  }
+ }
+ for(const enemy of g.enemies()){
+  const f=enemy.sakuraFlight;
+  if(!f||f.landing!==undefined)continue;
+  const x=enemy.x-offset,y=FLOOR-enemy.y-enemyHeight(enemy)*.43,t=g.frame-f.start;
+  for(let i=0;i<9;i++){
+   const px=x-f.dir*(20+i*(9+f.power*4)),py=y+Math.sin(i*8+t*.61)*(12+i*2);
+   stroke(c,px,py,px-f.dir*(16+i*3),py,rgb('255,242,250',.80-i*.07),1.8);
+   sakuraPetal(c,px,py-8,t+i,2+i%4*.64,.91-i*.074);
+  }
+ }
 }
 function effects(c,g,offset){
  if(g.vortex){
@@ -3974,9 +4195,11 @@ function paint(c,g,settings={}){
  const offset=g.room*W,atLake=g.room===LAKE.room;
  const background=(atLake?art.background.lake:art.background.panorama).image;
  const sourceW=background.width/(atLake?1:2);
+ const sakura=g.sakuraImpact,burst=sakura?g.visualFrame-sakura.frame:Infinity;
  const impact=g.hanafubukiImpact?g.visualFrame-g.hanafubukiImpact.frame:Infinity;
  const hit=g.lastFireImpact,elapsed=hit?g.visualFrame-hit.frame:Infinity;
- const shake=impact<18?8*Math.sin(impact*1.65)*(1-impact/18):elapsed<20?(hit.heavy?5.5:2.4)*Math.sin(elapsed*1.15)*(1-elapsed/20):0;
+ const shake=burst<16?Math.sin(burst*1.78)*(1-burst/16)*(sakura.kick?10:3):
+  impact<18?8*Math.sin(impact*1.65)*(1-impact/18):elapsed<20?(hit.heavy?5.5:2.4)*Math.sin(elapsed*1.15)*(1-elapsed/20):0;
  c.save();
  if(shake){c.translate(W/2+shake,H/2+shake*.36);c.scale(1.012,1.012);c.translate(-W/2,-H/2);}
  const time=g.visualFrame/60;
@@ -3997,6 +4220,7 @@ function paint(c,g,settings={}){
   round(c,946,394,154,29,6,'#2c3b25d6');text(c,'SUNMIRROR LAKE  →',1023,413,12,'#f8eaca','center',true);
  }
  paintEclipseMoon(c,g,offset);
+ paintSakuraCharge(c,g,offset,false);
  paintHero(c,g,offset);
  const eclipse=g.p.move;
  if(hanafubukiStep(eclipse)&&eclipse.comboIndex===4&&g.frame-eclipse.start>=6&&g.frame-eclipse.start<=8){
@@ -4007,6 +4231,9 @@ function paint(c,g,settings={}){
  if(atLake)paintLakeBeam(c,g,offset);
  if(g.room===1&&!wheelInFront)for(const enemy of g.enemies())if(enemy.x>=g.p.x)paintEnemy(c,g,offset,enemy);
  effects(c,g,offset);
+ paintSakuraCharge(c,g,offset,true);
+ paintSakuraEffects(c,g,offset);
+ if(burst===0&&sakura.kick){c.fillStyle='#fff9ffe0';c.fillRect(0,0,W,H);}
  for(const effect of g.effects)if(effect.kind==='hanafubukiSlash'||effect.kind==='hanafubukiImpact')paintHanafubuki(c,g,effect,offset);
  if(impact<3){c.fillStyle=rgb('255,255,255',.76*(1-impact/3));c.fillRect(0,0,W,H);}
  paintMagneticControl(c,g,offset);
@@ -4062,6 +4289,18 @@ function paint(c,g,settings={}){
   text(c,'Reina is down',560,260,27,'#fff0c8','center',true);
   text(c,'Restart from the Developer Panel or press Backspace.',560,288,15,'#d7deca','center');
  }
+}
+
+const SAKURA_SOUNDS={sakuraReady:.28,sakuraRelease:.22,sakuraSlash:.18,sakuraKick:.36};
+function sakuraSoundSample(cue,t){
+ const length=SAKURA_SOUNDS[cue];
+ if(t<0||t>=length)return 0;
+ const tau=Math.PI*2,u=t/length,noise=Math.sin(t*4967)*Math.sin(t*6241)*Math.sin(t*7163);
+ const fade=Math.min(t/.006,1)*(1-u)**2;
+ if(cue==='sakuraReady')return fade*.23*(Math.sin(tau*1046.5*t)+.64*Math.sin(tau*1568*t));
+ if(cue==='sakuraRelease')return Math.sin(Math.PI*u)**2*.30*(noise+.24*Math.sin(tau*(133*t-95*t*t)));
+ if(cue==='sakuraSlash')return fade*.28*(noise+.64*Math.sin(tau*(1610*t-1930*t*t)));
+ return fade*(.66*Math.sin(tau*(119*t-96*t*t))*Math.exp(-t*10)+.42*noise*Math.exp(-t*13));
 }
 
 const KEY_COMMANDS={KeyE:'unique',KeyJ:'attack',KeyK:'charge',KeyX:'dodge',KeyQ:'special',KeyF:'shot',KeyG:'power',Space:'jump'};
@@ -4135,6 +4374,40 @@ if(!['entry','arena','lake'].includes(prefs.start))prefs.start='entry';
 if(!['live','idle','swing','bash','belly'].includes(prefs.ai))prefs.ai='live';
 if(!['both','troll','dwarf','machine'].includes(prefs.practiceEnemy))prefs.practiceEnemy='both';
 const g=new Glade(prefs);
+let sakuraAudio=null,sakuraWind=null;
+function unlockSakuraAudio(){
+ const Audio=window.AudioContext??window.webkitAudioContext;
+ if(!Audio)return;
+ sakuraAudio??=new Audio();
+ if(sakuraAudio.state==='suspended')void sakuraAudio.resume().catch(()=>{});
+}
+g.sound=cue=>{
+ if(sakuraAudio?.state!=='running')return;
+ const rate=sakuraAudio.sampleRate,buffer=sakuraAudio.createBuffer(1,Math.ceil(rate*SAKURA_SOUNDS[cue]),rate);
+ const samples=buffer.getChannelData(0);
+ for(let i=0;i<samples.length;i++)samples[i]=sakuraSoundSample(cue,i/rate);
+ const source=sakuraAudio.createBufferSource();
+ source.buffer=buffer;source.connect(sakuraAudio.destination);source.start();
+};
+function updateSakuraWind(){
+ if(sakuraAudio?.state!=='running')return;
+ const gesture=isSakuraGesture(g.chargeGesture)&&!isPaused()?g.chargeGesture:null,now=sakuraAudio.currentTime;
+ if(gesture&&!sakuraWind){
+  const tone=sakuraAudio.createOscillator(),gain=sakuraAudio.createGain();
+  tone.type='triangle';gain.gain.value=0;
+  tone.connect(gain);gain.connect(sakuraAudio.destination);tone.start();sakuraWind={tone,gain};
+ }
+ if(gesture){
+  const level=clamp((g.visualFrame-gesture.start)/SAKURA_FULL,0,1);
+  sakuraWind.tone.frequency.setTargetAtTime(82+103*level,now,.055);
+  sakuraWind.gain.gain.setTargetAtTime(.015+.05*level,now,.075);
+ }else if(sakuraWind){
+  sakuraWind.gain.gain.setTargetAtTime(0,now,.025);
+  sakuraWind.tone.stop(now+.16);sakuraWind=null;
+ }
+}
+window.addEventListener('keydown',unlockSakuraAudio);
+window.addEventListener('pointerdown',unlockSakuraAudio);
 const keys=new Set(),pending=[];
 function queueInput(cmd,pressed,source){
  if(cmd&&(pressed||HOLD_COMMANDS.has(cmd)))pending.push({cmd,pressed,source});
@@ -4381,7 +4654,7 @@ async function loadSprites(){
  for(const form of Object.keys(ASSETS))art[form]={};
  const critical=[['background','panorama'],['background','lake'],['troll','idle'],['dwarf','idle'],['magnetic','weapon'],['magnetic','dragon1'],['magnetic','dodge2'],['ice','hyper2'],['ice','wallColumn']];
  for(const form of Object.keys(GEM))critical.push([form,'idle']);
- for(const pose of Object.keys(ASSETS.normal))if(/^hana\d+$/.test(pose))critical.push(['normal',pose]);
+ for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all(critical.map(([form,key])=>loadSprite(form,key)));
 }
 async function warmSprites(){
@@ -4407,6 +4680,7 @@ function loop(time){
   consumeInput();
   g.advance();acc-=DT;
  }
+ updateSakuraWind();
  paint(ctx,g);
  if(!panel.hidden&&time-lastUI>80){refresh();lastUI=time;}
  requestAnimationFrame(loop);
