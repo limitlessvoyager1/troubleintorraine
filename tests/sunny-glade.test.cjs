@@ -189,7 +189,7 @@ test('Tornado Strike spins without flattening and hurls a troll and a loose obje
   assert.deepEqual(frames.slice(0,12),frames.slice(24,36));
   assert.equal(g.p.x,x);assert.equal(g.projectiles.length,0);
   ticks(g,1);
-  const [funnel]=g.projectiles;assert.equal(g.projectiles.length,1);assert.equal(funnel.height,148*1.74);assert.equal(funnel.widthScale,1.20);
+  const [funnel]=g.projectiles;assert.equal(g.projectiles.length,1);assert.equal(funnel.height,166*1.74);assert.equal(funnel.widthScale,1.20);
   ticks(g,35);
   assert(prop.carry===funnel&&prop.y>0&&g.t.y>50&&g.t.tornadoCarry===funnel);
   ticks(g,90);
@@ -391,7 +391,6 @@ test('Moved enemies retain their elemental effects and the effect stops drawing 
  delete context.document;
 });
 test('Every form keeps arrows at a fixed render height with the grounded silhouette touching the floor',()=>{
- const originalHeights={normal:131,fire:144,ice:139,storm:136,magnetic:149,earth:151};
  for(const form of ['normal','fire','ice','storm','magnetic','earth']){
   art[form]={};
   for(const key of ['idle','shot0','shot1','shot2','shot3','power0','power1','power2','power3']){
@@ -402,7 +401,7 @@ test('Every form keeps arrows at a fixed render height with the grounded silhoue
   }
   const grounded=practice(form);
   const p=heroPlacement(grounded,0);
-  const idleScale=form==='normal'?152/p.key.image.height:art[form].idle.scale*1.10;
+  const idleScale=166/p.key.image.height;
   assert.ok(Math.abs(p.key.scale-idleScale)<1e-10,form);
   assert.ok(Math.abs(p.placedY+(327-p.key.py)*p.key.scale-FLOOR)<.00001);
   const heights=new Set();
@@ -415,7 +414,7 @@ test('Every form keeps arrows at a fixed render height with the grounded silhoue
     g.tick();
    }
   }
-  assert.deepEqual([...heights],[Math.round(originalHeights[form]*1.10)],form);
+  assert.deepEqual([...heights],[166],form);
  }
 });
 test('All Fire moves register their intended impacts in the live simulation',()=>{
@@ -1131,7 +1130,8 @@ test('Idle, walk, and run use consistent scale and grounded contact across all f
     const maxY=Math.max(...frame.support.map(([,y])=>y));
     art[form][name]={...frame,image:{width:318,height:Math.round(maxY)+2}};
    }
-   const g=practice(form),idle=heroPlacement(g,0),idleHeight=idle.key.scale*idle.key.image.height;
+   const g=practice(form),idle=heroPlacement(g,0);
+   assert.ok(Math.abs(idle.key.scale*idle.key.image.height-166)<1e-9,form);
    for(const face of [-1,1])for(const speed of [165,290]){
     g.p.face=face;
     g.p.speed=speed;
@@ -1144,8 +1144,42 @@ test('Idle, walk, and run use consistent scale and grounded contact across all f
      heights.push(pose.key.scale*pose.key.image.height);
     }
     assert.ok(Math.max(...heights)-Math.min(...heights)<1e-9,form);
-    assert.ok(Math.abs(heights[0]-idleHeight)<16,form);
+    assert.ok(Math.abs(heights[0]-(speed>250?158:166))<1e-9,form);
    }
   }
  }finally{Object.assign(art,old);}
+});
+
+test('Regular and Earth flying kicks clear the ground and stay planted through recovery',()=>{
+ for(const form of ['normal','earth'])for(const face of [-1,1]){
+  const g=practice(form,106);
+  g.t.x=g.p.x+face*106;
+  g.p.face=face;
+  g.input.x=face;
+  g.input.run=true;
+  const start=g.p.x;
+  assert(g.playerMove('flying'));
+  let apex=0;
+  const poses=new Set();
+  for(let i=0;i<60&&g.p.move.landedAt===undefined;i++){
+   ticks(g,1);
+   apex=Math.max(apex,g.p.y);
+   poses.add(heroKey(g));
+  }
+  assert.ok(apex>(form==='normal'?50:41),form);
+  assert.ok((g.p.x-start)*face>65);
+  assert.equal(hits(g).length,1);
+  assert.ok(poses.has('flying2')&&poses.has('flying3'));
+  assert.equal(heroKey(g),'drop3');
+  const touchdown=g.p.x;
+  for(let i=0;i<15;i++){
+   ticks(g,1);
+   assert.equal(g.p.x,touchdown);
+   assert.equal(g.p.y,0);
+   assert.equal(g.p.speed,0);
+  }
+  assert.equal(g.p.move,null);
+  ticks(g,1);
+  assert.ok((g.p.x-touchdown)*face>0);
+ }
 });

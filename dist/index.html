@@ -694,9 +694,11 @@ const STORM_SPIN_FRAMES=12, STORM_SPINS=3, STORM_VORTEX_FRAMES=3*HZ;
 const STORM_TORNADO_SPEED=600;
 const SURGE_LIFT=18,SURGE_HOLD=30,SURGE_STRIKE=SURGE_LIFT+SURGE_HOLD;
 const STORM_TELEPORT={startup:10,travel:4,reform:9,distance:177,ceiling:FLOOR-166};
-const REINA_SCALE=1.10;
+const REINA_SCALE=1.10, REINA_STANDING_HEIGHT=166;
 const CHARGE_FRAMES=HZ, ICE_FREEZE_FRAMES=3*HZ, ICE_THAW_FRAMES=12;
 const FIRE_KICK_LANDING_FRAMES=13;
+const FLYING_KICK_LANDING_FRAMES=15;
+const usesFlyingKick=form=>form==='normal'||form==='earth';
 const ICE_WALL_BLOCKS=6,ICE_WALL_BLOCK_HEIGHT=28,ICE_WALL_HEIGHT=ICE_WALL_BLOCKS*ICE_WALL_BLOCK_HEIGHT;
 const ICE_RAY_TIP=[312,65];
 const FIREBALL_RADIUS=23, FIREBALL_SPEED=700, FIREBALL_LIFE=15;
@@ -993,7 +995,7 @@ class Glade{
   if(def.rise&&['normal','earth'].includes(form))p.vy=def.rise*(form==='earth'?Math.sqrt(.82):1);
   if(id==='drop'&&form==='fire'&&p.y===0)p.vy=365;
   if(id==='slash'&&form==='fire'&&p.y>0)p.vy=Math.min(p.vy,100);
-  if(id==='flying'&&p.y===0&&['normal','earth'].includes(form))p.vy=form==='earth'?199:220;
+  if(id==='flying'&&p.y===0&&usesFlyingKick(form))p.vy=form==='earth'?348:386;
   const m=p.move={id,form,def,start:this.frame,dir:p.face,spent:new Set(),contacts:new Set(),comboIndex,comboCount};
   if(id==='hyper'&&['ice','storm'].includes(form))p.recoil=0;
   if(id==='spin'&&form==='fire'){
@@ -1270,9 +1272,8 @@ class Glade{
   if(id==='hyper'&&form==='storm'){
    const x=clamp(p.x+m.dir*47,30,WORLD-38),end=clamp(x+m.dir*W,30,WORLD-38);
    const screenEdge=this.room*W+(m.dir>0?W-44:44);
-   const idle=art.storm?.idle,height=idle?idle.image.height*idle.scale*REINA_SCALE:148;
    this.projectiles.push({x,end,screenEdge,dir:m.dir,y:0,form,name,style:'tornado',
-    life:Math.ceil(Math.abs(end-x)/STORM_TORNADO_SPEED*HZ)+1,height:height*1.74,widthScale:1.20,cargo:[],victims:[],fired:this.frame});
+    life:Math.ceil(Math.abs(end-x)/STORM_TORNADO_SPEED*HZ)+1,height:REINA_STANDING_HEIGHT*1.74,widthScale:1.20,cargo:[],victims:[],fired:this.frame});
    return;
   }
   if(id==='hyper'&&form==='magnetic'){
@@ -1452,6 +1453,8 @@ class Glade{
   const p=this.p,m=p.move,form=this.currentGem();
   if(p.hp<=0)return;
   const fireKick=m?.id==='drop'&&m.form==='fire';
+  const flyingKick=m?.id==='flying'&&usesFlyingKick(m.form);
+  const kickRecovery=fireKick?FIRE_KICK_LANDING_FRAMES:flyingKick?FLYING_KICK_LANDING_FRAMES:0;
   if(m?.id==='freezeLake'){
    const age=this.frame-m.start;
    this.lake.progress=clamp((age-LAKE.aim)/(LAKE.duration-LAKE.aim),0,1);
@@ -1462,8 +1465,8 @@ class Glade{
    }
    return;
   }
-  if(fireKick&&m.landedAt!==undefined){
-   if(this.frame-m.landedAt>=FIRE_KICK_LANDING_FRAMES)p.move=null;
+  if(kickRecovery&&m.landedAt!==undefined){
+   if(this.frame-m.landedAt>=kickRecovery)p.move=null;
    return;
   }
   const teleporting=m?.teleport&&this.frame-m.start<=STORM_TELEPORT.startup+STORM_TELEPORT.travel+STORM_TELEPORT.reform;
@@ -1514,6 +1517,7 @@ class Glade{
      });
      speed=nearTarget?0:age<strike.first-3?276:age<strike.first?138:age<strike.first+3?92:0;
     }
+    if(flyingKick&&p.vy<0)speed*=clamp(p.y/22,0,1);
     this.travel(p,m.dir*speed*rate);
     if(fireRun&&(age<strike.first&&age%2===0||age===finish.last)){
      const placement=heroPlacement(this,0);
@@ -1543,7 +1547,7 @@ class Glade{
      if(age===w.first&&!m.spent.has(i)){m.spent.add(i);this.playerPulse(m,i,w);}
      else if(age>w.first&&age<=w.last)for(const target of this.enemies())if(this.near(p,target,w))this.playerContact(m,i,w,target);
     }
-    if(age>=m.def.length&&!fireKick){
+    if(age>=m.def.length&&!kickRecovery){
      p.move=null;
      if(m.id==='combo'&&m.comboIndex+1<m.comboCount){
       this.comboLink={index:m.comboIndex+1,form:m.form,until:this.frame+22};
@@ -1555,10 +1559,10 @@ class Glade{
    }
   }
   if(m?.wheelStart===undefined&&!teleporting&&!(m?.form==='magnetic'&&m.id==='spin'&&this.frame-m.start<40))this.physics(p,30,WORLD-30);
-  if(fireKick&&p.move===m&&p.y===0&&p.vy===0){
+  if(kickRecovery&&p.move===m&&p.y===0&&p.vy===0){
    m.landedAt=this.frame;
    p.recoil=0;p.speed=0;
-   m.def={...m.def,length:this.frame-m.start+FIRE_KICK_LANDING_FRAMES};
+   m.def={...m.def,length:this.frame-m.start+kickRecovery};
   }
   if(p.orbs&&!this.manipulation)this.updateOrbitingOrbs();
  }
@@ -2094,6 +2098,11 @@ function heroKey(g){
  if(m){
   const age=g.frame-m.start,percent=age/m.def.length;
   if(m.id==='freezeLake')return 'hyper2';
+  if(m.id==='flying'&&usesFlyingKick(m.form)){
+   if(m.landedAt!==undefined)return g.frame-m.landedAt<8?'drop3':'idle';
+   const strike=m.def.windows[0];
+   return age<6?'flying0':age<strike.first-3?'flying1':age<=strike.last+4?'flying2':'flying3';
+  }
   const pulse=m.def.windows.findLastIndex(w=>age>=w.first)+1;
   if(m.wheelStart!==undefined)return age<28?'spin2':'spin3';
   if(m.form==='storm'&&m.id==='dragon'){
@@ -2288,20 +2297,37 @@ function runningFlameTip(placement,rising){
  return effectPoint(placement,joint[0]+dx*Math.cos(angle)-dy*Math.sin(angle),
   joint[1]+dx*Math.sin(angle)+dy*Math.cos(angle));
 }
-// Match upright poses to the form's standing silhouette. Running has a lower stance.
-const MOVEMENT_HEIGHT={
- normal:{idle:152,walk:152,run:149},
- earth:{walk:165,run:151},
- fire:{walk:158,run:153},
- ice:{walk:154,run:151},
- storm:{walk:153,run:150},
- magnetic:{walk:163,run:159}
+// Calibrate the body against a shared standing size. Bent knees, tucked poses, and
+// strokes extending beyond the silhouette keep their natural differences in height.
+const REINA_ATTACK_HEIGHT={
+ normal:{
+  combo0:162,combo1:164,combo2:195,combo3:188,comboDown:158,
+  charge0:157,charge1:162,charge2:175,charge3:173,
+  dragon0:119,dragon1:192,dragon2:187,dragon3:134,
+  flying0:168,flying1:178,flying2:138,flying3:171,drop3:129,
+  hyper0:142,hyper1:141,hyper2:143,hyper3:132,
+  slash0:161,slash1:136,slash2:143,slash3:114,drop0:145,drop1:109,drop2:105,
+  spin0:146,spin1:187,spin2:147,spin3:134
+ },
+ earth:{
+  combo0:165,combo1:163,combo2:174,combo3:152,
+  charge1:145,dragon0:130,dragon1:199,flying0:152,flying1:152,flying2:138,flying3:152,
+  drop0:145,drop1:114,drop2:114,drop3:130,hyper0:156,hyper1:160,hyper2:160,hyper3:145,
+  spin3:121
+ },
+ fire:{
+  combo0:159,combo1:157,combo2:167,combo3:156,charge0:151,charge1:146,charge2:146,
+  hyper0:155,hyper2:156
+ },
+ ice:{combo0:160,combo1:159,combo2:180,combo3:176,charge0:159,charge1:159,charge2:159,charge3:163},
+ storm:{combo0:160,combo1:159,combo2:177,combo3:175,comboDown:157,charge0:160,charge1:164,charge2:160,charge3:163},
+ magnetic:{combo0:166,comboPoint:195}
 };
-function movementSprite(form,pose,asset){
- const action=pose==='idle'?pose:/^(walk|run)[0-3]$/.exec(pose)?.[1];
- const height=MOVEMENT_HEIGHT[form]?.[action];
- if(!height)return asset;
- return {...asset,scale:height/(asset.image.height*REINA_SCALE)};
+function reinaSprite(form,pose,asset){
+ const action=/^(walk|run|shot|power)[0-3]$/.exec(pose)?.[1];
+ const height=action==='run'?158:
+  action||pose==='idle'?REINA_STANDING_HEIGHT:REINA_ATTACK_HEIGHT[form]?.[pose];
+ return height?{...asset,scale:height/asset.image.height}:{...asset,scale:asset.scale*REINA_SCALE};
 }
 function heroPlacement(g,offset){
  const p=g.p,x=p.x-offset,y=FLOOR-p.y;
@@ -2309,11 +2335,10 @@ function heroPlacement(g,offset){
  const native=Boolean(art[form]?.[pose]);
  const fallback=pose==='knockAir'||pose==='knockGround'?'down':pose==='recover'?'dodge3':pose;
  const asset=pose==='unarmedKick'?spriteAt('normal','drop2'):spriteAt(form,native?pose:fallback);
- const fitted=/^(shot|power)[0-3]$/.test(pose)?fletchSprite(form,asset):movementSprite(form,pose,asset);
+ const key=reinaSprite(form,native||pose==='unarmedKick'?pose:fallback,asset);
  const surgeHeight={dragon0:278,dragon1:245,dragon2:216,dragon3:279};
- const bodyScale=form==='storm'&&p.move?.id==='dragon'&&surgeHeight[pose]?
-  141/surgeHeight[pose]:fitted.scale*REINA_SCALE;
- const key={...fitted,scale:bodyScale};
+ if(form==='storm'&&p.move?.id==='dragon'&&surgeHeight[pose])
+  key.scale=REINA_STANDING_HEIGHT/surgeHeight[pose];
  const wheel=p.move?.wheelStart!==undefined&&g.frame-p.move.start<28;
  if(wheel){
   const turn=(g.frame-p.move.start)*p.face*.53;
@@ -2416,7 +2441,7 @@ function paintHero(c,g,offset){
   if(form==='normal'&&pose==='idle'){
    const [handX,handY]=effectPoint(placement,33,163);
    const sword=magneticWeapon();
-   sprite(c,{...sword,scale:.21},handX,handY,mirror,mirror?-2.13:2.13);
+   sprite(c,{...sword,scale:.25},handX,handY,mirror,mirror?-2.13:2.13);
   }
   sprite(c,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge);c.restore();
  }
@@ -2447,16 +2472,12 @@ function paintHero(c,g,offset){
   c.beginPath();c.ellipse(x+p.face*26,y-57,31,49,0,-1.45,1.45);c.strokeStyle='#e2f2c4ba';c.lineWidth=2;c.stroke();
  }
 }
-const FLETCH_HEIGHT={normal:131,fire:144,ice:139,storm:136,magnetic:149,earth:151};
-function fletchSprite(form,key){
- return {...key,scale:FLETCH_HEIGHT[form]/key.image.height};
-}
 function fletchMuzzle(form,move){
  const original=GLADE_MUZZLES[form]?.[move]??[43,94];
  const pose=art[form]?.[move+'2'];
  if(!pose)return original.map(n=>n*REINA_SCALE);
- const fitted=fletchSprite(form,pose);
- const ratio=fitted.scale*REINA_SCALE/pose.scale;
+ const fitted=reinaSprite(form,move+'2',pose);
+ const ratio=fitted.scale/pose.scale;
  const oldGround=Math.max(0,spriteBottom(pose));
  return [original[0]*ratio,(original[1]+oldGround)*ratio];
 }
