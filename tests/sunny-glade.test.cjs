@@ -40,7 +40,7 @@ function seekComboHit(g,poses,forces){
 test('Regular and Ice combos require a tap for each distinct contact and pose',()=>{
  for(const [form,sequence] of [
   ['normal',['hana2','hana7','hana11','hana16','hana22']],
-  ['ice',['combo1','combo2','slash2']]
+  ['ice',['hyoka1','hyoka13','hyoka6','hyoka9']]
  ]){
   for(const side of [-1,1]){
    const g=practice(form);g.p.x=1610;g.p.face=side;g.t.x=g.p.x+side*104;
@@ -1968,4 +1968,93 @@ test('A missed Hyakka Ryōran has 24 frames of recovery and an interrupted flurr
  ticks(interrupted,100);assert.equal(interrupted.t.hp,hp);
  const earth=practice('earth');earth.input.x=1;tap(earth,'special');
  assert.equal(earth.p.move.def.name,'Hyper Slashes + Thrust');
+});
+
+test('Hyōka builds frost over four timed taps, breaks the freeze for bonus damage, and chills a bystander',()=>{
+ for(const dir of [-1,1]){
+  const g=practice('ice',120);g.p.x=1615;g.p.face=dir;g.t.x=1615+dir*122;
+  g.d.hp=g.d.max;g.d.x=g.t.x+dir*94;
+  const data=[[6,3,10,3],[7,4,12,4],[9,5,14,6],[12,4,24,14]];
+  for(let i=0;i<4;i++){
+   tap(g);const m=g.p.move,w=m.def.windows[0];
+   assert.equal(m.def.name,'Hyōka');
+   const [startup,active,recovery,stop]=data[i];
+   assert.equal(w.first,startup);assert.equal(w.last-w.first+1,active);assert.equal(m.def.length-w.last-1,recovery);
+   ticks(g,startup);
+   assert.equal(hits(g).length,i+1);consumeHitstop(g,stop);
+   assert(g.t.hyokaChillUntil>g.frame);
+   assert.equal(g.t.hyokaFrost.stage,i===3?1:i+1);
+   if(i===2){assert.equal(g.t.frozenUntil-g.frame,60);assert.equal(g.t.move,null);}
+   if(i===3){
+    assert.equal(g.t.frozenUntil,0);assert.equal(hits(g).at(-1).damage,41.8);
+    assert.equal(hits(g).at(-1).knocked,true);
+    assert(g.timeline.some(h=>h.who==='dwarf'&&h.move==='Hyōka Shards'&&h.damage===7.7&&!h.knocked));
+    assert(g.d.hyokaChillUntil>g.frame);
+    assert(g.effects.some(f=>f.kind==='hyokaBreak'&&f.finisher));
+   }
+   ticks(g,m.def.length-startup);
+  }
+  assert(g.t.down>g.frame);assert.equal(g.p.y,0);
+ }
+});
+test('Tōketsu expires after 60 frames with a small shatter; resistant enemies only take the weapon hits',()=>{
+ for(const resistant of [false,true]){
+  const g=practice('ice',112);
+  if(resistant)g.t.resistances=['ice'];
+  for(let i=0;i<2;i++){tap(g);ticks(g,g.p.move.def.length);}
+  tap(g);ticks(g,9);
+  const x=g.t.x,frame=g.frame;
+  ticks(g,59);assert.equal(g.t.x,x);
+  assert.equal(g.t.frozenUntil,resistant?0:frame+60);
+  assert.equal(g.effects.some(f=>f.kind==='hyokaBreak'),false);
+  ticks(g,1);assert.equal(g.t.frozenUntil,0);
+  assert.equal(g.effects.some(f=>f.kind==='hyokaBreak'&&!f.finisher),!resistant);
+  assert.equal(g.t.down,0);
+ }
+});
+test('Hyōka chill slows an enemy attack clock without duplicating its throw',()=>{
+ const g=practice('ice',109);
+ g.d.hp=g.d.max;g.d.x=g.p.x+360;
+ g.chillHyoka(g.d);
+ assert(g.dwarfMove('throw'));const m=g.d.move;
+ const release=m.def.windows[0].first;
+ ticks(g,release);assert(m.chillHeld>0);assert.equal(g.projectiles.length,0);
+ ticks(g,release);assert.equal(g.projectiles.filter(q=>q.style==='dwarfAxe').length,1);
+});
+
+test('Refreezing a target within ten seconds shortens each Ice freeze by 30% without compounding',()=>{
+ const g=practice('ice',110);
+ const applyTōketsu=()=>{
+  for(let i=0;i<2;i++){tap(g);ticks(g,g.p.move.def.length);}
+  tap(g);ticks(g,9);
+  return g.t.frozenUntil-g.frame;
+ };
+ assert.equal(applyTōketsu(),60);
+ ticks(g,76);
+ assert.equal(applyTōketsu(),42);
+ assert.equal(g.t.hyokaFrost.until,g.t.frozenUntil);
+ ticks(g,60);
+ assert.equal(applyTōketsu(),42);
+ ticks(g,610);
+ assert.equal(applyTōketsu(),60);
+});
+test('Refreeze history carries across Ice moves and is tracked separately for each enemy',()=>{
+ const g=practice('ice',110),previous=context.Math.random;
+ g.d.hp=g.d.max;g.d.x=g.p.x+360;
+ context.Math.random=()=>0;
+ try{
+  g.applyDamage('troll',6,0,1,'Freezing Ray',0,'ice');
+  assert.equal(g.t.frozenUntil-g.frame,180);
+  ticks(g,192);
+  for(let i=0;i<2;i++){tap(g);ticks(g,g.p.move.def.length);}
+  tap(g);ticks(g,9);assert.equal(g.t.frozenUntil-g.frame,42);
+  ticks(g,55);
+  g.applyDamage('troll',6,0,1,'Power Ice Arrows',0,'ice');
+  assert.equal(g.t.frozenUntil-g.frame,126);
+  g.applyDamage('dwarf',6,0,1,'Freezing Thrust',0,'ice');
+  assert.equal(g.d.frozenUntil-g.frame,180);
+  ticks(g,600);
+  g.applyDamage('troll',6,0,1,'Freezing Ray',0,'ice');
+  assert.equal(g.t.frozenUntil-g.frame,180);
+ }finally{context.Math.random=previous;}
 });

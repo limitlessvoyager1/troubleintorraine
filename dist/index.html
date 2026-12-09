@@ -135,6 +135,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="assets/hyakka-ryoran.js"></script>
 <script src="assets/engetsu.js"></script>
 <script src="assets/kasha.js"></script>
+<script src="assets/hyoka.js"></script>
 <script>
 /* BEGIN TORRAINE ELEMENTAL EFFECTS */
 (function(root){
@@ -711,6 +712,7 @@ const SURGE_LIFT=18,SURGE_HOLD=30,SURGE_STRIKE=SURGE_LIFT+SURGE_HOLD;
 const STORM_TELEPORT={startup:10,travel:4,reform:9,distance:177,ceiling:FLOOR-166};
 const REINA_SCALE=1.10, REINA_STANDING_HEIGHT=166;
 const CHARGE_FRAMES=HZ, ICE_FREEZE_FRAMES=3*HZ, ICE_THAW_FRAMES=12;
+const ICE_REFREEZE_WINDOW=10*HZ,ICE_REFREEZE_FACTOR=.70;
 const FLYING_KICK_LANDING_FRAMES=15;
 const usesFlyingKick=form=>form==='earth';
 const ICE_WALL_BLOCKS=6,ICE_WALL_BLOCK_HEIGHT=28,ICE_WALL_HEIGHT=ICE_WALL_BLOCKS*ICE_WALL_BLOCK_HEIGHT;
@@ -767,7 +769,7 @@ const enemyRadius=actor=>actor.kind==='dwarf'?26:38;
 const enemyCenter=actor=>actor.y+enemyHeight(actor)*.56;
 const VARIANTS={
  fire:{combo:'Enbu',charge:'Hanabi',flying:'Karyū',slash:'Rakuen',drop:'Hōō Zan',dodge:'Kagerō',dragon:'Sōen',hyper:'Engetsu',spin:'Kasha',shot:'Flame Arrows',power:'Charged Flame Arrows'},
- ice:{combo:'Ice Sword Combo',charge:'Freezing Thrust',flying:'Sliding Slash',slash:'Ice Slice',drop:'Falling Frost',dodge:'Ice Slide',dragon:'Ice Wall',hyper:'Freezing Ray',spin:'Icicle Burst',shot:'Ice Arrows',power:'Power Ice Arrows'},
+ ice:{combo:'Hyōka',charge:'Freezing Thrust',flying:'Sliding Slash',slash:'Ice Slice',drop:'Falling Frost',dodge:'Ice Slide',dragon:'Ice Wall',hyper:'Freezing Ray',spin:'Icicle Burst',shot:'Ice Arrows',power:'Power Ice Arrows'},
  storm:{combo:'Storm Sword Combo',charge:'Vortex Slash',flying:'Chain Lightning',slash:'Kick Slash',drop:'Zip Stab',dodge:'Bolt Teleport',dragon:'Power Surge',hyper:'Tornado Strike',spin:'Aerial Lightning',shot:'Electric Arrows',power:'Power Electric Arrows'},
  magnetic:{combo:'Magnetic Sword Combo',charge:'Magnetic Lift and Hurl',flying:'Magnetic Burst',slash:'Aerial Kick',drop:'Drop Kick',dodge:'Magnetic Shield',dragon:'Magnetic Orbs',hyper:'Magnetic Boomerang',spin:'Magnetic Shockwave',shot:'Magnetic Arrows',power:'Power Magnetic Arrows'}
 };
@@ -848,6 +850,15 @@ const ENBU=[
  {name:'Gōka',startup:18,active:5,recovery:30,stop:12,damage:32,reach:141,force:585,
   poses:[[0,8],[4,2],[13,2],[16,9],[18,3],[24,10],[40,11],[49,'idle']]}
 ];
+const HYOKA=[
+ {name:'Shimo',startup:6,active:3,recovery:10,stop:3,damage:12,reach:147,lift:126,force:22,poses:[[0,0],[6,1],[9,2]]},
+ {name:'Tsurara',startup:7,active:4,recovery:12,stop:4,damage:15,reach:151,lift:142,force:35,poses:[[0,12],[7,13],[11,14],[18,5]]},
+ {name:'Tōketsu',startup:9,active:5,recovery:14,stop:6,damage:16,reach:158,lift:28,force:0,poses:[[0,5],[9,6],[14,7],[20,8]]},
+ {name:'Saihyō',startup:12,active:4,recovery:24,stop:14,damage:24,reach:176,lift:119,force:975,poses:[[0,8],[12,9],[18,10],[28,11],[36,'idle']]}
+];
+const HYOKA_CHILL=132,HYOKA_FREEZE=60,HYOKA_SHATTER_BONUS=14;
+const hyokaStep=m=>m?.form==='ice'&&m.id==='combo'?HYOKA[m.comboIndex]:null;
+const moveAge=(move,frame)=>frame-move.start-(move.chillHeld??0);
 const enbuStep=m=>m?.form==='fire'&&m.id==='combo'?ENBU[m.comboIndex]:null;
 const ENBU_WAVE_REACH=230,ENBU_BURN_INTERVAL=30;
 const OVERRIDES={
@@ -862,7 +873,7 @@ const OVERRIDES={
   spin:{name:'Shidare Zakura',duration:48/HZ,cues:[10/HZ],damage:[17]},flying:{name:'Hien Zan',duration:38/HZ,cues:[8/HZ],damage:[28],range:158,travel:0}},
  earth:{charge:{damage:[30,13],cues:[.41,.63]},flying:{travel:280}},
  ice:{
-  combo:{cues:[.18,.46,.77],duration:1.08},
+  combo:{cues:HYOKA.map(hit=>hit.startup/HZ),damage:HYOKA.map(hit=>hit.damage),duration:110/HZ},
   charge:{damage:[28],cues:[.41]},dragon:{damage:[],cues:[.35]},hyper:{damage:[7,7,7,7],cues:[.39,.50,.61,.72],duration:1.01,travel:0},
   drop:{damage:[22],cues:[.43]},spin:{damage:[9,9,10],cues:[.28,.41,.54]}
  },
@@ -901,7 +912,7 @@ const resists=(actor,element)=>actor.resistances?.includes(element)===true;
 const freshActor=(x,hp,face)=>({x,y:0,vy:0,face,hp,max:hp,recoil:0,stagger:0,flash:0,down:0,move:null,speed:0,distance:0,slow:0,frozenUntil:0,thawUntil:0});
 function phase(move,frame){
  if(!move)return {age:0,state:'Idle',pulse:-1};
- const age=frame-move.start,last=move.def.windows.at(-1),first=move.def.windows[0];
+ const age=moveAge(move,frame),last=move.def.windows.at(-1),first=move.def.windows[0];
  if(move.landedAt!==undefined)return {age,state:'Recovery',pulse:-1};
  if(!first)return {age,state:'Action',pulse:-1};
  if(isTenku(move)&&age>TENKU.finisher&&age<TENKU.fall)return {age,state:'Apex',pulse:-1};
@@ -915,7 +926,7 @@ class Glade{
   this.reset();
  }
  reset(place=this.options.start){
-  this.cancelManipulation();this.frame=0;this.visualFrame=0;this.chargeGesture=null;this.comboLink=null;this.slowUntil=0;this.hitstopFrames=0;this.hanafubukiImpact=null;this.sakuraImpact=null;this.hienImpact=null;this.tenkuImpact=null;this.shidareImpact=null;this.enbuImpact=null;this.hanabiImpact=null;this.fireAirImpact=null;this.kageroImpact=null;this.soenImpact=null;this.kashaImpact=null;this.motionCarry=0;this.lastFireImpact=null;
+  this.cancelManipulation();this.frame=0;this.visualFrame=0;this.chargeGesture=null;this.comboLink=null;this.slowUntil=0;this.hitstopFrames=0;this.hanafubukiImpact=null;this.sakuraImpact=null;this.hienImpact=null;this.tenkuImpact=null;this.shidareImpact=null;this.enbuImpact=null;this.hanabiImpact=null;this.fireAirImpact=null;this.kageroImpact=null;this.soenImpact=null;this.kashaImpact=null;this.hyokaImpact=null;this.motionCarry=0;this.lastFireImpact=null;
   this.effects=[];this.projectiles=[];this.magneticBlade=null;this.magneticRecall=null;this.magneticWave=null;this.metalLift=null;this.timeline=[];this.last=null;this.lastMove={};this.wall=null;this.vortex=null;
   this.looseObjects=[{x:1580,y:0,kind:'branch'},{x:1840,y:0,kind:'stone'}];
   this.lake={progress:0,frozen:false,crossed:false,splash:null};
@@ -1102,7 +1113,7 @@ class Glade{
     if(p.move.form==='magnetic')return;
     const move=p.move,remaining=move.comboCount-move.comboIndex-1;
     if(remaining>0){
-     if(move.form==='storm'||move.form==='normal')move.queuedTaps=Math.min(remaining,(move.queuedTaps??0)+1);
+     if(['storm','normal','ice'].includes(move.form))move.queuedTaps=Math.min(remaining,(move.queuedTaps??0)+1);
      else move.tapQueued=true;
     }
     return;
@@ -1183,10 +1194,10 @@ class Glade{
    const link=this.comboLink;
    comboCount=def.windows.length;
    if(link?.form===form&&link.until>=this.frame&&link.index<comboCount)comboIndex=link.index;
-   const hit=form==='normal'?HANAFUBUKI[comboIndex]:form==='fire'?ENBU[comboIndex]:null;
+   const hit=form==='normal'?HANAFUBUKI[comboIndex]:form==='fire'?ENBU[comboIndex]:form==='ice'?HYOKA[comboIndex]:null;
    if(hit){
     const {startup,active,recovery,damage,force}=hit;
-    def={...def,length:startup+active+recovery,windows:[windowOf(startup,active,damage,hit.reach??(comboIndex===4?155:146),142,force)]};
+    def={...def,length:startup+active+recovery,windows:[windowOf(startup,active,damage,hit.reach??(comboIndex===4?155:146),hit.lift??142,force)]};
    }else{
     const source=def.windows[comboIndex],stormCombo=form==='storm';
     const first=comboIndex?(stormCombo?7:9):source.first;
@@ -1204,7 +1215,7 @@ class Glade{
    def={...def,windows:[windowOf(KAGERO.startup,KAGERO.window,0,0,0,0)]};
   }
   this.comboLink=null;
-  if(form==='normal'&&id==='combo'){p.y=0;p.vy=0;p.recoil=0;}
+  if((form==='normal'||form==='ice')&&id==='combo'){p.y=0;p.vy=0;p.recoil=0;}
   if(def.air&&p.y===0)this.jump();
   if(def.rise&&['normal','earth'].includes(form))p.vy=def.rise*(form==='earth'?Math.sqrt(.82):1);
   if(id==='flying'&&p.y===0&&usesFlyingKick(form))p.vy=348;
@@ -1288,9 +1299,20 @@ class Glade{
   const height=move.id==='charge'?81:move.id==='drop'?64:move.id==='spin'?65:93;
   this.fireFX('fireSweep',x+move.dir*shift,this.p.y+height,{move:move.id,dir:move.dir,part,life:42});
  }
- shatterIce(dir=0,t=this.t){
+ applyIceFreeze(target,duration,source){
+  const elapsed=this.frame-(target.lastIceFreeze??-Infinity);
+  const frames=elapsed<ICE_REFREEZE_WINDOW?Math.round(duration*ICE_REFREEZE_FACTOR):duration;
+  target.lastIceFreeze=this.frame;
+  target.frozenUntil=this.frame+frames;target.frozenBy=source;
+  target.move=null;target.recoil=0;target.vy=0;target.speed=0;
+  target.frozenPose=target===this.d?dwarfKey(this):trollKey(this);
+ }
+ shatterIce(dir=0,t=this.t,finisher=false){
   if(!t.frozenUntil)return;
-  this.fx('iceShatter',t.x,t.y,{form:'ice',actor:this.enemyKey(t),pose:t.frozenPose,mirror:t.face>0,dir,life:42});
+  if(finisher||t.hyokaFrost?.stage===3){
+   this.fx('hyokaBreak',t.x,t.y,{target:t,dir,finisher,visualStart:this.visualFrame,life:finisher?54:33});
+   t.hyokaFrost=null;
+  }else this.fx('iceShatter',t.x,t.y,{form:'ice',actor:this.enemyKey(t),pose:t.frozenPose,mirror:t.face>0,dir,life:42});
   t.frozenUntil=0;t.frozenBy=null;
   t.thawUntil=this.frame+ICE_THAW_FRAMES;
   t.move=null;t.speed=0;
@@ -1356,7 +1378,6 @@ class Glade{
   target.flash=this.frame+11;
   if(which!=='hero'){
    if(target.frozenUntil>this.frame&&(target.hp<=0||!source||source!==target.frozenBy))this.shatterIce(dir,target);
-   if(move==='Ice Sword Combo'&&part===2)force=Math.max(force,400);
    target.reel=this.frame+(fireMove?(heavy?21:13):force>=500?15:8);
    if(fireMove){
     if(heavy){target.move=null;target.stagger=Math.max(target.stagger,this.frame+(heavy?21:10));}
@@ -1376,13 +1397,12 @@ class Glade{
     if(chance&&target.hp>0&&target.frozenUntil<=this.frame&&target.thawUntil<=this.frame){
      const roll=Math.random();
      if(roll<chance[0]){
-      target.frozenUntil=this.frame+ICE_FREEZE_FRAMES;target.frozenBy=source;
-      target.recoil=0;target.vy=0;target.move=null;target.frozenPose=which==='dwarf'?dwarfKey(this):trollKey(this);
+      this.applyIceFreeze(target,ICE_FREEZE_FRAMES,source);
      }else if(roll<chance[1])target.slow=Math.max(target.slow,this.frame+112);
     }
    }
-   if(element==='ice'){
-    const heavy=['Freezing Thrust','Falling Frost','Sliding Slash','Sliding Ice Wall'].includes(move)||move==='Ice Sword Combo'&&part===2;
+   if(element==='ice'&&!source?.hyokaHit){
+    const heavy=['Freezing Thrust','Falling Frost','Sliding Slash','Sliding Ice Wall'].includes(move);
     const pulse=move==='Freezing Ray'||move==='Ice Arrows';
     const duration=heavy?17:pulse?8:12;
     this.slowUntil=Math.max(this.slowUntil,this.visualFrame+duration);
@@ -1426,7 +1446,7 @@ class Glade{
   if(target.down<=this.frame)target.recoil=target.frozenUntil>this.frame?0:force*dir;
   const magneticKnock=which!=='hero'&&element==='magnetic'&&force>=510;
   const tenkuKnock=which!=='hero'&&isTenku(source)&&(part===2||target.y>12&&!source.tenkuLinks.has(target));
-  const reinaKnock=which!=='hero'&&(isHienZan(source)||source?.form==='normal'&&source.id==='drop'||tenkuKnock||isShidare(source)&&part===1||Boolean(enbu&&part===2)||Boolean(hanabiHit&&source.center)||Boolean(source?.ignites||source?.soenShock||source?.kashaBlast));
+  const reinaKnock=which!=='hero'&&(isHienZan(source)||source?.form==='normal'&&source.id==='drop'||tenkuKnock||isShidare(source)&&part===1||Boolean(enbu&&part===2)||Boolean(hanabiHit&&source.center)||Boolean(source?.ignites||source?.soenShock||source?.kashaBlast||source?.hyokaShatter));
   const knocked=which==='hero'&&force>=510||magneticKnock||reinaKnock;
   if(target.frozenUntil<=this.frame&&(knocked||launch>95))target.vy=Math.max(target.vy,launch);
   if(knocked){
@@ -1583,6 +1603,55 @@ class Glade{
    }
    if(m.form==='storm'&&!resists(target,'storm')&&m.id==='spin')target.stagger=this.frame+24;
   }
+ }
+ hyokaContact(m,w,age){
+  const step=hyokaStep(m),p=this.p,dir=m.dir,part=m.comboIndex,finisher=part===3;
+  if(age===w.first){
+   this.fx('hyokaSlash',p.x,p.y,{dir,part,visualStart:this.visualFrame,life:19});
+   this.sound?.('hyokaSwing');
+  }
+  if(m.hyokaHit)return;
+  const target=this.visibleEnemies().filter(e=>this.near(p,e,w)&&(e.x-p.x)*dir>=-19&&
+    (part!==2||e.y<=w.height)).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
+  if(!target)return;
+  m.hyokaHit=true;
+  const frozen=target.frozenUntil>this.frame;
+  const crush=finisher&&frozen,weak=!resists(target,'ice');
+  if(crush)this.shatterIce(dir,target,true);
+  this.applyDamage(this.enemyKey(target),w.damage+(crush?HYOKA_SHATTER_BONUS:0),w.force,dir,step.name,
+   finisher?(crush?309:209):0,'ice',part,{hyokaHit:true,hyokaShatter:finisher});
+  target.move=null;
+  target.reel=Math.max(target.reel,this.frame+[10,17,14,26][part]);
+  target.stagger=Math.max(target.stagger,this.frame+[12,19,12,24][part]);
+  if(weak&&target.hp>0){
+   this.chillHyoka(target);
+   if(part===2)this.applyIceFreeze(target,HYOKA_FREEZE,m);
+   target.hyokaFrost={stage:finisher?1:part+1,start:this.frame,until:part===2?target.frozenUntil:this.frame+HYOKA_CHILL,dir};
+  }
+  this.fx('hyokaHit',target.x-dir*16,target.y+enemyHeight(target)*(part===2?.22:.65),
+   {target,dir,part,visualStart:this.visualFrame,life:finisher?37:30});
+  if(crush){
+   this.hyokaImpact=this.visualFrame;
+   for(const e of this.visibleEnemies()){
+    if(e===target||Math.abs(e.x-target.x)>114||Math.abs(e.y-target.y)>53)continue;
+    const splashDir=Math.sign(e.x-target.x)||dir;
+    this.applyDamage(this.enemyKey(e),7,100,splashDir,'Hyōka Shards',0,'ice',0,{hyokaHit:true});
+    this.chillHyoka(e);
+   }
+  }
+  this.hitstopFrames=Math.max(this.hitstopFrames,step.stop);
+  this.sound?.(['hyokaFrost','hyokaIcicles','hyokaLock',crush?'hyokaBreak':'hyokaStab'][part]);
+ }
+ chillHyoka(enemy){
+  if(enemy.hp<=0||resists(enemy,'ice'))return;
+  enemy.hyokaChillUntil=this.frame+HYOKA_CHILL;
+  enemy.slow=Math.max(enemy.slow,enemy.hyokaChillUntil);
+ }
+ holdHyokaAttack(actor,min,max){
+  if(!actor.move||!(actor.hyokaChillUntil>this.frame)||this.frame%3!==0)return false;
+  actor.move.chillHeld=(actor.move.chillHeld??0)+1;
+  if(actor.move.id!=='chop'||moveAge(actor.move,this.frame)<12||moveAge(actor.move,this.frame)>42)this.physics(actor,min,max);
+  return true;
  }
  jumpGravity(){
   const leap=this.p.leap;
@@ -2622,7 +2691,7 @@ class Glade{
   if(isHyakka(m)){this.updateHyakka(m);return;}
   if(isShidare(m)&&p.down<=this.frame&&p.stagger<=this.frame){this.updateShidare(m);return;}
   if(isTenku(m)&&p.down<=this.frame&&p.stagger<=this.frame){this.updateTenku(m);return;}
-  const enbu=enbuStep(m),petalStrike=hanafubukiStep(m),aerial=reinaAirAttack(m),fireAir=fireAirAttack(m),leap=p.leap,hien=isHienZan(m);
+  const enbu=enbuStep(m),hyoka=hyokaStep(m),petalStrike=hanafubukiStep(m),aerial=reinaAirAttack(m),fireAir=fireAirAttack(m),leap=p.leap,hien=isHienZan(m);
   if(!this.input.run&&!hien)p.hienRunSpent=false;
   if(leap&&!leap.launched){
    if(p.down>this.frame||p.stagger>this.frame)p.leap=null;
@@ -2700,7 +2769,13 @@ class Glade{
      const stride=m.comboIndex===1&&age>=3&&age<=14?260:age>=6&&age<=10?98:0;
      speed=Math.min(stride,room/(DT*rate));
     }
-    if(m.id==='combo'&&m.form!=='magnetic'&&!petalStrike&&!enbu){
+    if(hyoka){
+     const gap=Math.min(...this.visibleEnemies().filter(e=>(e.x-p.x)*m.dir>=0).map(e=>(e.x-p.x)*m.dir));
+     const stride=[154,177,106,237][m.comboIndex];
+     speed=age<=hyoka.startup?Math.min(stride,Math.max(0,gap-86)/(DT*rate)):0;
+     if(m.comboIndex===3&&age===29)this.fx('hyokaFlick',p.x+m.dir*44,p.y+83,{dir:m.dir,visualStart:this.visualFrame,life:15});
+    }
+    if(m.id==='combo'&&m.form!=='magnetic'&&!petalStrike&&!enbu&&!hyoka){
      const stepping=m.def.windows.some(w=>age>=w.first-4&&age<w.first);
      if(stepping&&!this.nearestEnemy(p.x,89))speed=120;
     }
@@ -2753,6 +2828,10 @@ class Glade{
     for(const [i,w] of m.def.windows.entries()){
      if(hien){
       if(age>=w.first&&age<=w.last)this.hienContact(m,w,age);
+      continue;
+     }
+     if(hyoka){
+      if(age>=w.first&&age<=w.last)this.hyokaContact(m,w,age);
       continue;
      }
      if(enbu){
@@ -3093,15 +3172,16 @@ class Glade{
   if(machine.stagger>this.frame||machine.thawUntil>this.frame||!target){
    this.physics(machine,W+28,ARENA_END-28);return;
   }
+  if(this.holdHyokaAttack(machine,W+28,ARENA_END-28))return;
   if(!m&&(allied||berserk||this.options.ai!=='idle')){
    const gap=target.x-machine.x;
    machine.face=Math.sign(gap)||machine.face;
    if(Math.abs(gap)<105&&this.frame>=machine.next){
     machine.move={id:'punch',def:MACHINE_STRIKE,start:this.frame,dir:machine.face,target,allied};
     this.lastMove.d=machine.move;
-   }else if(Math.abs(gap)>90)this.travel(machine,machine.face*(berserk?215:135),W+28,ARENA_END-28);
+   }else if(Math.abs(gap)>90)this.travel(machine,machine.face*(berserk?215:135)*(machine.slow>this.frame?.49:1),W+28,ARENA_END-28);
   }else if(m){
-   const age=this.frame-m.start,w=m.def.windows[0];
+   const age=moveAge(m,this.frame),w=m.def.windows[0];
    if(age===w.first&&this.near(machine,m.target,w)){
     this.applyDamage(m.target===p?'hero':this.enemyKey(m.target),w.damage,w.force,m.dir,
      allied?'Reprogrammed Piston Strike':berserk?'Berserk Piston Strike':m.def.name,0,'normal',0,machine);
@@ -3143,7 +3223,8 @@ class Glade{
    }
    this.physics(d,W+28,ARENA_END-28);return;
   }
-  const age=this.frame-m.start;
+  if(this.holdHyokaAttack(d,W+28,ARENA_END-28))return;
+  const age=moveAge(m,this.frame);
   const jumping=m.id==='chop'&&age>=12&&age<=42;
   if(jumping){
    if(m.from===undefined){
@@ -3192,6 +3273,7 @@ class Glade{
   if(t.thawUntil>this.frame){this.physics(t,W+42,ARENA_END-54);return;}
   const dx=p.x-t.x,dist=Math.abs(dx),mode=this.options.ai;
   if(t.move){
+   if(this.holdHyokaAttack(t,W+42,ARENA_END-54))return;
    const m=t.move,{age}=phase(m,this.frame);
    if(m.id==='belly'&&age>=13&&age<=32)this.travel(t,m.dir*590, W+42,ARENA_END-57);
    if(m.id==='bash'&&((age>=35&&age<=46)||(age>=63&&age<=74))&&dx*m.dir>125){
@@ -3252,6 +3334,7 @@ class Glade{
   this.d.speed=0;
   for(const enemy of this.enemies()){
    if(enemy.frozenUntil&&enemy.frozenUntil<=this.frame)this.shatterIce(0,enemy);
+   if(enemy.hyokaFrost?.until<=this.frame)enemy.hyokaFrost=null;
    this.updateFireBurn(enemy);
   }
   this.updatePlayer();
@@ -3349,6 +3432,11 @@ function comboPose(m,age){
   if(age<w.first)return 'comboPoint';
   const recent=m.def.windows.findLastIndex(hit=>age>=hit.first);
   return age-m.def.windows[recent].first<8?['dragon2','dragon1','comboPoint'][recent]:'dragon1';
+ }
+ const ice=hyokaStep(m);
+ if(ice){
+  const [,pose]=ice.poses.findLast(([start])=>age>=start);
+  return pose==='idle'?pose:'hyoka'+pose;
  }
  const fire=enbuStep(m);
  if(fire){
@@ -3849,7 +3937,7 @@ function paintHero(c,g,offset){
  if(g.p.move?.form==='storm'&&g.p.move.id==='hyper'&&g.frame-g.p.move.start<STORM_SPIN_FRAMES*STORM_SPINS)
   TorraineElementalEffects.paintStormSpin(c,x,y-78,g.frame,g.frame-g.p.move.start);
  if(form==='ice'&&poseIsIceRay(placement.pose))paintIceRay(c,g,offset,placement);
- if(form==='ice'||form==='fire'&&(!isSoen(p.move)||g.frame-p.move.start<5||g.frame-p.move.start>=SOEN.burst))paintSpriteFinish(c,placement,g);
+ if(form==='ice'&&!pose.startsWith('hyoka')||form==='fire'&&(!isSoen(p.move)||g.frame-p.move.start<5||g.frame-p.move.start>=SOEN.burst))paintSpriteFinish(c,placement,g);
  if(form==='magnetic'){
   const sword=magneticWeapon(),flight=magneticSword(g);
   const sx=flight.x-offset,sy=FLOOR-flight.y,angle=flight.angle;
@@ -4090,7 +4178,7 @@ function spriteBottom(key,mirror=false,tilt=0){
  return Math.max(...foot.map(([x,y])=>((x-key.px)*sin+(y-key.py)*cos)*key.scale));
 }
 function dwarfKey(g){
- const d=g.d,m=d.move,age=m?g.frame-m.start:0;
+ const d=g.d,m=d.move,age=m?moveAge(m,g.frame):0;
  if(d.hp<=0||d.down>g.frame)return 'chop';
  if(!m&&d.rakuenCrumple?.end>g.frame)return 'chop';
  if(d.manipulated)return g.manipulation?.candidate.type==='heldAxe'&&!g.disarmStruggling()?'release':'idle';
@@ -4157,7 +4245,7 @@ function paintEnemy(c,g,offset,t){
  const dwarf=t===g.d,x=t.x-offset,y=FLOOR-t.y,m=t.move,info=phase(m,g.frame);
  if(dwarf&&!art.dwarf?.idle)return;
  ellipse(c,x,FLOOR+6,dwarf?35:t.hp<=0?81:60,dwarf?5:8,'#202e235e');
- if(t.machine){paintMachine(c,g,t,x,y);return;}
+ if(t.machine){paintMachine(c,g,t,x,y);if(t.hyokaFrost)paintHyokaFrost(c,t,g.frame,x,y,0);return;}
  const lean=t.hp<=0?.08:t.waveRecoil>g.frame?magneticWaveLean(t,g.frame):t.reel>g.frame?t.reelDir*Math.min(9,t.reel-g.frame)*.008:0;
  const frozen=t.frozenUntil>g.frame,slow=t.slow>g.frame;
  const key=spriteAt(dwarf?'dwarf':'troll',frozen?t.frozenPose:dwarf?dwarfKey(g):trollKey(g)),mirror=t.face>0;
@@ -4179,9 +4267,15 @@ function paintEnemy(c,g,offset,t){
   c.save();c.filter='brightness(.35) contrast(1.25) saturate(.4)';
   sprite(c,key,x,drawY,mirror,angle);c.restore();
   paintShockSkeleton(c,x,y,mirror,shockAge,dwarf);
- }else if(slow&&!frozen)paintColdTroll(c,key,x,drawY,mirror,angle);
+ }else if(slow&&!frozen){
+  if(t.hyokaChillUntil>g.frame){
+   sprite(c,key,x,drawY,mirror,angle);
+   c.save();c.globalAlpha*=.47;paintColdTroll(c,key,x,drawY,mirror,angle);c.restore();
+  }else paintColdTroll(c,key,x,drawY,mirror,angle);
+ }
  else sprite(c,key,x,drawY,mirror,angle,t.flash>g.frame);
- if(frozen)paintIcePrison(c,t,x,drawY,g.frame,key,mirror);
+ if(frozen&&t.hyokaFrost?.stage!==3)paintIcePrison(c,t,x,drawY,g.frame,key,mirror);
+ if(t.hyokaFrost)paintHyokaFrost(c,t,g.frame,x,drawY,angle);
  if(m&&t.hp>0){
   let cue=dwarf?m.def.name.toUpperCase():m.id==='bash'?'BASH '+(info.pulse>=0?info.pulse+1:Math.min(3,m.def.windows.filter(z=>info.age>z.last).length+1))+' / 3':m.id==='belly'?'BELLY BUSTER':'CLUB SWING';
   if(info.state==='Recovery')cue='RECOVERING';
@@ -4204,7 +4298,7 @@ function paintEnemy(c,g,offset,t){
 }
 function paintElementHits(c,t,frame,x,y,attach,flamesBlue){
  for(const [element,hit] of Object.entries(t.elements??{})){
-  if(frame>=hit.end)continue;
+  if(frame>=hit.end||element==='ice'&&t.hyokaFrost)continue;
   const age=frame-hit.start,fade=(hit.end-frame)/(hit.end-hit.start),dir=hit.dir;
   c.save();
   if(element==='fire'){
@@ -5083,6 +5177,170 @@ function paintKasha(c,g,offset,front){
    const px=x+Math.cos(theta)*spread+d*u*23,py=y+Math.sin(theta)*spread-u*(15+i%3*8);
    if(i%3===0)firePlume(c,px,py,17+12*a,22+26*a,frame+i*9,a*.88,p,.34*Math.cos(theta));
    else stroke(c,px,py,px-Math.cos(theta)*14*a,py-Math.sin(theta)*14*a,rgb(p[i%4],a*.91),1.2+a*1.8);
+  }
+ }
+}
+function hyokaGlow(c,x,y,r,alpha){
+ const light=c.createRadialGradient(x,y,0,x,y,r);
+ light.addColorStop(0,rgb('239,253,255',alpha));
+ light.addColorStop(.33,rgb('160,231,255',alpha*.62));
+ light.addColorStop(1,rgb('82,184,255',0));
+ ellipse(c,x,y,r,r,light);
+}
+const HYOKA_ICE_SAMPLES=[
+ [22,52,159,87],[18,156,168,80],[17,263,173,85],
+ [27,373,153,77],[19,478,170,73],[24,570,160,79]
+];
+function hyokaIceSurface(c,corners,sample,alpha,rim){
+ const x=Math.min(...corners.map(([x])=>x)),y=Math.min(...corners.map(([,y])=>y));
+ const width=Math.max(...corners.map(([x])=>x))-x,height=Math.max(...corners.map(([,y])=>y))-y;
+ if(width<.2||height<.2||alpha<=0)return;
+ const image=art.ice?.wallColumn?.image;
+ c.save();
+ c.globalAlpha*=alpha;
+ c.beginPath();c.moveTo(...corners[0]);
+ for(const corner of corners.slice(1))c.lineTo(...corner);
+ c.closePath();c.clip();
+ if(image){
+  const [sx,sy,sw,sh]=HYOKA_ICE_SAMPLES[sample%HYOKA_ICE_SAMPLES.length];
+  const kx=image.width/204,ky=image.height/672;
+  c.drawImage(image,sx*kx,sy*ky,sw*kx,sh*ky,x,y,width,height);
+ }else{
+  c.fillStyle='#267db3';
+  c.fillRect(x,y,width,height);
+ }
+ const depth=c.createLinearGradient(x,y,x+width,y+height);
+ depth.addColorStop(0,'#e1faff54');
+ depth.addColorStop(.32,'#d0f9ff08');
+ depth.addColorStop(.72,'#04517e05');
+ depth.addColorStop(1,'#021e4480');
+ c.fillStyle=depth;c.fillRect(x,y,width,height);
+ c.restore();
+ poly(c,[...corners,corners[0]],rgb('170,235,255',alpha*.73),rim);
+}
+function hyokaIceShard(c,x,y,width,height,lean,alpha,sample){
+ const tip=[x+lean,y-height],left=[x-width*.56,y-height*.37];
+ const base=[x+width*.11,y+height*.16],right=[x+width*.56,y-height*.22];
+ const ridge=[x+lean*.52,y-height*.46];
+ hyokaIceSurface(c,[tip,left,base,right],sample,alpha,.75);
+ poly(c,[tip,ridge,base,left],null,1,rgb('206,249,255',alpha*.28));
+ poly(c,[tip,right,base,ridge],null,1,rgb('2,49,94',alpha*.26));
+ stroke(c,...tip,...ridge,rgb('238,253,255',alpha*.92),Math.min(1.3,width*.21));
+ stroke(c,...ridge,...base,rgb('197,241,255',alpha*.64),.8);
+}
+function hyokaLegIce(c,x,y,h,w,growth,alpha){
+ const z=h*.59*growth;
+ const topLeft=[x-w*.72,y-z*.82],topRidge=[x-w*.14,y-z*.96],topRight=[x+w*.49,y-z*.95];
+ const bottomLeft=[x-w*.83,y+2],bottomRidge=[x+w*.18,y+5],bottomRight=[x+w*.94,y-6];
+ const leftShoulder=[x-w*1.04,y-z*.39],rightShoulder=[x+w*.94,y-z*.58];
+ const leftEdge=[x-w*.32,y-z*.78],rightEdge=[x+w*.26,y-z*.79];
+ // Three offset faces refract the wall texture at different scales and avoid the masonry seams.
+ hyokaIceSurface(c,[topLeft,leftEdge,topRidge,bottomRidge,bottomLeft,leftShoulder],1,alpha*.85,1.35);
+ hyokaIceSurface(c,[topRidge,rightEdge,topRight,rightShoulder,bottomRight,bottomRidge],3,alpha*.83,1.4);
+ hyokaIceSurface(c,[topLeft,[x-w*.54,y-z*.99],topRidge,[x+w*.14,y-z*.80],leftEdge],0,alpha*.92,1.15);
+ hyokaIceSurface(c,[topRidge,[x+w*.12,y-z*.90],topRight,[x+w*.58,y-z*.72],rightEdge],4,alpha*.92,1.15);
+ stroke(c,...topRidge,...bottomRidge,rgb('213,252,255',alpha*.78),1.35);
+ if(growth>.44)for(let i=0;i<7;i++){
+  const side=i%2?-1:1,px=x+side*w*(.64+.054*i),py=y-z*(.10+i*.092);
+  hyokaIceShard(c,px,py,11+i%2*4,15+i%3*9,side*(15+i%3*5),alpha*.86,i);
+ }
+}
+function paintHyokaFrost(c,t,frame,x,y,angle){
+ const {stage,start,until,dir}=t.hyokaFrost,age=frame-start;
+ const fade=clamp((until-frame)/16,0,1),h=enemyHeight(t),w=enemyRadius(t);
+ const growth=clamp(.27+age/11,0,1),cy=-h*.66;
+ c.save();c.translate(x,y);c.rotate(angle);
+ const width=w*(.70+.30*growth),height=(stage>=2?17:11)*growth;
+ hyokaIceSurface(c,[[-width*.94,cy+height*.65],[-width,cy-height*.25],[-width*.51,cy-height*.70],
+  [-width*.22,cy-height*.38],[width*.27,cy-height],[width*.85,cy-height*.52],
+  [width*.76,cy+height*.32],[width*.24,cy+height*.64],[-width*.40,cy+height]],2,fade*.56,.65);
+ for(let i=0;i<17;i++){
+  const px=(fireRandom(i*57+9)-.5)*w*1.95,py=cy+(fireRandom(i*81+3)-.5)*height*2.35;
+  const size=1.1+fireRandom(i*47)*2.8*growth;
+  ellipse(c,px,py,size,size*.59,rgb('214,250,255',fade*(.32+.46*fireRandom(i*13))));
+ }
+ if(stage>=2){
+  for(let i=0;i<8;i++){
+   const side=i%2?-1:1,px=side*w*(.53+(i%3)*.14),py=-h*(.57+.04*i);
+   hyokaIceShard(c,px,py,10+5*(i%3),growth*(15+5*(i%4)),side*(9+i%3*6)+dir*3,fade*.91,i+1);
+  }
+ }
+ if(stage===3)hyokaLegIce(c,0,0,h,w*1.16,growth,fade);
+ c.restore();
+}
+function paintHyoka(c,g,offset){
+ for(const f of g.effects){
+  if(!f.kind.startsWith('hyoka'))continue;
+  const age=effectAge(g,f),u=clamp(age/f.life,0,1),a=1-u,d=f.dir,x=f.x-offset,y=FLOOR-f.y;
+  if(a<=0)continue;
+  if(f.kind==='hyokaSlash'){
+   const part=f.part;
+   if(part===3){
+    const place=heroPlacement(g,offset);
+    if(place.pose==='hyoka9'&&place.key.sword){
+     const [sx,sy]=effectPoint(place,...place.key.sword.slice(2));
+     hyokaGlow(c,sx,sy,19+17*u,a*.78);
+     stroke(c,sx-d*41,sy,sx+d*(12+53*u),sy,rgb('222,249,255',a),2.6);
+    }
+    continue;
+   }
+   const [start,end,cy,r,flat]=[[-1.25,1.42,93,106,.43],[-1.39,1.08,101,105,.87],
+    [Math.PI*1.15,Math.PI*3.2,17,110,.15]][part];
+   const edge=Array.from({length:34},(_,i)=>{
+    const t=i/33,angle=start+(end-start)*t,rr=r*(.86+t*.23+.042*Math.sin(i*1.6));
+    return [x+d*(14+Math.cos(angle)*rr),y-cy+Math.sin(angle)*rr*flat];
+   });
+   poly(c,edge,rgb('89,193,245',a*.25),7);
+   poly(c,edge,rgb('223,249,255',a*.72),1.45);
+   for(let i=1;i<edge.length;i+=3){
+    const [px,py]=edge[i],s=(3+i%5*1.4)*a;
+    const fall=part===1?10*u+27*u*u:5*u;
+    hyokaIceShard(c,px+d*(10*u),py+fall,s,5+i%4*3,d*(i%3-1)*4,a*.89,i);
+   }
+   if(part===2){
+    c.save();c.translate(x,y+3);c.scale(1,.14);hyokaGlow(c,0,0,73+105*u,a*.73);c.restore();
+   }
+   continue;
+  }
+  if(f.kind==='hyokaBreak'){
+   const h=enemyHeight(f.target),w=enemyRadius(f.target);
+   if(f.finisher&&age<6){
+    const split=clamp(age/5,.12,1),cy=y-h*.64;
+    hyokaLegIce(c,x,y,h,w*1.16,1,.95);
+    for(let i=0;i<10;i++){
+     const theta=i*2.399963,reach=(h*.46+i%3*11)*split;
+     const pts=Array.from({length:6},(_,j)=>{
+      const r=reach*j/5,a=theta+(j%2?.13:-.13)*j/4;
+      return [x+Math.cos(a)*r,cy+Math.sin(a)*r];
+     });
+     poly(c,pts,rgb('101,197,245',.73),3);poly(c,pts,'#e9ffff',1.2);
+    }
+    hyokaGlow(c,x,cy,32+25*split,.82);
+    continue;
+   }
+   const t=f.finisher?clamp((age-6)/(f.life-6),0,1):u,fade=(1-t)**.81;
+   const cy=y-h*(f.finisher?.52:.32),count=f.finisher?59:25;
+   hyokaGlow(c,x,cy,(f.finisher?108:53)+77*t,fade**2*.91);
+   c.save();c.translate(x,y);c.scale(1,.16);
+   hyokaGlow(c,0,0,(f.finisher?105:45)+143*t,fade*.74);c.restore();
+   for(let i=0;i<count;i++){
+    const seed=i*81+f.start,theta=i*2.399963,velocity=(f.finisher?205:98)*(.30+.70*fireRandom(seed));
+    const dx=Math.cos(theta)*velocity*t+d*46*t,dy=Math.sin(theta)*velocity*t+t*t*153;
+    const chunk=i%5===0,px=x+dx,py=Math.min(y+2,cy+dy),size=(2+fireRandom(seed+4)*(chunk&&f.finisher?23:9))*fade**.37;
+    c.save();c.translate(px,py);c.rotate(theta+t*(chunk?2.1:5.7));
+    hyokaIceShard(c,0,0,size*.82,size*(chunk?1.26:1.75),size*.35,fade,i);
+    c.restore();
+    if(i%5===0)ellipse(c,px,py,1+fade,1,rgb('239,255,255',fade));
+   }
+   continue;
+  }
+  const impact=f.kind==='hyokaHit',finisher=f.part===3;
+  hyokaGlow(c,x,y,(finisher?55:33)+25*u,a*a*.84);
+  for(let i=0;i<(finisher?24:impact?16:9);i++){
+   const theta=i*2.399963;
+   const r=(24+8*(i%5))*(.21+u),px=x+Math.sin(theta)*r+d*u*23,py=y+Math.cos(theta)*r+u*u*15;
+   if(i%3===0)hyokaIceShard(c,px,py,3+a*5,5+a*9,(i%3-1)*3,a,i);
+   else stroke(c,px,py,px-Math.sin(theta)*9*a,py-Math.cos(theta)*9*a,rgb('228,253,255',a*.95),1.2);
   }
  }
 }
@@ -5991,7 +6249,7 @@ function effects(c,g,offset){
  }
  for(const f of g.effects){
   const a=effectAge(g,f)/f.life,alpha=1-a,x=f.x-offset,y=FLOOR-f.y,color=GEM[f.form??'earth'].color,dir=f.dir??1;
-  if(f.kind.startsWith('hyakka')||f.kind.startsWith('engetsu')||f.kind.startsWith('kasha'))continue;
+  if(f.kind.startsWith('hyoka')||f.kind.startsWith('hyakka')||f.kind.startsWith('engetsu')||f.kind.startsWith('kasha'))continue;
   if(f.kind==='number'){text(c,'−'+f.amount,x,y-24*a,24,f.which==='hero'?'#ffe9d0':'#fff3c1','center',true);continue;}
   if(f.kind==='iceShatter'){paintIceShatter(c,x,y,f,a);continue;}
   if(f.form==='magnetic'&&f.kind.startsWith('mag')){paintMagneticEffect(c,x,y,f,a,g.frame);continue;}
@@ -6451,7 +6709,8 @@ function paint(c,g,settings={}){
  const kageroAge=g.visualFrame-(g.kageroImpact?.frame??-Infinity);
  const soenAge=g.visualFrame-(g.soenImpact??-Infinity);
  const kashaAge=g.visualFrame-(g.kashaImpact?.frame??-Infinity);
- const shake=kashaAge<18?Math.sin(kashaAge*1.72)*(1-kashaAge/18)*18:soenAge<15?Math.sin(soenAge*1.65)*(1-soenAge/15)*12:kageroAge<15?Math.sin(kageroAge*1.63)*(1-kageroAge/15)*11:airAge<10?Math.sin(airAge*1.7)*(1-airAge/10)*(fireAir.kick?8:5):
+ const hyokaAge=g.visualFrame-(g.hyokaImpact??-Infinity);
+ const shake=hyokaAge>=6&&hyokaAge<23?Math.sin(hyokaAge*1.52)*(1-(hyokaAge-6)/17)*14:kashaAge<18?Math.sin(kashaAge*1.72)*(1-kashaAge/18)*18:soenAge<15?Math.sin(soenAge*1.65)*(1-soenAge/15)*12:kageroAge<15?Math.sin(kageroAge*1.63)*(1-kageroAge/15)*11:airAge<10?Math.sin(airAge*1.7)*(1-airAge/10)*(fireAir.kick?8:5):
   hanabiAge<18?Math.sin(hanabiAge*1.52)*(1-hanabiAge/18)*(7+hanabi.power*5):
   enbuAge<18?Math.sin(enbuAge*1.72)*(1-enbuAge/18)*(enbu.finisher?13:3.5):
   shidareHit<23?Math.sin(shidareHit*1.6)*(1-shidareHit/23)*15:
@@ -6471,7 +6730,7 @@ function paint(c,g,settings={}){
  darkness.addColorStop(0,'#1c2b21bd');darkness.addColorStop(1,'#1c2b2100');
  c.fillStyle=darkness;c.fillRect(0,0,W,122);
  paintGladeMotes(c,g,time);
- const heroInFront=isKaryu(g.p.move)||Boolean(g.p.move?.counter&&isKagero(g.p.move))||Boolean(enbuStep(g.p.move))||isHyakka(g.p.move)||isShidare(g.p.move)||isTenku(g.p.move)||isHienZan(g.p.move)||isKasha(g.p.move);
+ const heroInFront=Boolean(hyokaStep(g.p.move))||isKaryu(g.p.move)||Boolean(g.p.move?.counter&&isKagero(g.p.move))||Boolean(enbuStep(g.p.move))||isHyakka(g.p.move)||isShidare(g.p.move)||isTenku(g.p.move)||isHienZan(g.p.move)||isKasha(g.p.move);
  if(g.room===0){
   round(c,892,394,185,29,6,'#2c3b25d6');text(c,'TRAIL TO THE CLEARING  →',985,413,12,'#f8eaca','center',true);
  }else if(g.room===1)for(const enemy of g.enemies())if(enemy.x<g.p.x||heroInFront)paintEnemy(c,g,offset,enemy);
@@ -6522,6 +6781,7 @@ function paint(c,g,settings={}){
  if(g.room===1&&!heroInFront)for(const enemy of g.enemies())if(enemy.x>=g.p.x)paintEnemy(c,g,offset,enemy);
  effects(c,g,offset);
  paintHyakka(c,g,offset);
+ paintHyoka(c,g,offset);
  paintEngetsu(c,g,offset,true);
  paintKasha(c,g,offset,true);
  paintSakuraCharge(c,g,offset,true);
@@ -6535,6 +6795,9 @@ function paint(c,g,settings={}){
  paintFireAir(c,g,offset);
  paintFireDash(c,g,offset);
  paintSoen(c,g,offset,true);
+ if(hyokaAge>=6&&hyokaAge<9){
+  c.fillStyle=rgb('224,250,255',[.78,.40,.15][hyokaAge-6]);c.fillRect(0,0,W,H);
+ }
  if(kashaAge<2){
   c.fillStyle=rgb(g.kashaImpact.blue?'215,250,255':'255,202,133',kashaAge===0?.73:.32);c.fillRect(0,0,W,H);
  }
@@ -6623,7 +6886,7 @@ function paint(c,g,settings={}){
  }
 }
 
-const SAKURA_SOUNDS={kashaFlash:.34,kashaDive:.43,kashaGrind:.13,kashaBlast:.62,kashaLand:.16,kashaThud:.36,engetsuDraw:.14,engetsuSwing0:.25,engetsuSwing1:.25,engetsuSwing2:.27,engetsuSwing3:.28,engetsuFinal:.45,engetsuHit:.29,engetsuEmpty:.12,hyakkaDraw:.18,hyakkaRush:.26,hyakkaConfirm:.19,hyakkaTap:.10,hyakkaFinish:.34,hyakkaSwipe:.23,hyakkaSweep:.19,hyakkaSkid:.16,sakuraReady:.28,sakuraRelease:.22,sakuraSlash:.18,sakuraKick:.36,rakkaSwing:.12,rakkaContact:.14,okaSwing:.14,okaContact:.22,hienStep:.12,hienGlint:.19,hienSwing:.26,hienImpact:.30,tenkuStartup:.20,tenkuLow:.13,tenkuMiddle:.18,tenkuFinal:.48,tenkuFall:.24,tenkuLand:.18,shidareStart:.24,shidareWind:.20,shidareKick:.25,shidareFinish:.44,shidareGround:.24,enbuSwing:.28,enbuHit:.22,enbuGoka:.49,hanabiReady:.31,hanabiWindup:.18,hanabiThrow:.33,hanabiBoom:.55,hanabiPop:.12,hanabiLand:.08,rakuenLift:.16,hououLift:.18,rakuenSwing:.21,hououSwing:.27,rakuenImpact:.37,hououImpact:.24,fireAirLand:.16,soenDraw:.22,soenBurst:.85,soenWarning:.24,soenRevert:.30,kageroGuard:.37,kageroClang:.38,kageroDash:.29,kageroBoom:.55,kageroFlick:.12,karyuScrape:.23,karyuSwing:.25,karyuThrow:.27,karyuImpact:.29,karyuHit:.14};
+const SAKURA_SOUNDS={hyokaSwing:.16,hyokaFrost:.18,hyokaIcicles:.27,hyokaLock:.34,hyokaBreak:.58,hyokaStab:.32,kashaFlash:.34,kashaDive:.43,kashaGrind:.13,kashaBlast:.62,kashaLand:.16,kashaThud:.36,engetsuDraw:.14,engetsuSwing0:.25,engetsuSwing1:.25,engetsuSwing2:.27,engetsuSwing3:.28,engetsuFinal:.45,engetsuHit:.29,engetsuEmpty:.12,hyakkaDraw:.18,hyakkaRush:.26,hyakkaConfirm:.19,hyakkaTap:.10,hyakkaFinish:.34,hyakkaSwipe:.23,hyakkaSweep:.19,hyakkaSkid:.16,sakuraReady:.28,sakuraRelease:.22,sakuraSlash:.18,sakuraKick:.36,rakkaSwing:.12,rakkaContact:.14,okaSwing:.14,okaContact:.22,hienStep:.12,hienGlint:.19,hienSwing:.26,hienImpact:.30,tenkuStartup:.20,tenkuLow:.13,tenkuMiddle:.18,tenkuFinal:.48,tenkuFall:.24,tenkuLand:.18,shidareStart:.24,shidareWind:.20,shidareKick:.25,shidareFinish:.44,shidareGround:.24,enbuSwing:.28,enbuHit:.22,enbuGoka:.49,hanabiReady:.31,hanabiWindup:.18,hanabiThrow:.33,hanabiBoom:.55,hanabiPop:.12,hanabiLand:.08,rakuenLift:.16,hououLift:.18,rakuenSwing:.21,hououSwing:.27,rakuenImpact:.37,hououImpact:.24,fireAirLand:.16,soenDraw:.22,soenBurst:.85,soenWarning:.24,soenRevert:.30,kageroGuard:.37,kageroClang:.38,kageroDash:.29,kageroBoom:.55,kageroFlick:.12,karyuScrape:.23,karyuSwing:.25,karyuThrow:.27,karyuImpact:.29,karyuHit:.14};
 function sakuraSoundSample(cue,t){
  const length=SAKURA_SOUNDS[cue];
  if(t<0||t>=length)return 0;
@@ -6636,6 +6899,15 @@ function sakuraSoundSample(cue,t){
  if(cue.startsWith('engetsuSwing')){
   const rise=Number(cue.at(-1));
   return Math.sin(Math.PI*u)**2*(noise*.54+.24*Math.sin(tau*((154+rise*40)*t-172*t*t)));
+ }
+ if(cue==='hyokaSwing')return Math.sin(Math.PI*u)**2*(noise*.24+.21*Math.sin(tau*(1113*t-621*t*t)));
+ if(cue==='hyokaFrost'||cue==='hyokaIcicles')return fade*(noise*.37+.28*Math.sin(tau*(1731*t-950*t*t))+.17*Math.sin(tau*2520*t));
+ if(cue==='hyokaLock')return fade*(noise*.28+.46*Math.sin(tau*(172*t-145*t*t)));
+ if(cue==='hyokaStab')return fade*(noise*.41+.30*Math.sin(tau*(453*t-419*t*t)));
+ if(cue==='hyokaBreak'){
+  if(t<.10)return (t/.10)*noise*.25;
+  const ice=(t-.10)*Math.PI*2;
+  return fade*(noise*.69+Math.sin(ice*1639)*.26+Math.sin(ice*2341)*.18+Math.sin(ice*122)*.42);
  }
  if(cue==='kashaFlash'||cue==='kashaThud')
   return fade*(noise*.24+.59*Math.sin(tau*(89*t-63*t*t)));
@@ -6688,6 +6960,14 @@ function sakuraSoundSample(cue,t){
  return fade*(.66*Math.sin(tau*(119*t-96*t*t))*Math.exp(-t*10)+.42*noise*Math.exp(-t*13));
 }
 
+function iceMistSample(time){
+ const t=time%3.2;
+ const fade=Math.min(1,t*12,(3.2-t)*12);
+ const breath=.15*(fireRandom(Math.floor(t*6100))*2-1)*(.51+.49*Math.sin(t*2.7)**2);
+ const note=.14+.25*Math.exp(-(((t-.9)*6)**2));
+ const glint=note*(Math.sin(t*2*Math.PI*1384)+.43*Math.sin(t*2*Math.PI*2119));
+ return fade*(breath+.055*glint);
+}
 function fireCrackleSample(time){
  const t=time%1.6,k=Math.floor(t*9600),pop=fireRandom(Math.floor(t*26));
  const edge=Math.min(1,t*20,(1.6-t)*20);
@@ -6815,6 +7095,21 @@ function updateFireCrackle(){
   fireCrackle.source.playbackRate.setTargetAtTime(g.ragingFlames?1.46:1,sakuraAudio.currentTime,.07);
   fireCrackle.gain.gain.setTargetAtTime(audible&&!collapse?(g.ragingFlames?.088:.065):0,sakuraAudio.currentTime,.06);
  }
+}
+let iceMistAudio=null;
+function updateIceMistAudio(){
+ if(sakuraAudio?.state!=='running')return;
+ const audible=g.currentGem()==='ice'&&!isPaused()&&g.p.hp>0;
+ if(audible&&!iceMistAudio){
+  const rate=sakuraAudio.sampleRate,buffer=sakuraAudio.createBuffer(1,Math.ceil(rate*3.2),rate);
+  const data=buffer.getChannelData(0);
+  for(let i=0;i<data.length;i++)data[i]=iceMistSample(i/rate);
+  const source=sakuraAudio.createBufferSource(),gain=sakuraAudio.createGain();
+  source.buffer=buffer;source.loop=true;gain.gain.value=0;
+  source.connect(gain);gain.connect(sakuraAudio.destination);source.start();
+  iceMistAudio=gain;
+ }
+ iceMistAudio?.gain.setTargetAtTime(audible?.15:0,sakuraAudio.currentTime,.065);
 }
 window.addEventListener('keydown',unlockSakuraAudio);
 window.addEventListener('pointerdown',unlockSakuraAudio);
@@ -7066,6 +7361,7 @@ async function loadSprites(){
  const critical=[['background','panorama'],['background','lake'],['troll','idle'],['dwarf','idle'],['magnetic','weapon'],['magnetic','dragon1'],['magnetic','dodge2'],['ice','hyper2'],['ice','wallColumn']];
  for(const form of Object.keys(GEM))critical.push([form,'idle']);
  for(const pose of Object.keys(ASSETS.fire))if(/^(?:enbu|hanabi|fireAir|houou|fireDash|karyu|kagero|soen|engetsu|kasha)\d+$/.test(pose))critical.push(['fire',pose]);
+ for(const pose of Object.keys(ASSETS.ice))if(/^hyoka\d+$/.test(pose))critical.push(['ice',pose]);
  for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku|shidare|hyakka)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all(critical.map(([form,key])=>loadSprite(form,key)));
 }
@@ -7094,6 +7390,7 @@ function loop(time){
  }
  updateSakuraWind();
  updateFireCrackle();
+ updateIceMistAudio();
  paint(ctx,g);
  if(!panel.hidden&&time-lastUI>80){refresh();lastUI=time;}
  requestAnimationFrame(loop);
