@@ -529,10 +529,11 @@ test('Karyū ground fire burns a late entrant once and expires after 30 frames',
  ticks(g,23);
  assert(g.effects.filter(f=>f.kind==='karyuGround').every(f=>f.expires<=g.frame));
 });
-test('Kagerō parries physical contact, crosses the attacker and delays the primary knockdown',()=>{
- for(const dir of [-1,1]){
+test('Kagerō pivots on the first frame after the dash in both flame colors',()=>{
+ for(const [dir,blue] of [[-1,true],[1,false]]){
   const g=practice('fire',dir*130);g.p.x=1610;g.t.x=1610+dir*130;
   if(dir>0){g.d.hp=g.d.max;g.d.x=g.p.x+55;}
+  if(blue){g.p.infernal=1000;g.p.infernalNext=1000;}
   g.trollMove('swing');ticks(g,16);assert(g.playerMove('dodge'));
   const m=g.p.move,x=g.p.x;
   assert.equal(m.def.name,'Kagerō');assert.equal(m.def.windows[0].first,3);
@@ -545,16 +546,24 @@ test('Kagerō parries physical contact, crosses the attacker and delays the prim
   assert.equal(g.p.hp,hp);
   ticks(g,3);assert((g.p.x-g.t.x)*dir>26);
   assert.equal(hits(g)[0].move,'Kagerō Slice');assert.equal(g.t.down,0);consumeHitstop(g,4);
-  ticks(g,12);assert.equal(g.t.down,0);ticks(g,1);
+  assert.equal(heroKey(g),'fireDash1');
+  const landing=g.p.x;
+  ticks(g,1);assert.equal(heroKey(g),'kagero1');assert.equal(g.p.face,dir);
+  assert.equal(g.frame-m.counter.start,7);
+  ticks(g,3);assert.equal(heroKey(g),'kagero2');assert.equal(g.p.face,dir);
+  ticks(g,3);assert.equal(heroKey(g),'kagero0');
+  assert.equal(g.p.face,Math.sign(g.t.x-g.p.x));assert.equal(g.p.x,landing);
+  ticks(g,5);assert.equal(g.t.down,0);ticks(g,1);
   assert.equal(hits(g)[1].move,'Kagerō Ignition');assert(hits(g)[1].knocked);consumeHitstop(g,10);
-  assert(g.t.fireBurn.until>g.frame);
+  assert.equal(heroKey(g),'kagero0');
+  assert(g.t.fireBurn.until>g.frame);assert.equal(g.t.fireBurn.blue,blue);
+  assert(g.effects.some(f=>f.kind==='kageroIgnition'&&f.blue===blue));
   if(dir>0){
    assert(g.timeline.some(e=>e.who==='dwarf'&&e.move==='Kagerō Slice'));
    assert(!g.timeline.some(e=>e.who==='dwarf'&&e.move==='Kagerō Ignition'));
   }
-  const landing=g.p.x;
-  ticks(g,10);assert.equal(g.p.face,-dir);assert.equal(g.p.x,landing);
-  ticks(g,4);assert.equal(g.p.move,null);assert.equal(g.p.x,landing);
+  ticks(g,14);assert.equal(g.p.move,null);assert.equal(g.p.x,landing);
+  assert.equal(g.p.face,Math.sign(g.t.x-g.p.x));
  }
 });
 test('Kagerō can whiff and is vulnerable outside its 12-frame physical parry window',()=>{

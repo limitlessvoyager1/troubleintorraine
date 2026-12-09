@@ -712,7 +712,7 @@ const usesFlyingKick=form=>form==='earth';
 const ICE_WALL_BLOCKS=6,ICE_WALL_BLOCK_HEIGHT=28,ICE_WALL_HEIGHT=ICE_WALL_BLOCKS*ICE_WALL_BLOCK_HEIGHT;
 const ICE_RAY_TIP=[312,65];
 const KARYU={drag:8,plant:24,release:30,finish:34,recovery:22,speed:1350};
-const KAGERO={startup:3,window:12,whiff:20,dash:4,endDash:6,ignite:19,recovery:14};
+const KAGERO={startup:3,window:12,whiff:20,dash:4,endDash:6,back:10,face:13,ignite:19,recovery:14};
 const isKaryu=m=>m?.form==='fire'&&m.id==='flying';
 const isKagero=m=>m?.form==='fire'&&m.id==='dodge';
 const FLAME_CREST_SPEED=1008, FLAME_CREST_LIFE=50;
@@ -2164,8 +2164,8 @@ class Glade{
    this.hitstopFrames=Math.max(this.hitstopFrames,10);
    this.sound?.('kageroBoom');
   }
+  if(age===KAGERO.face)p.face=Math.sign(target.x-p.x)||-dir;
   if(age===KAGERO.ignite+10){
-   p.face=-dir;
    this.fireFX('kageroFlick',p.x+p.face*36,66,{dir:p.face,life:15});
    this.sound?.('kageroFlick');
   }
@@ -3124,8 +3124,10 @@ function heroKey(g){
   if(isKagero(m)){
    if(!m.counter)return age<KAGERO.startup?'fireDash2':age<KAGERO.startup+KAGERO.window?'fireDash0':age<27?'fireDash2':'idle';
    const elapsed=g.frame-m.counter.start;
-   return elapsed<KAGERO.dash-1?'fireDash0':elapsed<=KAGERO.endDash?'fireDash1':
-    elapsed<KAGERO.ignite+7?'fireDash8':elapsed<KAGERO.ignite+10?'hanabi7':'idle';
+   if(elapsed<KAGERO.dash-1)return 'fireDash0';
+   if(elapsed<=KAGERO.endDash)return 'fireDash1';
+   if(elapsed>=KAGERO.face)return 'kagero0';
+   return elapsed<KAGERO.back?'kagero1':'kagero2';
   }
   if(isKaryu(m)){
    if(age<KARYU.drag)return 'run'+(Math.floor(p.distance/23)%4);
@@ -3361,7 +3363,7 @@ function heroPlacement(g,offset){
  // Project the visible silhouette about the character pivot before placing it on the ground.
  const stormSpin=p.move?.form==='storm'&&p.move.id==='hyper'&&g.frame-p.move.start<STORM_SPIN_FRAMES*STORM_SPINS;
  const heading=stormSpin?((g.frame-p.move.start)%STORM_SPIN_FRAMES)*Math.PI*2/STORM_SPIN_FRAMES:0;
- const mirror=stormSpin?(Math.cos(heading)*p.face<0):p.face<0;
+ const mirror=pose==='kagero2'?false:stormSpin?(Math.cos(heading)*p.face<0):p.face<0;
  const placedY=y-spriteBottom(key,mirror,tilt);
  return {key,pose,form,placedY,x,y,mirror,tilt};
 }
@@ -6258,7 +6260,7 @@ async function loadSprites(){
  for(const form of Object.keys(ASSETS))art[form]={};
  const critical=[['background','panorama'],['background','lake'],['troll','idle'],['dwarf','idle'],['magnetic','weapon'],['magnetic','dragon1'],['magnetic','dodge2'],['ice','hyper2'],['ice','wallColumn']];
  for(const form of Object.keys(GEM))critical.push([form,'idle']);
- for(const pose of Object.keys(ASSETS.fire))if(/^(?:enbu|hanabi|fireAir|houou|fireDash|karyu)\d+$/.test(pose))critical.push(['fire',pose]);
+ for(const pose of Object.keys(ASSETS.fire))if(/^(?:enbu|hanabi|fireAir|houou|fireDash|karyu|kagero)\d+$/.test(pose))critical.push(['fire',pose]);
  for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku|shidare)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all(critical.map(([form,key])=>loadSprite(form,key)));
 }
