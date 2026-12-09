@@ -10,8 +10,8 @@ const script=assetScripts.join('\n')+'\n'+html.split('<script>')[1].split('</scr
 const context={Math:Object.create(Math)};
 const flameCanvas={getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})};
 vm.runInNewContext(script.split("const $=q=>")[0]+
- '\nthis.gladeAPI={Glade,readPad,magneticSword,heroKey,heroPlacement,playerDefinition,paintElementHits,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT};',context);
-const {Glade,readPad,magneticSword,heroKey,heroPlacement,playerDefinition,paintElementHits,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT}=context.gladeAPI;
+ '\nthis.gladeAPI={Glade,readPad,magneticSword,heroKey,heroPlacement,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT};',context);
+const {Glade,readPad,magneticSword,heroKey,heroPlacement,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT}=context.gladeAPI;
 
 function practice(gem,gap=116){
  const g=new Glade({gem,start:'arena',ai:'idle'});
@@ -103,7 +103,7 @@ test('Storm alone can dodge in midair while all forms retain their ground dodge'
 });
 test('Every form animates while walking or running with a held charge',()=>{
  for(const form of ['normal','fire','ice','storm','magnetic','earth']){
-  for(const kind of ['normal','fire'].includes(form)?['power']:['attack','power']){
+  for(const kind of ['normal','fire','ice'].includes(form)?['power']:['attack','power']){
    const g=practice(form,650);g.input.x=1;g.actionInput(kind,true);
    const walk=new Set(),run=new Set();
    for(let i=0;i<60;i++){
@@ -247,7 +247,7 @@ test('Ice freezes for three simulation seconds, or applies the separate slow sta
  const g=practice('ice');const target=g.t;
  try{
   context.Math.random=()=>.01;
-  assert(g.applyDamage('troll',12,80,1,'Freezing Thrust',0,'ice'));
+  assert(g.applyDamage('troll',12,80,1,'Power Ice Arrows',0,'ice'));
   assert.equal(target.frozenUntil-g.frame,180);
   const x=target.x,y=target.y;
   ticks(g,179);assert.equal(target.x,x);assert.equal(target.y,y);assert(!g.trollMove('swing'));
@@ -262,7 +262,7 @@ test('Ice freezes for three simulation seconds, or applies the separate slow sta
   assert.equal(target.frozenUntil,0);assert.equal(target.slow-g.frame,112);
   ticks(g,112);assert(target.slow<=g.frame);
   const resistant=practice('ice');resistant.t.resistances=['ice'];context.Math.random=()=>0;
-  resistant.applyDamage('troll',12,80,1,'Freezing Thrust',0,'ice');
+  resistant.applyDamage('troll',12,80,1,'Power Ice Arrows',0,'ice');
   assert.equal(resistant.t.frozenUntil,0);assert.equal(resistant.t.slow,0);
  }finally{delete context.Math.random;}
 });
@@ -273,7 +273,7 @@ test('A follow-up strike shatters the frozen shell once and gives the troll thaw
   g.applyDamage('troll',7,0,1,'Freezing Ray',0,'ice',0,source);
   g.applyDamage('troll',7,0,1,'Freezing Ray',0,'ice',1,source);
   assert.equal(g.t.frozenUntil-g.frame,180);
-  g.applyDamage('troll',12,0,1,'Freezing Thrust',0,'ice',0,{});
+  g.applyDamage('troll',12,0,1,'Power Ice Arrows',0,'ice',0,{});
   assert.equal(g.t.frozenUntil,0);
   assert.equal(g.t.thawUntil-g.frame,12);
   assert.equal(g.effects.filter(f=>f.kind==='iceShatter').length,1);
@@ -327,22 +327,75 @@ test('Freezing Ray plants Reina throughout the cast, even with movement and resi
   g.tick();assert((g.p.x-x)*dir>0);
  }
 });
-test('Freezing Thrust holds its draw-back before a forward step, extension, and contact',()=>{
- const g=practice('ice',149),x=g.p.x;
- g.actionInput('attack',true);ticks(g,60);g.actionInput('attack',false);
- const first=g.p.move.def.windows[0].first;
- ticks(g,first-5);
- assert.equal(heroKey(g),'charge3');assert.equal(g.p.x,x);assert.equal(hits(g).length,0);
- const meta=ASSETS.ice.charge3;
- art.ice.charge3={...meta,image:{width:257,height:256}};
- const placement=heroPlacement(g,0);
- assert(placement.key.armAngle>.3);
- for(const sole of [[27,251],[194,248]]){
-  assert(Math.abs(effectPoint(placement,...sole)[1]-FLOOR)<.3);
+function chargeHyochu(g,hold){
+ g.actionInput('attack',true);ticks(g,hold);g.actionInput('attack',false);
+ return g.p.move;
+}
+test('Hyōketsu Zuki uses 20F/45F charge thresholds, a planted hold, then a 16F lunge to one target',()=>{
+ for(const [held,id] of [[19,'combo'],[20,'charge'],[44,'charge'],[45,'charge']]){
+  const g=practice('ice',140);g.input.x=1;g.input.run=true;
+  const x=g.p.x;
+  g.actionInput('attack',true);for(let f=0;f<held;f++)g.advance();
+  assert.equal(g.p.x,x);assert.equal(g.p.y,0);
+  assert.equal(heroKey(g),'hyochu0');
+  assert.equal(g.effects.some(f=>f.kind==='hyochuReady'),held===45);
+  g.input.x=0;g.input.run=false;g.actionInput('attack',false);
+  assert.equal(g.p.move.id,id);
+  if(id==='combo')continue;
+  const m=g.p.move;assert.equal(m.def.name,'Hyōketsu Zuki');assert.equal(m.full,held===45);
+  ticks(g,15);assert.equal(hits(g).length,0);assert.equal(heroKey(g),'hyochu1');
+  g.d.hp=g.d.max;g.d.x=g.t.x+24;
+  ticks(g,1);assert.equal(heroKey(g),'hyochu2');assert.equal(hits(g).length,1);consumeHitstop(g,8);
+  assert.equal(g.t.frozenUntil-g.frame,held===45?75:45);
+  assert.equal(g.d.frozenUntil,0);assert.equal(g.d.hp,g.d.max);
+  ticks(g,21);assert.equal(g.p.move,m);
+  ticks(g,1);assert.equal(g.p.move,null);
  }
- ticks(g,5);
- assert.equal(heroKey(g),'charge1');assert(g.p.x>x);assert.equal(hits(g).length,1);
- ticks(g,5);assert.equal(heroKey(g),'charge2');
+});
+test('Hyōketsu Zuki durations scale by enemy tier, including heavy chill on a partial charge against bosses',()=>{
+ for(const [tier,durations] of Object.entries({weak:[120,180],standard:[90,135],strong:[45,75],boss:[0,30]})){
+  for(const [i,hold] of [20,45].entries()){
+   const g=practice('ice',108);
+   g.t.freezeTier=tier;
+   chargeHyochu(g,hold);ticks(g,16);
+   const duration=durations[i];
+   assert.equal(g.t.frozenUntil,duration?g.frame+duration:0,tier);
+   if(duration)consumeHitstop(g,8);
+   else assert.equal(g.t.slow-g.frame,216);
+  }
+ }
+});
+test('Hyōketsu Zuki takes 26 recovery frames on a whiff and can be interrupted before contact',()=>{
+ const g=practice('ice',430);
+ const m=chargeHyochu(g,45);
+ ticks(g,45);assert.equal(g.p.move,m);assert.equal(hits(g).length,0);
+ ticks(g,1);assert.equal(g.p.move,null);
+ for(const release of [false,true]){
+  const g=practice('ice',110);
+  g.actionInput('attack',true);ticks(g,38);
+  if(release){g.actionInput('attack',false);ticks(g,13);}
+  assert(g.applyDamage('hero',7,130,-1,'Enemy attack'));
+  assert.equal(g.chargeGesture,null);assert.equal(g.p.move,null);
+  assert(g.effects.some(f=>f.kind==='hyochuInterrupt'));
+  ticks(g,50);assert.equal(hits(g).length,0);
+ }
+});
+test('Hyōketsu Zuki shatters instead of refreezing a frozen target, and natural thaw shards deal no damage',()=>{
+ const g=practice('ice',104),other=practice('ice',104);
+ for(const entry of [g,other]){chargeHyochu(entry,45);ticks(entry,16);}
+ const first=g.t.lastIceFreeze;
+ assert.equal(g.t.frozenUntil-g.frame,75);
+ ticks(g,22);chargeHyochu(g,20);ticks(g,16);
+ assert.equal(g.t.frozenUntil,0);assert.equal(g.t.lastIceFreeze,first);
+ assert.equal(hits(g).at(-1).damage,34.4);
+ assert(g.effects.some(f=>f.kind==='iceShatter'&&f.dir===1));
+ const damage=other.t.hp;
+ other.d.hp=other.d.max;other.d.x=other.t.x+47;
+ ticks(other,75);
+ assert.equal(other.t.frozenUntil,0);assert.equal(other.t.hp,damage);
+ assert.equal(other.d.hp,other.d.max);assert(other.effects.some(f=>f.kind==='iceShatter'&&f.dir===0));
+ ticks(other,13);chargeHyochu(other,45);ticks(other,16);
+ assert.equal(other.t.frozenUntil-other.frame,53);
 });
 test('Kasha holds 12 startup frames, tracks a target below, grinds four times, then blasts and rebounds',()=>{
  for(const dir of [-1,1]){
@@ -2051,10 +2104,41 @@ test('Refreeze history carries across Ice moves and is tracked separately for ea
   ticks(g,55);
   g.applyDamage('troll',6,0,1,'Power Ice Arrows',0,'ice');
   assert.equal(g.t.frozenUntil-g.frame,126);
-  g.applyDamage('dwarf',6,0,1,'Freezing Thrust',0,'ice');
+  g.applyDamage('dwarf',6,0,1,'Power Ice Arrows',0,'ice');
   assert.equal(g.d.frozenUntil-g.frame,180);
   ticks(g,600);
   g.applyDamage('troll',6,0,1,'Freezing Ray',0,'ice');
   assert.equal(g.t.frozenUntil-g.frame,180);
  }finally{context.Math.random=previous;}
+});
+
+test('Full freeze and shatter render Ice Wall texture on trolls, dwarves, and Clockwork Guards',()=>{
+ const old={ice:art.ice,troll:art.troll,dwarf:art.dwarf},previous=context.document;
+ const wall={width:204,height:672},body={width:101,height:179},sprite={image:body,px:50,py:176,scale:1};
+ const gradient={addColorStop(){}};
+ let samples=0;
+ const canvas=new Proxy({},{
+  get(_,key){
+   if(key==='drawImage')return image=>{if(image===wall)samples++;};
+   if(key==='createRadialGradient'||key==='createLinearGradient')return ()=>gradient;
+   return ()=>{};
+  }
+ });
+ context.document={createElement:()=>({getContext:()=>({drawImage(){},getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4).fill(255)})})})};
+ art.ice={wallColumn:{image:wall}};art.troll={idle:sprite};art.dwarf={idle:sprite};
+ try{
+  for(const kind of ['troll','dwarf','machine']){
+   for(const source of [{id:'charge',form:'ice'},{id:'hyper',form:'ice'},{id:'power',form:'ice'}]){
+    const g=new Glade({gem:'ice',start:'arena',ai:'idle',practiceEnemy:kind});
+    const enemy=kind==='troll'?g.t:g.d;
+    g.applyIceFreeze(enemy,180,source);
+    samples=0;paintEnemy(canvas,g,1120,enemy);assert(samples>=4,kind+' '+source.id);
+    g.shatterIce(1,enemy);
+    const shatter=g.effects.find(f=>f.kind==='iceShatter');
+    samples=0;paintIceShatter(canvas,120,FLOOR,shatter,.23);assert(samples>=30);
+   }
+  }
+ }finally{
+  Object.assign(art,old);context.document=previous;
+ }
 });
