@@ -418,7 +418,7 @@ test('Every form keeps arrows at a fixed render height with the grounded silhoue
  }
 });
 test('All Fire moves register their intended impacts in the live simulation',()=>{
- const scenes=[['combo',104,3],['dragon',89,2],['hyper',246,2],['spin',136,3],['shot',230,1],['power',230,2]];
+ const scenes=[['combo',104,3],['hyper',246,2],['spin',136,3],['shot',230,1],['power',230,2]];
  for(const [move,gap,count] of scenes){
   const g=practice('fire',gap);
   if(move==='spin')g.p.y=125;
@@ -430,7 +430,7 @@ test('All Fire moves register their intended impacts in the live simulation',()=
    g.advance();
    for(const hit of g.effects)if(hit.kind==='fireImpact'){
     counts.add(hit);
-    assert.equal(hit.blue,move==='dragon');
+    assert.equal(hit.blue,false);
    }
    slowed ||= g.visualFrame-g.frame>0;
   }
@@ -765,10 +765,10 @@ function firePad(g,buttons,previous=[],axes=[0,0],mapping='standard'){
 test('Triangle routes to the three Fire specials and Square charges Hanabi',()=>{
  for(const mapping of ['standard','']){
   const neutral=practice('fire',100);
-  const held=firePad(neutral,[3],[],[0,0],mapping);assert.equal(neutral.p.move.def.name,'Raging Flames');
+  const held=firePad(neutral,[3],[],[0,0],mapping);assert.equal(neutral.p.move.def.name,'Sōen');
   assert.equal(neutral.chargeGesture,null);firePad(neutral,[],held,[0,0],mapping);
   ticks(neutral,neutral.p.move.def.windows[0].first);
-  assert(neutral.ragingFlames);assert(neutral.effects.some(f=>f.kind==='fireIgnition'&&f.blue));
+  assert(neutral.ragingFlames);assert(neutral.effects.some(f=>f.kind==='soenBurst'&&f.blue));
   const forward=practice('fire',-270);
   firePad(forward,[3],[],[-.9,0],mapping);
   assert.equal(forward.p.move.def.name,'Flame Crests');assert.equal(forward.p.move.dir,-1);
@@ -813,23 +813,58 @@ test('A crescent disappears at the first solid target it hits',()=>{
   }
  }
 });
-test('Raging Flames boosts damage, burns in reach only and expires',()=>{
- const g=practice('fire',90);
- g.playerMove('dragon');
- ticks(g,g.p.move.def.windows[0].first);
+test('Sōen guards a 40-frame activation, clears nearby enemies at frame 16, and cannot stack',()=>{
+ const g=practice('fire',95),hp=g.p.hp;
+ g.p.x=1610;g.t.x=1705;g.d.hp=g.d.max;g.d.x=1490;
+ g.command('special');const move=g.p.move,finish=move.def.length;
+ assert.equal(move.def.name,'Sōen');assert.equal(finish,40);
+ for(let i=0;i<finish;i++){
+  assert.equal(g.applyDamage('hero',20,130,1,'test'),false);
+  if(i===15)assert(!g.ragingFlames);
+  if(i===16){
+   assert(g.ragingFlames);
+   assert.equal(hits(g)[0].move,'Sōen Shockwave');
+   assert(hits(g)[0].knocked&&g.t.down>g.frame);
+   assert(g.timeline.some(h=>h.who==='dwarf'&&h.move==='Sōen Shockwave'&&h.knocked));
+  }
+  g.input.x=1;g.advance();
+  assert.equal(g.p.x,1610);
+ }
+ assert.equal(g.p.hp,hp);assert.equal(g.p.move,null);
+ assert.equal(g.p.infernal,616);assert.equal(g.playerMove('dragon'),false);
+});
+test('Sōen adds exactly 15%, pulses every 30 frames in reach, then warns, reverts, and cools down',()=>{
+ const g=practice('fire',420),sounds=[];g.gem.limit=Infinity;
+ g.sound=cue=>sounds.push({cue,frame:g.frame});
+ const normal=practice('fire');
+ normal.applyDamage('troll',100,0,1,'test',0,'fire');
+ assert(g.playerMove('dragon'));ticks(g,40);
+ g.applyDamage('troll',100,0,1,'test',0,'fire');
+ assert.equal(hits(g)[0].damage,Math.round(hits(normal)[0].damage*115)/100);
+ assert(g.t.fireBurn.blue);
  const until=g.p.infernal;
- const normal=practice('fire');normal.applyDamage('troll',10,0,1,'test',0,'fire');
- g.applyDamage('troll',10,0,1,'test',0,'fire');
- assert(hits(g)[0].damage>hits(normal)[0].damage);
- ticks(g,32);assert(hits(g).some(h=>h.move==='Raging Flames aura'));
- assert(g.t.elements.fire.blue);
- const count=hits(g).length;g.p.y=200;
- ticks(g,22);g.t.x=g.p.x+360;ticks(g,35);
- assert.equal(hits(g).length,count);
- ticks(g,until-g.frame);assert(!g.ragingFlames);
- g.applyDamage('troll',10,0,1,'test',0,'fire');
- assert.equal(hits(g).at(-1).damage,hits(normal)[0].damage);
- assert.equal(g.t.elements.fire.blue,false);
+ const near=g.p.x+196;
+ g.t.x=near;ticks(g,5);assert(!hits(g).some(h=>h.move==='Sōen Heat'));
+ ticks(g,1);assert.equal(hits(g).find(h=>h.move==='Sōen Heat').frame,46);
+ g.t.x=near;ticks(g,29);assert.equal(hits(g).filter(h=>h.move==='Sōen Heat').length,1);
+ ticks(g,1);assert.equal(hits(g).filter(h=>h.move==='Sōen Heat').length,2);
+ g.t.x=g.p.x+400;
+ ticks(g,until-g.frame-120);
+ assert(sounds.some(h=>h.cue==='soenWarning'&&h.frame===until-120));
+ assert(g.ragingFlames);
+ ticks(g,120);assert(!g.ragingFlames);assert.equal(g.p.soenRevert,until);
+ assert(g.effects.some(f=>f.kind==='soenRevert'));assert(g.playerMove('shot'));
+ assert.equal(g.playerMove('dragon'),false);
+ ticks(g,1799);assert.equal(g.playerMove('dragon'),false);
+ ticks(g,1);assert(g.playerMove('dragon'));
+});
+test('Sōen ends on leaving Fire and cooldown survives a form switch',()=>{
+ const g=practice('fire',390);
+ g.input.y=1;g.command('special');assert.equal(g.p.move,null);
+ g.input.y=0;assert(g.playerMove('dragon'));ticks(g,50);
+ assert(g.ragingFlames);g.activate('ice');assert(!g.ragingFlames);
+ g.activate('fire');assert.equal(g.playerMove('dragon'),false);
+ assert.equal(g.p.soenReady,1850);
 });
 test('A DualSense takes over from an idle controller and Options resumes a mouse-opened developer panel',()=>{
  const nodes=new Map();

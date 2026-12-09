@@ -131,6 +131,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="assets/hoo-zan.js"></script>
 <script src="assets/fire-dash.js"></script>
 <script src="assets/karyu-uppercut.js"></script>
+<script src="assets/soen.js"></script>
 <script>
 /* BEGIN TORRAINE ELEMENTAL EFFECTS */
 (function(root){
@@ -716,7 +717,8 @@ const KAGERO={startup:3,window:12,whiff:20,dash:4,endDash:6,back:10,face:13,igni
 const isKaryu=m=>m?.form==='fire'&&m.id==='flying';
 const isKagero=m=>m?.form==='fire'&&m.id==='dodge';
 const FLAME_CREST_SPEED=1008, FLAME_CREST_LIFE=50;
-const RAGING_FLAMES_DURATION=7*HZ, RAGING_FLAMES_TICK=32;
+const SOEN={burst:16,activation:40,duration:10*HZ,warning:2*HZ,revert:HZ/2,cooldown:30*HZ,tick:HZ/2,heat:205,shock:232,boost:1.15};
+const isSoen=m=>m?.form==='fire'&&m.id==='dragon';
 const clamp=(x,low,high)=>Math.max(low,Math.min(x,high));
 const GEM={
  normal:{name:'Regular',color:'#9cc2e8',duration:0},
@@ -750,7 +752,7 @@ const enemyHeight=actor=>actor.kind==='dwarf'?111:185;
 const enemyRadius=actor=>actor.kind==='dwarf'?26:38;
 const enemyCenter=actor=>actor.y+enemyHeight(actor)*.56;
 const VARIANTS={
- fire:{combo:'Enbu',charge:'Hanabi',flying:'Karyū',slash:'Rakuen',drop:'Hōō Zan',dodge:'Kagerō',dragon:'Raging Flames',hyper:'Flame Crests',spin:'Blazing Wheel',shot:'Flame Arrows',power:'Charged Flame Arrows'},
+ fire:{combo:'Enbu',charge:'Hanabi',flying:'Karyū',slash:'Rakuen',drop:'Hōō Zan',dodge:'Kagerō',dragon:'Sōen',hyper:'Flame Crests',spin:'Blazing Wheel',shot:'Flame Arrows',power:'Charged Flame Arrows'},
  ice:{combo:'Ice Sword Combo',charge:'Freezing Thrust',flying:'Sliding Slash',slash:'Ice Slice',drop:'Falling Frost',dodge:'Ice Slide',dragon:'Ice Wall',hyper:'Freezing Ray',spin:'Icicle Burst',shot:'Ice Arrows',power:'Power Ice Arrows'},
  storm:{combo:'Storm Sword Combo',charge:'Vortex Slash',flying:'Chain Lightning',slash:'Kick Slash',drop:'Zip Stab',dodge:'Bolt Teleport',dragon:'Power Surge',hyper:'Tornado Strike',spin:'Aerial Lightning',shot:'Electric Arrows',power:'Power Electric Arrows'},
  magnetic:{combo:'Magnetic Sword Combo',charge:'Magnetic Lift and Hurl',flying:'Magnetic Burst',slash:'Aerial Kick',drop:'Drop Kick',dodge:'Magnetic Shield',dragon:'Magnetic Orbs',hyper:'Magnetic Boomerang',spin:'Magnetic Shockwave',shot:'Magnetic Arrows',power:'Power Magnetic Arrows'}
@@ -834,7 +836,7 @@ const ENBU_WAVE_REACH=230,ENBU_BURN_INTERVAL=30;
 const OVERRIDES={
  fire:{
   combo:{cues:ENBU.map(hit=>hit.startup/HZ),damage:ENBU.map(hit=>hit.damage),duration:111/HZ},charge:{damage:[0],cues:[HANABI.throwAt/HZ],duration:(HANABI.throwAt+HANABI.recovery)/HZ},
-  flying:{damage:[8,19,17],cues:[KARYU.drag/HZ,(KARYU.plant+2)/HZ,KARYU.release/HZ],duration:(KARYU.finish+KARYU.recovery)/HZ},dragon:{damage:[],cues:[.37]},
+  flying:{damage:[8,19,17],cues:[KARYU.drag/HZ,(KARYU.plant+2)/HZ,KARYU.release/HZ],duration:(KARYU.finish+KARYU.recovery)/HZ},dragon:{damage:[0],cues:[SOEN.burst/HZ],duration:SOEN.activation/HZ},
   hyper:{damage:[14,16],cues:[.24,.43],duration:.81},dodge:{damage:[0],cues:[KAGERO.startup/HZ],duration:(KAGERO.startup+KAGERO.window+KAGERO.whiff)/HZ}
  },
  normal:{combo:{name:'Hanafubuki',damage:HANAFUBUKI.map(hit=>hit.damage),cues:HANAFUBUKI.map(hit=>hit.startup/HZ),duration:2.07},charge:{name:'Sakura Tsumuji',duration:40/HZ,cues:[6/HZ,16/HZ],damage:[18,34],range:148},
@@ -876,7 +878,6 @@ function isRemote(form,id){
   ||form==='magnetic'&&['charge','dragon','spin'].includes(id)||['flying','spin'].includes(id)&&form==='storm';
 }
 const FIRE_MOVE_IDS=new Map(Object.entries(VARIANTS.fire).map(([id,name])=>[name,id]));
-FIRE_MOVE_IDS.set('Raging Flames aura','dragon');
 const hitEffectFrames={fire:44,ice:54,storm:36,magnetic:32,earth:29};
 const windMoves=new Set(['Storm Sword Combo','Vortex Slash','Tornado Strike','Kick Slash','Zip Stab']);
 const resists=(actor,element)=>actor.resistances?.includes(element)===true;
@@ -897,7 +898,7 @@ class Glade{
   this.reset();
  }
  reset(place=this.options.start){
-  this.cancelManipulation();this.frame=0;this.visualFrame=0;this.chargeGesture=null;this.comboLink=null;this.slowUntil=0;this.hitstopFrames=0;this.hanafubukiImpact=null;this.sakuraImpact=null;this.hienImpact=null;this.tenkuImpact=null;this.shidareImpact=null;this.enbuImpact=null;this.hanabiImpact=null;this.fireAirImpact=null;this.kageroImpact=null;this.motionCarry=0;this.lastFireImpact=null;
+  this.cancelManipulation();this.frame=0;this.visualFrame=0;this.chargeGesture=null;this.comboLink=null;this.slowUntil=0;this.hitstopFrames=0;this.hanafubukiImpact=null;this.sakuraImpact=null;this.hienImpact=null;this.tenkuImpact=null;this.shidareImpact=null;this.enbuImpact=null;this.hanabiImpact=null;this.fireAirImpact=null;this.kageroImpact=null;this.soenImpact=null;this.motionCarry=0;this.lastFireImpact=null;
   this.effects=[];this.projectiles=[];this.magneticBlade=null;this.magneticRecall=null;this.magneticWave=null;this.metalLift=null;this.timeline=[];this.last=null;this.lastMove={};this.wall=null;this.vortex=null;
   this.looseObjects=[{x:1580,y:0,kind:'branch'},{x:1840,y:0,kind:'stone'}];
   this.lake={progress:0,frozen:false,crossed:false,splash:null};
@@ -957,7 +958,9 @@ class Glade{
   this.cancelManipulation();this.chargeGesture=null;this.comboLink=null;
   this.p.leap=null;this.p.normalLandAt=undefined;
   this.gem={type,begun:this.frame,limit:type==='normal'?0:this.options.gemTime==='unlimited'?Infinity:GEM[type].duration*HZ};
-  this.p.infernal=0;this.p.surge=0;this.p.orbs=0;this.p.orbSlots=[];
+  if(this.p.infernal>this.frame)this.p.soenReady=this.frame+SOEN.cooldown;
+  if(isSoen(this.p.move))this.p.move=null;
+  this.p.infernal=0;this.p.soenRevert=undefined;this.p.surge=0;this.p.orbs=0;this.p.orbSlots=[];
   if(type!=='normal')this.fx('gem',this.p.x,this.p.y+64,{form:type,life:38});
  }
  log(text,extra={}){
@@ -1090,7 +1093,7 @@ class Glade{
    cmd=p.y>2?(leapDirection?'drop':'slash'):(this.input.x&&this.input.run?'flying':'combo');
   }
   if(cmd==='special'){
-   if(this.currentGem()==='normal'&&p.y===0&&!this.input.x&&this.input.y)return;
+   if(['normal','fire'].includes(this.currentGem())&&p.y===0&&!this.input.x&&this.input.y)return;
    if(!p.move&&this.input.x)p.face=Math.sign(this.input.x);
    cmd=p.y>3?'spin':this.input.x?'hyper':'dragon';
   }
@@ -1114,6 +1117,8 @@ class Glade{
   if(karyu&&(p.y>0||p.vy!==0||p.leap||!this.input.run||!this.input.x))return false;
   if(kagero&&p.leap)return false;
   if(hanabi&&p.y>2)return false;
+  const soen=isSoen({id,form});
+  if(soen&&(this.ragingFlames||this.frame<(p.soenReady??0)||p.y>0||p.vy||p.leap))return false;
   if(shidare&&p.y<=3)return false;
   if(tenku&&(p.y>0||p.vy!==0||p.leap))return false;
   if(hien&&(p.y>0||p.vy!==0||p.leap||!this.input.run||!this.input.x||p.hienRunSpent))return false;
@@ -1223,6 +1228,8 @@ class Glade{
   }
   if(karyu){m.dragHits=new Set();m.riseHits=new Set();}
   if(kagero)this.sound?.('kageroGuard');
+  if(soen){p.recoil=0;p.speed=0;this.sound?.('soenDraw');}
+
   this.lastMove.p=m;
   return true;
  }
@@ -1254,6 +1261,7 @@ class Glade{
   const p=this.p,t=this.t,target=which==='hero'?p:which==='dwarf'?this.d:t;
   if(target.hp<=0)return false;
   const form=this.currentGem(),age=phase(p.move,this.frame).age;
+  if(which==='hero'&&isSoen(p.move))return false;
   if(which==='hero'&&isTenku(p.move)&&age<=TENKU.rise)return false;
   if(which==='hero'&&p.move?.form==='magnetic'&&p.move.id==='dodge'&&age<MAGNETIC_SHIELD_FRAMES){
    if(element==='normal'&&source&&source.hp>0){
@@ -1301,7 +1309,7 @@ class Glade{
    if(element==='earth')amount*=1.25;
    else if(element!=='normal')amount*=1.10;
    if(element==='magnetic'&&target.machine)amount*=move==='Magnetic Shockwave'?1.75:1.32;
-   if(this.ragingFlames)amount*=1.18;
+   if(this.ragingFlames&&!source?.soenHeat&&!source?.soenShock)amount*=SOEN.boost;
   }
   amount=Math.round(amount*100)/100;
   const lock=which==='hero'?this.options.heroHP:this.options.trollHP;
@@ -1317,10 +1325,9 @@ class Glade{
     const height=ranged?107:clamp(p.y-target.y+99,66,149);
     this.fireFX('fireImpact',target.x-dir*29,target.y+height,
      {move:fireMove,dir,major:heavy,life:heavy?58:44});
-    if(!enbu&&(fireMove!=='dragon'||!p.infernalImpact)){
+    if(!enbu){
      this.slowUntil=Math.max(this.slowUntil,this.visualFrame+(fireMove==='combo'?(heavy?15:10):heavy?18:fireMove==='shot'?8:12));
      this.lastFireImpact={frame:this.visualFrame,heavy};
-     if(fireMove==='dragon')p.infernalImpact=true;
     }
     target.flash=this.frame+(heavy?10:6);
    }
@@ -1372,13 +1379,15 @@ class Glade{
    target.uppercutReel=0;
    if(hitEffectFrames[element]&&move!=='Magnetic Axe Return'&&!resists(target,element)){
     target.elements??={};
-    target.elements[element]={start:this.frame,end:this.frame+hitEffectFrames[element],wind:element==='storm'&&windMoves.has(move),blue:element==='fire'&&this.ragingFlames,dir};
+    target.elements[element]={start:this.frame,end:this.frame+hitEffectFrames[element],wind:element==='storm'&&windMoves.has(move),blue:element==='fire'&&(this.ragingFlames||source?.blue===true),dir};
    }
   }
+  if(which!=='hero'&&element==='fire'&&(this.ragingFlames||source?.blue===true)&&!source?.soenHeat)
+   this.refreshFireBurn(target,120,true);
   if(target.down<=this.frame)target.recoil=target.frozenUntil>this.frame?0:force*dir;
   const magneticKnock=which!=='hero'&&element==='magnetic'&&force>=510;
   const tenkuKnock=which!=='hero'&&isTenku(source)&&(part===2||target.y>12&&!source.tenkuLinks.has(target));
-  const reinaKnock=which!=='hero'&&(isHienZan(source)||source?.form==='normal'&&source.id==='drop'||tenkuKnock||isShidare(source)&&part===1||Boolean(enbu&&part===2)||Boolean(hanabiHit&&source.center)||Boolean(source?.ignites));
+  const reinaKnock=which!=='hero'&&(isHienZan(source)||source?.form==='normal'&&source.id==='drop'||tenkuKnock||isShidare(source)&&part===1||Boolean(enbu&&part===2)||Boolean(hanabiHit&&source.center)||Boolean(source?.ignites||source?.soenShock));
   const knocked=which==='hero'&&force>=510||magneticKnock||reinaKnock;
   if(target.frozenUntil<=this.frame&&(knocked||launch>95))target.vy=Math.max(target.vy,launch);
   if(knocked){
@@ -1407,14 +1416,10 @@ class Glade{
   if(isHanabiMove(m)){this.throwHanabi(m);return;}
   if(m.def.shot){
    const charged=id==='power',count=charged?2:1,offset=fletchMuzzle(form,id);
-   for(let j=0;j<count;j++)this.projectiles.push({x:p.x+m.dir*offset[0],y:p.y+offset[1]+(j-(count-1)/2)*8,dir:m.dir,speed:form==='magnetic'?1120:720,damage:w.damage,force:75,form,name,charged,part:j,life:45});
+   for(let j=0;j<count;j++)this.projectiles.push({x:p.x+m.dir*offset[0],y:p.y+offset[1]+(j-(count-1)/2)*8,dir:m.dir,speed:form==='magnetic'?1120:720,damage:w.damage,force:75,form,name,charged,blue:form==='fire'&&this.ragingFlames,part:j,life:45});
    if(form==='fire')this.fireFX('fireMuzzle',p.x+m.dir*offset[0],p.y+offset[1],{dir:m.dir,charged,life:13});
    else this.fx('muzzle',p.x+m.dir*offset[0],p.y+offset[1],{form,dir:m.dir,life:11});
    return;
-  }
-  if(id==='dragon'&&form==='fire'){
-   p.infernal=this.frame+RAGING_FLAMES_DURATION;p.infernalNext=this.frame+RAGING_FLAMES_TICK;p.infernalImpact=false;
-   this.fireFX('fireIgnition',p.x,p.y+83,{life:54});return;
   }
   if(id==='dragon'&&form==='storm'){
    p.surge=this.frame+7*HZ;p.surgeStarted=this.frame;
@@ -1468,7 +1473,7 @@ class Glade{
   }
   if(id==='hyper'&&form==='fire'){
    this.projectiles.push({x:p.x+m.dir*77,y:p.y+(i===0?94:104),dir:m.dir,
-    speed:FLAME_CREST_SPEED,damage:w.damage,force:230,form,name,style:'crest',radius:23,height:54,
+    speed:FLAME_CREST_SPEED,damage:w.damage,force:230,form,name,style:'crest',radius:23,height:54,blue:this.ragingFlames,
     life:FLAME_CREST_LIFE,fired:this.frame});
    return;
   }
@@ -1592,6 +1597,7 @@ class Glade{
  }
  refreshFireBurn(enemy,duration,blue){
   if(enemy.hp<=0||resists(enemy,'fire'))return;
+  blue ||= this.ragingFlames;
   const previous=enemy.fireBurn;
   const until=Math.max(previous?.until??0,this.frame+duration);
   enemy.fireBurn={until,next:previous?.next??this.frame+ENBU_BURN_INTERVAL,blue};
@@ -2254,9 +2260,54 @@ class Glade{
    fire.hit.add(enemy);this.karyuHit(enemy,fire.dir,'trail',4,fire.blue);
   }
  }
+ updateSoen(move){
+  const p=this.p,age=this.frame-move.start;
+  if(this.currentGem()!=='fire'||age>=SOEN.activation){p.move=null;return;}
+  if(age!==SOEN.burst)return;
+  p.infernal=this.frame+SOEN.duration;
+  p.infernalNext=this.frame+SOEN.tick;
+  p.soenReady=p.infernal+SOEN.cooldown;
+  this.soenImpact=this.visualFrame;
+  this.fireFX('soenBurst',p.x,p.y,{life:46,blue:true});
+  this.sound?.('soenBurst');
+  for(const enemy of this.visibleEnemies()){
+   const gap=enemy.x-p.x;
+   if(Math.abs(gap)>SOEN.shock+enemyRadius(enemy)*.35||enemy.y>95)continue;
+   const dir=Math.sign(gap)||p.face;
+   this.applyDamage(this.enemyKey(enemy),21,510,dir,'Sōen Shockwave',209,'fire',0,{soenShock:true,blue:true});
+   this.fireFX('soenContact',enemy.x,enemy.y+72,{life:22,blue:true});
+  }
+ }
+ updateSoenAura(){
+  const p=this.p;
+  if(!p.infernal)return;
+  if(this.currentGem()!=='fire'){
+   if(p.infernal>this.frame)p.soenReady=this.frame+SOEN.cooldown;
+   p.infernal=0;
+   return;
+  }
+  if(this.frame>=p.infernal){
+   p.infernal=0;p.soenRevert=this.frame;
+   this.fireFX('soenRevert',p.x,p.y+84,{life:SOEN.revert,blue:true});
+   this.sound?.('soenRevert');
+   return;
+  }
+  if(this.frame===p.infernal-SOEN.warning)this.sound?.('soenWarning');
+  if(this.frame<p.infernalNext)return;
+  p.infernalNext+=SOEN.tick;
+  if(p.hp<=0)return;
+  for(const enemy of this.visibleEnemies()){
+   if(resists(enemy,'fire')||Math.abs(enemy.x-p.x)>SOEN.heat||Math.abs(enemy.y-p.y)>105)continue;
+   const dir=Math.sign(enemy.x-p.x)||p.face;
+   this.applyDamage(this.enemyKey(enemy),3,18,dir,'Sōen Heat',0,'fire',0,{soenHeat:true,blue:true});
+   if(!enemy.move&&enemy.down<=this.frame)enemy.stagger=Math.max(enemy.stagger,this.frame+5);
+   this.fireFX('soenContact',enemy.x,enemy.y+enemyHeight(enemy)*.60,{life:18,blue:true});
+  }
+ }
  updatePlayer(){
   const p=this.p,m=p.move,form=this.currentGem();
   if(p.hp<=0)return;
+  if(isSoen(m)){this.updateSoen(m);return;}
   if(isKagero(m)){this.updateKagero(m);return;}
   if(isKaryu(m)){this.updateKaryu(m);return;}
   if(isShidare(m)&&p.down<=this.frame&&p.stagger<=this.frame){this.updateShidare(m);return;}
@@ -2301,11 +2352,6 @@ class Glade{
    this.fx('gust',p.x,p.y,{form,life:24});
   }
   if(p.surge>this.frame&&this.frame%60===0)p.hp=Math.min(p.max,p.hp+2);
-  if(this.ragingFlames&&this.frame>=p.infernalNext){
-   p.infernalNext+=RAGING_FLAMES_TICK;
-   if(this.room===1)for(const enemy of this.enemies())if(Math.abs(enemy.x-p.x)<115&&Math.abs(enemy.y-p.y)<105)
-    this.applyDamage(this.enemyKey(enemy),3,20,Math.sign(enemy.x-p.x)||p.face,'Raging Flames aura',0,'fire');
-  }
   const rate=form==='earth'?.88:p.surge>this.frame?1.18:1;
   if(p.down<=this.frame&&p.stagger<=this.frame){
    if(!m){
@@ -2908,6 +2954,7 @@ class Glade{
    this.updateFireBurn(enemy);
   }
   this.updatePlayer();
+  this.updateSoenAura();
   this.updateLake();
   this.updateManipulation();
   this.updateMagnetism();
@@ -2951,7 +2998,7 @@ class Glade{
     if(--wall.hp<=0)this.wall=null;
     q.life=0;continue;
    }
-   if(target&&this.applyDamage(this.enemyKey(target),q.damage,q.force,q.dir,q.name,0,q.form,q.part))q.life=0;
+   if(target&&this.applyDamage(this.enemyKey(target),q.damage,q.force,q.dir,q.name,0,q.form,q.part,q))q.life=0;
   }
   this.projectiles=this.projectiles.filter(q=>q.life>0&&q.x>=0&&q.x<=WORLD&&q.y>=0&&q.y<H+80);
   this.updateVortex();
@@ -3111,10 +3158,7 @@ function heroKey(g){
    if(m.thrownBlade)return m.thrownBlade.returning?'flying3':'flying2';
   }
   if(m.form==='ice'&&m.id==='hyper')return age<=m.def.windows.at(-1).first+7?'hyper2':'hyper3';
-  if(m.form==='fire'&&m.id==='dragon'){
-   const at=m.def.windows[0].first;
-   return age<at-7?'dragon0':age<at?'dragon1':age<at+12?'dragon2':'idle';
-  }
+  if(isSoen(m))return age<5?'soen0':age<SOEN.burst?'soen1':age<SOEN.burst+11?'soen2':'soen3';
   if(m.form==='fire'&&m.id==='hyper'){
    const [first,second]=m.def.windows;
    return age<first.first?'hyper0':age<second.first-5?'combo1':age<second.first?'hyper0':age<second.first+10?'combo2':'idle';
@@ -3222,7 +3266,31 @@ function auraState(g,x,y,form,front,placement){
  return state;
 }
 function formAura(c,g,x,y,form,front=false,placement){
- TorraineElementalEffects.paintAura(c,auraState(g,x,y,form,front,placement));
+ const state=auraState(g,x,y,form,front,placement);
+ if(form!=='fire'){TorraineElementalEffects.paintAura(c,state);return;}
+ const age=isSoen(g.p.move)?g.frame-g.p.move.start:-1;
+ if(age>=11&&age<SOEN.burst)return;
+ if(age>=5&&age<11){
+  c.save();c.globalAlpha*=(11-age)/6;TorraineElementalEffects.paintAura(c,state);c.restore();
+  return;
+ }
+ const revert=g.frame-(g.p.soenRevert??-Infinity),left=g.p.infernal-g.frame;
+ if(revert<SOEN.revert){
+  const boundary=y-215*clamp(revert/SOEN.revert,0,1);
+  for(const blue of [false,true]){
+   c.save();c.beginPath();c.rect(x-230,blue?y-430:boundary,460,blue?430+boundary-y:430);c.clip();
+   TorraineElementalEffects.paintAura(c,{...state,infernal:blue});
+   c.restore();
+  }
+  return;
+ }
+ TorraineElementalEffects.paintAura(c,state);
+ if(state.infernal&&left<=SOEN.warning){
+  const flicker=clamp(.24+Math.sin(g.visualFrame*.66)*.45,0,.62)*(1-left/SOEN.warning);
+  if(flicker>0){
+   c.save();c.globalAlpha*=flicker;TorraineElementalEffects.paintAura(c,{...state,infernal:false});c.restore();
+  }
+ }
 }
 function sparking(c,x,y,u,v,seed,color){
  const pts=Array.from({length:16},(_,i)=>{const a=i/15,n=Math.sin(i*9.67+seed)*Math.sin(Math.PI*a)*14;return [x+(u-x)*a,y+(v-y)*a+n];});
@@ -3430,12 +3498,12 @@ function paintHero(c,g,offset){
    sprite(c,sword,handX,handY,mirror,mirror?-2.38:2.38);
   }
   sprite(c,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge);c.restore();
-  if(fireCombo||isHanabiMove(p.move)||isHanabiGesture(g.chargeGesture)||isKaryu(p.move)||isKagero(p.move))paintEnbuBlade(c,g,placement);
+  if((isSoen(p.move)&&g.frame-p.move.start>=SOEN.burst)||fireCombo||isHanabiMove(p.move)||isHanabiGesture(g.chargeGesture)||isKaryu(p.move)||isKagero(p.move))paintEnbuBlade(c,g,placement);
  }
  if(g.p.move?.form==='storm'&&g.p.move.id==='hyper'&&g.frame-g.p.move.start<STORM_SPIN_FRAMES*STORM_SPINS)
   TorraineElementalEffects.paintStormSpin(c,x,y-78,g.frame,g.frame-g.p.move.start);
  if(form==='ice'&&poseIsIceRay(placement.pose))paintIceRay(c,g,offset,placement);
- if(form==='ice'||form==='fire')paintSpriteFinish(c,placement,g);
+ if(form==='ice'||form==='fire'&&(!isSoen(p.move)||g.frame-p.move.start<5||g.frame-p.move.start>=SOEN.burst))paintSpriteFinish(c,placement,g);
  if(form==='magnetic'){
   const sword=magneticWeapon(),flight=magneticSword(g);
   const sx=flight.x-offset,sy=FLOOR-flight.y,angle=flight.angle;
@@ -5300,7 +5368,7 @@ function effects(c,g,offset){
    c.save();c.translate(x,FLOOR-1);c.scale(q.widthScale,1);
    TorraineElementalEffects.paintTornado(c,0,0,g.frame,q.life,q.height);c.restore();
   }else if(q.style==='crest'){
-   paintFlameCrest(c,x,y,q,g.visualFrame,firePalette);
+   paintFlameCrest(c,x,y,q,g.visualFrame,q.blue?FIRE_PALETTES.blue:firePalette);
   }else if(q.style==='icicle'){
    c.save();c.translate(x,y);c.rotate(Math.atan2(-q.vy,q.dir*q.speed));
    const tail=c.createLinearGradient(-24,0,13,0);
@@ -5309,7 +5377,7 @@ function effects(c,g,offset){
    poly(c,[[-8,0],[-3,-4],[14,0],[-3,4]],'#effdff',.9,'#98dcff');
    c.restore();
   }else if(q.style==='fireball'){
-   paintRunningFireball(c,x,y,q,g.visualFrame,firePalette);
+   paintRunningFireball(c,x,y,q,g.visualFrame,q.blue?FIRE_PALETTES.blue:firePalette);
   }else if(q.orb)ellipse(c,x,y,9,9,color);
   else if(q.form==='storm'){
    const bolt=TorraineElementalEffects.paintLightning;
@@ -5319,7 +5387,7 @@ function effects(c,g,offset){
    magneticRay(c,x-q.dir*(q.charged?50:34),y,x+q.dir*6,y,g.frame*.42+q.part,.8);
    stroke(c,x-q.dir*25,y,x+q.dir*7,y,'#fbedff',2);
   }
-  else if(q.form==='fire')paintFlameFletch(c,x,y,q,g.frame,firePalette);
+  else if(q.form==='fire')paintFlameFletch(c,x,y,q,g.frame,q.blue?FIRE_PALETTES.blue:firePalette);
   else{stroke(c,x-q.dir*22,y+1,x+q.dir*6,y,color,5);stroke(c,x-q.dir*11,y-1,x+q.dir*8,y-1,'#fffad9',1.7);}
  }
  const blade=g.p.move?.thrownBlade;
@@ -5396,10 +5464,10 @@ function effects(c,g,offset){
    TorraineElementalEffects.paintLightning(c,x,y,x+dir*23,y-3,g.frame*11,alpha,1.35,true);
    continue;
   }
-  if(f.kind.startsWith('karyu')||f.kind.startsWith('kagero')||f.kind.startsWith('hanabi')||f.kind.startsWith('fireAir')||f.kind==='fireHeel'||f.kind==='fireWing')continue;
+  if(f.kind.startsWith('soen')||f.kind.startsWith('karyu')||f.kind.startsWith('kagero')||f.kind.startsWith('hanabi')||f.kind.startsWith('fireAir')||f.kind==='fireHeel'||f.kind==='fireWing')continue;
   if(f.visualStart!==undefined){
    if(a>=1)continue;
-   const palette=f.kind==='fireIgnition'?FIRE_PALETTES.blue:firePalette;
+   const palette=f.blue?FIRE_PALETTES.blue:firePalette;
    if(f.kind==='iceContact')paintIceContact(c,x,y,f,a);
    else if(f.kind==='fireImpact')paintFireImpact(c,x,y,f,a,palette,g,offset);
    else if(f.kind==='fireSweep')paintFireSweep(c,x,y,f,a,palette);
@@ -5701,6 +5769,82 @@ function paintGladeMotes(c,g,time){
   ellipse(c,sx,sy,1+i%3*.57,1.2+i%2*.56,rgb('255,250,175',phase*.49));
  }
 }
+function paintSoen(c,g,offset,front){
+ const move=g.p.move,age=isSoen(move)?g.frame-move.start:-1,frame=g.visualFrame;
+ const blue=FIRE_PALETTES.blue,orange=FIRE_PALETTES.orange;
+ if(front&&age>=5&&age<SOEN.burst){
+  const at=heroPlacement(g,offset);
+  const [x,y]=at.key.core?effectPoint(at,...at.key.core):[at.x,at.y-122];
+  if(age>=11){
+   fireFlash(c,x,y,23+(age-11)*4,blue,.96);
+   ellipse(c,x,y,2+(age-11)*.4,2+(age-11)*.4,'#f8feff');
+  }else{
+   const u=(age-5)/6;
+   for(let i=0;i<18;i++){
+    const a=i*2.39+u*1.1,r=(54+i%7*9)*(1-u)**1.25;
+    const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.78;
+    firePlume(c,px,py,10,19,frame+i*7,.70,orange,a+Math.PI/2);
+    ellipse(c,px,py,1.5,.9,rgb(orange[i%4],.9));
+   }
+  }
+ }
+ if(!front&&g.ragingFlames){
+  const x=g.p.x-offset,y=FLOOR-g.p.y;
+  c.save();
+  c.translate(x,FLOOR+1);c.scale(1,.17);
+  fireFlash(c,0,0,SOEN.heat*.84,blue,.19);
+  c.restore();
+  fireFlash(c,x,y-75,79,blue,.18);
+ }
+ for(const f of g.effects){
+  if(!f.kind.startsWith('soen'))continue;
+  const n=effectAge(g,f),u=clamp(n/f.life,0,1),alpha=1-u,x=f.x-offset,y=FLOOR-f.y;
+  if(f.kind==='soenBurst'){
+   if(!front){
+    const glow=Math.min(1,1.12*alpha**1.8);
+    const height=370+92*Math.min(1,n/8),width=62+120*alpha;
+    fireFlash(c,x,y-88,160,blue,glow*.84);
+    for(let i=0;i<5;i++){
+     const drift=(i-2)*width*.19;
+     firePlume(c,x+drift,y+3,width*.64,height*(.57+i%3*.09),
+      frame*2+i*13,glow*.82,blue,(i-2)*.13);
+    }
+    for(let i=0;i<9;i++){
+     const drift=(i-4)*width*.112;
+     firePlume(c,x+drift,y+3,width*(.35+.10*(i%3)),height*(.73+.27*fireRandom(i*37)),
+      frame*2+i*9,glow*(.60+.28*(i%3)/2),blue,(i-4)*.045);
+    }
+    continue;
+   }
+   const radius=18+440*(1-(1-u)**2),rim=alpha**1.45;
+   c.save();c.beginPath();c.rect(0,y-48,W,56);c.clip();
+   for(let i=0;i<32;i++){
+    const t=i*Math.PI*2/32,edge=x+Math.cos(t)*radius,sy=y+Math.sin(t)*radius*.105;
+    firePlume(c,edge,sy+3,19+i%3*7,20+i%4*10,frame+i*11,rim*.79,blue,Math.cos(t)*.49);
+   }
+   c.restore();
+   for(let i=0;i<18;i++){
+    const dir=i%2?1:-1,length=(i%9+1)*20,reach=Math.min(radius,length);
+    const px=x+dir*reach,py=y+(fireRandom(i*55)-.46)*15;
+    const tint=rgb('48,61,73',alpha*.58);
+    poly(c,[[px-dir*15,py],[px-dir*9,py+4],[px,py-2]],tint,1.5);
+    const sy=y-(u*145)*(1+fireRandom(i*39));
+    ellipse(c,px,sy,1+fireRandom(i*11)*2,1,rgb(blue[i%4],rim*.90));
+   }
+   continue;
+  }
+  if(!front)continue;
+  if(f.kind==='soenContact'){
+   fireFlash(c,x,y,29,blue,alpha*.66);
+   for(let i=0;i<5;i++)firePlume(c,x+(i-2)*7,y+12,14,24+i%3*9,frame+i*6,alpha*.69,blue,(i-2)*.15);
+  }else{
+   for(let i=0;i<16;i++){
+    const a=i*2.4,r=(14+i%5*7)*(u+.40);
+    ellipse(c,x+Math.cos(a)*r,y+Math.sin(a)*r-u*50,1+alpha,.8,rgb(blue[i%4],alpha*.83));
+   }
+  }
+ }
+}
 function paint(c,g,settings={}){
  const offset=g.room*W,atLake=g.room===LAKE.room;
  const background=(atLake?art.background.lake:art.background.panorama).image;
@@ -5715,7 +5859,8 @@ function paint(c,g,settings={}){
  const hanabi=g.hanabiImpact,hanabiAge=g.visualFrame-(hanabi?.frame??-Infinity);
  const fireAir=g.fireAirImpact,airAge=g.visualFrame-(fireAir?.frame??-Infinity);
  const kageroAge=g.visualFrame-(g.kageroImpact?.frame??-Infinity);
- const shake=kageroAge<15?Math.sin(kageroAge*1.63)*(1-kageroAge/15)*11:airAge<10?Math.sin(airAge*1.7)*(1-airAge/10)*(fireAir.kick?8:5):
+ const soenAge=g.visualFrame-(g.soenImpact??-Infinity);
+ const shake=soenAge<15?Math.sin(soenAge*1.65)*(1-soenAge/15)*12:kageroAge<15?Math.sin(kageroAge*1.63)*(1-kageroAge/15)*11:airAge<10?Math.sin(airAge*1.7)*(1-airAge/10)*(fireAir.kick?8:5):
   hanabiAge<18?Math.sin(hanabiAge*1.52)*(1-hanabiAge/18)*(7+hanabi.power*5):
   enbuAge<18?Math.sin(enbuAge*1.72)*(1-enbuAge/18)*(enbu.finisher?13:3.5):
   shidareHit<23?Math.sin(shidareHit*1.6)*(1-shidareHit/23)*15:
@@ -5754,6 +5899,11 @@ function paint(c,g,settings={}){
  paintShidare(c,g,offset,false);
  paintTenku(c,g,offset,false);
  paintSakuraCharge(c,g,offset,false);
+ const soenDraw=isSoen(g.p.move)?g.frame-g.p.move.start:-1;
+ if(soenDraw>=10&&soenDraw<SOEN.burst){
+  c.fillStyle=rgb('8,12,22',clamp((soenDraw-9)*.145,0,.84));c.fillRect(0,0,W,H);
+ }
+ paintSoen(c,g,offset,false);
  paintHero(c,g,offset);
  const eclipse=g.p.move;
  if(hanafubukiStep(eclipse)&&eclipse.comboIndex===4&&g.frame-eclipse.start>=6&&g.frame-eclipse.start<=8){
@@ -5774,6 +5924,10 @@ function paint(c,g,settings={}){
  paintHanabi(c,g,offset);
  paintFireAir(c,g,offset);
  paintFireDash(c,g,offset);
+ paintSoen(c,g,offset,true);
+ if(soenAge<2){
+  c.fillStyle=rgb('246,253,255',soenAge===0?.85:.30);c.fillRect(0,0,W,H);
+ }
  if(kageroAge<2){
   c.fillStyle=rgb(g.kageroImpact.blue?'223,248,255':'255,203,134',kageroAge===0?.52:.18);c.fillRect(0,0,W,H);
  }
@@ -5813,7 +5967,12 @@ function paint(c,g,settings={}){
  if(g.ragingFlames){
   const y=g.chargeGesture?155:112;
   round(c,22,y,190,25,6,'#143653e9');
-  text(c,'RAGING FLAMES  '+((p.infernal-g.frame)/HZ).toFixed(1)+' s',33,y+17,12,'#dcfaff','left',true);
+  const left=p.infernal-g.frame;
+  text(c,'SŌEN  '+(left/HZ).toFixed(1)+' s',33,y+17,12,left<=SOEN.warning?'#ffd3ab':'#dcfaff','left',true);
+ }else if(form==='fire'&&(p.soenReady??0)>g.frame){
+  const y=g.chargeGesture?155:112;
+  round(c,22,y,190,25,6,'#392820e9');
+  text(c,'SŌEN COOLDOWN  '+Math.ceil((p.soenReady-g.frame)/HZ)+' s',33,y+17,12,'#ffd3ab','left',true);
  }
  if(form==='storm'&&p.surge>g.frame){
   const y=g.chargeGesture?155:112;
@@ -5844,7 +6003,7 @@ function paint(c,g,settings={}){
  }
 }
 
-const SAKURA_SOUNDS={sakuraReady:.28,sakuraRelease:.22,sakuraSlash:.18,sakuraKick:.36,rakkaSwing:.12,rakkaContact:.14,okaSwing:.14,okaContact:.22,hienStep:.12,hienGlint:.19,hienSwing:.26,hienImpact:.30,tenkuStartup:.20,tenkuLow:.13,tenkuMiddle:.18,tenkuFinal:.48,tenkuFall:.24,tenkuLand:.18,shidareStart:.24,shidareWind:.20,shidareKick:.25,shidareFinish:.44,shidareGround:.24,enbuSwing:.28,enbuHit:.22,enbuGoka:.49,hanabiReady:.31,hanabiWindup:.18,hanabiThrow:.33,hanabiBoom:.55,hanabiPop:.12,hanabiLand:.08,rakuenLift:.16,hououLift:.18,rakuenSwing:.21,hououSwing:.27,rakuenImpact:.37,hououImpact:.24,fireAirLand:.16,kageroGuard:.37,kageroClang:.38,kageroDash:.29,kageroBoom:.55,kageroFlick:.12,karyuScrape:.23,karyuSwing:.25,karyuThrow:.27,karyuImpact:.29,karyuHit:.14};
+const SAKURA_SOUNDS={sakuraReady:.28,sakuraRelease:.22,sakuraSlash:.18,sakuraKick:.36,rakkaSwing:.12,rakkaContact:.14,okaSwing:.14,okaContact:.22,hienStep:.12,hienGlint:.19,hienSwing:.26,hienImpact:.30,tenkuStartup:.20,tenkuLow:.13,tenkuMiddle:.18,tenkuFinal:.48,tenkuFall:.24,tenkuLand:.18,shidareStart:.24,shidareWind:.20,shidareKick:.25,shidareFinish:.44,shidareGround:.24,enbuSwing:.28,enbuHit:.22,enbuGoka:.49,hanabiReady:.31,hanabiWindup:.18,hanabiThrow:.33,hanabiBoom:.55,hanabiPop:.12,hanabiLand:.08,rakuenLift:.16,hououLift:.18,rakuenSwing:.21,hououSwing:.27,rakuenImpact:.37,hououImpact:.24,fireAirLand:.16,soenDraw:.22,soenBurst:.85,soenWarning:.24,soenRevert:.30,kageroGuard:.37,kageroClang:.38,kageroDash:.29,kageroBoom:.55,kageroFlick:.12,karyuScrape:.23,karyuSwing:.25,karyuThrow:.27,karyuImpact:.29,karyuHit:.14};
 function sakuraSoundSample(cue,t){
  const length=SAKURA_SOUNDS[cue];
  if(t<0||t>=length)return 0;
@@ -5852,6 +6011,9 @@ function sakuraSoundSample(cue,t){
  const fade=Math.min(t/.006,1)*(1-u)**2;
  if(cue==='sakuraReady')return fade*.23*(Math.sin(tau*1046.5*t)+.64*Math.sin(tau*1568*t));
  if(cue==='sakuraRelease')return Math.sin(Math.PI*u)**2*.30*(noise+.24*Math.sin(tau*(133*t-95*t*t)));
+ if(cue==='soenDraw')return Math.sin(Math.PI*u)**2*(noise*.52+Math.sin(tau*(96*t+128*t*t))*.31);
+ if(cue==='soenBurst')return fade*(noise*.56+Math.sin(tau*(78*t-25*t*t))*.64+Math.sin(tau*743*t)*.22);
+ if(cue==='soenWarning'||cue==='soenRevert')return fade*(noise*.27+Math.sin(tau*(490*t-160*t*t))*.22);
  if(cue==='kageroGuard')return Math.sin(Math.PI*u)**2*(Math.sin(tau*89*t)*.21+noise*.12);
  if(cue==='kageroClang')return fade*(Math.sin(tau*872*t)*.53+Math.sin(tau*1741*t)*.32+noise*.41);
  if(cue==='kageroBoom'||cue==='karyuImpact')return fade*(Math.sin(tau*(88*t-46*t*t))*.74+noise*.53);
@@ -6009,7 +6171,11 @@ function updateFireCrackle(){
   source.connect(gain);gain.connect(sakuraAudio.destination);source.start();
   fireCrackle={source,gain};
  }
- if(fireCrackle)fireCrackle.gain.gain.setTargetAtTime(audible?.065:0,sakuraAudio.currentTime,.075);
+ if(fireCrackle){
+  const collapse=isSoen(g.p.move)&&g.frame-g.p.move.start>=11&&g.frame-g.p.move.start<SOEN.burst;
+  fireCrackle.source.playbackRate.setTargetAtTime(g.ragingFlames?1.46:1,sakuraAudio.currentTime,.07);
+  fireCrackle.gain.gain.setTargetAtTime(audible&&!collapse?(g.ragingFlames?.088:.065):0,sakuraAudio.currentTime,.06);
+ }
 }
 window.addEventListener('keydown',unlockSakuraAudio);
 window.addEventListener('pointerdown',unlockSakuraAudio);
@@ -6260,7 +6426,7 @@ async function loadSprites(){
  for(const form of Object.keys(ASSETS))art[form]={};
  const critical=[['background','panorama'],['background','lake'],['troll','idle'],['dwarf','idle'],['magnetic','weapon'],['magnetic','dragon1'],['magnetic','dodge2'],['ice','hyper2'],['ice','wallColumn']];
  for(const form of Object.keys(GEM))critical.push([form,'idle']);
- for(const pose of Object.keys(ASSETS.fire))if(/^(?:enbu|hanabi|fireAir|houou|fireDash|karyu|kagero)\d+$/.test(pose))critical.push(['fire',pose]);
+ for(const pose of Object.keys(ASSETS.fire))if(/^(?:enbu|hanabi|fireAir|houou|fireDash|karyu|kagero|soen)\d+$/.test(pose))critical.push(['fire',pose]);
  for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku|shidare)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all(critical.map(([form,key])=>loadSprite(form,key)));
 }
