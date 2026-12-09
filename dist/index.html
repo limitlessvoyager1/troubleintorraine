@@ -119,6 +119,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="assets/storm.js"></script>
 <script src="assets/magnetic.js"></script>
 <script src="assets/earth.js"></script>
+<script src="assets/hanafubuki.js"></script>
 <script>
 /* BEGIN TORRAINE ELEMENTAL EFFECTS */
 (function(root){
@@ -685,6 +686,7 @@ const REGULAR_MOVES={
 
 const GLADE_MUZZLES={"normal":{"shot":[49,98],"power":[49,98]},"earth":{"shot":[51.615,127.3356],"power":[54,122]},"fire":{"shot":[47,95],"power":[47,95]},"ice":{"shot":[45,119],"power":[50,119]},"storm":{"shot":[47,94],"power":[47,94]},"magnetic":{"shot":[54,111],"power":[53,111]}};
 
+
 'use strict';
 
 const W=1120,H=630,FLOOR=477,HZ=60,DT=1/HZ,GRAVITY=1370;
@@ -742,12 +744,25 @@ const VARIANTS={
  storm:{combo:'Storm Sword Combo',charge:'Vortex Slash',flying:'Chain Lightning',slash:'Kick Slash',drop:'Zip Stab',dodge:'Bolt Teleport',dragon:'Power Surge',hyper:'Tornado Strike',spin:'Aerial Lightning',shot:'Electric Arrows',power:'Power Electric Arrows'},
  magnetic:{combo:'Magnetic Sword Combo',charge:'Magnetic Lift and Hurl',flying:'Magnetic Burst',slash:'Aerial Kick',drop:'Drop Kick',dodge:'Magnetic Shield',dragon:'Magnetic Orbs',hyper:'Magnetic Boomerang',spin:'Magnetic Shockwave',shot:'Magnetic Arrows',power:'Power Magnetic Arrows'}
 };
+const HANAFUBUKI=[
+ {name:'Shingetsu',startup:5,active:3,recovery:8,stop:2,damage:10,force:30,
+  poses:[[0,0],[2,1],[5,2],[8,3],[13,4]]},
+ {name:'Mikazuki',startup:5,active:3,recovery:8,stop:2,damage:11,force:40,
+  poses:[[0,5],[2,6],[5,7],[8,8],[13,9]]},
+ {name:'Hangetsu',startup:8,active:4,recovery:12,stop:2,damage:13,force:48,
+  poses:[[0,9],[4,10],[8,11],[12,12],[18,13]]},
+ {name:'Mangetsu',startup:10,active:6,recovery:10,stop:4,damage:15,force:62,
+  poses:[[0,14],[4,15],[10,16],[16,17],[23,18]]},
+ {name:'Gesshoku',startup:14,active:4,recovery:24,stop:8,damage:24,force:430,
+  poses:[[0,19],[6,20],[10,21],[14,22],[19,23],[32,4],[36,0],[39,'idle']]}
+];
+const hanafubukiStep=m=>m?.form==='normal'&&m.id==='combo'?HANAFUBUKI[m.comboIndex]:null;
 const OVERRIDES={
  fire:{
   combo:{cues:[.15,.42,.71]},charge:{damage:[34],cues:[.42]},flying:{damage:[6,7,10],cues:[.32,.40,.48],duration:.91,range:119},dragon:{damage:[],cues:[.37]},
   hyper:{damage:[14,16],cues:[.24,.43],duration:.81},dodge:{damage:[],cues:[]}
  },
- normal:{combo:{name:'Three Slashes + Kick',damage:[10,11,13,16],cues:[.18,.43,.71,1.02],duration:1.32},flying:{travel:280}},
+ normal:{combo:{name:'Hanafubuki',damage:HANAFUBUKI.map(hit=>hit.damage),cues:HANAFUBUKI.map(hit=>hit.startup/HZ),duration:2.07},flying:{travel:280}},
  earth:{charge:{damage:[30,13],cues:[.41,.63]},flying:{travel:280}},
  ice:{
   combo:{cues:[.18,.46,.77],duration:1.08},
@@ -804,7 +819,7 @@ class Glade{
   this.reset();
  }
  reset(place=this.options.start){
-  this.cancelManipulation();this.frame=0;this.visualFrame=0;this.chargeGesture=null;this.comboLink=null;this.slowUntil=0;this.motionCarry=0;this.lastFireImpact=null;
+  this.cancelManipulation();this.frame=0;this.visualFrame=0;this.chargeGesture=null;this.comboLink=null;this.slowUntil=0;this.hitstopFrames=0;this.hanafubukiImpact=null;this.motionCarry=0;this.lastFireImpact=null;
   this.effects=[];this.projectiles=[];this.magneticBlade=null;this.magneticRecall=null;this.magneticWave=null;this.metalLift=null;this.timeline=[];this.last=null;this.lastMove={};this.wall=null;this.vortex=null;
   this.looseObjects=[{x:1580,y:0,kind:'branch'},{x:1840,y:0,kind:'stone'}];
   this.lake={progress:0,frozen:false,crossed:false,splash:null};
@@ -893,7 +908,7 @@ class Glade{
   if(this.manipulation)return;
   if(pressed){
    if(kind==='attack'&&this.currentGem()==='magnetic'&&p.orbs){this.chargeGesture=null;this.launchMagneticOrbs();return;}
-   const chargeable=kind==='charge'||kind==='power'||kind==='arrowTrigger'||kind==='attack'&&p.y<=2;
+   const chargeable=kind==='charge'||kind==='power'||kind==='arrowTrigger'||kind==='attack'&&(p.y<=2||hanafubukiStep(p.move));
    if(!chargeable){
     this.chargeGesture=null;
     this.command(kind);return;
@@ -954,7 +969,7 @@ class Glade{
     if(p.move.form==='magnetic')return;
     const move=p.move,remaining=move.comboCount-move.comboIndex-1;
     if(remaining>0){
-     if(move.form==='storm')move.queuedTaps=Math.min(remaining,(move.queuedTaps??0)+1);
+     if(move.form==='storm'||move.form==='normal')move.queuedTaps=Math.min(remaining,(move.queuedTaps??0)+1);
      else move.tapQueued=true;
     }
     return;
@@ -985,12 +1000,19 @@ class Glade{
    const link=this.comboLink;
    comboCount=def.windows.length;
    if(link?.form===form&&link.until>=this.frame&&link.index<comboCount)comboIndex=link.index;
+   const hit=form==='normal'?HANAFUBUKI[comboIndex]:null;
+   if(hit){
+    const {startup,active,recovery,damage,force}=hit;
+    def={...def,length:startup+active+recovery,windows:[windowOf(startup,active,damage,comboIndex===4?155:146,142,force)]};
+   }else{
    const source=def.windows[comboIndex],fireCombo=form==='fire',stormCombo=form==='storm';
    const first=comboIndex?(stormCombo?7:fireCombo?8:9):source.first;
    const recovery=comboIndex===comboCount-1?17-(fireCombo?2:0):stormCombo?7:fireCombo?9:11;
    def={...def,length:first+recovery,windows:[{...source,first,last:first+source.last-source.first}]};
+   }
   }
   this.comboLink=null;
+  if(form==='normal'&&id==='combo'){p.y=0;p.vy=0;p.recoil=0;}
   if(def.air&&p.y===0)this.jump();
   if(def.rise&&['normal','earth'].includes(form))p.vy=def.rise*(form==='earth'?Math.sqrt(.82):1);
   if(id==='drop'&&form==='fire'&&p.y===0)p.vy=365;
@@ -1300,9 +1322,9 @@ class Glade{
      this.playerContact(m,i,w,target);
     }
    }else{
-    const kick=form==='normal'&&m.comboIndex===3;
-    if(form==='storm')this.fx('stormSweep',p.x+m.dir*30,p.y+88,{form,dir:m.dir,life:14});
-    else if(form!=='fire')this.fx(kick?'kick':'comboSlash',p.x+m.dir*(kick?84:57),p.y+82,{form,dir:m.dir,swing:m.comboIndex,life:kick?11:12});
+    if(hanafubukiStep(m))this.fx('hanafubukiSlash',p.x,p.y,{dir:m.dir,move:m.comboIndex,life:18});
+    else if(form==='storm')this.fx('stormSweep',p.x+m.dir*30,p.y+88,{form,dir:m.dir,life:14});
+    else if(form!=='fire')this.fx('comboSlash',p.x+m.dir*57,p.y+82,{form,dir:m.dir,swing:m.comboIndex,life:12});
     for(const enemy of this.enemies())if(this.near(p,enemy,w))this.playerContact(m,i,w,enemy);
    }
    return;
@@ -1334,7 +1356,16 @@ class Glade{
   const element=m.form==='magnetic'&&['slash','drop'].includes(m.id)?'normal':m.form;
   if(this.applyDamage(this.enemyKey(target),w.damage,w.force,m.dir,m.def.name,0,element,m.id==='combo'&&m.form!=='magnetic'?m.comboIndex:i,m)){
    m.contacts.add(index);
-   if(m.id==='combo'&&m.form==='normal'&&m.comboIndex===3){target.stagger=this.frame+21;target.move=null;}
+   const hit=hanafubukiStep(m);
+   if(hit){
+    target.move=null;
+    target.stagger=Math.max(target.stagger,this.frame+(m.comboIndex===4?24:hit.recovery+8));
+    if(!m.hitstopApplied){
+     m.hitstopApplied=true;
+     this.hitstopFrames=Math.max(this.hitstopFrames,hit.stop);
+     if(m.comboIndex===4)this.hanafubukiImpact={frame:this.visualFrame};
+    }
+   }
    if(m.form==='storm'&&!resists(target,'storm')&&m.id==='spin')target.stagger=this.frame+24;
   }
  }
@@ -1452,6 +1483,7 @@ class Glade{
  updatePlayer(){
   const p=this.p,m=p.move,form=this.currentGem();
   if(p.hp<=0)return;
+  const petalStrike=hanafubukiStep(m);
   const fireKick=m?.id==='drop'&&m.form==='fire';
   const flyingKick=m?.id==='flying'&&usesFlyingKick(m.form);
   const kickRecovery=fireKick?FIRE_KICK_LANDING_FRAMES:flyingKick?FLYING_KICK_LANDING_FRAMES:0;
@@ -1493,7 +1525,21 @@ class Glade{
      const release=m.def.windows[0].first;
      speed=age>=release&&age<release+5?274:0;
     }
-    if(m.id==='combo'&&m.form!=='magnetic'){
+    if(petalStrike){
+     const n=m.comboIndex;
+     const lift=n===2?[4,9,18,24]:n===4?[0,7,14,66]:null;
+     if(lift){
+      const [launch,peak,land,height]=lift;
+      const progress=age<=peak?clamp((age-launch)/(peak-launch),0,1):clamp((land-age)/(land-peak),0,1);
+      p.y=height*Math.sin(progress*Math.PI/2);
+      p.vy=0;
+     }
+     speed=n===4?(age>=13?0:245):n===3?(age<9?96:age<16?70:0):age<petalStrike.startup+2?[158,218,87][n]:0;
+     const ahead=this.room===1?this.enemies().filter(e=>e.hp>0&&(e.x-p.x)*m.dir>=0):[];
+     const gap=Math.min(...ahead.map(e=>(e.x-p.x)*m.dir));
+     speed=Math.min(speed,Math.max(0,gap-102)/(DT*rate));
+    }
+    if(m.id==='combo'&&m.form!=='magnetic'&&!petalStrike){
      const stepping=m.def.windows.some(w=>age>=w.first-4&&age<w.first);
      if(stepping&&!this.nearestEnemy(p.x,89))speed=120;
     }
@@ -1519,6 +1565,10 @@ class Glade{
     }
     if(flyingKick&&p.vy<0)speed*=clamp(p.y/22,0,1);
     this.travel(p,m.dir*speed*rate);
+    if(petalStrike&&age===(m.comboIndex===4?14:m.comboIndex===3?17:-1)){
+     const landing=m.comboIndex===4;
+     this.fx(landing?'hanafubukiImpact':'dust',p.x+(landing?m.dir*119:0),0,{dir:m.dir,life:landing?42:16});
+    }
     if(fireRun&&(age<strike.first&&age%2===0||age===finish.last)){
      const placement=heroPlacement(this,0);
      const [tipX,tipY]=runningFlameTip(placement,finish.last===age);
@@ -1558,7 +1608,7 @@ class Glade{
     }
    }
   }
-  if(m?.wheelStart===undefined&&!teleporting&&!(m?.form==='magnetic'&&m.id==='spin'&&this.frame-m.start<40))this.physics(p,30,WORLD-30);
+  if(!petalStrike&&m?.wheelStart===undefined&&!teleporting&&!(m?.form==='magnetic'&&m.id==='spin'&&this.frame-m.start<40))this.physics(p,30,WORLD-30);
   if(kickRecovery&&p.move===m&&p.y===0&&p.vy===0){
    m.landedAt=this.frame;
    p.recoil=0;p.speed=0;
@@ -1976,6 +2026,7 @@ class Glade{
  }
  advance(step=false){
   this.visualFrame++;
+  if(!step&&this.hitstopFrames>0){this.hitstopFrames--;return;}
   this.motionCarry+=this.visualFrame<this.slowUntil ? .46 : 1;
   if(step||this.motionCarry>=1){
    this.motionCarry=step?0:this.motionCarry-1;
@@ -2069,7 +2120,6 @@ function sprite(c,s,x,y,mirror=false,tilt=0,light=false){
  c.restore();
 }
 const COMBO_POSES={
- normal:[['combo0','charge1','hyper0'],['hyper0','combo2','combo2'],['combo3','comboDown','comboDown'],['charge3','charge2','charge3']],
  ice:[['combo0','combo1','hyper3'],['hyper3','combo2','combo2'],['combo3','slash2','hyper3']],
  storm:[['combo0','combo1','combo1'],['combo1','combo2','combo2'],['combo2','charge2','charge2'],
   ['charge2','slash2','slash2'],['slash2','hyper3','charge3']],
@@ -2083,6 +2133,11 @@ function comboPose(m,age){
   if(age<w.first)return 'comboPoint';
   const recent=m.def.windows.findLastIndex(hit=>age>=hit.first);
   return age-m.def.windows[recent].first<8?['dragon2','dragon1','comboPoint'][recent]:'dragon1';
+ }
+ const hit=hanafubukiStep(m);
+ if(hit){
+  const [,pose]=hit.poses.findLast(([start])=>age>=start);
+  return pose==='idle'?pose:'hana'+pose;
  }
  const poses=COMBO_POSES[m.form][index];
  return poses[age<w.first?0:age<w.first+(index===3?7:5)?1:2];
@@ -3395,6 +3450,88 @@ function paintMagneticControl(c,g,offset){
  round(c,x-width*.5,y-h-23,width,20,5,'#352044df');
  text(c,label,x,y-h-9,11,'#f1d9ff','center',true);
 }
+function paintHanafubuki(c,g,f,offset){
+ const t=(g.frame-f.start)/f.life,alpha=Math.max(0,1-t);
+ if(alpha<=0)return;
+ const x=f.x-offset,ground=FLOOR,dir=f.dir;
+ const impact=f.kind==='hanafubukiImpact';
+ const slash=f.move;
+ const [cx,cy]=impact?[x,ground-4]:slash===2?[x+13*dir,ground-99]:[x+20*dir,ground-f.y-99];
+ c.save();
+ c.translate(cx,cy);c.scale(dir,1);
+ c.globalCompositeOperation='screen';
+ if(impact){
+  for(const direction of [-1,1]){
+   const radius=30+t*238;
+   const wave=Array.from({length:25},(_,i)=>{
+    const u=i/24;
+    return [u*radius*direction,-(Math.sin(Math.PI*u)**2)*(20+50*t)];
+   });
+   poly(c,wave,rgb('82,172,255',alpha*.7),19*alpha+2);
+   poly(c,wave,rgb('205,245,255',alpha),8*alpha+1);
+   poly(c,wave,rgb('255,255,255',alpha),2*alpha+.8);
+  }
+  c.globalCompositeOperation='source-over';
+  for(let i=0;i<5;i++){
+   const sign=i%2===0?1:-1,length=(37+i*12)*Math.min(1,t*13+.16);
+   const tilt=(.12+(i%3)*.14);
+   const crack=[[0,1],[sign*length*.31,2+length*tilt*.3],[sign*length*.64,3+length*tilt*.73],[sign*length,4+length*tilt]];
+   poly(c,crack,rgb('65,44,55',alpha*.85),2.6);
+   poly(c,crack.map(([x,y])=>[x,y+1.5]),rgb('255,223,174',alpha*.65),.9);
+  }
+  for(let i=0;i<17;i++){
+   const dx=Math.cos(i*2.39)*(12+t*(48+i*4));
+   const rise=Math.sin(t*Math.PI)*(23+i%7*9);
+   ellipse(c,dx,-rise,1.8+i%4,1+i%3,rgb('153,113,80',alpha*.95));
+   ellipse(c,dx*.74,-4-rise*.22,10+t*20,5+t*9,rgb('197,163,137',alpha*.18));
+  }
+ }else{
+  const geometry=[
+   [-1.25,1.25,152,22],[-1.28,1.13,112,52],
+   [.94,-1.27,95,118],[0,Math.PI*2,139,37],[-1.61,1.51,78,109]
+  ][slash];
+  const [start,end,rx,ry]=geometry,arcAlpha=alpha**2.5;
+  const ribbon=Array.from({length:38},(_,i)=>{
+   const u=i/37,a=start+(end-start)*u;
+   return [Math.cos(a)*rx,Math.sin(a)*ry+(slash===1?u*27:0)];
+  });
+  const peak=[5,9,10,7,17][slash];
+  for(let i=1;i<ribbon.length;i++){
+   const [ax,ay]=ribbon[i-1],[bx,by]=ribbon[i];
+   const u=i/ribbon.length,taper=slash===3?.79:Math.sin(u*Math.PI)**.72;
+   stroke(c,ax,ay,bx,by,rgb('255,132,192',arcAlpha*.36),peak*taper+7);
+   stroke(c,ax,ay,bx,by,rgb('255,207,235',arcAlpha*.85),peak*taper+2);
+   stroke(c,ax,ay,bx,by,rgb('255,255,255',arcAlpha),Math.max(1,peak*taper*.53));
+  }
+ }
+ c.globalCompositeOperation='source-over';
+ const count=impact?39:slash===3?25:13;
+ for(let i=0;i<count;i++){
+  const theta=i*2.399963,reach=impact?42+155*t:37+72*t;
+  const drift=Math.sin(theta+t*3.1)*12;
+  const px=(Math.cos(theta)*reach+drift)*(i%4*.21+.4);
+  const py=impact?-Math.sin(Math.PI*t)*((i*37)%109+18)-8:Math.sin(theta)*(24+(slash===2?89:37)*t)+32*t*t;
+  c.save();
+  c.translate(px,py);c.rotate(theta+t*(i%2?7:-6));
+  const size=2+i%4*.61;
+  c.fillStyle=rgb(i%4===0?'255,247,255':'255,154,199',alpha*.93);
+  c.beginPath();c.moveTo(-size,0);c.quadraticCurveTo(-1,-size,size,0);
+  c.quadraticCurveTo(1,size*.64,-size,0);c.fill();
+  c.restore();
+ }
+ c.restore();
+}
+function paintEclipseMoon(c,g,offset){
+ const m=g.p.move;
+ if(!hanafubukiStep(m)||m.comboIndex!==4)return;
+ const age=g.frame-m.start;
+ if(age<4||age>=14)return;
+ const p=g.p,x=p.x-offset,y=FLOOR-p.y-109,alpha=Math.max(0,1-Math.abs(7-age)/7);
+ const halo=c.createRadialGradient(x,y,31,x,y,93);
+ halo.addColorStop(0,rgb('247,228,255',alpha*.17));halo.addColorStop(.60,rgb('255,237,253',alpha*.57));
+ halo.addColorStop(1,rgb('248,198,229',0));
+ c.fillStyle=halo;c.fillRect(x-93,y-93,186,186);
+}
 function effects(c,g,offset){
  if(g.vortex){
   c.save();
@@ -3835,8 +3972,9 @@ function paint(c,g,settings={}){
  const offset=g.room*W,atLake=g.room===LAKE.room;
  const background=(atLake?art.background.lake:art.background.panorama).image;
  const sourceW=background.width/(atLake?1:2);
+ const impact=g.hanafubukiImpact?g.visualFrame-g.hanafubukiImpact.frame:Infinity;
  const hit=g.lastFireImpact,elapsed=hit?g.visualFrame-hit.frame:Infinity;
- const shake=elapsed<20?(hit.heavy?5.5:2.4)*Math.sin(elapsed*1.15)*(1-elapsed/20):0;
+ const shake=impact<18?8*Math.sin(impact*1.65)*(1-impact/18):elapsed<20?(hit.heavy?5.5:2.4)*Math.sin(elapsed*1.15)*(1-elapsed/20):0;
  c.save();
  if(shake){c.translate(W/2+shake,H/2+shake*.36);c.scale(1.012,1.012);c.translate(-W/2,-H/2);}
  const time=g.visualFrame/60;
@@ -3856,10 +3994,19 @@ function paint(c,g,settings={}){
  if(g.room===1&&g.p.x>=ARENA_END-210){
   round(c,946,394,154,29,6,'#2c3b25d6');text(c,'SUNMIRROR LAKE  →',1023,413,12,'#f8eaca','center',true);
  }
+ paintEclipseMoon(c,g,offset);
  paintHero(c,g,offset);
+ const eclipse=g.p.move;
+ if(hanafubukiStep(eclipse)&&eclipse.comboIndex===4&&g.frame-eclipse.start>=6&&g.frame-eclipse.start<=8){
+  const x=g.p.x-offset-g.p.face*34,y=FLOOR-g.p.y-177;
+  stroke(c,x-13,y,x+13,y,'#fff6ff',1.8);
+  stroke(c,x,y-10,x,y+10,'#ffffff',1.45);
+ }
  if(atLake)paintLakeBeam(c,g,offset);
  if(g.room===1&&!wheelInFront)for(const enemy of g.enemies())if(enemy.x>=g.p.x)paintEnemy(c,g,offset,enemy);
  effects(c,g,offset);
+ for(const effect of g.effects)if(effect.kind==='hanafubukiSlash'||effect.kind==='hanafubukiImpact')paintHanafubuki(c,g,effect,offset);
+ if(impact<3){c.fillStyle=rgb('255,255,255',.76*(1-impact/3));c.fillRect(0,0,W,H);}
  paintMagneticControl(c,g,offset);
  if(g.currentGem()==='magnetic'||g.p.move?.form==='magnetic'){
   const flight=magneticSword(g);
@@ -4232,6 +4379,7 @@ async function loadSprites(){
  for(const form of Object.keys(ASSETS))art[form]={};
  const critical=[['background','panorama'],['background','lake'],['troll','idle'],['dwarf','idle'],['magnetic','weapon'],['magnetic','dragon1'],['magnetic','dodge2'],['ice','hyper2'],['ice','wallColumn']];
  for(const form of Object.keys(GEM))critical.push([form,'idle']);
+ for(const pose of Object.keys(ASSETS.normal))if(/^hana\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all(critical.map(([form,key])=>loadSprite(form,key)));
 }
 async function warmSprites(){

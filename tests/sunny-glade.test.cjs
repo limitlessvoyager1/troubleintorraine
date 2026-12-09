@@ -39,7 +39,7 @@ function seekComboHit(g,poses,forces){
 }
 test('Regular and Ice combos require a tap for each distinct contact and pose',()=>{
  for(const [form,sequence] of [
-  ['normal',['charge1','combo2','comboDown','charge2']],
+  ['normal',['hana2','hana7','hana11','hana16','hana22']],
   ['ice',['combo1','combo2','slash2']]
  ]){
   for(const side of [-1,1]){
@@ -1183,4 +1183,44 @@ test('Regular and Earth flying kicks clear the ground and stay planted through r
   ticks(g,1);
   assert.ok((g.p.x-touchdown)*face>0);
  }
+});
+
+test('Hanafubuki uses the specified frame windows, grounded cleave, and exact hitstop',()=>{
+ const g=practice('normal',105);
+ const sections=[[5,3,8,2],[5,3,8,2],[8,4,12,2],[10,6,10,4],[14,4,24,8]];
+ for(const [index,[startup,active,recovery,stop]] of sections.entries()){
+  tap(g);
+  const m=g.p.move,w=m.def.windows[0];
+  assert.equal(m.def.name,'Hanafubuki');
+  assert.equal(m.comboIndex,index);
+  assert.deepEqual([w.first,w.last-w.first+1,m.def.length-w.last-1],[startup,active,recovery]);
+  ticks(g,startup);
+  assert.equal(hits(g).length,index+1);
+  assert.equal(g.hitstopFrames,stop);
+  if(index===4){
+   assert.equal(g.p.y,0);
+   assert.ok(g.effects.some(f=>f.kind==='hanafubukiImpact'));
+   assert.ok(g.hanafubukiImpact);
+  }
+  const impact=g.frame;
+  for(let i=0;i<stop;i++){g.advance();assert.equal(g.frame,impact);}
+  g.advance();assert.equal(g.frame,impact+1);
+  ticks(g,m.def.length-startup-1);
+ }
+ assert.equal(g.p.move,null);
+ assert.equal(heroKey(g),'idle');
+ assert.equal(hits(g).length,5);
+});
+
+test('Hanafubuki buffers follow-up presses during the hop and never completes on one tap',()=>{
+ const g=practice('normal',105);
+ tap(g);ticks(g,43);
+ assert.equal(hits(g).length,1);assert.equal(g.p.move,null);
+ const chain=practice('normal',105);
+ tap(chain);tap(chain);tap(chain);
+ ticks(chain,41);assert.equal(chain.p.move.comboIndex,2);assert.ok(chain.p.y>0);
+ tap(chain);
+ ticks(chain,20);assert.equal(chain.p.move.comboIndex,3);
+ tap(chain);ticks(chain,75);
+ assert.equal(hits(chain).length,5);
 });
