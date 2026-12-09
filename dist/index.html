@@ -133,6 +133,8 @@ summary{cursor:pointer;color:var(--light)}
 <script src="assets/karyu-uppercut.js"></script>
 <script src="assets/soen.js"></script>
 <script src="assets/hyakka-ryoran.js"></script>
+<script src="assets/engetsu.js"></script>
+<script src="assets/kasha.js"></script>
 <script>
 /* BEGIN TORRAINE ELEMENTAL EFFECTS */
 (function(root){
@@ -717,7 +719,18 @@ const KARYU={drag:8,plant:24,release:30,finish:34,recovery:22,speed:1350};
 const KAGERO={startup:3,window:12,whiff:20,dash:4,endDash:6,back:10,face:13,ignite:19,recovery:14};
 const isKaryu=m=>m?.form==='fire'&&m.id==='flying';
 const isKagero=m=>m?.form==='fire'&&m.id==='dodge';
-const FLAME_CREST_SPEED=1008, FLAME_CREST_LIFE=50;
+const ENGETSU={startup:10,follow:14,link:12,recovery:18,chainRecovery:20,range:W/2,refill:90,capacity:5};
+const ENGETSU_SWINGS=[
+ {damage:16,tilt:0,height:56,force:110,wind:0,release:1,arc:[1.49,-1.03]},
+ {damage:16,tilt:.29,height:53,force:120,wind:2,release:3,arc:[-1.42,.82]},
+ {damage:17,tilt:0,height:59,force:138,wind:4,release:5,arc:[2.15,7.88]},
+ {damage:18,tilt:0,height:66,force:153,wind:6,release:7,arc:[-1.65,1.25]},
+ {damage:25,tilt:-.27,height:78,force:385,wind:8,release:9,arc:[1.72,-1.13]}
+];
+const isEngetsu=m=>m?.form==='fire'&&m.id==='hyper';
+const KASHA={freeze:8,startup:12,diveActive:2,invincible:4,speed:1220,turn:.068,center:47,radius:47,
+ grind:[0,4,8,12],blast:16,bounce:25,hitRecovery:18,missRecovery:36,launch:370};
+const isKasha=m=>m?.form==='fire'&&m.id==='spin';
 const SOEN={burst:16,activation:40,duration:10*HZ,warning:2*HZ,revert:HZ/2,cooldown:30*HZ,tick:HZ/2,heat:205,shock:232,boost:1.15};
 const isSoen=m=>m?.form==='fire'&&m.id==='dragon';
 const clamp=(x,low,high)=>Math.max(low,Math.min(x,high));
@@ -753,7 +766,7 @@ const enemyHeight=actor=>actor.kind==='dwarf'?111:185;
 const enemyRadius=actor=>actor.kind==='dwarf'?26:38;
 const enemyCenter=actor=>actor.y+enemyHeight(actor)*.56;
 const VARIANTS={
- fire:{combo:'Enbu',charge:'Hanabi',flying:'Karyū',slash:'Rakuen',drop:'Hōō Zan',dodge:'Kagerō',dragon:'Sōen',hyper:'Flame Crests',spin:'Blazing Wheel',shot:'Flame Arrows',power:'Charged Flame Arrows'},
+ fire:{combo:'Enbu',charge:'Hanabi',flying:'Karyū',slash:'Rakuen',drop:'Hōō Zan',dodge:'Kagerō',dragon:'Sōen',hyper:'Engetsu',spin:'Kasha',shot:'Flame Arrows',power:'Charged Flame Arrows'},
  ice:{combo:'Ice Sword Combo',charge:'Freezing Thrust',flying:'Sliding Slash',slash:'Ice Slice',drop:'Falling Frost',dodge:'Ice Slide',dragon:'Ice Wall',hyper:'Freezing Ray',spin:'Icicle Burst',shot:'Ice Arrows',power:'Power Ice Arrows'},
  storm:{combo:'Storm Sword Combo',charge:'Vortex Slash',flying:'Chain Lightning',slash:'Kick Slash',drop:'Zip Stab',dodge:'Bolt Teleport',dragon:'Power Surge',hyper:'Tornado Strike',spin:'Aerial Lightning',shot:'Electric Arrows',power:'Power Electric Arrows'},
  magnetic:{combo:'Magnetic Sword Combo',charge:'Magnetic Lift and Hurl',flying:'Magnetic Burst',slash:'Aerial Kick',drop:'Drop Kick',dodge:'Magnetic Shield',dragon:'Magnetic Orbs',hyper:'Magnetic Boomerang',spin:'Magnetic Shockwave',shot:'Magnetic Arrows',power:'Power Magnetic Arrows'}
@@ -841,7 +854,7 @@ const OVERRIDES={
  fire:{
   combo:{cues:ENBU.map(hit=>hit.startup/HZ),damage:ENBU.map(hit=>hit.damage),duration:111/HZ},charge:{damage:[0],cues:[HANABI.throwAt/HZ],duration:(HANABI.throwAt+HANABI.recovery)/HZ},
   flying:{damage:[8,19,17],cues:[KARYU.drag/HZ,(KARYU.plant+2)/HZ,KARYU.release/HZ],duration:(KARYU.finish+KARYU.recovery)/HZ},dragon:{damage:[0],cues:[SOEN.burst/HZ],duration:SOEN.activation/HZ},
-  hyper:{damage:[14,16],cues:[.24,.43],duration:.81},dodge:{damage:[0],cues:[KAGERO.startup/HZ],duration:(KAGERO.startup+KAGERO.window+KAGERO.whiff)/HZ}
+  hyper:{damage:[ENGETSU_SWINGS[0].damage],cues:[ENGETSU.startup/HZ],duration:(ENGETSU.startup+ENGETSU.recovery)/HZ,range:ENGETSU.range,travel:0},dodge:{damage:[0],cues:[KAGERO.startup/HZ],duration:(KAGERO.startup+KAGERO.window+KAGERO.whiff)/HZ}
  },
  normal:{combo:{name:'Hanafubuki',damage:HANAFUBUKI.map(hit=>hit.damage),cues:HANAFUBUKI.map(hit=>hit.startup/HZ),duration:2.07},charge:{name:'Sakura Tsumuji',duration:40/HZ,cues:[6/HZ,16/HZ],damage:[18,34],range:148},
   slash:{name:'Rakka',cues:[5/HZ]},drop:{name:'Ōka Geri',cues:[6/HZ]},
@@ -902,11 +915,12 @@ class Glade{
   this.reset();
  }
  reset(place=this.options.start){
-  this.cancelManipulation();this.frame=0;this.visualFrame=0;this.chargeGesture=null;this.comboLink=null;this.slowUntil=0;this.hitstopFrames=0;this.hanafubukiImpact=null;this.sakuraImpact=null;this.hienImpact=null;this.tenkuImpact=null;this.shidareImpact=null;this.enbuImpact=null;this.hanabiImpact=null;this.fireAirImpact=null;this.kageroImpact=null;this.soenImpact=null;this.motionCarry=0;this.lastFireImpact=null;
+  this.cancelManipulation();this.frame=0;this.visualFrame=0;this.chargeGesture=null;this.comboLink=null;this.slowUntil=0;this.hitstopFrames=0;this.hanafubukiImpact=null;this.sakuraImpact=null;this.hienImpact=null;this.tenkuImpact=null;this.shidareImpact=null;this.enbuImpact=null;this.hanabiImpact=null;this.fireAirImpact=null;this.kageroImpact=null;this.soenImpact=null;this.kashaImpact=null;this.motionCarry=0;this.lastFireImpact=null;
   this.effects=[];this.projectiles=[];this.magneticBlade=null;this.magneticRecall=null;this.magneticWave=null;this.metalLift=null;this.timeline=[];this.last=null;this.lastMove={};this.wall=null;this.vortex=null;
   this.looseObjects=[{x:1580,y:0,kind:'branch'},{x:1840,y:0,kind:'stone'}];
   this.lake={progress:0,frozen:false,crossed:false,splash:null};
   this.p=freshActor(place==='lake'?LAKE.marker-45:place==='arena'?1460:183,100,1);
+  this.p.engetsuMeter=ENGETSU.capacity;this.p.engetsuRefill=0;
   this.spawnEnemies();
   this.activate(this.options.gem);
   this.input={x:0,y:0,run:false,guard:false,jumpHeld:false};
@@ -933,7 +947,7 @@ class Glade{
    if(item.carry){item.carry=null;item.y=0;item.angle=0;}
   }
   const move=this.p.move;
-  if(move?.wheelTarget)move.wheelTarget=null;
+  if(isKasha(move)){move.kasha.aim=null;if(move.kasha.target)this.p.move=null;}
   if(move?.form==='magnetic'&&move.target)move.target=null;
   if(move?.thrownBlade){
    const blade=move.thrownBlade;
@@ -963,7 +977,7 @@ class Glade{
   this.p.leap=null;this.p.normalLandAt=undefined;
   this.gem={type,begun:this.frame,limit:type==='normal'?0:this.options.gemTime==='unlimited'?Infinity:GEM[type].duration*HZ};
   if(this.p.infernal>this.frame)this.p.soenReady=this.frame+SOEN.cooldown;
-  if(isSoen(this.p.move))this.p.move=null;
+  if(isSoen(this.p.move)||type!=='fire'&&isEngetsu(this.p.move))this.p.move=null;
   this.p.infernal=0;this.p.soenRevert=undefined;this.p.surge=0;this.p.orbs=0;this.p.orbSlots=[];
   if(type!=='normal')this.fx('gem',this.p.x,this.p.y+64,{form:type,life:38});
  }
@@ -1097,6 +1111,7 @@ class Glade{
    cmd=p.y>2?(leapDirection?'drop':'slash'):(this.input.x&&this.input.run?'flying':'combo');
   }
   if(cmd==='special'){
+   if(isEngetsu(p.move)){this.linkEngetsu(p.move);return;}
    if(['normal','fire'].includes(this.currentGem())&&p.y===0&&!this.input.x&&this.input.y)return;
    if(!p.move&&this.input.x)p.face=Math.sign(this.input.x);
    cmd=p.y>3?'spin':this.input.x?'hyper':'dragon';
@@ -1121,6 +1136,10 @@ class Glade{
   if(karyu&&(p.y>0||p.vy!==0||p.leap||!this.input.run||!this.input.x))return false;
   if(kagero&&p.leap)return false;
   if(hanabi&&p.y>2)return false;
+  const engetsu=isEngetsu({id,form});
+  if(engetsu&&(p.y>0||p.vy||p.leap||!p.engetsuMeter))return false;
+  const kasha=isKasha({id,form});
+  if(kasha&&p.y<=3)return false;
   const soen=isSoen({id,form});
   if(soen&&(this.ragingFlames||this.frame<(p.soenReady??0)||p.y>0||p.vy||p.leap))return false;
   if(shidare&&p.y<=3)return false;
@@ -1194,6 +1213,10 @@ class Glade{
    p.recoil=0;p.speed=0;
    this.sound?.('hyakkaDraw');
   }
+  if(engetsu){
+   p.recoil=0;p.speed=0;
+   this.startEngetsuSwing(m,0);
+  }
   if(hanabi){
    m.power=power;p.recoil=0;p.speed=0;
    this.sound?.('hanabiWindup');
@@ -1215,10 +1238,13 @@ class Glade{
    this.sound?.('sakuraRelease');
   }
   if(id==='hyper'&&['ice','storm'].includes(form))p.recoil=0;
-  if(id==='spin'&&form==='fire'){
-   m.wheelStart=Math.max(p.y,28);
-   m.wheelTarget=this.nearestEnemy(p.x,450);
-   p.vy=0;
+  if(kasha){
+   p.vy=0;p.recoil=0;p.speed=0;p.leap=null;
+   m.kasha={aim:this.kashaTarget(m.dir),heading:Math.PI/4,spin:0};
+   m.def={...m.def,length:KASHA.startup+38+KASHA.missRecovery,windows:[
+    windowOf(KASHA.startup+KASHA.diveActive,38,5,KASHA.radius,KASHA.radius,0)]};
+   this.fireFX('kashaFlash',p.x,p.y+KASHA.center,{dir:m.dir,life:15});
+   this.sound?.('kashaFlash');
   }
   if(form==='magnetic'&&id==='combo'){
    this.magneticRecall=null;
@@ -1273,6 +1299,7 @@ class Glade{
   const p=this.p,t=this.t,target=which==='hero'?p:which==='dwarf'?this.d:t;
   if(target.hp<=0)return false;
   const form=this.currentGem(),age=phase(p.move,this.frame).age;
+  if(which==='hero'&&isKasha(p.move)&&age<KASHA.startup+KASHA.invincible)return false;
   if(which==='hero'&&isSoen(p.move))return false;
   if(which==='hero'&&isTenku(p.move)&&age<=TENKU.rise)return false;
   if(which==='hero'&&p.move?.form==='magnetic'&&p.move.id==='dodge'&&age<MAGNETIC_SHIELD_FRAMES){
@@ -1296,7 +1323,7 @@ class Glade{
    this.log('Dodged '+move);return true;
   }
   const hanabiHit=which!=='hero'&&source?.hanabiPayload;
-  const fireMove=which!=='hero'&&element==='fire'&&!hanabiHit&&!source?.fireDash&&!fireAirAttack(source)?FIRE_MOVE_IDS.get(move):undefined;
+  const fireMove=which!=='hero'&&element==='fire'&&!hanabiHit&&!source?.fireDash&&!source?.kashaHit&&source?.style!=='engetsu'&&!fireAirAttack(source)?FIRE_MOVE_IDS.get(move):undefined;
   const enbu=enbuStep(source);
   const heavy=fireMove&&(['charge','drop','dodge'].includes(fireMove)||
    (fireMove==='combo'||fireMove==='spin')&&part===2);
@@ -1399,7 +1426,7 @@ class Glade{
   if(target.down<=this.frame)target.recoil=target.frozenUntil>this.frame?0:force*dir;
   const magneticKnock=which!=='hero'&&element==='magnetic'&&force>=510;
   const tenkuKnock=which!=='hero'&&isTenku(source)&&(part===2||target.y>12&&!source.tenkuLinks.has(target));
-  const reinaKnock=which!=='hero'&&(isHienZan(source)||source?.form==='normal'&&source.id==='drop'||tenkuKnock||isShidare(source)&&part===1||Boolean(enbu&&part===2)||Boolean(hanabiHit&&source.center)||Boolean(source?.ignites||source?.soenShock));
+  const reinaKnock=which!=='hero'&&(isHienZan(source)||source?.form==='normal'&&source.id==='drop'||tenkuKnock||isShidare(source)&&part===1||Boolean(enbu&&part===2)||Boolean(hanabiHit&&source.center)||Boolean(source?.ignites||source?.soenShock||source?.kashaBlast));
   const knocked=which==='hero'&&force>=510||magneticKnock||reinaKnock;
   if(target.frozenUntil<=this.frame&&(knocked||launch>95))target.vy=Math.max(target.vy,launch);
   if(knocked){
@@ -1483,12 +1510,6 @@ class Glade{
    if(!p.orbs){p.orbSlots=[0,1,2];p.orbs=3;}
    return;
   }
-  if(id==='hyper'&&form==='fire'){
-   this.projectiles.push({x:p.x+m.dir*77,y:p.y+(i===0?94:104),dir:m.dir,
-    speed:FLAME_CREST_SPEED,damage:w.damage,force:230,form,name,style:'crest',radius:23,height:54,blue:this.ragingFlames,
-    life:FLAME_CREST_LIFE,fired:this.frame});
-   return;
-  }
   if(id==='hyper'&&form==='storm'){
    const x=clamp(p.x+m.dir*47,30,WORLD-38),end=clamp(x+m.dir*W,30,WORLD-38);
    const screenEdge=this.room*W+(m.dir>0?W-44:44);
@@ -1541,11 +1562,7 @@ class Glade{
   }else if(form==='magnetic'&&['slash','drop'].includes(id))this.fx('kick',p.x+m.dir*47,p.y+61,{form,dir:m.dir,life:12});
   else if(form!=='fire'&&form!=='magnetic')this.fx('arc',p.x+m.dir*52,p.y+76,{form,dir:m.dir,move:id,life:17});
   if(this.wall&&id!=='dragon'&&Math.abs(this.wall.x-p.x)<143)this.wall.dir=m.dir;
-  const wheel=m.wheelStart!==undefined;
-  for(const enemy of this.enemies()){
-   const close=wheel?this.room===1&&Math.abs(enemy.x-p.x)<104&&p.y-enemy.y<120:this.near(p,enemy,w);
-   if(close)this.playerContact(m,i,w,enemy);
-  }
+  for(const enemy of this.enemies())if(this.near(p,enemy,w))this.playerContact(m,i,w,enemy);
 
  }
  playerContact(m,i,w,target=this.t){
@@ -2411,10 +2428,195 @@ class Glade{
    this.sound?.('hyakkaSkid');
   }
  }
+ startEngetsuSwing(m,index){
+  const p=this.p,swing=ENGETSU_SWINGS[index],startup=index?ENGETSU.follow:ENGETSU.startup;
+  const release=this.frame+startup;
+  p.engetsuMeter--;p.engetsuRefill=release+ENGETSU.chainRecovery+ENGETSU.refill;
+  m.engetsu={index,start:this.frame,release,closed:this.input.x!==m.dir};
+  const window=windowOf(release-m.start,1,swing.damage,ENGETSU.range,swing.height,swing.force);
+  m.def={...m.def,length:window.first+(index?ENGETSU.chainRecovery:ENGETSU.recovery),
+   windows:index?[...m.def.windows,window]:[window]};
+  this.sound?.('engetsuDraw');
+ }
+ linkEngetsu(m){
+  const swing=m.engetsu,index=swing.index+1;
+  if(swing.closed||index>=ENGETSU_SWINGS.length||this.frame<swing.release||
+   this.frame>swing.release+ENGETSU.link||this.input.x!==m.dir)return;
+  if(!this.p.engetsuMeter){swing.closed=true;this.sound?.('engetsuEmpty');return;}
+  this.startEngetsuSwing(m,index);
+ }
+ updateEngetsu(m){
+  const p=this.p,swing=m.engetsu,index=swing.index,stats=ENGETSU_SWINGS[index];
+  if(this.currentGem()!=='fire'||this.frame-m.start>=m.def.length){p.move=null;return;}
+  if(this.input.x!==m.dir)swing.closed=true;
+  const age=this.frame-swing.start;
+  if(index===1&&age>=8&&age<=12){
+   const gap=Math.min(...this.visibleEnemies().filter(e=>(e.x-p.x)*m.dir>=0).map(e=>(e.x-p.x)*m.dir));
+   const step=clamp(gap-71,0,3.8);
+   this.travel(p,m.dir*step*HZ);
+  }
+  if(this.frame!==swing.release)return;
+  const blue=this.ragingFlames,finisher=index===ENGETSU_SWINGS.length-1,dir=m.dir;
+  const place=art.fire?.engetsu0?heroPlacement(this,0):null;
+  const sword=place?.key.sword;
+  const center=sword?effectPoint(place,(sword[0]+sword[2])*.5,(sword[1]+sword[3])*.5):[p.x+dir*56,FLOOR-107];
+  const x=p.x+dir*clamp((center[0]-p.x)*dir,42,110),y=clamp(FLOOR-center[1],87,126);
+  this.projectiles.push({style:'engetsu',x,y,startX:x,launchFrom:p.x+dir*21,dir,blue,form:'fire',
+   tilt:stats.tilt,height:stats.height,index,damage:stats.damage,force:stats.force,name:m.def.name,
+   remaining:ENGETSU.range,life:Math.ceil(ENGETSU.range/KARYU.speed*HZ)+1,fired:this.frame,room:this.room});
+  this.fireFX('engetsuRelease',p.x,p.y+92,{dir,index,life:finisher?21:15});
+  this.sound?.(finisher?'engetsuFinal':'engetsuSwing'+index);
+ }
+ updateEngetsuCrescent(q){
+  const step=Math.min(q.remaining,KARYU.speed*DT),x=q.x+q.dir*step;
+  const from=q.launchFrom??q.x,dx=x-from;
+  const halfWidth=12;
+  const entry=(cx,half)=>segmentBoxEntry(from,0,dx,0,cx-half-halfWidth,cx+half+halfWidth,-1,1);
+  q.launchFrom=undefined;
+  const targets=this.enemies().filter(t=>t.hp>0&&Math.floor(t.x/W)===q.room&&t.down<=this.frame&&
+   !(t.rakuenCrumple?.end>this.frame)&&q.y-q.height<t.y+enemyHeight(t)&&q.y+q.height>t.y+enemyHeight(t)*.49)
+   .map(t=>({actor:t,at:entry(t.x,enemyRadius(t))})).filter(t=>t.at!==null).sort((a,b)=>a.at-b.at);
+  const target=targets[0],wall=this.wall;
+  const wallAt=wall&&wall.until>this.frame&&q.y-q.height<=ICE_WALL_HEIGHT?entry(wall.x,25):null;
+  q.x=x;q.remaining-=step;q.life--;
+  if(wallAt!==null&&(!target||wallAt<=target.at)){
+   if(--wall.hp<=0)this.wall=null;
+   this.hitEngetsuCrescent(q,from+dx*wallAt+q.dir*halfWidth);
+  }else if(target){
+   const t=target.actor,finisher=q.index===ENGETSU_SWINGS.length-1;
+   this.applyDamage(this.enemyKey(t),q.damage,q.force,q.dir,q.name,0,q.form,q.index,q);
+   if(t.hp>0){
+    t.move=null;t.stagger=Math.max(t.stagger,this.frame+(finisher?24:12));
+    t.reel=Math.max(t.reel,this.frame+(finisher?21:13));
+    this.refreshFireBurn(t,120,q.blue);
+   }
+   this.hitstopFrames=Math.max(this.hitstopFrames,finisher?6:4);
+   this.hitEngetsuCrescent(q,t.x-q.dir*enemyRadius(t)*.44);
+  }else if(q.remaining<=1e-8){
+   q.life=0;this.fireFX('engetsuFizzle',x,q.y,{dir:q.dir,blue:q.blue,index:q.index,life:19});
+  }
+ }
+ hitEngetsuCrescent(q,x){
+  q.life=0;
+  this.fireFX('engetsuHit',x,q.y,{dir:q.dir,blue:q.blue,index:q.index,life:28});
+  this.sound?.('engetsuHit');
+ }
+ kashaTarget(dir){
+  const p=this.p,cy=p.y+KASHA.center;
+  return this.visibleEnemies().filter(e=>{
+   const dx=(e.x-p.x)*dir,dy=cy-e.y-enemyHeight(e)*.62;
+   const theta=Math.atan2(dy,dx);
+   return e.down<=this.frame&&dx>0&&theta>=Math.PI/12&&theta<=Math.PI*5/12;
+  }).sort((a,b)=>Math.hypot(a.x-p.x,cy-a.y-enemyHeight(a)*.62)-
+   Math.hypot(b.x-p.x,cy-b.y-enemyHeight(b)*.62))[0]??null;
+ }
+ landKasha(m,hit){
+  const p=this.p;
+  p.y=0;p.vy=0;p.recoil=0;p.speed=0;p.leap=null;
+  m.landedAt=this.frame;m.def.length=this.frame-m.start+(hit?KASHA.hitRecovery:KASHA.missRecovery);
+  this.fireFX(hit?'kashaLand':'kashaGround',p.x,4,{dir:m.dir,life:hit?23:45});
+  this.sound?.(hit?'kashaLand':'kashaThud');
+  if(!hit){
+   for(const e of this.visibleEnemies()){
+    if(e.y<=18&&e.down<=this.frame&&Math.abs(e.x-p.x)<68){
+     const dir=Math.sign(e.x-p.x)||m.dir;
+     this.applyDamage(this.enemyKey(e),6,147,dir,'Kasha Ground Ring',0,'fire',0,{kashaHit:true});
+     e.reel=Math.max(e.reel,this.frame+11);
+    }
+   }
+  }
+ }
+ updateKasha(m){
+  const p=this.p,k=m.kasha,age=this.frame-m.start,dir=m.dir;
+  if(m.landedAt!==undefined){
+   if(age>=m.def.length)p.move=null;
+   return;
+  }
+  if(age<KASHA.freeze)return;
+  if(k.bounce){
+   const b=k.bounce,t=clamp((this.frame-b.start)/KASHA.bounce,0,1);
+   p.x=clamp(b.x-dir*133*t*(2-t),30,WORLD-30);
+   p.y=b.y*(1-t)+75*4*t*(1-t);
+   if(t===1)this.landKasha(m,true);
+   return;
+  }
+  if(k.contact!==this.frame)k.spin+=k.target?.hp>0?.89:age<KASHA.startup?.41:1.04;
+  if(age<KASHA.startup)return;
+  if(age===KASHA.startup){
+   if(k.aim?.hp>0){
+    const dx=(k.aim.x-p.x)*dir,dy=p.y+KASHA.center-k.aim.y-enemyHeight(k.aim)*.70;
+    if(dx>0)k.heading+=(clamp(Math.atan2(dy,dx),Math.PI*.10,Math.PI*.43)-k.heading)*.62;
+   }
+   this.sound?.('kashaDive');
+  }
+  if(k.target){
+   const target=k.target,grind=this.frame-k.contact;
+   if(target.hp>0){
+    target.move=null;target.recoil=0;target.vy=target.y>0?GRAVITY*DT*.5:0;
+    target.stagger=Math.max(target.stagger,this.frame+4);
+   }
+   if(KASHA.grind.includes(grind)&&target.hp>0){
+    this.applyDamage(this.enemyKey(target),5,0,dir,'Kasha Grind',0,'fire',0,{kashaHit:true});
+    target.reel=Math.max(target.reel,this.frame+8);
+    this.hitstopFrames=Math.max(this.hitstopFrames,2);
+    this.fireFX('kashaGrind',target.x-dir*26,target.y+enemyHeight(target)*.68,{dir,life:15});
+    this.sound?.('kashaGrind');
+   }
+   if(grind===KASHA.blast){
+    const x=target.x,y=target.y+enemyHeight(target)*.66;
+    if(target.hp>0){
+     this.applyDamage(this.enemyKey(target),32,1320,dir,'Kasha Explosion',KASHA.launch,'fire',0,{kashaHit:true,kashaBlast:true});
+     this.refreshFireBurn(target,168,this.ragingFlames);
+    }
+    for(const e of this.visibleEnemies()){
+     if(e===target||Math.hypot(e.x-x,(e.y+enemyHeight(e)*.60-y)*.77)>116)continue;
+     const push=Math.sign(e.x-x)||dir;
+     this.applyDamage(this.enemyKey(e),13,285,push,'Kasha Shockwave',0,'fire',0,{kashaHit:true});
+     e.move=null;e.stagger=Math.max(e.stagger,this.frame+22);
+     this.refreshFireBurn(e,120,this.ragingFlames);
+    }
+    k.bounce={start:this.frame,x:p.x,y:p.y};
+    this.kashaImpact={frame:this.visualFrame,blue:this.ragingFlames};
+    this.hitstopFrames=Math.max(this.hitstopFrames,10);
+    this.fireFX('kashaBlast',x,y,{dir,life:39});this.sound?.('kashaBlast');
+   }
+   return;
+  }
+  const aim=k.aim,cy=p.y+KASHA.center;
+  if(aim?.hp>0&&aim.down<=this.frame){
+   const forward=(aim.x-p.x)*dir,down=cy-aim.y-enemyHeight(aim)*.70;
+   if(forward>0){
+    const angle=clamp(Math.atan2(down,forward),Math.PI*.10,Math.PI*.43);
+    k.heading+=clamp(angle-k.heading,-KASHA.turn,KASHA.turn);
+   }
+  }
+  const vx=Math.cos(k.heading)*KASHA.speed*DT*dir,vy=-Math.sin(k.heading)*KASHA.speed*DT;
+  const fromX=p.x,fromY=p.y,drop=Math.min(1,fromY/-vy),dx=clamp(p.x+vx*drop,29,WORLD-29)-p.x,dy=vy*drop;
+  let contact=null;
+  if(age>=KASHA.startup+KASHA.diveActive){
+   contact=this.visibleEnemies().filter(e=>e.down<=this.frame).map(e=>{
+    const margin=enemyRadius(e)+KASHA.radius*.64;
+    const at=segmentBoxEntry(fromX,cy,dx,dy,e.x-margin,e.x+margin,e.y+enemyHeight(e)*.48,e.y+enemyHeight(e)+KASHA.radius*.81);
+    return {e,at};
+   }).filter(v=>v.at!==null).sort((a,b)=>a.at-b.at)[0];
+  }
+  const t=contact?.at??1;
+  p.x+=dx*t;p.y=Math.max(0,fromY+dy*t);
+  this.fireFX('kashaTrail',fromX,cy,{dir,heading:k.heading,life:18});
+  if(contact){
+   k.target=contact.e;k.contact=this.frame;
+   m.def={...m.def,length:age+KASHA.blast+KASHA.bounce+KASHA.hitRecovery,windows:[
+    ...KASHA.grind.map(f=>windowOf(age+f,1,5,KASHA.radius,KASHA.radius,0)),
+    windowOf(age+KASHA.blast,1,32,116,116,1320,KASHA.launch)]};
+   this.updateKasha(m);
+  }else if(p.y<=1e-8)this.landKasha(m,false);
+ }
  updatePlayer(){
   const p=this.p,m=p.move,form=this.currentGem();
   if(p.hp<=0)return;
+  if(isKasha(m)){this.updateKasha(m);return;}
   if(isSoen(m)){this.updateSoen(m);return;}
+  if(isEngetsu(m)){this.updateEngetsu(m);return;}
   if(isKagero(m)){this.updateKagero(m);return;}
   if(isKaryu(m)){this.updateKaryu(m);return;}
   if(isHyakka(m)){this.updateHyakka(m);return;}
@@ -2541,15 +2743,6 @@ class Glade{
      const landing=m.comboIndex===4;
      this.fx(landing?'hanafubukiImpact':'dust',p.x+(landing?m.dir*119:0),0,{dir:m.dir,life:landing?42:16});
     }
-    if(m.wheelStart!==undefined){
-     const u=clamp((this.frame-m.start)/28,0,1);
-     p.y=m.wheelStart*(1-u*u);p.vy=0;
-     const target=m.wheelTarget?.hp>0?m.wheelTarget:null;
-     if(target&&u<1){
-      const offset=target.x-m.dir*31-p.x;
-      this.travel(p,clamp(offset/DT,-620,620));
-     }
-    }
     if(m.id==='spin'&&['normal','earth'].includes(m.form)&&this.room===1){
      const target=this.nearestEnemy(p.x);
      if(target)this.travel(p,clamp((target.x-p.x)*9,-274,274));
@@ -2603,7 +2796,7 @@ class Glade{
     }
    }
   }
-  if(!hien&&!petalStrike&&m?.wheelStart===undefined&&!teleporting&&!(m?.form==='magnetic'&&m.id==='spin'&&this.frame-m.start<40))this.physics(p,30,WORLD-30,this.jumpGravity());
+  if(!hien&&!petalStrike&&!teleporting&&!(m?.form==='magnetic'&&m.id==='spin'&&this.frame-m.start<40))this.physics(p,30,WORLD-30,this.jumpGravity());
   if(fireAir&&m.id==='drop'&&p.move===m&&p.y>=1e-8)this.sampleHououTrail(m);
   if(p.y<1e-8&&p.vy<=0&&(aerial||p.leap?.launched)){
    p.y=0;p.vy=0;
@@ -3062,6 +3255,9 @@ class Glade{
    this.updateFireBurn(enemy);
   }
   this.updatePlayer();
+  if(!isEngetsu(this.p.move)&&this.p.engetsuMeter<ENGETSU.capacity&&this.frame>=this.p.engetsuRefill){
+   this.p.engetsuMeter++;this.p.engetsuRefill=this.frame+ENGETSU.refill;
+  }
   this.updateSoenAura();
   this.updateLake();
   this.updateManipulation();
@@ -3075,6 +3271,7 @@ class Glade{
   for(const q of this.projectiles){
    if(q.fired===this.frame||q.manipulated||q.life<=0)continue;
    if(q.style==='karyuBall'){this.updateKaryuBall(q);continue;}
+   if(q.style==='engetsu'){this.updateEngetsuCrescent(q);continue;}
    if(q.style==='hanabiBomb'||q.style==='hanabiFragment'){this.updateHanabi(q);continue;}
    if(q.style==='tornado'){this.updateTornado(q);continue;}
    if(q.style==='magMetal'){this.updateThrownMetal(q);continue;}
@@ -3099,13 +3296,6 @@ class Glade{
    const low=Math.min(oldY,q.y)-height,high=Math.max(oldY,q.y)+height;
    const target=!q.skipTarget&&this.room===1&&this.enemies().filter(t=>t.hp>0&&high>=t.y+10&&low<=t.y+enemyHeight(t)&&
     left<=t.x+enemyRadius(t)&&right>=t.x-enemyRadius(t)).sort((a,b)=>(a.x-b.x)*q.dir)[0];
-   const wall=this.wall;
-   if(q.style==='crest'&&wall&&high>=0&&low<=ICE_WALL_HEIGHT&&left<=wall.x+25&&right>=wall.x-25&&
-    (!target||(wall.x-target.x)*q.dir<=25-enemyRadius(target))){
-    this.fireFX('fireMuzzle',wall.x-q.dir*25,q.y,{dir:q.dir,charged:true,life:18});
-    if(--wall.hp<=0)this.wall=null;
-    q.life=0;continue;
-   }
    if(target&&this.applyDamage(this.enemyKey(target),q.damage,q.force,q.dir,q.name,0,q.form,q.part,q))q.life=0;
   }
   this.projectiles=this.projectiles.filter(q=>q.life>0&&q.x>=0&&q.x<=WORLD&&q.y>=0&&q.y<H+80);
@@ -3191,6 +3381,16 @@ function heroKey(g){
   return ['power','arrowTrigger'].includes(g.chargeGesture.kind)?'power1':g.chargeGesture.form==='ice'?'charge3':'charge0';
  if(m){
   const age=g.frame-m.start,percent=age/m.def.length;
+  if(isEngetsu(m)){
+   const swing=m.engetsu,stats=ENGETSU_SWINGS[swing.index],after=g.frame-swing.release,windAge=g.frame-swing.start;
+   if(after<0){
+    if(swing.index&&windAge<2)return 'engetsu'+ENGETSU_SWINGS[swing.index-1].release;
+    return 'engetsu'+stats.wind;
+   }
+   if(after<8)return 'engetsu'+stats.release;
+   if(after<12)return 'engetsu10';
+   return after<(swing.index?17:15)?'engetsu11':'idle';
+  }
   if(isHyakka(m)){
    if(m.landedAt!==undefined){
     const recover=g.frame-m.landedAt;
@@ -3267,7 +3467,15 @@ function heroKey(g){
    return age<6?'flying0':age<strike.first-3?'flying1':age<=strike.last+4?'flying2':'flying3';
   }
   const pulse=m.def.windows.findLastIndex(w=>age>=w.first)+1;
-  if(m.wheelStart!==undefined)return age<28?'spin2':'spin3';
+  if(isKasha(m)){
+   if(m.landedAt!==undefined){
+    const recovery=g.frame-m.landedAt;
+    if(m.kasha.bounce)return recovery<9?'kasha3':recovery<15?'kasha5':'idle';
+    return recovery<16?'kasha4':recovery<29?'kasha5':'idle';
+   }
+   if(m.kasha.bounce)return 'kasha2';
+   return age<KASHA.freeze?'kasha0':'kasha1';
+  }
   if(m.form==='storm'&&m.id==='dragon'){
    if(age<SURGE_LIFT)return age<9?'dragon0':'dragon1';
    return age<SURGE_STRIKE+12?'dragon2':'dragon3';
@@ -3395,6 +3603,16 @@ function auraState(g,x,y,form,front,placement){
 function formAura(c,g,x,y,form,front=false,placement){
  const state=auraState(g,x,y,form,front,placement);
  if(form!=='fire'){TorraineElementalEffects.paintAura(c,state);return;}
+ const engetsu=isEngetsu(g.p.move)?g.p.move.engetsu:null;
+ if(engetsu&&!front){
+  const near=clamp(1-Math.abs(g.frame-engetsu.release+1)/7,0,1);
+  if(near>0){
+   const flare=(engetsu.index===4?1:.58)*near;
+   c.save();c.globalAlpha*=flare*.84;
+   TorraineElementalEffects.paintAura(c,{...state,y:y-12*flare,body:state.body+45*flare});
+   c.restore();
+  }
+ }
  const age=isSoen(g.p.move)?g.frame-g.p.move.start:-1;
  if(age>=11&&age<SOEN.burst)return;
  if(age>=5&&age<11){
@@ -3521,11 +3739,8 @@ function heroPlacement(g,offset){
  const surgeHeight={dragon0:278,dragon1:245,dragon2:216,dragon3:279};
  if(form==='storm'&&p.move?.id==='dragon'&&surgeHeight[pose])
   key.scale=REINA_STANDING_HEIGHT/surgeHeight[pose];
- const wheel=p.move?.wheelStart!==undefined&&g.frame-p.move.start<28;
- if(wheel){
-  const turn=(g.frame-p.move.start)*p.face*.53;
-  const center=key.image.height*key.scale*.49;
-  return {key:{...fireWheelBody(key),py:key.py-center/key.scale},pose,form,placedY:y-center,x,y,mirror:p.face<0,tilt:turn,wheel:true};
+ if(pose==='kasha1'){
+  return {key,pose,form,placedY:y-KASHA.center,x,y,mirror:p.face<0,tilt:p.move.kasha.spin*p.face,wheel:true};
  }
  const charge=p.move?.form==='ice'&&p.move.id==='charge'?p.move:null;
  const windup=charge&&g.frame-charge.start<charge.def.windows[0].first;
@@ -3599,7 +3814,11 @@ function paintHero(c,g,offset){
  const {key:base,form,pose,placedY,x,y,mirror,tilt}=placement;
  const key=form==='fire'&&g.ragingFlames?infernalBody(base):base;
  ellipse(c,x,FLOOR+2,Math.max(18,30-p.y*.08),4,'#29352764');
- formAura(c,g,x,y,form,false,placement);
+ if(placement.wheel){
+  c.save();c.beginPath();c.rect(0,0,W,FLOOR+1);c.clip();
+  paintKashaWheel(c,g,placement,false);
+ }
+ else formAura(c,g,x,y,form,false,placement);
  const fireCombo=enbuStep(p.move);
  if(fireCombo)paintEnbuAura(c,g,placement);
  const hanabiHold=isHanabiGesture(g.chargeGesture)?g.visualFrame-g.chargeGesture.start:0;
@@ -3625,7 +3844,7 @@ function paintHero(c,g,offset){
    sprite(c,sword,handX,handY,mirror,mirror?-2.38:2.38);
   }
   sprite(c,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge);c.restore();
-  if((isSoen(p.move)&&g.frame-p.move.start>=SOEN.burst)||fireCombo||isHanabiMove(p.move)||isHanabiGesture(g.chargeGesture)||isKaryu(p.move)||isKagero(p.move))paintEnbuBlade(c,g,placement);
+  if((isSoen(p.move)&&g.frame-p.move.start>=SOEN.burst)||fireCombo||isHanabiMove(p.move)||isHanabiGesture(g.chargeGesture)||isKaryu(p.move)||isKagero(p.move)||isKasha(p.move))paintEnbuBlade(c,g,placement);
  }
  if(g.p.move?.form==='storm'&&g.p.move.id==='hyper'&&g.frame-g.p.move.start<STORM_SPIN_FRAMES*STORM_SPINS)
   TorraineElementalEffects.paintStormSpin(c,x,y-78,g.frame,g.frame-g.p.move.start);
@@ -3649,7 +3868,8 @@ function paintHero(c,g,offset){
    paintMagneticOrb(c,at.x-offset,FLOOR-at.y,g.frame+slot*12,16);
   }
  }
- formAura(c,g,x,y,form,true,placement);
+ if(placement.wheel){paintKashaWheel(c,g,placement,true);c.restore();}
+ else formAura(c,g,x,y,form,true,placement);
  if(g.input.guard&&p.hp>0){
   c.beginPath();c.ellipse(x+p.face*26,y-57,31,49,0,-1.45,1.45);c.strokeStyle='#e2f2c4ba';c.lineWidth=2;c.stroke();
  }
@@ -3662,25 +3882,6 @@ function fletchMuzzle(form,move){
  const ratio=fitted.scale/pose.scale;
  const oldGround=Math.max(0,spriteBottom(pose));
  return [original[0]*ratio,(original[1]+oldGround)*ratio];
-}
-const wheelBodies=new WeakMap();
-function fireWheelBody(key){
- let image=wheelBodies.get(key.image);
- if(image)return {...key,image};
- image=document.createElement('canvas');
- image.width=key.image.width;image.height=key.image.height;
- const layer=image.getContext('2d');
- const tuck=spriteAt('normal','jump1'),blade=art.magnetic.weapon;
- const grip={x:213,y:111},angle=-.67,length=.41;
- const sword={...blade,scale:length};
- layer.save();layer.translate(grip.x,grip.y);layer.rotate(angle);
- layer.shadowColor='#ff7118';layer.shadowBlur=15;
- layer.drawImage(blade.image,-blade.px*length,-blade.py*length,blade.image.width*length,blade.image.height*length);
- layer.restore();
- sprite(layer,sword,grip.x,grip.y,false,angle);
- layer.drawImage(tuck.image,53,4,tuck.image.width*1.03,tuck.image.height*1.03);
- wheelBodies.set(key.image,image);
- return {...key,image};
 }
 const infernalBodies=new WeakMap();
 function infernalBody(key){
@@ -4122,27 +4323,78 @@ function paintRunningFireball(c,x,y,q,frame,p){
  }
 }
 function paintFlameCrest(c,x,y,q,frame,p){
- const fade=Math.min(1,q.life/7),dir=q.dir;
- const points=Array.from({length:29},(_,i)=>{
-  const t=(i-14)/14;
-  return [x+dir*(18-51*t*t),y+t*57];
+ const {dir,height,index}=q,fade=Math.min(1,q.life/6),finisher=index===4;
+ const age=(ENGETSU.range-q.remaining)/KARYU.speed*HZ;
+ const swing=q.tilt+Math.sin(age*.22+index)*.09;
+ c.save();c.translate(x,y);c.scale(dir,1);c.rotate(swing);
+ const points=Array.from({length:31},(_,i)=>{
+  const t=(i-15)/15;
+  return [(17-49*t*t)*(height/56)+Math.sin(i*.65+frame*.27)*2,t*height];
  });
- const widthGradient=c.createLinearGradient(x-dir*38,y,x+dir*27,y);
- widthGradient.addColorStop(0,rgb(p[0],0));widthGradient.addColorStop(.50,rgb(p[1],.82*fade));
- widthGradient.addColorStop(.84,rgb(p[2],.96*fade));widthGradient.addColorStop(1,rgb(p[1],.42*fade));
- c.save();c.lineCap='round';c.lineJoin='round';
- c.filter='blur(5px)';poly(c,points,widthGradient,16);c.filter='none';
- poly(c,points,widthGradient,8);
- c.restore();
+ const heat=finisher?1.17:1;
+ fireFlash(c,9,0,height*.85,p,fade*.56);
+ fireRibbon(c,points,p,fade*.94,heat*15);
  for(let i=0;i<points.length;i++){
-  const [px,py]=points[i],t=(i-14)/14,texture=frame+i*7;
-  const turbulence=flameSample(i*.61,frame*.19);
+  const [px,py]=points[i],t=(i-15)/15,body=1-Math.abs(t)**1.5;
+  const n=flameSample(i*.61,frame*.19);
   const curl=flameSample(i*.94,frame*.11+.64)-.5;
-  firePlume(c,px+dir*curl*10,py+curl*6,13+10*(1-t*t),
-   (15+24*turbulence)*(1-t*t*.64),texture,fade*(.59+.40*turbulence),p,-dir*(1.41+t*.66+curl*.55));
-  if(i%3===0){
-   const drift=(frame*.12+i*.452)%1;
-   ellipse(c,px-dir*(10+drift*28),py+t*drift*9,1.8-drift,.82,rgb(p[2],fade*(1-drift)));
+  firePlume(c,px+1+curl*4,py+curl*5,(9+body*22)*heat,(13+body*23+n*18)*heat,
+   frame+i*7,fade*(.67+.29*n),p,-1.47+t*.56+curl*.46);
+  if(i%2!==0)continue;
+  const drift=(frame*.11+i*.421)%1,sx=px-9-drift*(finisher?63:44),sy=py+t*drift*14;
+  stroke(c,sx,sy,sx-6-drift*7,sy+2,rgb(p[2],fade*(1-drift)*.9),1.2);
+  if(i%4===0)ellipse(c,sx,sy,1+1.4*(1-drift),1,rgb(p[3],fade*(1-drift)));
+ }
+ const edge=points.map(([px,py])=>[px+2,py]);
+ fireRibbon(c,edge,p,fade*.78,4.5*heat);
+ c.restore();
+}
+function paintEngetsu(c,g,offset,front){
+ const m=g.p.move,swing=isEngetsu(m)?m.engetsu:null;
+ if(!front){
+  if(!swing)return;
+  const p=g.p,x=p.x-offset;
+  const flare=Math.max(.31,1-Math.abs(g.frame-swing.release)*.12);
+  const palette=g.ragingFlames?FIRE_PALETTES.blue:FIRE_PALETTES.orange;
+  const heat=swing.index===4?1.24:1;
+  c.save();c.translate(x,FLOOR);c.scale(1,.31);
+  fireFlash(c,0,9,114*heat,palette,flare*.53);c.restore();
+  if(g.frame>=swing.release)return;
+  for(let i=0;i<7;i++){
+   const shift=(i-3)*13,t=(g.visualFrame*.09+i*.28)%1;
+   ellipse(c,x+shift*(1+t),FLOOR-41-t*141,1.3,1.9,rgb(palette[2],flare*(1-t)));
+  }
+  return;
+ }
+ for(const f of g.effects){
+  if(!f.kind.startsWith('engetsu'))continue;
+  const u=clamp(effectAge(g,f)/f.life,0,1),fade=1-u,d=f.dir,x=f.x-offset,y=FLOOR-f.y;
+  if(fade<=0)continue;
+  const p=f.blue?FIRE_PALETTES.blue:FIRE_PALETTES.orange,finisher=f.index===4;
+  if(f.kind==='engetsuRelease'){
+   const [start,end]=ENGETSU_SWINGS[f.index].arc,spin=f.index===2;
+   const arc=Array.from({length:32},(_,i)=>{
+    const t=i/31,angle=start+(end-start)*t;
+    const r=(finisher?101:86)*(1+.12*t);
+    return [x+d*(12+Math.cos(angle)*r),y+Math.sin(angle)*r*(spin?.35:1)];
+   });
+   const from=Math.floor(u*17),head=Math.min(32,12+Math.floor(u*68));
+   const trail=arc.slice(from,head);
+   fireRibbon(c,trail,p,fade**1.5*.85,finisher?15:11);
+   for(let i=from;i<head;i+=3){
+    const [px,py]=arc[i];
+    firePlume(c,px,py,finisher?27:18,finisher?36:25,f.start+i*9+u*42,fade*.82,p,d*(i/31-.5)*1.5);
+   }
+   continue;
+  }
+  const impact=f.kind==='engetsuHit',count=impact?(finisher?24:16):18,spread=impact?(finisher?103:75):45;
+  if(impact)fireFlash(c,x,y,(finisher?88:63)*(1+.55*u),p,fade**1.8*.92);
+  for(let i=0;i<count;i++){
+   const n=f.start*37+i*13,theta=i*2.399963;
+   const reach=spread*(.3+.7*fireRandom(n))*(.14+u);
+   const px=x+d*17*u+Math.cos(theta)*reach,py=y+Math.sin(theta)*reach-u*(16+fireRandom(n+2)*25);
+   if(impact&&i%2===0)firePlume(c,px,py,11+fade*(finisher?28:18),18+fade*31,n+u*39,fade*.77,p,theta*.38);
+   else stroke(c,px,py,px-Math.cos(theta)*9*fade,py+8*fade,rgb(p[i%4],fade*.92),1.2+fade*1.1);
   }
  }
 }
@@ -4722,6 +4974,116 @@ function paintSakuraCharge(c,g,offset,front){
   const u=n/16;
   sakuraStar(c,tx,ty,19-10*u,1-u);
   sakuraRing(c,x,y-1,33+111*u,5+18*u,1-u,1.3);
+ }
+}
+function paintKashaWheel(c,g,place,front){
+ const m=g.p.move,k=m.kasha,x=place.x,y=place.placedY,age=g.frame-m.start;
+ const blue=g.ragingFlames,p=blue?FIRE_PALETTES.blue:FIRE_PALETTES.orange;
+ const frame=g.visualFrame,grinding=k.contact!==undefined;
+ const formed=clamp((age-KASHA.freeze+1)/4,0,1),radius=(44+23*formed)*(grinding?1.05:1);
+ const angle=i=>i*Math.PI/12+k.spin*m.dir*.46;
+ if(!front){
+  fireFlash(c,x,y,radius*1.72,p,(.33+formed*.36)*(grinding?1.24:1));
+  c.save();
+  c.translate(x,FLOOR);c.scale(1,.24);
+  fireFlash(c,0,0,radius*2.7,p,.43*clamp(1-g.p.y/370,.12,1));
+  c.restore();
+ }
+ for(let i=front?0:1;i<24;i+=2){
+  const a=angle(i),n=flameSample(i*.43,frame*.20),r=radius+5*(n-.5);
+  const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;
+  const scale=(.3+.7*formed)*(grinding?1.17:1);
+  firePlume(c,px,py,(22+13*n)*scale,(24+25*n)*scale,frame+i*11,front?.80:.93,
+   p,a+Math.PI*.50-m.dir*.62);
+  if(front&&i%4===0){
+   const drift=(frame*.11+i*.131)%1;
+   const ex=px+Math.cos(a)*drift*28,ey=py+Math.sin(a)*drift*28-3*drift;
+   ellipse(c,ex,ey,1.8-1.1*drift,1.1,rgb(p[3],.9*(1-drift)));
+  }
+ }
+ if(!front)return;
+ for(let j=0;j<3;j++){
+  const arc=Array.from({length:13},(_,i)=>{
+   const a=k.spin*m.dir*.33+j*Math.PI*2/3+i*.126;
+   const r=radius-6+narrowWheelEdge(a,frame);
+   return [x+Math.cos(a)*r,y+Math.sin(a)*r];
+  });
+  fireRibbon(c,arc,p,.81*formed,5.1);
+ }
+}
+function narrowWheelEdge(a,frame){
+ return 2.7*Math.sin(a*7+frame*.39)+1.4*Math.cos(a*11-frame*.49);
+}
+function paintKasha(c,g,offset,front){
+ const frame=g.visualFrame;
+ for(const f of g.effects){
+  if(!f.kind.startsWith('kasha'))continue;
+  const u=clamp(effectAge(g,f)/f.life,0,1),a=1-u,d=f.dir,x=f.x-offset,y=FLOOR-f.y;
+  if(a<=0)continue;
+  const p=f.blue?FIRE_PALETTES.blue:FIRE_PALETTES.orange;
+  if(f.kind==='kashaTrail'){
+   if(front)continue;
+   const fade=a*a,stretch=1+u*.36,tilt=d*(f.heading-Math.PI/2);
+   fireFlash(c,x,y,(29+u*13),p,fade*.33);
+   firePlume(c,x,y,45*stretch,72*stretch,f.start*2+frame,fade*.82,p,tilt);
+   firePlume(c,x+d*10,y,33*stretch,61*stretch,f.start*3+frame,fade*.70,p,tilt-.26*d);
+   for(let i=0;i<5;i++){
+    const seed=f.start*11+i*23,dx=fireRandom(seed)*50*u,dy=(fireRandom(seed+2)-.4)*41*u;
+    const px=x-d*(9+dx),py=y-13*u+dy;
+    stroke(c,px-d*7*fade,py-5*fade,px,py,rgb(p[i%4],fade*.76),1+fade*2);
+   }
+   continue;
+  }
+  if(f.kind==='kashaFlash'){
+   if(front)continue;
+   const r=31+49*(1-a*a);
+   fireFlash(c,x,y,72+u*34,p,a*a*.84);
+   for(let i=0;i<21;i++){
+    const theta=i*2.399963;
+    firePlume(c,x+Math.cos(theta)*r,y+Math.sin(theta)*r,14,24,frame+i*7,a*a*.91,p,theta+Math.PI/2);
+   }
+   continue;
+  }
+  if(f.kind==='kashaGround'||f.kind==='kashaLand'){
+   if(!front)continue;
+   const miss=f.kind==='kashaGround',reach=(miss?127:64)*(1-a*a);
+   const ember=miss?.9:.56;
+   c.save();c.translate(x,y+3);c.scale(1,.17);
+   fireFlash(c,0,0,reach+23,p,a*.76);
+   c.restore();
+   if(miss){
+    for(let i=0;i<7;i++){
+     const side=i%2?-1:1,dist=Math.min(reach,29+i*13),depth=(i%3-1)*11;
+     const pts=[[x,y+5],[x+side*dist*.31,y+depth*.46],[x+side*dist*.55,y+depth],[x+side*dist,y+depth*1.45-2]];
+     poly(c,pts,rgb('82,55,33',a*.8),2.2);poly(c,pts,rgb(p[1],a**2*.70),.9);
+    }
+   }
+   for(let i=0;i<22;i++){
+    const theta=i*2.399963,px=x+Math.cos(theta)*reach,py=y+Math.sin(theta)*reach*.14;
+    firePlume(c,px,py,15+12*a,20+32*a,frame+i*8,a**1.3*ember,p,Math.cos(theta)*.33);
+    if(i%2===0)ellipse(c,px,py-54*u,1+a,1.1,rgb(p[2],a*.85));
+   }
+   continue;
+  }
+  const blast=f.kind==='kashaBlast',radius=blast?137:37;
+  if(!front){
+   if(blast)fireFlash(c,x,y,159+55*u,p,a*a*.88);
+   continue;
+  }
+  if(blast){
+   const reach=28+152*(1-a*a);
+   fireFlash(c,x,y,94+40*u,p,a**2.5);
+   for(let i=0;i<29;i++){
+    const theta=i*Math.PI*2/29,r=reach+Math.sin(i*12+u*4)*10;
+    firePlume(c,x+Math.cos(theta)*r,y+Math.sin(theta)*r*.79,21+22*a,29+27*a,frame+i*13,a**1.29,p,theta+Math.PI/2);
+   }
+  }else fireFlash(c,x,y,45+12*u,p,a*.86);
+  for(let i=0;i<(blast?38:14);i++){
+   const theta=i*2.399963+f.start*.37,spread=(.35+.65*fireRandom(i*5+f.start))*radius*(u+.19);
+   const px=x+Math.cos(theta)*spread+d*u*23,py=y+Math.sin(theta)*spread-u*(15+i%3*8);
+   if(i%3===0)firePlume(c,px,py,17+12*a,22+26*a,frame+i*9,a*.88,p,.34*Math.cos(theta));
+   else stroke(c,px,py,px-Math.cos(theta)*14*a,py-Math.sin(theta)*14*a,rgb(p[i%4],a*.91),1.2+a*1.8);
+  }
  }
 }
 function paintHyakka(c,g,offset){
@@ -5594,7 +5956,7 @@ function effects(c,g,offset){
   else if(q.style==='tornado'){
    c.save();c.translate(x,FLOOR-1);c.scale(q.widthScale,1);
    TorraineElementalEffects.paintTornado(c,0,0,g.frame,q.life,q.height);c.restore();
-  }else if(q.style==='crest'){
+  }else if(q.style==='engetsu'){
    paintFlameCrest(c,x,y,q,g.visualFrame,q.blue?FIRE_PALETTES.blue:firePalette);
   }else if(q.style==='icicle'){
    c.save();c.translate(x,y);c.rotate(Math.atan2(-q.vy,q.dir*q.speed));
@@ -5629,7 +5991,7 @@ function effects(c,g,offset){
  }
  for(const f of g.effects){
   const a=effectAge(g,f)/f.life,alpha=1-a,x=f.x-offset,y=FLOOR-f.y,color=GEM[f.form??'earth'].color,dir=f.dir??1;
-  if(f.kind.startsWith('hyakka'))continue;
+  if(f.kind.startsWith('hyakka')||f.kind.startsWith('engetsu')||f.kind.startsWith('kasha'))continue;
   if(f.kind==='number'){text(c,'−'+f.amount,x,y-24*a,24,f.which==='hero'?'#ffe9d0':'#fff3c1','center',true);continue;}
   if(f.kind==='iceShatter'){paintIceShatter(c,x,y,f,a);continue;}
   if(f.form==='magnetic'&&f.kind.startsWith('mag')){paintMagneticEffect(c,x,y,f,a,g.frame);continue;}
@@ -6088,7 +6450,8 @@ function paint(c,g,settings={}){
  const fireAir=g.fireAirImpact,airAge=g.visualFrame-(fireAir?.frame??-Infinity);
  const kageroAge=g.visualFrame-(g.kageroImpact?.frame??-Infinity);
  const soenAge=g.visualFrame-(g.soenImpact??-Infinity);
- const shake=soenAge<15?Math.sin(soenAge*1.65)*(1-soenAge/15)*12:kageroAge<15?Math.sin(kageroAge*1.63)*(1-kageroAge/15)*11:airAge<10?Math.sin(airAge*1.7)*(1-airAge/10)*(fireAir.kick?8:5):
+ const kashaAge=g.visualFrame-(g.kashaImpact?.frame??-Infinity);
+ const shake=kashaAge<18?Math.sin(kashaAge*1.72)*(1-kashaAge/18)*18:soenAge<15?Math.sin(soenAge*1.65)*(1-soenAge/15)*12:kageroAge<15?Math.sin(kageroAge*1.63)*(1-kageroAge/15)*11:airAge<10?Math.sin(airAge*1.7)*(1-airAge/10)*(fireAir.kick?8:5):
   hanabiAge<18?Math.sin(hanabiAge*1.52)*(1-hanabiAge/18)*(7+hanabi.power*5):
   enbuAge<18?Math.sin(enbuAge*1.72)*(1-enbuAge/18)*(enbu.finisher?13:3.5):
   shidareHit<23?Math.sin(shidareHit*1.6)*(1-shidareHit/23)*15:
@@ -6108,7 +6471,7 @@ function paint(c,g,settings={}){
  darkness.addColorStop(0,'#1c2b21bd');darkness.addColorStop(1,'#1c2b2100');
  c.fillStyle=darkness;c.fillRect(0,0,W,122);
  paintGladeMotes(c,g,time);
- const heroInFront=isKaryu(g.p.move)||Boolean(g.p.move?.counter&&isKagero(g.p.move))||Boolean(enbuStep(g.p.move))||isHyakka(g.p.move)||isShidare(g.p.move)||isTenku(g.p.move)||isHienZan(g.p.move)||g.p.move?.wheelStart!==undefined&&g.frame-g.p.move.start<28;
+ const heroInFront=isKaryu(g.p.move)||Boolean(g.p.move?.counter&&isKagero(g.p.move))||Boolean(enbuStep(g.p.move))||isHyakka(g.p.move)||isShidare(g.p.move)||isTenku(g.p.move)||isHienZan(g.p.move)||isKasha(g.p.move);
  if(g.room===0){
   round(c,892,394,185,29,6,'#2c3b25d6');text(c,'TRAIL TO THE CLEARING  →',985,413,12,'#f8eaca','center',true);
  }else if(g.room===1)for(const enemy of g.enemies())if(enemy.x<g.p.x||heroInFront)paintEnemy(c,g,offset,enemy);
@@ -6142,6 +6505,12 @@ function paint(c,g,settings={}){
   c.fillStyle=rgb('8,12,22',clamp((soenDraw-9)*.145,0,.84));c.fillRect(0,0,W,H);
  }
  paintSoen(c,g,offset,false);
+ paintEngetsu(c,g,offset,false);
+ const wheelFlash=isKasha(g.p.move)?g.frame-g.p.move.start:Infinity;
+ if(wheelFlash<KASHA.freeze){
+  c.fillStyle=rgb('29,12,10',.58*(1-wheelFlash/19));c.fillRect(0,0,W,H);
+ }
+ paintKasha(c,g,offset,false);
  paintHero(c,g,offset);
  const eclipse=g.p.move;
  if(hanafubukiStep(eclipse)&&eclipse.comboIndex===4&&g.frame-eclipse.start>=6&&g.frame-eclipse.start<=8){
@@ -6153,6 +6522,8 @@ function paint(c,g,settings={}){
  if(g.room===1&&!heroInFront)for(const enemy of g.enemies())if(enemy.x>=g.p.x)paintEnemy(c,g,offset,enemy);
  effects(c,g,offset);
  paintHyakka(c,g,offset);
+ paintEngetsu(c,g,offset,true);
+ paintKasha(c,g,offset,true);
  paintSakuraCharge(c,g,offset,true);
  paintSakuraEffects(c,g,offset);
  paintReinaAirEffects(c,g,offset);
@@ -6164,6 +6535,9 @@ function paint(c,g,settings={}){
  paintFireAir(c,g,offset);
  paintFireDash(c,g,offset);
  paintSoen(c,g,offset,true);
+ if(kashaAge<2){
+  c.fillStyle=rgb(g.kashaImpact.blue?'215,250,255':'255,202,133',kashaAge===0?.73:.32);c.fillRect(0,0,W,H);
+ }
  if(soenAge<2){
   c.fillStyle=rgb('246,253,255',soenAge===0?.85:.30);c.fillRect(0,0,W,H);
  }
@@ -6200,6 +6574,13 @@ function paint(c,g,settings={}){
   const remaining=Math.max(0,g.gem.limit+g.gem.begun-g.frame);
   text(c,g.gem.limit===Infinity?'UNLIMITED':(remaining/HZ).toFixed(1)+' s',301,82,13,gem.color,'right',true);
   bar(c,39,91,262,g.gem.limit===Infinity?1:remaining/g.gem.limit,gem.color);
+ }
+ if(form==='fire'){
+  const y=(g.chargeGesture?155:112)+((g.ragingFlames||(p.soenReady??0)>g.frame)?28:0);
+  round(c,22,y,201,27,6,'#392820ee');
+  text(c,'SPECIAL',34,y+18,11,'#ffdea7','left',true);
+  for(let i=0;i<ENGETSU.capacity;i++)round(c,94+i*23,y+8,17,11,3,
+   i<p.engetsuMeter?g.ragingFlames?'#b9edff':'#ffb464':'#614739');
  }
  text(c,HOME_LABELS[g.room].toUpperCase(),560,39,15,'#fff5d5','center',true);
  text(c,(g.room+1)+' / '+HOME_LABELS.length,560,61,13,'#fff5d5','center',true);
@@ -6242,12 +6623,26 @@ function paint(c,g,settings={}){
  }
 }
 
-const SAKURA_SOUNDS={hyakkaDraw:.18,hyakkaRush:.26,hyakkaConfirm:.19,hyakkaTap:.10,hyakkaFinish:.34,hyakkaSwipe:.23,hyakkaSweep:.19,hyakkaSkid:.16,sakuraReady:.28,sakuraRelease:.22,sakuraSlash:.18,sakuraKick:.36,rakkaSwing:.12,rakkaContact:.14,okaSwing:.14,okaContact:.22,hienStep:.12,hienGlint:.19,hienSwing:.26,hienImpact:.30,tenkuStartup:.20,tenkuLow:.13,tenkuMiddle:.18,tenkuFinal:.48,tenkuFall:.24,tenkuLand:.18,shidareStart:.24,shidareWind:.20,shidareKick:.25,shidareFinish:.44,shidareGround:.24,enbuSwing:.28,enbuHit:.22,enbuGoka:.49,hanabiReady:.31,hanabiWindup:.18,hanabiThrow:.33,hanabiBoom:.55,hanabiPop:.12,hanabiLand:.08,rakuenLift:.16,hououLift:.18,rakuenSwing:.21,hououSwing:.27,rakuenImpact:.37,hououImpact:.24,fireAirLand:.16,soenDraw:.22,soenBurst:.85,soenWarning:.24,soenRevert:.30,kageroGuard:.37,kageroClang:.38,kageroDash:.29,kageroBoom:.55,kageroFlick:.12,karyuScrape:.23,karyuSwing:.25,karyuThrow:.27,karyuImpact:.29,karyuHit:.14};
+const SAKURA_SOUNDS={kashaFlash:.34,kashaDive:.43,kashaGrind:.13,kashaBlast:.62,kashaLand:.16,kashaThud:.36,engetsuDraw:.14,engetsuSwing0:.25,engetsuSwing1:.25,engetsuSwing2:.27,engetsuSwing3:.28,engetsuFinal:.45,engetsuHit:.29,engetsuEmpty:.12,hyakkaDraw:.18,hyakkaRush:.26,hyakkaConfirm:.19,hyakkaTap:.10,hyakkaFinish:.34,hyakkaSwipe:.23,hyakkaSweep:.19,hyakkaSkid:.16,sakuraReady:.28,sakuraRelease:.22,sakuraSlash:.18,sakuraKick:.36,rakkaSwing:.12,rakkaContact:.14,okaSwing:.14,okaContact:.22,hienStep:.12,hienGlint:.19,hienSwing:.26,hienImpact:.30,tenkuStartup:.20,tenkuLow:.13,tenkuMiddle:.18,tenkuFinal:.48,tenkuFall:.24,tenkuLand:.18,shidareStart:.24,shidareWind:.20,shidareKick:.25,shidareFinish:.44,shidareGround:.24,enbuSwing:.28,enbuHit:.22,enbuGoka:.49,hanabiReady:.31,hanabiWindup:.18,hanabiThrow:.33,hanabiBoom:.55,hanabiPop:.12,hanabiLand:.08,rakuenLift:.16,hououLift:.18,rakuenSwing:.21,hououSwing:.27,rakuenImpact:.37,hououImpact:.24,fireAirLand:.16,soenDraw:.22,soenBurst:.85,soenWarning:.24,soenRevert:.30,kageroGuard:.37,kageroClang:.38,kageroDash:.29,kageroBoom:.55,kageroFlick:.12,karyuScrape:.23,karyuSwing:.25,karyuThrow:.27,karyuImpact:.29,karyuHit:.14};
 function sakuraSoundSample(cue,t){
  const length=SAKURA_SOUNDS[cue];
  if(t<0||t>=length)return 0;
  const tau=Math.PI*2,u=t/length,noise=Math.sin(t*4967)*Math.sin(t*6241)*Math.sin(t*7163);
  const fade=Math.min(t/.006,1)*(1-u)**2;
+ if(cue==='engetsuDraw')return fade*(noise*.22+.17*Math.sin(tau*(913*t-690*t*t)));
+ if(cue==='engetsuEmpty')return fade*.23*Math.sin(tau*182*t);
+ if(cue==='engetsuHit')return fade*(noise*.57+.44*Math.sin(tau*(173*t-193*t*t)));
+ if(cue==='engetsuFinal')return fade*(noise*.56+.64*Math.sin(tau*(103*t-76*t*t)));
+ if(cue.startsWith('engetsuSwing')){
+  const rise=Number(cue.at(-1));
+  return Math.sin(Math.PI*u)**2*(noise*.54+.24*Math.sin(tau*((154+rise*40)*t-172*t*t)));
+ }
+ if(cue==='kashaFlash'||cue==='kashaThud')
+  return fade*(noise*.24+.59*Math.sin(tau*(89*t-63*t*t)));
+ if(cue==='kashaDive')return Math.sin(Math.PI*u)**2*(noise*.58+.35*Math.sin(tau*(125*t+313*t*t)));
+ if(cue==='kashaGrind')return fade*(noise*.58+.18*Math.sin(tau*(851*t-1110*t*t)));
+ if(cue==='kashaBlast')return fade*(noise*.69+.70*Math.sin(tau*(97*t-55*t*t))+.17*Math.sin(tau*444*t));
+ if(cue==='kashaLand')return fade*(noise*.37+.24*Math.sin(tau*96*t));
  if(cue==='hyakkaDraw')return fade*(noise*.31+Math.sin(tau*(1100*t-570*t*t))*.29);
  if(cue==='hyakkaRush'||cue==='hyakkaSweep'||cue==='hyakkaSkid')
   return Math.sin(Math.PI*u)**2*(noise*.44+.19*Math.sin(tau*(153*t-86*t*t)));
@@ -6670,7 +7065,7 @@ async function loadSprites(){
  for(const form of Object.keys(ASSETS))art[form]={};
  const critical=[['background','panorama'],['background','lake'],['troll','idle'],['dwarf','idle'],['magnetic','weapon'],['magnetic','dragon1'],['magnetic','dodge2'],['ice','hyper2'],['ice','wallColumn']];
  for(const form of Object.keys(GEM))critical.push([form,'idle']);
- for(const pose of Object.keys(ASSETS.fire))if(/^(?:enbu|hanabi|fireAir|houou|fireDash|karyu|kagero|soen)\d+$/.test(pose))critical.push(['fire',pose]);
+ for(const pose of Object.keys(ASSETS.fire))if(/^(?:enbu|hanabi|fireAir|houou|fireDash|karyu|kagero|soen|engetsu|kasha)\d+$/.test(pose))critical.push(['fire',pose]);
  for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku|shidare|hyakka)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all(critical.map(([form,key])=>loadSprite(form,key)));
 }

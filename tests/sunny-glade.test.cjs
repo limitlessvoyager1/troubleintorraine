@@ -344,14 +344,60 @@ test('Freezing Thrust holds its draw-back before a forward step, extension, and 
  assert.equal(heroKey(g),'charge1');assert(g.p.x>x);assert.equal(hits(g).length,1);
  ticks(g,5);assert.equal(heroKey(g),'charge2');
 });
-test('Fire wheel dives faster toward the ground and steers toward nearby enemies',()=>{
- const g=practice('fire',245);g.p.y=153;const from=g.p.x;
- g.playerMove('spin');ticks(g,7);const first=g.p.y;
- ticks(g,7);const second=g.p.y;
- assert(first-second>153-first);assert(g.p.x>from+90);
- ticks(g,14);assert.equal(g.p.y,0);assert(g.t.hp<g.t.max);
- const empty=practice('fire',580);empty.p.y=130;const x=empty.p.x;
- empty.playerMove('spin');ticks(empty,28);assert.equal(empty.p.x,x);assert.equal(empty.p.y,0);
+test('Kasha holds 12 startup frames, tracks a target below, grinds four times, then blasts and rebounds',()=>{
+ for(const dir of [-1,1]){
+  const g=practice('fire');
+  g.p.x=1610;g.p.y=150;g.t.x=1610+dir*164;g.d.x=g.t.x+dir*92;g.d.hp=g.d.max;
+  g.input.x=dir;
+  tap(g,'special');const m=g.p.move,k=m.kasha;
+  assert.equal(k.aim,g.t);
+  for(let i=0;i<11;i++){
+   assert.equal(g.applyDamage('hero',10,520,-dir,'Test attack'),false);
+   g.advance();assert.equal(g.p.y,150);assert.equal(g.p.x,1610);
+  }
+  g.advance();assert(g.p.y<150);assert((g.p.x-1610)*dir>0);
+  while(k.contact===undefined&&g.frame<34)g.advance();
+  assert.equal(k.target,g.t);assert.equal(hits(g)[0].move,'Kasha Grind');consumeHitstop(g,2);
+  for(let i=1;i<4;i++){ticks(g,4);assert.equal(hits(g).length,i+1);consumeHitstop(g,2);}
+  ticks(g,4);consumeHitstop(g,10);
+  assert.equal(hits(g).at(-1).move,'Kasha Explosion');
+  assert.equal(hits(g).at(-1).knocked,true);
+  assert(g.t.fireBurn.until>g.frame);
+  assert(g.t.vy>0);assert((g.t.recoil*dir)>0);
+  assert(g.timeline.some(h=>h.who==='dwarf'&&h.move==='Kasha Shockwave'&&!h.knocked));
+  const launchX=g.p.x,launchY=g.p.y;
+  ticks(g,7);assert(g.p.y>launchY);assert((g.p.x-launchX)*dir<0);
+  ticks(g,18);assert.equal(g.p.y,0);
+  const x=g.p.x;assert.equal(m.landedAt,g.frame);
+  ticks(g,17);assert.equal(g.p.move,m);assert.equal(g.p.x,x);
+  ticks(g,1);assert.equal(g.p.move,null);
+ }
+});
+test('Kasha whiffs at 45 degrees without a target and holds 36F after the ground ring',()=>{
+ const g=practice('fire',-310);g.p.y=120;
+ assert(g.playerMove('spin'));
+ const m=g.p.move;
+ assert.equal(m.kasha.aim,null);
+ ticks(g,12);const x=g.p.x,y=g.p.y;
+ ticks(g,1);assert.ok(Math.abs((g.p.x-x)-(y-g.p.y))<1e-8);
+ while(m.landedAt===undefined)ticks(g,1);
+ assert.equal(g.p.y,0);assert.equal(hits(g).length,0);
+ assert(g.effects.some(f=>f.kind==='kashaGround'));
+ const landing=g.p.x;
+ g.input.x=1;ticks(g,35);assert.equal(g.p.x,landing);assert.equal(g.p.move,m);
+ ticks(g,1);assert.equal(g.p.move,null);
+ const edge=practice('fire',143);edge.p.y=90;
+ edge.playerMove('spin');ticks(edge,30);
+ assert.equal(hits(edge).length,1);assert.equal(hits(edge)[0].move,'Kasha Ground Ring');
+ assert.equal(hits(edge)[0].knocked,false);
+});
+test('Kasha can be interrupted after invulnerability, and Sōen recolors the blast and burn',()=>{
+ const g=practice('fire',170);g.p.y=150;
+ g.playerMove('spin');ticks(g,16);assert.equal(g.applyDamage('hero',4,80,-1,'Test attack'),true);
+ assert.equal(g.p.move,null);
+ const blue=practice('fire',170);blue.p.y=150;blue.p.infernal=450;blue.p.infernalNext=450;
+ blue.playerMove('spin');ticks(blue,45);
+ assert(blue.effects.some(f=>f.kind==='kashaBlast'&&f.blue));assert.equal(blue.t.fireBurn.blue,true);
 });
 test('An elemental hit causes a brief reaction, and resistance suppresses only the corresponding effect',()=>{
  for(const form of ['fire','ice','storm','magnetic','earth']){
@@ -418,7 +464,7 @@ test('Every form keeps arrows at a fixed render height with the grounded silhoue
  }
 });
 test('All Fire moves register their intended impacts in the live simulation',()=>{
- const scenes=[['combo',104,3],['hyper',246,2],['spin',136,3],['shot',230,1],['power',230,2]];
+ const scenes=[['combo',104,3],['hyper',246,1],['spin',136,4],['shot',230,1],['power',230,2]];
  for(const [move,gap,count] of scenes){
   const g=practice('fire',gap);
   if(move==='spin')g.p.y=125;
@@ -428,7 +474,7 @@ test('All Fire moves register their intended impacts in the live simulation',()=
   for(let i=0;i<165;i++){
    if(move==='combo'&&(i===24||i===56))tap(g);
    g.advance();
-   for(const hit of g.effects)if(hit.kind==='fireImpact'){
+   for(const hit of g.effects)if(hit.kind==='fireImpact'||hit.kind==='engetsuHit'||hit.kind==='kashaGrind'){
     counts.add(hit);
     assert.equal(hit.blue,false);
    }
@@ -771,10 +817,10 @@ test('Triangle routes to the three Fire specials and Square charges Hanabi',()=>
   assert(neutral.ragingFlames);assert(neutral.effects.some(f=>f.kind==='soenBurst'&&f.blue));
   const forward=practice('fire',-270);
   firePad(forward,[3],[],[-.9,0],mapping);
-  assert.equal(forward.p.move.def.name,'Flame Crests');assert.equal(forward.p.move.dir,-1);
-  const aerial=practice('fire',245);aerial.p.y=155;
+  assert.equal(forward.p.move.def.name,'Engetsu');assert.equal(forward.p.move.dir,-1);
+  const aerial=practice('fire',170);aerial.p.y=155;
   firePad(aerial,[3],[],[0,0],mapping);
-  assert.equal(aerial.p.move.def.name,'Blazing Wheel');assert.equal(aerial.p.move.wheelTarget,aerial.t);
+  assert.equal(aerial.p.move.def.name,'Kasha');assert.equal(aerial.p.move.kasha.aim,aerial.t);
   const charge=practice('fire',110),square=mapping==='standard'?2:0;
   const attack=firePad(charge,[square],[],[0,0],mapping);
   ticks(charge,60);firePad(charge,[],attack,[0,0],mapping);
@@ -783,35 +829,93 @@ test('Triangle routes to the three Fire specials and Square charges Hanabi',()=>
   assert(charge.projectiles.some(q=>q.style==='hanabiBomb'));
  }
 });
-test('Flame Crests launch twice in quick succession and each travels three quarters of a screen',()=>{
+test('One Engetsu tap launches at 10F, recovers for 18F and travels exactly half a screen',()=>{
  const g=practice('fire',950);g.p.x=1200;g.t.hp=0;
  firePad(g,[3],[],[.9,0]);
- const seen=new Map();
- for(let i=0;i<100;i++){
-  ticks(g,1);
-  for(const q of g.projectiles){
-   if(!seen.has(q))seen.set(q,{start:q.x,life:q.life,fired:q.fired});
-   seen.get(q).end=q.x;
-  }
- }
- assert.equal(seen.size,2);
- const [first,second]=seen.values();
- assert.equal(second.fired-first.fired,12);
- for(const q of seen.keys())assert.equal(q.speed/60*50,840);
- assert(first.end-first.start>=820&&second.end-second.start>=820);
+ const m=g.p.move;assert.equal(g.p.engetsuMeter,4);
+ ticks(g,9);assert.equal(g.projectiles.length,0);
+ ticks(g,1);const [shot]=g.projectiles;assert.equal(shot.fired,10);
+ assert.equal(shot.remaining,560);assert.equal(shot.index,0);
+ ticks(g,17);assert.equal(g.p.move,m);
+ ticks(g,1);assert.equal(g.p.move,null);
+ ticks(g,7);assert.equal(g.projectiles.length,0);
+ assert.equal(shot.x-shot.startX,560);
+ assert.equal(g.effects.filter(f=>f.kind==='engetsuFizzle').length,1);
 });
-test('A crescent disappears at the first solid target it hits',()=>{
+test('Engetsu links five separately tapped swings, each with a 14F follow-up startup',()=>{
+ const g=practice('fire',500);
+ g.input.x=1;tap(g,'special');
+ const m=g.p.move;const shots=[],poses=[];
+ ticks(g,10);
+ for(let i=0;i<5;i++){
+  const q=g.projectiles.find(q=>q.index===i);
+  assert(q);shots.push(q);poses.push(heroKey(g));
+  if(i===4)break;
+  ticks(g,3);tap(g,'special');assert.equal(g.p.engetsuMeter,3-i);
+  ticks(g,13);assert.equal(g.projectiles.some(q=>q.index===i+1),false);
+  ticks(g,1);
+ }
+ assert.deepEqual(poses,['engetsu1','engetsu3','engetsu5','engetsu7','engetsu9']);
+ assert.deepEqual(shots.map(q=>q.fired),[10,27,44,61,78]);
+ assert(shots[4].height>shots[3].height&&shots[4].damage>shots[3].damage);
+ assert(shots[1].tilt>0&&shots[4].tilt<0);
+ tap(g,'special');ticks(g,19);assert.equal(g.p.move,m);
+ ticks(g,1);assert.equal(g.p.move,null);assert.equal(g.p.engetsuMeter,0);
+ tap(g,'special');assert.equal(g.p.move,null);
+ g.input.x=0;ticks(g,90);assert.equal(g.p.engetsuMeter,1);
+});
+test('Engetsu drops the link on direction release, a late tap or empty meter',()=>{
+ for(const why of ['released','late','empty']){
+  const g=practice('fire',550);
+  if(why==='empty')g.p.engetsuMeter=1;
+  g.input.x=1;tap(g,'special');ticks(g,10);
+  if(why==='released'){g.input.x=0;ticks(g,1);g.input.x=1;}
+  if(why==='late')ticks(g,13);
+  tap(g,'special');
+  assert.equal(g.p.move.engetsu.index,0);
+  ticks(g,20);assert.equal(g.p.move,null);
+  assert.equal(g.projectiles.some(q=>q.index>0),false);
+ }
+});
+test('An Engetsu crescent hits the first solid target, bypasses knocked down foes, and keeps Sōen color',()=>{
  for(const dir of [-1,1]){
   for(const wallFirst of [true,false]){
    const g=practice('fire');g.p.x=1660;
    g.wall={x:g.p.x+dir*(wallFirst?200:370),hp:3,until:300,dir:0};
    g.t.x=g.p.x+dir*(wallFirst?370:200);
    firePad(g,[3],[],[dir,0]);ticks(g,80);
-   assert.equal(hits(g).length,wallFirst?0:2);
-   assert.equal(g.wall.hp,wallFirst?1:3);
+   assert.equal(hits(g).length,wallFirst?0:1);
+   assert.equal(g.wall.hp,wallFirst?2:3);
    assert.equal(g.projectiles.length,0);
   }
+  const g=practice('fire');g.p.x=1660;g.t.x=1660+135*dir;g.t.down=90;
+  g.d.hp=g.d.max;g.d.x=1660+285*dir;g.p.infernal=550;g.p.infernalNext=550;
+  firePad(g,[3],[],[dir,0]);ticks(g,10);
+  assert.equal(g.projectiles[0].blue,true);
+  ticks(g,18);
+  assert.equal(hits(g).length,0);
+  assert.equal(g.timeline.filter(e=>e.who==='dwarf'&&e.move==='Engetsu').length,1);
+  assert.equal(g.d.fireBurn.blue,true);
+  assert.equal(g.effects.some(f=>f.kind==='engetsuHit'&&f.blue),true);
  }
+});
+test('Engetsu refreshes one burn timer and uses four hitstop frames or six for the finisher',()=>{
+ const g=practice('fire',170),contacts=[];
+ g.input.x=1;tap(g,'special');
+ for(let i=0;i<180;i++){
+  const s=g.p.move?.engetsu;
+  if(s&&g.frame===s.release+2)tap(g,'special');
+  const n=hits(g).length;
+  g.advance();
+  if(hits(g).length>n){
+   contacts.push({stop:g.hitstopFrames,next:g.t.fireBurn.next,hit:g.frame,until:g.t.fireBurn.until});
+   consumeHitstop(g,contacts.at(-1).stop);
+  }
+ }
+ assert.deepEqual(contacts.map(h=>h.stop),[4,4,4,4,6]);
+ assert.equal(contacts[0].next,contacts[1].next);
+ assert(contacts.every(h=>h.until-h.hit===120));
+ assert(g.t.down<=g.frame);
 });
 test('Sōen guards a 40-frame activation, clears nearby enemies at frame 16, and cannot stack',()=>{
  const g=practice('fire',95),hp=g.p.hp;
