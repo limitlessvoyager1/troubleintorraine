@@ -2288,13 +2288,28 @@ function runningFlameTip(placement,rising){
  return effectPoint(placement,joint[0]+dx*Math.cos(angle)-dy*Math.sin(angle),
   joint[1]+dx*Math.sin(angle)+dy*Math.cos(angle));
 }
+// Match upright poses to the form's standing silhouette. Running has a lower stance.
+const MOVEMENT_HEIGHT={
+ normal:{idle:152,walk:152,run:149},
+ earth:{walk:165,run:151},
+ fire:{walk:158,run:153},
+ ice:{walk:154,run:151},
+ storm:{walk:153,run:150},
+ magnetic:{walk:163,run:159}
+};
+function movementSprite(form,pose,asset){
+ const action=pose==='idle'?pose:/^(walk|run)[0-3]$/.exec(pose)?.[1];
+ const height=MOVEMENT_HEIGHT[form]?.[action];
+ if(!height)return asset;
+ return {...asset,scale:height/(asset.image.height*REINA_SCALE)};
+}
 function heroPlacement(g,offset){
  const p=g.p,x=p.x-offset,y=FLOOR-p.y;
  const form=p.move?.form??g.currentGem(),pose=heroKey(g);
  const native=Boolean(art[form]?.[pose]);
  const fallback=pose==='knockAir'||pose==='knockGround'?'down':pose==='recover'?'dodge3':pose;
  const asset=pose==='unarmedKick'?spriteAt('normal','drop2'):spriteAt(form,native?pose:fallback);
- const fitted=/^(shot|power)[0-3]$/.test(pose)?fletchSprite(form,asset):asset;
+ const fitted=/^(shot|power)[0-3]$/.test(pose)?fletchSprite(form,asset):movementSprite(form,pose,asset);
  const surgeHeight={dragon0:278,dragon1:245,dragon2:216,dragon3:279};
  const bodyScale=form==='storm'&&p.move?.id==='dragon'&&surgeHeight[pose]?
   141/surgeHeight[pose]:fitted.scale*REINA_SCALE;
@@ -2385,7 +2400,7 @@ function paintSurgeCharge(c,g,x,y){
 }
 function paintHero(c,g,offset){
  const p=g.p,placement=heroPlacement(g,offset);
- const {key:base,form,placedY,x,y,mirror,tilt}=placement;
+ const {key:base,form,pose,placedY,x,y,mirror,tilt}=placement;
  const key=form==='fire'&&g.ragingFlames?infernalBody(base):base;
  ellipse(c,x,FLOOR+2,Math.max(18,30-p.y*.08),4,'#29352764');
  formAura(c,g,x,y,form,false,placement);
@@ -2397,6 +2412,11 @@ function paintHero(c,g,offset){
   if(surge){
    const age=g.frame-p.surgeStarted,flash=age<6?1-age/6:Math.max(0,1-(age%12)/4)*.70;
    if(flash>0)c.filter='brightness('+(1+2.25*flash)+') saturate('+(1-.55*flash)+')';
+  }
+  if(form==='normal'&&pose==='idle'){
+   const [handX,handY]=effectPoint(placement,33,163);
+   const sword=magneticWeapon();
+   sprite(c,{...sword,scale:.21},handX,handY,mirror,mirror?-2.13:2.13);
   }
   sprite(c,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge);c.restore();
  }

@@ -402,7 +402,8 @@ test('Every form keeps arrows at a fixed render height with the grounded silhoue
   }
   const grounded=practice(form);
   const p=heroPlacement(grounded,0);
-  assert.ok(Math.abs(p.key.scale-art[form].idle.scale*1.10)<1e-10,form);
+  const idleScale=form==='normal'?152/p.key.image.height:art[form].idle.scale*1.10;
+  assert.ok(Math.abs(p.key.scale-idleScale)<1e-10,form);
   assert.ok(Math.abs(p.placedY+(327-p.key.py)*p.key.scale-FLOOR)<.00001);
   const heights=new Set();
   for(const command of ['shot','power']){
@@ -1115,4 +1116,36 @@ test('The sixth Ice Wall block catches projectiles at its new height',()=>{
  assert.equal(g.wall.hp,2);assert.equal(g.projectiles.length,0);
  g.projectiles.push(axe(ICE_WALL_HEIGHT+1));ticks(g,1);
  assert.equal(g.wall.hp,2);assert.equal(g.projectiles.length,1);
+});
+
+test('Idle, walk, and run use consistent scale and grounded contact across all forms',()=>{
+ const forms=['normal','earth','ice','fire','storm','magnetic'];
+ const old={...art};
+ try{
+  for(const form of forms){
+   const frames=['idle','walk0','walk1','walk2','walk3','run0','run1','run2','run3'];
+   art[form]={};
+   for(const name of frames){
+    let frame=ASSETS[form][name];
+    while(frame.alias)frame=ASSETS[form][frame.alias];
+    const maxY=Math.max(...frame.support.map(([,y])=>y));
+    art[form][name]={...frame,image:{width:318,height:Math.round(maxY)+2}};
+   }
+   const g=practice(form),idle=heroPlacement(g,0),idleHeight=idle.key.scale*idle.key.image.height;
+   for(const face of [-1,1])for(const speed of [165,290]){
+    g.p.face=face;
+    g.p.speed=speed;
+    const heights=[];
+    for(let i=0;i<4;i++){
+     g.p.distance=i*(speed>250?33:27)+.5;
+     const pose=heroPlacement(g,0);
+     assert.equal(pose.pose,(speed>250?'run':'walk')+i);
+     assert.equal(effectPoint(pose,0,Math.max(...pose.key.support.map(([,y])=>y)))[1],FLOOR);
+     heights.push(pose.key.scale*pose.key.image.height);
+    }
+    assert.ok(Math.max(...heights)-Math.min(...heights)<1e-9,form);
+    assert.ok(Math.abs(heights[0]-idleHeight)<16,form);
+   }
+  }
+ }finally{Object.assign(art,old);}
 });
