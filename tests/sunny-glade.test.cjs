@@ -525,16 +525,55 @@ test('Fire forward aerial kick plants on landing and holds a short, inactive rec
   g.tick();assert((g.p.x-planted)*side>0);
  }
 });
-test('Fire combo taps connect a little sooner while retaining three separate hits',()=>{
+test('Enbu uses deliberate three-part timing, knockdown and exact hitstop',()=>{
  const g=practice('fire',102);
- const expected=[9,8,8];
- for(const [index,first] of expected.entries()){
+ const expected=[[9,4,14,4],[10,5,16,5],[18,5,30,12]];
+ for(const [index,[first,active,recovery,stop]] of expected.entries()){
   tap(g);
-  const move=g.p.move;
-  assert.equal(move.comboIndex,index);assert.equal(move.def.windows[0].first,first);
-  ticks(g,move.def.length);
+  const move=g.p.move,w=move.def.windows[0],x=g.p.x;
+  assert.equal(move.def.name,'Enbu');assert.equal(move.comboIndex,index);
+  assert.deepEqual([w.first,w.last-w.first+1,move.def.length-w.last-1],[first,active,recovery]);
+  ticks(g,first);
   assert.equal(hits(g).length,index+1);
+  assert.equal(g.hitstopFrames,stop);
+  assert.equal(hits(g).at(-1).knocked,index===2);
+  assert.ok(!g.effects.some(f=>f.kind==='enbuGround')||index===2);
+  if(index===1){
+   assert.equal(g.t.vy,0);assert.ok(g.p.x-x>17);
+   assert.ok(g.effects.some(f=>f.kind==='enbuCross'&&!f.reverse));
+  }
+  for(let i=0;i<stop;i++){const frozen=g.frame;g.advance();assert.equal(g.frame,frozen);}
+  if(index===1){
+   ticks(g,2);
+   assert.ok(g.effects.some(f=>f.kind==='enbuCross'&&f.reverse));
+   assert.equal(hits(g).length,2);
+  }
+  ticks(g,move.def.length-first-(index===1?2:0));
  }
+ assert.equal(g.p.move,null);
+ assert.ok(g.t.down>g.frame);
+});
+test('Enbu burns for two seconds, extends the burn on Gōka, and respects fire resistance',()=>{
+ for(const resist of [false,true]){
+  const g=practice('fire',95);
+  if(resist)g.t.resistances=['fire'];
+  tap(g);ticks(g,9);
+  const hp=g.t.hp;
+  assert.equal(Boolean(g.t.enbuBurn),!resist);
+  ticks(g,120);
+  assert.ok(Math.abs(g.t.hp-hp+(resist?0:8))<.01);
+ }
+ const blue=practice('fire',102);
+ blue.p.infernal=1000;blue.p.infernalNext=1000;
+ for(let i=0;i<2;i++){tap(blue);ticks(blue,blue.p.move.def.length);}
+ blue.d.hp=blue.d.max;blue.d.x=blue.p.x+213;
+ tap(blue);ticks(blue,18);
+ assert.ok(blue.effects.some(f=>f.kind==='enbuGround'&&f.blue));
+ assert.equal(blue.t.enbuBurn.until-blue.frame,180);
+ assert.equal(blue.t.elements.fire.blue,true);
+ ticks(blue,4);
+ assert.equal(blue.timeline.filter(e=>e.who==='dwarf'&&e.move==='Enbu').length,1);
+ assert.ok(blue.d.down>blue.frame&&blue.d.enbuBurn.blue);
 });
 test('Confirmed Fire impact slows simulation briefly and manual stepping stays exact',()=>{
  const hit=practice('fire');hit.playerMove('charge');
