@@ -122,6 +122,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="assets/hanafubuki.js"></script>
 <script src="assets/sakura-tsumuji.js"></script>
 <script src="assets/reina-jump.js"></script>
+<script src="assets/hien-zan.js"></script>
 <script>
 /* BEGIN TORRAINE ELEMENTAL EFFECTS */
 (function(root){
@@ -691,6 +692,7 @@ const GLADE_MUZZLES={"normal":{"shot":[49,98],"power":[49,98]},"earth":{"shot":[
 
 
 
+
 'use strict';
 
 const W=1120,H=630,FLOOR=477,HZ=60,DT=1/HZ,GRAVITY=1370;
@@ -704,7 +706,7 @@ const REINA_SCALE=1.10, REINA_STANDING_HEIGHT=166;
 const CHARGE_FRAMES=HZ, ICE_FREEZE_FRAMES=3*HZ, ICE_THAW_FRAMES=12;
 const FIRE_KICK_LANDING_FRAMES=13;
 const FLYING_KICK_LANDING_FRAMES=15;
-const usesFlyingKick=form=>form==='normal'||form==='earth';
+const usesFlyingKick=form=>form==='earth';
 const ICE_WALL_BLOCKS=6,ICE_WALL_BLOCK_HEIGHT=28,ICE_WALL_HEIGHT=ICE_WALL_BLOCKS*ICE_WALL_BLOCK_HEIGHT;
 const ICE_RAY_TIP=[312,65];
 const FIREBALL_RADIUS=23, FIREBALL_SPEED=700, FIREBALL_LIFE=15;
@@ -772,13 +774,19 @@ const REINA_AIR_ATTACKS={
  drop:{name:'Ōka Geri',startup:6,active:6,damage:21,stop:4}
 };
 const reinaAirAttack=m=>m?.form==='normal'?REINA_AIR_ATTACKS[m.id]:null;
+const HIEN_ZAN={startup:8,impact:10,landing:15,active:8,recovery:22,reach:158};
+const isHienZan=m=>m?.form==='normal'&&m.id==='flying';
+function hienBladeAngle(age){
+ const active=age-HIEN_ZAN.startup;
+ return active<=2?Math.PI*(-1/3+clamp(active/2,0,1)/3):Math.PI*2/3*clamp((active-2)/5,0,1);
+}
 const OVERRIDES={
  fire:{
   combo:{cues:[.15,.42,.71]},charge:{damage:[34],cues:[.42]},flying:{damage:[6,7,10],cues:[.32,.40,.48],duration:.91,range:119},dragon:{damage:[],cues:[.37]},
   hyper:{damage:[14,16],cues:[.24,.43],duration:.81},dodge:{damage:[],cues:[]}
  },
  normal:{combo:{name:'Hanafubuki',damage:HANAFUBUKI.map(hit=>hit.damage),cues:HANAFUBUKI.map(hit=>hit.startup/HZ),duration:2.07},charge:{name:'Sakura Tsumuji',duration:40/HZ,cues:[6/HZ,16/HZ],damage:[18,34],range:148},
-  slash:{name:'Rakka',cues:[5/HZ]},drop:{name:'Ōka Geri',cues:[6/HZ]},flying:{travel:280}},
+  slash:{name:'Rakka',cues:[5/HZ]},drop:{name:'Ōka Geri',cues:[6/HZ]},flying:{name:'Hien Zan',duration:38/HZ,cues:[8/HZ],damage:[28],range:158,travel:0}},
  earth:{charge:{damage:[30,13],cues:[.41,.63]},flying:{travel:280}},
  ice:{
   combo:{cues:[.18,.46,.77],duration:1.08},
@@ -835,7 +843,7 @@ class Glade{
   this.reset();
  }
  reset(place=this.options.start){
-  this.cancelManipulation();this.frame=0;this.visualFrame=0;this.chargeGesture=null;this.comboLink=null;this.slowUntil=0;this.hitstopFrames=0;this.hanafubukiImpact=null;this.sakuraImpact=null;this.motionCarry=0;this.lastFireImpact=null;
+  this.cancelManipulation();this.frame=0;this.visualFrame=0;this.chargeGesture=null;this.comboLink=null;this.slowUntil=0;this.hitstopFrames=0;this.hanafubukiImpact=null;this.sakuraImpact=null;this.hienImpact=null;this.motionCarry=0;this.lastFireImpact=null;
   this.effects=[];this.projectiles=[];this.magneticBlade=null;this.magneticRecall=null;this.magneticWave=null;this.metalLift=null;this.timeline=[];this.last=null;this.lastMove={};this.wall=null;this.vortex=null;
   this.looseObjects=[{x:1580,y:0,kind:'branch'},{x:1840,y:0,kind:'stone'}];
   this.lake={progress:0,frozen:false,crossed:false,splash:null};
@@ -932,6 +940,11 @@ class Glade{
   }
   if(this.manipulation)return;
   if(pressed){
+   if(kind==='attack'&&!p.move&&this.currentGem()==='normal'&&p.y===0&&!p.leap&&this.input.x&&this.input.run){
+    this.chargeGesture=null;
+    this.playerMove('flying');
+    return;
+   }
    if(kind==='attack'&&this.currentGem()==='normal'&&p.leap){
     if(p.leap.launched)this.command('attack');
     return;
@@ -960,8 +973,10 @@ class Glade{
   if(!isSakuraGesture(gesture)&&held>=CHARGE_FRAMES){
    this.comboLink=null;if(p.move?.id==='combo')p.move=null;
    this.playerMove(['power','arrowTrigger'].includes(kind)?'power':'charge');
-  }else if(kind==='attack')this.command('attack');
-  else if(kind==='arrowTrigger')this.command('shot');
+  }else if(kind==='attack'){
+   if(gesture.form==='normal'&&p.y<=2&&!p.move)this.playerMove('combo');
+   else this.command('attack');
+  }else if(kind==='arrowTrigger')this.command('shot');
  }
  useLakeAction(){
   if(this.room!==LAKE.room||this.lake.frozen)return false;
@@ -1032,6 +1047,8 @@ class Glade{
   const p=this.p,form=this.currentGem();
   if(!REGULAR_MOVES[id]||p.move||p.down>this.frame||p.stagger>this.frame||p.hp<=0)return false;
   if(id==='dodge'&&(p.y>0||p.vy>0)&&form!=='storm')return false;
+  const hien=form==='normal'&&id==='flying';
+  if(hien&&(p.y>0||p.vy!==0||p.leap||!this.input.run||!this.input.x||p.hienRunSpent))return false;
   let def=playerDefinition(form,id),comboIndex=0,comboCount=0;
   const aerial=form==='normal'?REINA_AIR_ATTACKS[id]:null;
   if(aerial){
@@ -1041,6 +1058,13 @@ class Glade{
    def={...def,length:aerial.startup+aerial.active,windows:[
     windowOf(aerial.startup,aerial.active,aerial.damage,id==='drop'?142:125,id==='drop'?23:104,0)]};
    if(p.leap)p.leap.attackUsed=true;
+  }
+  if(hien){
+   const {startup,active,recovery,reach}=HIEN_ZAN;
+   def={...def,length:startup+active+recovery,windows:[windowOf(startup,active,28,reach,126,0)]};
+   p.face=Math.sign(this.input.x);p.recoil=0;p.hienRunSpent=true;
+   this.fx('hienTakeoff',p.x,0,{dir:p.face,life:18});
+   this.sound?.('hienStep');
   }
   if(isSakuraMove({id,form})){
    if(p.y>2)return false;
@@ -1068,7 +1092,7 @@ class Glade{
   if(def.rise&&['normal','earth'].includes(form))p.vy=def.rise*(form==='earth'?Math.sqrt(.82):1);
   if(id==='drop'&&form==='fire'&&p.y===0)p.vy=365;
   if(id==='slash'&&form==='fire'&&p.y>0)p.vy=Math.min(p.vy,100);
-  if(id==='flying'&&p.y===0&&usesFlyingKick(form))p.vy=form==='earth'?348:386;
+  if(id==='flying'&&p.y===0&&usesFlyingKick(form))p.vy=348;
   const m=p.move={id,form,def,start:this.frame,dir:p.face,spent:new Set(),contacts:new Set(),comboIndex,comboCount};
   if(aerial&&id==='slash')this.fx('rakkaGlint',p.x,p.y,{dir:m.dir,life:5});
   if(isSakuraMove(m)){
@@ -1253,12 +1277,12 @@ class Glade{
   }
   if(target.down<=this.frame||uppercutFinish)target.recoil=target.frozenUntil>this.frame?0:force*dir;
   const magneticKnock=which!=='hero'&&element==='magnetic'&&force>=510;
-  const okaKnock=which!=='hero'&&source?.form==='normal'&&source.id==='drop';
-  const knocked=which==='hero'&&force>=510||uppercutFinish||magneticKnock||okaKnock;
+  const reinaKnock=which!=='hero'&&(isHienZan(source)||source?.form==='normal'&&source.id==='drop');
+  const knocked=which==='hero'&&force>=510||uppercutFinish||magneticKnock||reinaKnock;
   if(target.frozenUntil<=this.frame&&(knocked||launch>95))target.vy=Math.max(target.vy,launch);
   if(knocked){
    target.down=this.frame+(uppercutFinish?57:49);target.move=null;
-   if(uppercutFinish||magneticKnock||okaKnock){target.downStart=this.frame;target.downDir=dir;target.downLanded=false;}
+   if(uppercutFinish||magneticKnock||reinaKnock){target.downStart=this.frame;target.downDir=dir;target.downLanded=false;}
   }
   else if(which==='hero'&&form!=='earth'){
    this.chargeGesture=null;this.comboLink=null;
@@ -1428,6 +1452,35 @@ class Glade{
  }
  jumpGravity(){
   return this.p.leap&&!this.p.double&&this.currentGem()==='normal'?REINA_JUMP_GRAVITY:GRAVITY;
+ }
+ hienContact(m,w,age){
+  const p=this.p,dir=m.dir;
+  if(this.room===1)for(const enemy of this.enemies()){
+   const index=enemy===this.d?1:0,dx=(enemy.x-p.x)*dir;
+   if(enemy.hp<=0||m.contacts.has(index)||dx<0||dx>w.reach+enemyRadius(enemy))continue;
+   const hitY=[];
+   const angle=hienBladeAngle(age),from=hienBladeAngle(age-.9);
+   for(let i=0;i<5;i++){
+    const a=from+(angle-from)*i/4;
+    for(const radius of [22,57,90,125,158]){
+     const x=Math.max(0,Math.cos(a)*radius);
+     if(Math.abs(x-dx)>enemyRadius(enemy)+16)continue;
+     hitY.push(Math.max(0,p.y+84-Math.sin(a)*radius*.76));
+    }
+   }
+   const contact=hitY.find(y=>y>=enemy.y-13&&y<=enemy.y+enemyHeight(enemy)+13);
+   if(contact===undefined)continue;
+   const force=age===HIEN_ZAN.impact?610:500;
+   if(!this.applyDamage(this.enemyKey(enemy),w.damage,force,dir,m.def.name,151,'normal',0,m))continue;
+   m.contacts.add(index);
+   this.fx('hienHit',enemy.x-dir*enemyRadius(enemy)*.5,clamp(contact,enemy.y+18,enemy.y+enemyHeight(enemy)),
+    {dir,life:22});
+  }
+  if(age>=HIEN_ZAN.impact&&m.contacts.size&&!m.hienStopped){
+   m.hienStopped=true;this.hitstopFrames=Math.max(this.hitstopFrames,6);
+   this.hienImpact=this.visualFrame;
+   this.sound?.('hienImpact');
+  }
  }
  reinaAirContact(m,w){
   if(this.room!==1)return;
@@ -1652,7 +1705,8 @@ class Glade{
  updatePlayer(){
   const p=this.p,m=p.move,form=this.currentGem();
   if(p.hp<=0)return;
-  const petalStrike=hanafubukiStep(m),aerial=reinaAirAttack(m),leap=p.leap;
+  const petalStrike=hanafubukiStep(m),aerial=reinaAirAttack(m),leap=p.leap,hien=isHienZan(m);
+  if(!this.input.run&&!hien)p.hienRunSpent=false;
   if(leap&&!leap.launched){
    if(p.down>this.frame||p.stagger>this.frame)p.leap=null;
    else if(this.frame<leap.launch)return;
@@ -1698,9 +1752,14 @@ class Glade{
   const rate=form==='earth'?.88:p.surge>this.frame?1.18:1;
   if(p.down<=this.frame&&p.stagger<=this.frame){
    if(!m){
-    const speed=this.manipulation||isSakuraGesture(this.chargeGesture)?0:this.input.run?352:205;
+    const speed=this.manipulation||isSakuraGesture(this.chargeGesture)?0:
+     this.input.run&&!(form==='normal'&&p.hienRunSpent)?352:205;
     if(this.input.x&&!leap&&!this.manipulation&&!isSakuraGesture(this.chargeGesture))p.face=Math.sign(this.input.x);
     this.travel(p,leap?leap.dir*232:this.input.x*speed*rate*(this.input.guard?.45:1));
+    if(form==='normal'&&p.y===0&&Math.abs(p.speed)>250&&this.frame%7===0){
+     this.fx('hienRun',p.x-p.face*19,0,{dir:p.face,life:13});
+     this.sound?.('hienStep');
+    }
    }else{
     const age=this.frame-m.start;
     let speed=fireKick&&age>=m.def.length?0:m.def.travel;
@@ -1751,6 +1810,20 @@ class Glade{
      speed=age<6?125:age>=8&&age<16?70:age>=19&&age<=22?-73:0;
      if(age===20)this.fx('dust',p.x-m.dir*17,0,{life:16});
     }
+    if(hien){
+     p.y=age<HIEN_ZAN.landing?27*Math.sin(age*Math.PI/HIEN_ZAN.landing):0;
+     p.vy=0;
+     speed=age<16?930:930*clamp(1-(age-16)/20,0,1);
+     if(age===5){this.fx('hienGlint',p.x,p.y,{dir:m.dir,life:6});this.sound?.('hienGlint');}
+     if(age===8){
+      this.fx('hienCrescent',p.x,p.y,{dir:m.dir,life:38,move:m});
+      m.hienTrail=this.effects.at(-1);this.sound?.('hienSwing');
+     }
+     if(age===15&&m.hienTrail)m.hienTrail.endX=p.x+m.dir*speed*DT;
+     if(age===15)this.fx('hienGround',p.x,0,{dir:m.dir,life:24});
+     if(age>=16&&age<33&&age%3===1)this.fx('hienSkid',p.x,0,{dir:m.dir,life:22});
+     if(age===35)this.fx('hienFlick',p.x,p.y+65,{dir:m.dir,life:14});
+    }
     if(aerial)speed=m.id==='drop'?(age<aerial.startup?248:age<=m.def.windows[0].last?310:198):0;
     this.travel(p,m.dir*speed*rate);
     if(petalStrike&&age===(m.comboIndex===4?14:m.comboIndex===3?17:-1)){
@@ -1782,6 +1855,10 @@ class Glade{
     const hover=m.id==='spin'&&['ice','storm','magnetic'].includes(m.form);
     if(hover&&age<40){p.y=Math.max(p.y,89);p.vy=0;}
     for(const [i,w] of m.def.windows.entries()){
+     if(hien){
+      if(age>=w.first&&age<=w.last)this.hienContact(m,w,age);
+      continue;
+     }
      if(aerial){
       if(age===w.first){
        this.fx(m.id==='drop'?'okaSpeed':'rakkaSweep',p.x,p.y,{dir:m.dir,life:m.id==='drop'?8:10,move:m});
@@ -1811,7 +1888,7 @@ class Glade{
     }
    }
   }
-  if(!petalStrike&&m?.wheelStart===undefined&&!teleporting&&!(m?.form==='magnetic'&&m.id==='spin'&&this.frame-m.start<40))this.physics(p,30,WORLD-30,this.jumpGravity());
+  if(!hien&&!petalStrike&&m?.wheelStart===undefined&&!teleporting&&!(m?.form==='magnetic'&&m.id==='spin'&&this.frame-m.start<40))this.physics(p,30,WORLD-30,this.jumpGravity());
   if(p.y<1e-8&&p.vy<=0&&(aerial||p.leap?.launched)){
    p.y=0;p.vy=0;
    p.leap=null;p.normalLandAt=this.frame;
@@ -2375,6 +2452,9 @@ function heroKey(g){
   return ['power','arrowTrigger'].includes(g.chargeGesture.kind)?'power1':g.chargeGesture.form==='ice'?'charge3':'charge0';
  if(m){
   const age=g.frame-m.start,percent=age/m.def.length;
+  if(isHienZan(m))return age<2?'hien4':age<5?'hien5':age<8?'hien0':age<10?'hien3':
+   age<12?'hien1':age<15?'hien6':age<17?'hien2':age<21?'hien7':age<27?'hien8':
+   age<31?'hien9':age<35?'hien10':age<37?'hien11':'idle';
   if(reinaAirAttack(m)){
    if(m.landedAt!==undefined){
     const elapsed=g.frame-m.landedAt;
@@ -3917,6 +3997,63 @@ function paintReinaAirEffects(c,g,offset){
   }
  }
 }
+function paintHienEffects(c,g,offset){
+ for(const f of g.effects){
+  if(!f.kind.startsWith('hien'))continue;
+  const age=g.frame-f.start,u=clamp(age/f.life,0,1),alpha=1-u,d=f.dir;
+  if(alpha<=0)continue;
+  let x=f.x-offset,y=FLOOR-f.y;
+  if(f.kind==='hienGlint'){
+   const place=heroPlacement(g,offset);
+   if(place.pose==='hien0'&&place.key.tip){
+    [x,y]=effectPoint(place,...place.key.tip);
+    sakuraStar(c,x,y,17-10*u,alpha);
+   }
+  }else if(f.kind==='hienCrescent'){
+   const m=f.move,moveAge=g.frame-m.start;
+   const player=g.p;
+   x=(moveAge<HIEN_ZAN.landing?player.x:f.endX??f.x)-offset+10*d;
+   y=FLOOR-(moveAge<HIEN_ZAN.landing?player.y:0)-80;
+   const end=hienBladeAngle(moveAge+.55),fade=1-clamp((age-13)/14,0,1);
+   const points=Array.from({length:43},(_,i)=>{
+    const a=-Math.PI/3+(end+Math.PI/3)*i/42;
+    return [x+Math.cos(a)*153*d,y+Math.sin(a)*(a<0?122:79)];
+   });
+   if(fade>0)for(let i=1;i<points.length;i++){
+    const [ax,ay]=points[i-1],[bx,by]=points[i];
+    const taper=Math.sin(i/43*Math.PI)**.51;
+    stroke(c,ax,ay,bx,by,rgb('255,120,194',fade*.5),14*taper+7);
+    stroke(c,ax,ay,bx,by,rgb('255,198,231',fade*.89),10*taper+4);
+    stroke(c,ax,ay,bx,by,rgb('255,255,255',fade),7*taper+1);
+   }
+   for(let i=0;i<Math.floor(10+u*137);i++){
+    const [px,py]=points[i%points.length],q=i*2.399963;
+    const spread=u*126*(.43+i%7*.103);
+    sakuraPetal(c,px+Math.cos(q)*spread+d*u*23,py+Math.sin(q)*spread+u*u*45,
+     q+u*(i%2?-8:8),1.25+i%5*.69,alpha*(.65+i%3*.15));
+   }
+  }else if(f.kind==='hienHit'){
+   sakuraStar(c,x,y,29*alpha+4,alpha);
+   for(let i=0;i<26;i++){
+    const a=i*2.398,r=u*(40+i%8*8);
+    sakuraPetal(c,x+Math.cos(a)*r+d*u*18,y+Math.sin(a)*r+17*u*u,a+u*8,2+i%4*.68,alpha);
+   }
+  }else if(f.kind==='hienFlick'){
+   poly(c,[[x+19*d,y+14],[x+40*d,y+1],[x+52*d,y-19]],rgb('255,198,231',alpha),1.5);
+   for(let i=0;i<5;i++)sakuraPetal(c,x+d*(25+i*7+u*14),y-i*4+10*u,i,2,alpha);
+  }else{
+   const skid=f.kind==='hienSkid',ground=f.kind==='hienGround',sprint=f.kind==='hienRun';
+   if(skid)stroke(c,x-d*(39+u*20),FLOOR+2,x+d*24,FLOOR+1,rgb('84,51,47',alpha*.54),2.6);
+   for(let i=0;i<(sprint?4:8);i++){
+    const px=x-d*(8+i*8+u*33),py=y-2-(i%3)*3-u*(9+i%3*8);
+    ellipse(c,px,py,4+i*.52+u*8,1.7+u*4,rgb('208,167,122',alpha*.57));
+    if(ground&&u<.6)stroke(c,px,py,px-d*(3+i*1.1),py-4-i%4,rgb('255,225,171',alpha),1.35);
+    if(f.kind==='hienTakeoff')sakuraPetal(c,px,py-5,i+u*5,2.4,alpha*.8);
+    if(sprint&&i<3)stroke(c,px,py-28-i*11,px-d*15,py-27-i*11,rgb('255,249,245',alpha*.77),1.1);
+   }
+  }
+ }
+}
 function effects(c,g,offset){
  if(g.vortex){
   c.save();
@@ -4360,7 +4497,9 @@ function paint(c,g,settings={}){
  const sakura=g.sakuraImpact,burst=sakura?g.visualFrame-sakura.frame:Infinity;
  const impact=g.hanafubukiImpact?g.visualFrame-g.hanafubukiImpact.frame:Infinity;
  const hit=g.lastFireImpact,elapsed=hit?g.visualFrame-hit.frame:Infinity;
- const shake=burst<16?Math.sin(burst*1.78)*(1-burst/16)*(sakura.kick?10:3):
+ const hienHit=g.visualFrame-(g.hienImpact??-Infinity);
+ const shake=hienHit<16?Math.sin(hienHit*1.73)*(1-hienHit/16)*10:
+  burst<16?Math.sin(burst*1.78)*(1-burst/16)*(sakura.kick?10:3):
   impact<18?8*Math.sin(impact*1.65)*(1-impact/18):elapsed<20?(hit.heavy?5.5:2.4)*Math.sin(elapsed*1.15)*(1-elapsed/20):0;
  c.save();
  if(shake){c.translate(W/2+shake,H/2+shake*.36);c.scale(1.012,1.012);c.translate(-W/2,-H/2);}
@@ -4374,10 +4513,10 @@ function paint(c,g,settings={}){
  darkness.addColorStop(0,'#1c2b21bd');darkness.addColorStop(1,'#1c2b2100');
  c.fillStyle=darkness;c.fillRect(0,0,W,122);
  paintGladeMotes(c,g,time);
- const wheelInFront=g.p.move?.wheelStart!==undefined&&g.frame-g.p.move.start<28;
+ const heroInFront=isHienZan(g.p.move)||g.p.move?.wheelStart!==undefined&&g.frame-g.p.move.start<28;
  if(g.room===0){
   round(c,892,394,185,29,6,'#2c3b25d6');text(c,'TRAIL TO THE CLEARING  →',985,413,12,'#f8eaca','center',true);
- }else if(g.room===1)for(const enemy of g.enemies())if(enemy.x<g.p.x||wheelInFront)paintEnemy(c,g,offset,enemy);
+ }else if(g.room===1)for(const enemy of g.enemies())if(enemy.x<g.p.x||heroInFront)paintEnemy(c,g,offset,enemy);
  if(g.room===1&&g.p.x>=ARENA_END-210){
   round(c,946,394,154,29,6,'#2c3b25d6');text(c,'SUNMIRROR LAKE  →',1023,413,12,'#f8eaca','center',true);
  }
@@ -4391,11 +4530,12 @@ function paint(c,g,settings={}){
   stroke(c,x,y-10,x,y+10,'#ffffff',1.45);
  }
  if(atLake)paintLakeBeam(c,g,offset);
- if(g.room===1&&!wheelInFront)for(const enemy of g.enemies())if(enemy.x>=g.p.x)paintEnemy(c,g,offset,enemy);
+ if(g.room===1&&!heroInFront)for(const enemy of g.enemies())if(enemy.x>=g.p.x)paintEnemy(c,g,offset,enemy);
  effects(c,g,offset);
  paintSakuraCharge(c,g,offset,true);
  paintSakuraEffects(c,g,offset);
  paintReinaAirEffects(c,g,offset);
+ paintHienEffects(c,g,offset);
  if(burst===0&&sakura.kick){c.fillStyle='#fff9ffe0';c.fillRect(0,0,W,H);}
  for(const effect of g.effects)if(effect.kind==='hanafubukiSlash'||effect.kind==='hanafubukiImpact')paintHanafubuki(c,g,effect,offset);
  if(impact<3){c.fillStyle=rgb('255,255,255',.76*(1-impact/3));c.fillRect(0,0,W,H);}
@@ -4454,7 +4594,7 @@ function paint(c,g,settings={}){
  }
 }
 
-const SAKURA_SOUNDS={sakuraReady:.28,sakuraRelease:.22,sakuraSlash:.18,sakuraKick:.36,rakkaSwing:.12,rakkaContact:.14,okaSwing:.14,okaContact:.22};
+const SAKURA_SOUNDS={sakuraReady:.28,sakuraRelease:.22,sakuraSlash:.18,sakuraKick:.36,rakkaSwing:.12,rakkaContact:.14,okaSwing:.14,okaContact:.22,hienStep:.12,hienGlint:.19,hienSwing:.26,hienImpact:.30};
 function sakuraSoundSample(cue,t){
  const length=SAKURA_SOUNDS[cue];
  if(t<0||t>=length)return 0;
@@ -4462,6 +4602,10 @@ function sakuraSoundSample(cue,t){
  const fade=Math.min(t/.006,1)*(1-u)**2;
  if(cue==='sakuraReady')return fade*.23*(Math.sin(tau*1046.5*t)+.64*Math.sin(tau*1568*t));
  if(cue==='sakuraRelease')return Math.sin(Math.PI*u)**2*.30*(noise+.24*Math.sin(tau*(133*t-95*t*t)));
+ if(cue==='hienStep')return fade*(noise*.16+Math.sin(tau*(106*t-78*t*t))*.12);
+ if(cue==='hienGlint')return fade*.19*(Math.sin(tau*1880*t)+.47*Math.sin(tau*2550*t));
+ if(cue==='hienSwing')return Math.sin(Math.PI*u)**2*(noise*.39+.27*Math.sin(tau*(281*t-229*t*t)));
+ if(cue==='hienImpact')return fade*(noise*.47+.49*Math.sin(tau*(154*t-148*t*t)));
  if(cue==='rakkaSwing'||cue==='okaSwing')return fade*.28*noise;
  if(cue==='rakkaContact')return fade*.19*(Math.sin(tau*1760*t)+.64*Math.sin(tau*2351*t)+noise*.39);
  if(cue==='okaContact')return fade*(.58*Math.sin(tau*(110*t-63*t*t))+.26*noise);
@@ -4820,7 +4964,7 @@ async function loadSprites(){
  for(const form of Object.keys(ASSETS))art[form]={};
  const critical=[['background','panorama'],['background','lake'],['troll','idle'],['dwarf','idle'],['magnetic','weapon'],['magnetic','dragon1'],['magnetic','dodge2'],['ice','hyper2'],['ice','wallColumn']];
  for(const form of Object.keys(GEM))critical.push([form,'idle']);
- for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial)\d+$/.test(pose))critical.push(['normal',pose]);
+ for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all(critical.map(([form,key])=>loadSprite(form,key)));
 }
 async function warmSprites(){

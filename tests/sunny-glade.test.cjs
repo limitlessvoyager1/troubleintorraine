@@ -1150,9 +1150,10 @@ test('Idle, walk, and run use consistent scale and grounded contact across all f
  }finally{Object.assign(art,old);}
 });
 
-test('Regular and Earth flying kicks clear the ground and stay planted through recovery',()=>{
- for(const form of ['normal','earth'])for(const face of [-1,1]){
-  const gap=form==='normal'?238:228;
+test('Earth flying kicks clear the ground and stay planted through recovery',()=>{
+ const form='earth';
+ for(const face of [-1,1]){
+  const gap=228;
   const g=practice(form,gap);
   g.t.x=g.p.x+face*gap;
   g.p.face=face;
@@ -1167,7 +1168,7 @@ test('Regular and Earth flying kicks clear the ground and stay planted through r
    apex=Math.max(apex,g.p.y);
    poses.add(heroKey(g));
   }
-  assert.ok(apex>(form==='normal'?50:41),form);
+  assert.ok(apex>41,form);
   assert.ok((g.p.x-start)*face>65);
   assert.equal(hits(g).length,1);
   assert.ok(poses.has('flying2')&&poses.has('flying3'));
@@ -1227,9 +1228,9 @@ test('Hanafubuki buffers follow-up presses during the hop and never completes on
 
 test('Sakura Tsumuji supports tap, partial charge, the full cue and interruption',()=>{
  function held(frames){
-  const g=practice('normal',105);g.input.x=1;g.input.run=true;
+  const g=practice('normal',105);
   const start=g.p.x,cues=[];g.sound=cue=>cues.push(cue);
-  g.actionInput('attack',true);
+  g.actionInput('attack',true);g.input.x=1;g.input.run=true;
   for(let i=0;i<frames;i++)g.advance();
   assert.equal(g.p.x,start);
   assert.equal(g.p.move,null);
@@ -1373,4 +1374,49 @@ test('Normal double jump tucks and exceeds the single-jump apex while retaining 
  let peak=g.p.y;
  for(let i=0;i<80&&g.p.y>0;i++){ticks(g,1);peak=Math.max(peak,g.p.y);}
  assert.ok(peak>132);assert.ok(g.p.x<start);assert.equal(g.p.y,0);
+});
+
+test('Hien Zan starts on a run press and cannot repeat until a fresh run',()=>{
+ const g=practice('normal',580);
+ assert.equal(g.playerMove('flying'),false);
+ g.input.x=1;assert.equal(g.playerMove('flying'),false);
+ g.input.run=true;ticks(g,3);assert.ok(g.p.speed>250);
+ g.actionInput('attack',true,'controller');
+ const move=g.p.move;
+ assert.equal(move.def.name,'Hien Zan');
+ assert.equal(move.start,g.frame);
+ g.actionInput('attack',false,'controller');
+ const start=g.p.x,w=move.def.windows[0];
+ assert.deepEqual([w.first,w.last,move.def.length],[8,15,38]);
+ ticks(g,8);assert.ok(g.p.y>20);
+ ticks(g,7);assert.equal(g.p.y,0);
+ const landing=g.p.x;
+ assert.ok(landing-start>222&&landing-start<240);
+ ticks(g,23);
+ assert.equal(g.p.move,null);
+ assert.ok(g.p.x-landing>154&&g.p.x-landing<177);
+ tap(g);assert.equal(g.p.move,null);
+ g.input.run=false;g.input.x=0;ticks(g,1);
+ g.input.run=true;g.input.x=1;tap(g);
+ assert.equal(g.p.move.def.name,'Hien Zan');
+});
+test('Hien Zan knocks down each enemy in the frontal sweep once and holds six impact frames',()=>{
+ for(const face of [-1,1]){
+  const g=practice('normal',203);
+  g.p.x=1610;g.t.x=1610+face*201;g.d.x=1610+face*228;g.d.hp=g.d.max;
+  g.input.x=face;g.input.run=true;tap(g);
+  ticks(g,10);
+  const hits=g.timeline.filter(h=>h.move==='Hien Zan');
+  assert.equal(hits.length,2);
+  assert.ok(hits.every(hit=>hit.knocked));
+  assert.equal(g.t.downDir,face);assert.equal(g.d.downDir,face);
+  assert.equal(g.hitstopFrames,6);
+  for(let i=0;i<6;i++){const f=g.frame;g.advance();assert.equal(g.frame,f);}
+  ticks(g,30);
+  assert.equal(g.timeline.filter(h=>h.move==='Hien Zan').length,2);
+  assert.ok(g.t.down>g.frame&&g.d.down>g.frame);
+ }
+ const g=practice('normal',302);
+ g.t.x=g.p.x-75;g.input.x=1;g.input.run=true;tap(g);ticks(g,40);
+ assert.equal(hits(g).length,0);
 });
