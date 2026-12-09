@@ -1476,3 +1476,53 @@ test('Tenkū Hanagiri knocks down a jumping enemy on the early hit and leaves ae
  const forward=practice('normal',85);
  forward.input.x=1;forward.command('special');assert.equal(forward.p.move.id,'hyper');
 });
+
+test('Shidare Zakura holds its air startup, confirms the kick, and lands with 16 frames of recovery',()=>{
+ for(const dir of [-1,1]){
+  const g=practice('normal',105);g.p.x=dir===1?1380:1980;g.p.face=dir;
+  g.t.x=g.p.x+dir*115;const origin=g.t.x;
+  g.d.x=origin+dir*329;g.d.hp=g.d.max;
+  assert.equal(g.playerMove('spin'),false);
+  g.command('jump');ticks(g,20);
+  const x=g.p.x,y=g.p.y;g.command('special');
+  const move=g.p.move;assert.equal(move.def.name,'Shidare Zakura');
+  ticks(g,9);assert.equal(g.p.y,y);assert.equal(g.p.x,x);assert.equal(hits(g).length,0);
+  ticks(g,1);assert.equal(hits(g).length,1);assert.equal(g.hitstopFrames,6);
+  assert.equal(move.kickTarget,g.t);
+  for(let i=0;i<6;i++){const f=g.frame;g.advance();assert.equal(g.frame,f);}
+  ticks(g,3);assert.equal(hits(g).length,1);
+  ticks(g,1);assert.equal(hits(g).length,2);assert.equal(g.hitstopFrames,14);
+  assert.equal(hits(g)[1].knocked,true);assert.ok(g.p.y>move.kickY);
+  assert.equal(g.t.sakuraFlight.range,1120*2/3*.68);
+  for(let i=0;i<14;i++){const f=g.frame;g.advance();assert.equal(g.frame,f);}
+  ticks(g,21);
+  assert.equal(g.p.y,0);assert.equal(move.recovery,16);
+  const landingX=g.p.x;
+  g.input.x=dir;ticks(g,16);assert.equal(g.p.move,null);assert.equal(g.p.x,landingX);
+  ticks(g,12);assert.equal(g.t.y,0);assert.ok(Math.abs((g.t.x-origin)*dir-1120*2/3*.68)<1);
+  assert.equal(g.timeline.filter(e=>e.who==='dwarf'&&e.move==='Shidare Zakura body collision').length,1);
+ }
+});
+test('Shidare Zakura whiffs with ground shock and 28 frames of planted recovery',()=>{
+ const g=practice('normal',420);
+ g.command('jump');ticks(g,20);g.command('special');
+ const m=g.p.move;ticks(g,10);
+ assert.ok(g.p.y<130);
+ while(m.landedAt===undefined)ticks(g,1);
+ assert.equal(m.kickAt,undefined);assert.equal(m.recovery,28);
+ assert.equal( g.p.y,0);assert.equal(g.hitstopFrames,0);
+ assert.ok(g.effects.some(f=>f.kind==='shidareGround'));
+ assert.ok(!g.effects.some(f=>f.kind==='shidareCrescents'));
+ const touchdown=g.p.x;g.input.x=1;ticks(g,27);
+ assert.equal(g.p.move,m);assert.equal(g.p.x,touchdown);
+ ticks(g,1);assert.equal(g.p.move,null);assert.equal(g.p.x,touchdown);
+ assert.equal(hits(g).length,0);
+});
+
+test('Shidare Zakura recovery matches Normal Reina’s standing scale',()=>{
+ const frames=Array.from({length:12},(_,i)=>ASSETS.normal['shidare'+i]);
+ const recover=frames[9];
+ const standingHeight=recover.support[0][1]*recover.scale*1.10;
+ assert.ok(Math.abs(standingHeight-166)<3);
+ assert.ok(Math.max(...frames.map(f=>f.scale))-Math.min(...frames.map(f=>f.scale))<.03);
+});

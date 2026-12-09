@@ -124,6 +124,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="assets/reina-jump.js"></script>
 <script src="assets/hien-zan.js"></script>
 <script src="assets/tenku-hanagiri.js"></script>
+<script src="assets/shidare-zakura.js"></script>
 <script>
 /* BEGIN TORRAINE ELEMENTAL EFFECTS */
 (function(root){
@@ -695,6 +696,7 @@ const GLADE_MUZZLES={"normal":{"shot":[49,98],"power":[49,98]},"earth":{"shot":[
 
 
 
+
 'use strict';
 
 const W=1120,H=630,FLOOR=477,HZ=60,DT=1/HZ,GRAVITY=1370;
@@ -790,6 +792,17 @@ const TENKU_HITS=[
 ];
 const isTenku=m=>m?.form==='normal'&&m.id==='dragon';
 const tenkuRiseHeight=age=>TENKU.height*(.10+.90*Math.sin((age-TENKU.launch)/(TENKU.finisher-TENKU.launch)*Math.PI/2));
+const SHIDARE={startup:10,freeze:6,diveFrames:10,step:49.8,angle:Math.PI*.30,
+ kickDamage:17,finishDamage:32,kickStop:6,finishStop:14,flipStrike:4,flipLength:25,hitRecovery:16,whiffRecovery:28,heel:86};
+const isShidare=m=>m?.form==='normal'&&m.id==='spin';
+function shidareEntry(x,y,dx,dy,left,right,low,high){
+ if(dx===0&&!(x>=left&&x<=right)||dy===0&&!(y>=low&&y<=high))return null;
+ const x1=dx?(left-x)/dx:-Infinity,x2=dx?(right-x)/dx:Infinity;
+ const y1=dy?(low-y)/dy:-Infinity,y2=dy?(high-y)/dy:Infinity;
+ const enters=Math.max(0,Math.min(x1,x2),Math.min(y1,y2));
+ const exits=Math.min(1,Math.max(x1,x2),Math.max(y1,y2));
+ return enters<=exits?enters:null;
+}
 const OVERRIDES={
  fire:{
   combo:{cues:[.15,.42,.71]},charge:{damage:[34],cues:[.42]},flying:{damage:[6,7,10],cues:[.32,.40,.48],duration:.91,range:119},dragon:{damage:[],cues:[.37]},
@@ -797,7 +810,8 @@ const OVERRIDES={
  },
  normal:{combo:{name:'Hanafubuki',damage:HANAFUBUKI.map(hit=>hit.damage),cues:HANAFUBUKI.map(hit=>hit.startup/HZ),duration:2.07},charge:{name:'Sakura Tsumuji',duration:40/HZ,cues:[6/HZ,16/HZ],damage:[18,34],range:148},
   slash:{name:'Rakka',cues:[5/HZ]},drop:{name:'Ōka Geri',cues:[6/HZ]},
-  dragon:{name:'Tenkū Hanagiri',duration:50/HZ,cues:[5/HZ,9/HZ,14/HZ],damage:[12,15,27],rise:0},flying:{name:'Hien Zan',duration:38/HZ,cues:[8/HZ],damage:[28],range:158,travel:0}},
+  dragon:{name:'Tenkū Hanagiri',duration:50/HZ,cues:[5/HZ,9/HZ,14/HZ],damage:[12,15,27],rise:0},
+  spin:{name:'Shidare Zakura',duration:48/HZ,cues:[10/HZ],damage:[17]},flying:{name:'Hien Zan',duration:38/HZ,cues:[8/HZ],damage:[28],range:158,travel:0}},
  earth:{charge:{damage:[30,13],cues:[.41,.63]},flying:{travel:280}},
  ice:{
   combo:{cues:[.18,.46,.77],duration:1.08},
@@ -855,7 +869,7 @@ class Glade{
   this.reset();
  }
  reset(place=this.options.start){
-  this.cancelManipulation();this.frame=0;this.visualFrame=0;this.chargeGesture=null;this.comboLink=null;this.slowUntil=0;this.hitstopFrames=0;this.hanafubukiImpact=null;this.sakuraImpact=null;this.hienImpact=null;this.tenkuImpact=null;this.motionCarry=0;this.lastFireImpact=null;
+  this.cancelManipulation();this.frame=0;this.visualFrame=0;this.chargeGesture=null;this.comboLink=null;this.slowUntil=0;this.hitstopFrames=0;this.hanafubukiImpact=null;this.sakuraImpact=null;this.hienImpact=null;this.tenkuImpact=null;this.shidareImpact=null;this.motionCarry=0;this.lastFireImpact=null;
   this.effects=[];this.projectiles=[];this.magneticBlade=null;this.magneticRecall=null;this.magneticWave=null;this.metalLift=null;this.timeline=[];this.last=null;this.lastMove={};this.wall=null;this.vortex=null;
   this.looseObjects=[{x:1580,y:0,kind:'branch'},{x:1840,y:0,kind:'stone'}];
   this.lake={progress:0,frozen:false,crossed:false,splash:null};
@@ -1060,10 +1074,13 @@ class Glade{
   const p=this.p,form=this.currentGem();
   if(!REGULAR_MOVES[id]||p.move||p.down>this.frame||p.stagger>this.frame||p.hp<=0)return false;
   if(id==='dodge'&&(p.y>0||p.vy>0)&&form!=='storm')return false;
-  const hien=form==='normal'&&id==='flying',tenku=isTenku({id,form});
+  const hien=form==='normal'&&id==='flying',tenku=isTenku({id,form}),shidare=isShidare({id,form});
+  if(shidare&&p.y<=3)return false;
   if(tenku&&(p.y>0||p.vy!==0||p.leap))return false;
   if(hien&&(p.y>0||p.vy!==0||p.leap||!this.input.run||!this.input.x||p.hienRunSpent))return false;
   let def=playerDefinition(form,id),comboIndex=0,comboCount=0;
+  if(shidare)def={...def,length:SHIDARE.startup+SHIDARE.diveFrames+SHIDARE.whiffRecovery,windows:[
+   windowOf(SHIDARE.startup,SHIDARE.diveFrames,SHIDARE.kickDamage,SHIDARE.heel,38,0)]};
   if(tenku)def={...def,length:TENKU.fall+TENKU.recovery,windows:
    TENKU_HITS.map(hit=>windowOf(hit.frame,1,hit.damage,hit.reach,154,0))};
   const aerial=form==='normal'?REINA_AIR_ATTACKS[id]:null;
@@ -1110,6 +1127,11 @@ class Glade{
   if(id==='slash'&&form==='fire'&&p.y>0)p.vy=Math.min(p.vy,100);
   if(id==='flying'&&p.y===0&&usesFlyingKick(form))p.vy=348;
   const m=p.move={id,form,def,start:this.frame,dir:p.face,spent:new Set(),contacts:new Set(),comboIndex,comboCount};
+  if(shidare){
+   p.vy=0;p.recoil=0;p.speed=0;
+   this.fx('shidareFlash',p.x,p.y+74,{dir:m.dir,life:18});
+   this.sound?.('shidareStart');
+  }
   if(tenku){
    m.tenkuLinks=new Set();p.recoil=0;p.speed=0;
    this.fx('tenkuStartup',p.x,p.y,{dir:m.dir,life:18});
@@ -1300,7 +1322,7 @@ class Glade{
   if(target.down<=this.frame||uppercutFinish)target.recoil=target.frozenUntil>this.frame?0:force*dir;
   const magneticKnock=which!=='hero'&&element==='magnetic'&&force>=510;
   const tenkuKnock=which!=='hero'&&isTenku(source)&&(part===2||target.y>12&&!source.tenkuLinks.has(target));
-  const reinaKnock=which!=='hero'&&(isHienZan(source)||source?.form==='normal'&&source.id==='drop'||tenkuKnock);
+  const reinaKnock=which!=='hero'&&(isHienZan(source)||source?.form==='normal'&&source.id==='drop'||tenkuKnock||isShidare(source)&&part===1);
   const knocked=which==='hero'&&force>=510||uppercutFinish||magneticKnock||reinaKnock;
   if(target.frozenUntil<=this.frame&&(knocked||launch>95))target.vy=Math.max(target.vy,launch);
   if(knocked){
@@ -1476,6 +1498,72 @@ class Glade{
  jumpGravity(){
   return this.p.leap&&!this.p.double&&this.currentGem()==='normal'?REINA_JUMP_GRAVITY:GRAVITY;
  }
+ landShidare(m){
+  const p=this.p,hit=m.kickAt!==undefined;
+  m.landedAt=this.frame;m.recovery=hit?SHIDARE.hitRecovery:SHIDARE.whiffRecovery;
+  m.def={...m.def,length:this.frame-m.start+m.recovery};
+  p.y=0;p.vy=0;p.recoil=0;p.speed=0;p.leap=null;
+  this.fx(hit?'dust':'shidareGround',p.x+(hit?0:m.dir*SHIDARE.heel),0,{dir:m.dir,life:hit?16:27});
+  if(!hit)this.sound?.('shidareGround');
+ }
+ updateShidare(m){
+  const p=this.p,age=this.frame-m.start,dir=m.dir;
+  if(m.landedAt!==undefined){
+   const recoveryAge=this.frame-m.landedAt;
+   if(m.kickAt!==undefined&&recoveryAge===11)this.fx('shidareFlick',p.x,p.y+65,{dir,life:14});
+   if(recoveryAge>=m.recovery)p.move=null;
+   return;
+  }
+  if(age<SHIDARE.startup)return;
+  if(m.kickAt!==undefined){
+   const elapsed=this.frame-m.kickAt,t=clamp(elapsed/SHIDARE.flipLength,0,1);
+   p.x=clamp(m.kickX-dir*87*(1-(1-t)**1.5),30,WORLD-30);
+   p.y=m.kickY*(1-t)+91*Math.sin(Math.PI*t);
+   if(elapsed===SHIDARE.flipStrike){
+    const target=m.kickTarget,w=m.def.windows[1];
+    this.fx('shidareCrescents',m.kickX,m.kickY,{dir,life:29});
+    this.fx('shidareBurst',target.x,target.y+enemyHeight(target)*.62,{dir,life:26,big:true});
+    this.shidareImpact=this.visualFrame;
+    this.hitstopFrames=Math.max(this.hitstopFrames,SHIDARE.finishStop);
+    this.sound?.('shidareFinish');
+    if(this.enemies().includes(target)&&this.applyDamage(this.enemyKey(target),w.damage,0,dir,m.def.name,0,'normal',1,m)){
+     target.down=this.frame+62;target.stagger=this.frame+62;
+     target.vy=0;target.recoil=0;
+     target.sakuraFlight={origin:target.x,originY:target.y,dir,power:1,start:this.frame,range:W*2/3*.68,
+      struck:new Set(),style:'shidare',height:91,bodyHit:m.def.name+' body collision'};
+    }
+   }
+   if(elapsed>=SHIDARE.flipLength)this.landShidare(m);
+   return;
+  }
+  const dx=dir*Math.cos(SHIDARE.angle)*SHIDARE.step,dy=-Math.sin(SHIDARE.angle)*SHIDARE.step;
+  const step=Math.min(1,p.y/-dy);
+  const x=p.x,y=p.y,heel=x+dir*SHIDARE.heel;
+  if(age===SHIDARE.startup)this.sound?.('shidareWind');
+  let nearest=Infinity,target=null;
+  if(this.room===1&&age<SHIDARE.startup+SHIDARE.diveFrames)for(const enemy of this.enemies()){
+   if(enemy.hp<=0||(enemy.x-x)*dir<0)continue;
+   const half=enemyRadius(enemy)+8,height=enemyHeight(enemy);
+   const at=shidareEntry(heel,y,dx*step,dy*step,enemy.x-half,enemy.x+half,
+    enemy.y+height*.18,enemy.y+height*.83);
+   if(at!==null&&at<nearest){nearest=at;target=enemy;}
+  }
+  const progress=target?step*nearest:step;
+  p.x=clamp(x+dx*progress,30,WORLD-30);p.y=Math.max(0,y+dy*progress);
+  this.fx('shidareComet',x,y+71,{dir,toX:p.x,toY:p.y+71,life:15});
+  if(target&&this.applyDamage(this.enemyKey(target),SHIDARE.kickDamage,0,dir,m.def.name,0,'normal',0,m)){
+   m.kickAt=this.frame;m.kickX=p.x;m.kickY=p.y;m.kickTarget=target;
+   m.def={...m.def,length:age+SHIDARE.flipLength+SHIDARE.hitRecovery,windows:[{...m.def.windows[0],last:age},
+    windowOf(age+SHIDARE.flipStrike,1,SHIDARE.finishDamage,0,0,0)]};
+   target.stagger=Math.max(target.stagger,this.frame+SHIDARE.flipStrike+4);
+   target.move=null;target.recoil=0;target.vy=0;
+   this.fx('shidareBurst',p.x+dir*SHIDARE.heel,p.y,{dir,life:21});
+   this.hitstopFrames=Math.max(this.hitstopFrames,SHIDARE.kickStop);
+   this.sound?.('shidareKick');
+   return;
+  }
+  if(p.y<=0)this.landShidare(m);
+ }
  updateTenku(m){
   const p=this.p,age=this.frame-m.start;
   const {launch,rise,finisher,fall,land,height}=TENKU;
@@ -1645,14 +1733,14 @@ class Glade{
   const wallX=this.wall?.until>this.frame?this.wall.x-dir*(enemyRadius(enemy)+16):null;
   const iceBlocked=wallX!==null&&(wallX-old)*dir>=0&&(destination-wallX)*dir>=0;
   enemy.x=iceBlocked?wallX:clamp(destination,min,max);
-  enemy.y=flight.originY*(1-progress)+Math.sin(Math.PI*progress)*(27+power*28);
+  enemy.y=flight.originY*(1-progress)+Math.sin(Math.PI*progress)*(flight.height??(27+power*28));
   if(power===1)for(const other of this.enemies()){
    if(other===enemy||other.hp<=0||other.sakuraFlight||flight.struck.has(other))continue;
    const range=enemyRadius(other)+enemyRadius(enemy)*.65;
    if((other.x-old)*dir < -range||(other.x-enemy.x)*dir>range)continue;
    if(Math.abs(enemy.y-other.y)>enemyHeight(other))continue;
    flight.struck.add(other);
-   this.applyDamage(this.enemyKey(other),7,100,dir,'Sakura Tsumuji body collision');
+   this.applyDamage(this.enemyKey(other),7,100,dir,flight.bodyHit??'Sakura Tsumuji body collision');
    other.move=null;other.stagger=Math.max(other.stagger,this.frame+19);
   }
   if(progress===1||enemy.x!==destination){
@@ -1781,6 +1869,7 @@ class Glade{
  updatePlayer(){
   const p=this.p,m=p.move,form=this.currentGem();
   if(p.hp<=0)return;
+  if(isShidare(m)&&p.down<=this.frame&&p.stagger<=this.frame){this.updateShidare(m);return;}
   if(isTenku(m)&&p.down<=this.frame&&p.stagger<=this.frame){this.updateTenku(m);return;}
   const petalStrike=hanafubukiStep(m),aerial=reinaAirAttack(m),leap=p.leap,hien=isHienZan(m);
   if(!this.input.run&&!hien)p.hienRunSpent=false;
@@ -2529,6 +2618,18 @@ function heroKey(g){
   return ['power','arrowTrigger'].includes(g.chargeGesture.kind)?'power1':g.chargeGesture.form==='ice'?'charge3':'charge0';
  if(m){
   const age=g.frame-m.start,percent=age/m.def.length;
+  if(isShidare(m)){
+   if(m.landedAt!==undefined){
+    const recovery=g.frame-m.landedAt;
+    if(m.kickAt===undefined)return recovery<3?'shidare10':recovery<18?'shidare11':recovery<25?'shidare9':'idle';
+    return recovery<8?'shidare8':recovery<13?'shidare9':'idle';
+   }
+   if(m.kickAt!==undefined){
+    const flip=g.frame-m.kickAt;
+    return flip===0?'shidare1':flip<SHIDARE.flipStrike?'shidare6':flip<8?'shidare2':flip<14?'shidare3':'shidare7';
+   }
+   return age<SHIDARE.freeze?'shidare4':age<SHIDARE.startup?'shidare5':'shidare0';
+  }
   if(isTenku(m)){
    if(age<2)return 'tenku4';
    if(age<TENKU.launch)return 'tenku0';
@@ -3250,7 +3351,8 @@ function paintEnemy(c,g,offset,t){
  const tug=dwarf&&g.disarmStruggling();
  const struggle=tug?(Math.sign(t.x-g.p.x)||1)*(.13+.085*Math.sin((g.frame-g.manipulation.start)*1.02)):0;
  const flight=t.sakuraFlight,twist=t.sakuraTwist;
- const launchLean=flight?flight.dir*(flight.landing===undefined?1.18:.86):
+ const launchLean=flight?flight.dir*(flight.style==='shidare'&&flight.landing===undefined?
+  (Math.PI*2+1.18)*clamp((g.frame-flight.start)/29,0,1):flight.landing===undefined?1.18:.86):
   twist?.until>g.frame?twist.dir*.26*(twist.until-g.frame)/14:null;
  const tenkuSpin=t.tenkuLaunch&&!t.tenkuLaunch.bounced?
   t.tenkuLaunch.dir*(Math.PI*2+1.52)*clamp((g.frame-t.tenkuLaunch.started)/42,0,1):null;
@@ -4313,6 +4415,89 @@ function paintTenku(c,g,offset,front){
   }
  }
 }
+function paintShidareCrescents(c,x,y,dir,age,alpha){
+ c.save();c.globalCompositeOperation='screen';
+ for(const [index,color] of ['255,244,253','255,122,187'].entries()){
+  const spin=.93-Math.min(1,(age+3)/9)*2.59,indexShift=index*13;
+  const outer=[],inner=[],trim=[];
+  for(let i=0;i<35;i++){
+   const t=i/34,a=.94+(spin-.94)*t;
+   const wedge=(11+13*Math.sin(t*Math.PI))*Math.sin(t*Math.PI)**.72*alpha;
+   const px=x+dir*(36+indexShift);
+   const cx=Math.cos(a),sy=Math.sin(a);
+   const rx=86-index*11,ry=105-index*15;
+   outer.push([px+dir*cx*(rx+wedge),y+sy*(ry+wedge)]);
+   inner.push([px+dir*cx*(rx-wedge*.61),y+sy*(ry-wedge*.61)]);
+   trim.push([px+dir*cx*(rx+wedge*.33),y+sy*(ry+wedge*.33)]);
+  }
+  poly(c,[...outer,...inner.reverse()],null,1,rgb(index?'255,83,168':'255,185,225',alpha*.48));
+  poly(c,trim,rgb(color,alpha*.94),index?4.7:7);
+  poly(c,trim.slice(7,30),rgb(index?'255,194,228':'255,255,255',alpha),index?1.8:3.1);
+  for(let i=0;i<14;i++){
+   const [px,py]=outer[(i*2)%outer.length],a=i*2.39;
+   sakuraPetal(c,px+Math.cos(a)*age*2,py+Math.sin(a)*age*2.1,a+age*.18,1.9+i%3*.55,alpha*.86);
+  }
+ }
+ c.restore();
+}
+function paintShidare(c,g,offset,front){
+ for(const f of g.effects){
+  if(!f.kind.startsWith('shidare'))continue;
+  const age=g.frame-f.start,u=clamp(age/f.life,0,1),alpha=1-u,d=f.dir;
+  if(alpha<=0)continue;
+  const x=f.x-offset,y=FLOOR-f.y;
+  if(f.kind==='shidareComet'&&!front){
+   const tx=f.toX-offset,ty=FLOOR-f.toY,vx=tx-x,vy=ty-y,n=Math.hypot(vx,vy);
+   if(n<.1)continue;
+   const ux=vx/n,uy=vy/n,nx=-uy,ny=ux,length=39+u*59;
+   const endX=tx-ux*length,endY=ty-uy*length,w=16*alpha;
+   const gradient=c.createLinearGradient(endX,endY,tx,ty);
+   gradient.addColorStop(0,rgb('255,134,199',0));
+   gradient.addColorStop(.52,rgb('255,141,203',alpha*.72));
+   gradient.addColorStop(1,rgb('255,250,255',alpha));
+   poly(c,[[tx,ty],[tx+nx*w,ty+ny*w],[endX,endY],[tx-nx*w,ty-ny*w]],null,1,gradient);
+   stroke(c,tx,ty,endX,endY,rgb('255,238,251',alpha*.48),3.2);
+   for(let i=0;i<5;i++){
+    const sx=endX+ux*i*10+nx*(i-2)*9,sy=endY+uy*i*10+ny*(i-2)*9;
+    sakuraPetal(c,sx,sy,age*.3+i,2+i%3*.7,alpha*.87);
+    if(i<3)stroke(c,sx,sy,sx-ux*22,sy-uy*22,rgb('255,235,247',alpha*.67),1.25);
+   }
+  }
+  if(!front)continue;
+  if(f.kind==='shidareFlash'){
+   sakuraRing(c,x,y,37+u*76,24+u*58,alpha*.7,1.5);
+   if(age<7)sakuraStar(c,x,y-23,13*(1-age/8),alpha*.85);
+  }else if(f.kind==='shidareCrescents'){
+   paintShidareCrescents(c,x,y-38,d,age,alpha);
+  }else if(f.kind==='shidareBurst'){
+   const radius=(f.big?81:44)*(.61+u*.90);
+   const glow=c.createRadialGradient(x,y,0,x,y,radius);
+   glow.addColorStop(0,rgb('255,255,255',alpha));
+   glow.addColorStop(.25,rgb('255,225,249',alpha*.91));
+   glow.addColorStop(.54,rgb('249,112,185',alpha*.63));
+   glow.addColorStop(1,rgb('255,113,192',0));
+   c.fillStyle=glow;c.fillRect(x-radius,y-radius,2*radius,2*radius);
+   sakuraStar(c,x,y,(f.big?27:18)*alpha+3,alpha);
+   sakuraRing(c,x,y,radius*.84,radius*.58,alpha*.77,1.7);
+   for(let i=0;i<(f.big?40:19);i++){
+    const a=i*2.399963,reach=(12+u*(31+i%8*9))*(f.big?1.37:1);
+    sakuraPetal(c,x+Math.cos(a)*reach,y+Math.sin(a)*reach+20*u*u,a+u*8,1.8+i%4*.67,alpha);
+   }
+  }else if(f.kind==='shidareFlick'){
+   poly(c,[[x+d*20,y+13],[x+d*36,y+3],[x+d*49,y-14]],rgb('255,209,234',alpha),1.25);
+   for(let i=0;i<6;i++)sakuraPetal(c,x+d*(29+i*6+14*u),y-i*4+9*u,i+u*3,2,alpha);
+  }else if(f.kind==='shidareGround'){
+   sakuraRing(c,x,y-2,18+66*u,4+12*u,alpha*.64,1.5);
+   for(let i=0;i<9;i++){
+    const a=i*2.399963,dist=(.25+u)*(19+i*4),dx=Math.cos(a)*dist,dy=Math.sin(a)*dist*.13;
+    poly(c,[[x,y],[x+dx*.42,y+dy*.31+1],[x+dx*.72,y+dy*.86-2],[x+dx,y+dy]],
+     rgb('62,45,46',alpha*.72),1.4);
+    ellipse(c,x+dx,y-Math.sin(u*Math.PI)*(5+i%4*6),5+i%4+u*9,2+u*5,rgb('178,139,112',alpha*.49));
+    sakuraPetal(c,x+dx,y-Math.sin(u*Math.PI)*(8+i%5*7),a+u*8,1.8+i%3*.65,alpha);
+   }
+  }
+ }
+}
 function effects(c,g,offset){
  if(g.vortex){
   c.save();
@@ -4758,7 +4943,9 @@ function paint(c,g,settings={}){
  const hit=g.lastFireImpact,elapsed=hit?g.visualFrame-hit.frame:Infinity;
  const hienHit=g.visualFrame-(g.hienImpact??-Infinity);
  const tenkuHit=g.visualFrame-(g.tenkuImpact??-Infinity);
- const shake=tenkuHit<24?Math.sin(tenkuHit*1.41)*(1-tenkuHit/24)*14:
+ const shidareHit=g.visualFrame-(g.shidareImpact??-Infinity);
+ const shake=shidareHit<23?Math.sin(shidareHit*1.6)*(1-shidareHit/23)*15:
+  tenkuHit<24?Math.sin(tenkuHit*1.41)*(1-tenkuHit/24)*14:
   hienHit<16?Math.sin(hienHit*1.73)*(1-hienHit/16)*10:
   burst<16?Math.sin(burst*1.78)*(1-burst/16)*(sakura.kick?10:3):
   impact<18?8*Math.sin(impact*1.65)*(1-impact/18):elapsed<20?(hit.heavy?5.5:2.4)*Math.sin(elapsed*1.15)*(1-elapsed/20):0;
@@ -4774,7 +4961,7 @@ function paint(c,g,settings={}){
  darkness.addColorStop(0,'#1c2b21bd');darkness.addColorStop(1,'#1c2b2100');
  c.fillStyle=darkness;c.fillRect(0,0,W,122);
  paintGladeMotes(c,g,time);
- const heroInFront=isTenku(g.p.move)||isHienZan(g.p.move)||g.p.move?.wheelStart!==undefined&&g.frame-g.p.move.start<28;
+ const heroInFront=isShidare(g.p.move)||isTenku(g.p.move)||isHienZan(g.p.move)||g.p.move?.wheelStart!==undefined&&g.frame-g.p.move.start<28;
  if(g.room===0){
   round(c,892,394,185,29,6,'#2c3b25d6');text(c,'TRAIL TO THE CLEARING  →',985,413,12,'#f8eaca','center',true);
  }else if(g.room===1)for(const enemy of g.enemies())if(enemy.x<g.p.x||heroInFront)paintEnemy(c,g,offset,enemy);
@@ -4785,7 +4972,12 @@ function paint(c,g,settings={}){
  if(isTenku(tenku)&&tenkuAge<TENKU.launch){
   c.fillStyle=rgb('20,11,30',.57*(1-tenkuAge*.095));c.fillRect(0,0,W,H);
  }
+ const shidare=g.p.move,shidareAge=g.frame-(shidare?.start??-Infinity);
+ if(isShidare(shidare)&&shidareAge<SHIDARE.startup){
+  c.fillStyle=rgb('22,10,31',.57*(1-shidareAge*.072));c.fillRect(0,0,W,H);
+ }
  paintEclipseMoon(c,g,offset);
+ paintShidare(c,g,offset,false);
  paintTenku(c,g,offset,false);
  paintSakuraCharge(c,g,offset,false);
  paintHero(c,g,offset);
@@ -4803,6 +4995,8 @@ function paint(c,g,settings={}){
  paintReinaAirEffects(c,g,offset);
  paintHienEffects(c,g,offset);
  paintTenku(c,g,offset,true);
+ paintShidare(c,g,offset,true);
+ if(shidareHit<2){c.fillStyle=rgb('255,246,252',shidareHit===0?.85:.30);c.fillRect(0,0,W,H);}
  if(tenkuHit<2){c.fillStyle=rgb('255,246,252',tenkuHit===0?.81:.34);c.fillRect(0,0,W,H);}
  if(burst===0&&sakura.kick){c.fillStyle='#fff9ffe0';c.fillRect(0,0,W,H);}
  for(const effect of g.effects)if(effect.kind==='hanafubukiSlash'||effect.kind==='hanafubukiImpact')paintHanafubuki(c,g,effect,offset);
@@ -4862,7 +5056,7 @@ function paint(c,g,settings={}){
  }
 }
 
-const SAKURA_SOUNDS={sakuraReady:.28,sakuraRelease:.22,sakuraSlash:.18,sakuraKick:.36,rakkaSwing:.12,rakkaContact:.14,okaSwing:.14,okaContact:.22,hienStep:.12,hienGlint:.19,hienSwing:.26,hienImpact:.30,tenkuStartup:.20,tenkuLow:.13,tenkuMiddle:.18,tenkuFinal:.48,tenkuFall:.24,tenkuLand:.18};
+const SAKURA_SOUNDS={sakuraReady:.28,sakuraRelease:.22,sakuraSlash:.18,sakuraKick:.36,rakkaSwing:.12,rakkaContact:.14,okaSwing:.14,okaContact:.22,hienStep:.12,hienGlint:.19,hienSwing:.26,hienImpact:.30,tenkuStartup:.20,tenkuLow:.13,tenkuMiddle:.18,tenkuFinal:.48,tenkuFall:.24,tenkuLand:.18,shidareStart:.24,shidareWind:.20,shidareKick:.25,shidareFinish:.44,shidareGround:.24};
 function sakuraSoundSample(cue,t){
  const length=SAKURA_SOUNDS[cue];
  if(t<0||t>=length)return 0;
@@ -4870,6 +5064,10 @@ function sakuraSoundSample(cue,t){
  const fade=Math.min(t/.006,1)*(1-u)**2;
  if(cue==='sakuraReady')return fade*.23*(Math.sin(tau*1046.5*t)+.64*Math.sin(tau*1568*t));
  if(cue==='sakuraRelease')return Math.sin(Math.PI*u)**2*.30*(noise+.24*Math.sin(tau*(133*t-95*t*t)));
+ if(cue==='shidareStart')return fade*(Math.sin(tau*(111*t-98*t*t))*.49+noise*.15);
+ if(cue==='shidareWind')return Math.sin(Math.PI*u)**2*(noise*.53+Math.sin(tau*(78*t+138*t*t))*.12);
+ if(cue==='shidareKick'||cue==='shidareGround')return fade*(Math.sin(tau*(133*t-91*t*t))*.61+noise*.27);
+ if(cue==='shidareFinish')return fade*(Math.sin(tau*(107*t-64*t*t))*.57+noise*.29+.27*Math.sin(tau*1773*t));
  if(cue==='tenkuStartup')return fade*(Math.sin(tau*(111*t-93*t*t))*.42+noise*.16);
  if(cue==='tenkuLow'||cue==='tenkuMiddle')return fade*(noise*.28+Math.sin(tau*(cue==='tenkuLow'?590:840)*t)*.21);
  if(cue==='tenkuFinal')return fade*(Math.sin(tau*(133*t-100*t*t))*.65+noise*.34+.21*Math.sin(tau*1480*t));
@@ -5237,7 +5435,7 @@ async function loadSprites(){
  for(const form of Object.keys(ASSETS))art[form]={};
  const critical=[['background','panorama'],['background','lake'],['troll','idle'],['dwarf','idle'],['magnetic','weapon'],['magnetic','dragon1'],['magnetic','dodge2'],['ice','hyper2'],['ice','wallColumn']];
  for(const form of Object.keys(GEM))critical.push([form,'idle']);
- for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku)\d+$/.test(pose))critical.push(['normal',pose]);
+ for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku|shidare)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all(critical.map(([form,key])=>loadSprite(form,key)));
 }
 async function warmSprites(){
