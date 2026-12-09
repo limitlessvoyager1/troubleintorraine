@@ -418,7 +418,7 @@ test('Every form keeps arrows at a fixed render height with the grounded silhoue
  }
 });
 test('All Fire moves register their intended impacts in the live simulation',()=>{
- const scenes=[['combo',104,3],['slash',118,1],['drop',164,1],['dodge',141,1],
+ const scenes=[['combo',104,3],['drop',164,1],['dodge',141,1],
   ['flying',78,4],['dragon',89,2],['hyper',246,2],['spin',136,3],['shot',230,1],['power',230,2]];
  for(const [move,gap,count] of scenes){
   const g=practice('fire',gap);
@@ -482,29 +482,42 @@ test('A fireball-only hit causes a standing reaction and never knocks the troll 
  assert.equal(hits(g)[0].move,'Uppercut Fireball');assert(!hits(g)[0].knocked);
  assert.equal(g.t.down,0);assert.equal(g.t.y,0);
 });
-test('Fire aerial neutral slash hits without spawning a separate fire trail',()=>{
- const g=practice('fire',100);
- g.p.y=70;g.p.vy=30;tap(g);
- assert.equal(g.p.move.id,'slash');
- ticks(g,g.p.move.def.windows[0].first);
- assert.equal(heroKey(g),'slash2');
- assert.equal(hits(g)[0].move,'Flame Slice');
- assert(!g.effects.some(f=>f.kind==='fireSweep'));
+test('A Fire neutral jump has six takeoff frames and does not attack without an airborne press',()=>{
+ const g=practice('fire',550),x=g.p.x;
+ g.command('jump');ticks(g,5);
+ assert.equal(g.p.y,0);assert.equal(heroKey(g),'fireAir2');
+ g.input.x=1; ticks(g,1);assert(g.p.y>0);
+ ticks(g,17);assert(Math.abs(g.p.y-126)<.001);
+ ticks(g,18);
+ assert.equal(g.p.y,0);assert.equal(g.p.move,null);assert.equal(g.p.leap,null);
+ assert.equal(hits(g).length,0);assert.equal(g.p.x,x);
 });
-test('Flame Slice accelerates downward on the strike and reaches the floor sooner',()=>{
- const fire=practice('fire',550),normal=practice('normal',550);
- for(const g of [fire,normal]){
-  g.p.y=168;g.p.vy=180;
+test('Rakuen is a planted-axis axe kick, crumples standing enemies and slams airborne ones',()=>{
+ for(const airborne of [false,true]){
+  const g=practice('fire',82),x=g.p.x;
+  g.command('jump');ticks(g,19);
+  g.input.x=1;
+  if(airborne){g.t.y=132;g.t.vy=160;}
   tap(g);
-  assert.equal(g.p.move.id,'slash');
+  const m=g.p.move,w=m.def.windows[0];
+  assert.equal(m.def.name,'Rakuen');
+  assert.equal(w.first,8);assert.equal(w.last,11);
+  assert.equal(heroKey(g),'fireAir0');
+  ticks(g,7);assert.equal(hits(g).length,0);assert(g.p.vy<-385);
+  ticks(g,1);
+  assert.equal(g.p.x,x);assert.equal(heroKey(g),'fireAir1');
+  assert.equal(hits(g)[0]?.move,'Rakuen');
+  assert.equal(g.hitstopFrames,6);
+  assert(g.t.rakuenCrumple.end>g.frame&&g.t.fireBurn.until>g.frame);
+  assert.equal(g.t.vy<-700,airborne);
+  assert(g.effects.some(f=>f.kind==='fireHeel'));
+  for(let n=0;n<6;n++){const frame=g.frame;g.advance();assert.equal(g.frame,frame);}
+  while(m.landedAt===undefined){tap(g);g.advance();}
+  assert.equal(m.landingRecovery,5);
+  for(let n=0;n<5;n++){tap(g);g.advance();assert.equal(g.p.x,x);}
+  assert.equal(g.p.move,null);
+  assert.equal(hits(g).length,1);
  }
- const at=fire.p.move.def.windows[0].first;
- ticks(fire,at);ticks(normal,at);
- assert(fire.p.vy<-570);
- assert(normal.p.vy>-570);
- ticks(fire,17);ticks(normal,17);
- assert.equal(fire.p.y,0);
- assert(normal.p.y>0);
 });
 test('Fire forward aerial kick plants on landing and holds a short, inactive recovery',()=>{
  for(const [side,height,vy] of [[1,12,-160],[-1,152,340],[1,83,-52]]){
@@ -524,6 +537,12 @@ test('Fire forward aerial kick plants on landing and holds a short, inactive rec
   assert.equal(g.p.move,null);
   g.tick();assert((g.p.x-planted)*side>0);
  }
+});
+test('Rakuen ignores attack presses too late in the descent',()=>{
+ const g=practice('fire',120);
+ g.command('jump');ticks(g,36);tap(g);
+ assert.equal(g.p.move,null);
+ ticks(g,12);assert.equal(hits(g).length,0);
 });
 test('Enbu uses deliberate three-part timing, knockdown and exact hitstop',()=>{
  const g=practice('fire',102);
@@ -576,8 +595,8 @@ test('Enbu burns for two seconds, extends the burn on Gōka, and respects fire r
  assert.ok(blue.d.down>blue.frame&&blue.d.fireBurn.blue);
 });
 test('Confirmed Fire impact slows simulation briefly and manual stepping stays exact',()=>{
- const hit=practice('fire',164);hit.p.y=80;hit.playerMove('drop');
- while(!hits(hit).length)hit.advance();
+ const hit=practice('fire',141);hit.trollMove('swing');ticks(hit,18);hit.playerMove('dodge');
+ for(let i=0;i<80&&!hits(hit).length;i++)hit.advance();
  assert.ok(hit.visualFrame<hit.slowUntil);
  const frame=hit.frame;
  for(let i=0;i<10;i++)hit.advance();
@@ -587,7 +606,7 @@ test('Confirmed Fire impact slows simulation briefly and manual stepping stays e
  const recovered=hit.frame;
  for(let i=0;i<10;i++)hit.advance();
  assert.equal(hit.frame-recovered,10);
- const miss=practice('fire',500);miss.playerMove('slash');
+ const miss=practice('fire',-450);miss.playerMove('hyper');
  for(let i=0;i<70;i++)miss.advance();
  assert.equal(miss.visualFrame,miss.frame);
  assert.equal(hits(miss).length,0);
