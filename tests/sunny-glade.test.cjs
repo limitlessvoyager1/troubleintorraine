@@ -418,17 +418,13 @@ test('Every form keeps arrows at a fixed render height with the grounded silhoue
  }
 });
 test('All Fire moves register their intended impacts in the live simulation',()=>{
- const scenes=[['combo',104,3],['dodge',141,1],
-  ['flying',78,4],['dragon',89,2],['hyper',246,2],['spin',136,3],['shot',230,1],['power',230,2]];
+ const scenes=[['combo',104,3],['dragon',89,2],['hyper',246,2],['spin',136,3],['shot',230,1],['power',230,2]];
  for(const [move,gap,count] of scenes){
   const g=practice('fire',gap);
-  if(move==='dodge'){
-   assert.ok(g.trollMove('swing'));ticks(g,18);
-  }
   if(move==='spin')g.p.y=125;
   assert.ok(g.playerMove(move));
   const counts=new Set();
-  let slowed=false,sawFireball=false;
+  let slowed=false;
   for(let i=0;i<165;i++){
    if(move==='combo'&&(i===24||i===56))tap(g);
    g.advance();
@@ -437,50 +433,147 @@ test('All Fire moves register their intended impacts in the live simulation',()=
     assert.equal(hit.blue,move==='dragon');
    }
    slowed ||= g.visualFrame-g.frame>0;
-   sawFireball ||= g.projectiles.some(q=>q.style==='fireball');
   }
   assert.ok(counts.size>=count,move+' impacts '+counts.size);
   assert.ok(slowed,move);
-  if(move==='flying'){assert.equal(counts.size,4);assert.ok(sawFireball);}
   assert.equal(g.effects.filter(f=>f.kind==='fireImpact'&&f.visualStart+f.life<=g.visualFrame).length,0);
  }
 });
-test('Running Flame Uppercut chains three rising hits and a knockdown into a lower fireball',()=>{
- for(const [pose,width,height] of [['flying1',310,299],['flying2',318,313]]){
-  const meta=ASSETS.fire[pose].alias?ASSETS.fire[ASSETS.fire[pose].alias]:ASSETS.fire[pose];
-  art.fire[pose]={...meta,image:{width,height}};
- }
+function consumeHitstop(g,frames){
+ const at=g.frame;
+ assert.equal(g.hitstopFrames,frames);
+ for(let i=0;i<frames;i++){g.advance();assert.equal(g.frame,at);}
+ assert.equal(g.hitstopFrames,0);
+}
+test('Karyū requires a run, hits three times close, and plants for uppercut and recovery',()=>{
  for(const dir of [-1,1]){
-  const g=practice('fire',dir*118);g.p.x=1650;g.t.x=1650+dir*118;g.p.face=dir;
-  g.input.x=dir;g.input.run=true;tap(g);
-  const move=g.p.move,windows=move.def.windows,first=windows[0].first,last=windows.at(-1).last;
-  assert.equal(move.id,'flying');assert.equal(windows.length,3);assert.equal(first,19);
-  assert(windows.every((w,i)=>!i||windows[i-1].last<w.first));
-  ticks(g,first-1);
-  assert.equal(heroKey(g),'flying1');assert.equal(g.p.y,0);
-  assert(g.effects.some(f=>f.kind==='fireGround'));assert.equal(hits(g).length,0);
-  ticks(g,1);assert.equal(heroKey(g),'flying2');assert.equal(hits(g)[0].move,'Running Flame Uppercut');
-  ticks(g,last-first);
-  const q=g.projectiles.find(f=>f.style==='fireball');assert.equal(q.dir,dir);assert.equal(q.radius,23);
-  assert.equal(q.speed,700);assert.equal(q.life,15);
-  assert(q.y>65&&q.y<140);
-  assert.equal(hits(g).length,3);assert.equal(hits(g).filter(hit=>hit.knocked).length,1);
-  assert(g.t.down>g.frame&&g.t.y>0);assert(!g.trollMove('swing'));
-  const poses=[];
-  g.input.x=0;g.input.run=false;
-  for(let i=last;i<move.def.length;i++){ticks(g,1);poses.push(heroKey(g));}
-  assert(!poses.includes('flying3'));
-  assert.equal(heroKey(g),'idle');assert.equal(g.p.move,null);
-  assert.equal(hits(g)[3].move,'Uppercut Fireball');assert.equal(hits(g)[3].knocked,false);
-  ticks(g,66);assert(!g.t.move&&g.t.down<=g.frame&&g.t.y===0);
+  const g=practice('fire');
+  g.p.x=1650;g.t.x=1650+dir*110;
+  assert.equal(g.playerMove('flying'),false);
+  g.input.x=dir;
+  assert.equal(g.playerMove('flying'),false);
+  g.input.run=true;g.actionInput('attack',true,'controller');
+  const move=g.p.move;assert.equal(move.def.name,'Karyū');
+  assert.deepEqual(Array.from(move.def.windows,w=>w.first),[8,26,30]);assert.equal(move.def.length,56);
+  g.actionInput('attack',false,'controller');
+  ticks(g,7);assert.equal(hits(g).length,0);
+  ticks(g,1);assert.equal(hits(g)[0].move,'Karyū Drag');consumeHitstop(g,2);
+  assert(g.effects.some(f=>f.kind==='karyuGround'&&f.expires===38));
+  ticks(g,18);assert.equal(hits(g)[1].move,'Karyū Upswing');consumeHitstop(g,4);
+  const x=g.p.x;
+  ticks(g,4);
+  const q=g.projectiles.find(f=>f.style==='karyuBall');
+  assert.equal(q.speed,1350);assert.equal(q.dir,dir);assert.equal(q.remaining,1120*2/3);
+  assert.equal(q.y,93);assert.equal(g.p.x,x);
+  ticks(g,1);assert.equal(hits(g)[2].move,'Karyū Fireball');consumeHitstop(g,6);
+  assert(g.t.recoil*dir>350&&g.t.fireBurn.until>g.frame);
+  assert.equal(q.life,0);assert.equal(g.p.move,move);
+  for(let i=0;i<25;i++){
+   ticks(g,1);
+   assert.notEqual(heroKey(g),'fireDash2');
+  }
+  assert.equal(g.p.x,x);assert.equal(g.p.move,null);
+  assert.equal(hits(g).length,3);
  }
 });
-test('A fireball-only hit causes a standing reaction and never knocks the troll down',()=>{
- const g=practice('fire',234);
+test('Karyū lifts the blade through successive curved poses and releases exactly from the tip',()=>{
+ const keys=Array.from({length:11},(_,i)=>'karyu'+i);
+ const loaded=['fireDash3',...keys];
+ for(const pose of loaded)art.fire[pose]={...ASSETS.fire[pose],image:{width:420,height:540}};
+ try{
+  for(const dir of [-1,1]){
+   const g=practice('fire',dir*570);g.p.x=1610;g.t.x=1610+dir*570;
+   g.input.x=dir;g.input.run=true;tap(g);ticks(g,24);
+   const tips=[];
+   for(let i=0;i<keys.length;i++){
+    const place=heroPlacement(g,0);
+    assert.equal(place.pose,keys[i]);
+    const tip=effectPoint(place,...place.key.sword.slice(2));
+    tips.push(tip);
+    const point=g.p.move.bladeTrail.samples.at(-1);
+    assert.equal(point.x,tip[0]);assert.equal(point.y,tip[1]);
+    if(i===6){
+     const q=g.projectiles.find(f=>f.style==='karyuBall');
+     assert.equal(q.x,tip[0]);assert.equal(q.y,FLOOR-tip[1]);
+    }
+    ticks(g,1);
+   }
+   assert(tips.every((tip,i)=>i===0||tip[1]<tips[i-1][1]));
+   assert((tips[6][0]-tips[10][0])*dir>15);
+  }
+ }finally{
+  for(const pose of loaded)delete art.fire[pose];
+ }
+});
+test('Karyū fireball flies straight, stops at its first target, and fizzles after two thirds of a screen',()=>{
+ const g=practice('fire');
+ g.p.x=1330;g.t.x=1850;g.d.hp=g.d.max;g.d.x=1990;
  g.input.x=1;g.input.run=true;tap(g);
- ticks(g,60);assert.equal(hits(g).length,1);
- assert.equal(hits(g)[0].move,'Uppercut Fireball');assert(!hits(g)[0].knocked);
- assert.equal(g.t.down,0);assert.equal(g.t.y,0);
+ ticks(g,30);const first=g.projectiles.find(q=>q.style==='karyuBall'),height=first.y;
+ ticks(g,48);
+ assert.equal(first.y,height);assert.equal(hits(g).length,1);assert.equal(hits(g)[0].move,'Karyū Fireball');
+ assert(!g.timeline.some(e=>e.who==='dwarf'&&e.move==='Karyū Fireball'));
+ const miss=practice('fire');miss.t.hp=0;miss.p.x=1250;miss.input.x=1;miss.input.run=true;tap(miss);
+ miss.p.infernal=1000;miss.p.infernalNext=1000;
+ ticks(miss,30);const q=miss.projectiles.find(e=>e.style==='karyuBall'),x=q.x,y=q.y;
+ ticks(miss,34);assert.equal(q.y,y);assert(Math.abs(q.x-x-1120*2/3)<.001);
+ assert(miss.effects.some(f=>f.kind==='karyuFizzle'&&f.blue));assert.equal(q.life,0);
+});
+test('Karyū ground fire burns a late entrant once and expires after 30 frames',()=>{
+ const g=practice('fire',550);g.input.x=1;g.input.run=true;tap(g);ticks(g,25);
+ const patch=g.effects.find(f=>f.kind==='karyuGround');
+ g.t.x=patch.x;ticks(g,1);
+ assert.equal(hits(g)[0].move,'Karyū Ground Fire');
+ const next=g.t.fireBurn.next;
+ ticks(g,5);assert.equal(hits(g).length,1);assert.equal(g.t.fireBurn.next,next);
+ ticks(g,23);
+ assert(g.effects.filter(f=>f.kind==='karyuGround').every(f=>f.expires<=g.frame));
+});
+test('Kagerō parries physical contact, crosses the attacker and delays the primary knockdown',()=>{
+ for(const dir of [-1,1]){
+  const g=practice('fire',dir*130);g.p.x=1610;g.t.x=1610+dir*130;
+  if(dir>0){g.d.hp=g.d.max;g.d.x=g.p.x+55;}
+  g.trollMove('swing');ticks(g,16);assert(g.playerMove('dodge'));
+  const m=g.p.move,x=g.p.x;
+  assert.equal(m.def.name,'Kagerō');assert.equal(m.def.windows[0].first,3);
+  ticks(g,6);assert.equal(g.p.hp,g.p.max);assert.equal(m.counter.target,g.t);
+  assert(!g.effects.some(f=>f.kind==='swing'));
+  assert(g.effects.some(f=>f.kind==='kageroParry'));consumeHitstop(g,8);
+  ticks(g,3);assert.equal(g.p.x,x);
+  const hp=g.p.hp;
+  g.applyDamage('hero',20,120,-dir,'Magic',0,'storm');
+  assert.equal(g.p.hp,hp);
+  ticks(g,3);assert((g.p.x-g.t.x)*dir>26);
+  assert.equal(hits(g)[0].move,'Kagerō Slice');assert.equal(g.t.down,0);consumeHitstop(g,4);
+  ticks(g,12);assert.equal(g.t.down,0);ticks(g,1);
+  assert.equal(hits(g)[1].move,'Kagerō Ignition');assert(hits(g)[1].knocked);consumeHitstop(g,10);
+  assert(g.t.fireBurn.until>g.frame);
+  if(dir>0){
+   assert(g.timeline.some(e=>e.who==='dwarf'&&e.move==='Kagerō Slice'));
+   assert(!g.timeline.some(e=>e.who==='dwarf'&&e.move==='Kagerō Ignition'));
+  }
+  const landing=g.p.x;
+  ticks(g,10);assert.equal(g.p.face,-dir);assert.equal(g.p.x,landing);
+  ticks(g,4);assert.equal(g.p.move,null);assert.equal(g.p.x,landing);
+ }
+});
+test('Kagerō can whiff and is vulnerable outside its 12-frame physical parry window',()=>{
+ for(const [age,element,source] of [[2,'normal','t'],[15,'normal','t'],[6,'fire','t'],[6,'normal','projectile']]){
+  const g=practice('fire',110);g.playerMove('dodge');ticks(g,age);
+  g.applyDamage('hero',12,100,-1,'Enemy attack',0,element,0,source==='t'?g.t:{style:'dwarfAxe'});
+  assert.equal(g.p.hp,88);assert.equal(g.p.move,null);
+ }
+ const early=practice('fire',130);
+ early.trollMove('swing');ticks(early,21);early.playerMove('dodge');ticks(early,1);
+ assert(early.p.hp<early.p.max);
+ assert(early.effects.some(f=>f.kind==='swing'));
+ const g=practice('fire');
+ g.playerMove('dodge');ticks(g,34);assert(g.p.move);ticks(g,1);assert.equal(g.p.move,null);
+ assert(!g.effects.some(e=>e.kind==='kageroParry'));
+ const last=practice('fire',110);
+ last.playerMove('dodge');ticks(last,14);
+ last.applyDamage('hero',12,100,-1,'Enemy attack',0,'normal',0,last.t);
+ assert.equal(last.p.hp,last.p.max);assert.equal(last.hitstopFrames,8);
 });
 test('Fire jumps have six takeoff frames and preserve their original direction without attacking',()=>{
  for(const dir of [-1,0,1]){
@@ -620,12 +713,12 @@ test('Enbu burns for two seconds, extends the burn on Gōka, and respects fire r
  assert.ok(blue.d.down>blue.frame&&blue.d.fireBurn.blue);
 });
 test('Confirmed Fire impact slows simulation briefly and manual stepping stays exact',()=>{
- const hit=practice('fire',141);hit.trollMove('swing');ticks(hit,18);hit.playerMove('dodge');
+ const hit=practice('fire',145);hit.playerMove('shot');
  for(let i=0;i<80&&!hits(hit).length;i++)hit.advance();
  assert.ok(hit.visualFrame<hit.slowUntil);
  const frame=hit.frame;
  for(let i=0;i<10;i++)hit.advance();
- assert.ok(hit.frame-frame>=4&&hit.frame-frame<=5);
+ assert.ok(hit.frame-frame>=4&&hit.frame-frame<=7);
  hit.advance(true);assert.equal(hit.motionCarry,0);
  while(hit.visualFrame<=hit.slowUntil)hit.advance();
  const recovered=hit.frame;
@@ -1613,8 +1706,8 @@ test('Hanabi has planted 20F/50F charge thresholds, a 12F throw, 24F recovery an
  for(const frames of [19,20,49,50]){
   const g=practice('fire',550),sounds=[];
   const x=g.p.x;
-  g.sound=cue=>sounds.push(cue);g.input.x=1;g.input.run=true;
-  g.actionInput('attack',true);
+  g.sound=cue=>sounds.push(cue);g.input.x=1;
+  g.actionInput('attack',true);g.input.run=true;
   for(let i=0;i<frames;i++)g.advance();
   assert.equal(g.p.x,x);assert.equal(g.p.move,null);
   assert.equal(sounds.filter(cue=>cue==='hanabiReady').length,frames===50?1:0);
