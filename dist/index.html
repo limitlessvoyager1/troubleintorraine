@@ -759,7 +759,7 @@ const HANAFUBUKI=[
   poses:[[0,19],[6,20],[10,21],[14,22],[19,23],[32,4],[36,0],[39,'idle']]}
 ];
 const hanafubukiStep=m=>m?.form==='normal'&&m.id==='combo'?HANAFUBUKI[m.comboIndex]:null;
-const SAKURA_MIN=20,SAKURA_FULL=45,SAKURA_LAUNCH_SCALE=.90;
+const SAKURA_MIN=20,SAKURA_FULL=45,SAKURA_LAUNCH_SCALE=.81;
 const isSakuraGesture=g=>Boolean(g?.form==='normal'&&(g.kind==='attack'||g.kind==='charge'));
 const isSakuraMove=m=>Boolean(m?.form==='normal'&&m.id==='charge');
 const sakuraLevel=frames=>clamp((frames-SAKURA_MIN)/(SAKURA_FULL-SAKURA_MIN),0,1);

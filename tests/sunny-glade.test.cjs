@@ -1273,17 +1273,17 @@ test('Sakura Tsumuji cuts both directions, links the forward kick, and launches 
   ticks(g,10);assert.equal(g.hitstopFrames,10);
   assert.equal(hits(g).length,2);
   assert.equal(g.d.sakuraFlight,undefined);
-  assert.ok(Math.abs(g.t.sakuraFlight.range-(frames===20?336:672))<1e-9);
+  assert.ok(Math.abs(g.t.sakuraFlight.range-(frames===20?302.4:604.8))<1e-9);
   for(let i=0;i<10;i++){const f=g.frame;g.advance();assert.equal(g.frame,f);}
   ticks(g,60);assert.equal(g.t.y,0);
   const dx=(g.t.x-origin)*direction;
-  if(frames===20)assert.ok(Math.abs(dx-336)<1);
-  else assert.ok(dx>410&&dx<672);
+  if(frames===20)assert.ok(Math.abs(dx-302.4)<1);
+  else assert.ok(dx>410&&dx<604.8);
   assert.equal(g.t.sakuraFlight,null);
  }
 });
 test('Sakura Tsumuji full launch damages a bystander once and wall-splats before the bounce',()=>{
- const g=practice('normal');g.p.x=1480;g.t.x=1590;g.d.hp=g.d.max;g.d.x=1920;
+ const g=practice('normal');g.p.x=1480;g.t.x=1608;g.d.hp=g.d.max;g.d.x=1920;
  g.actionInput('attack',true);ticks(g,45);g.actionInput('attack',false);
  ticks(g,40);
  assert.ok(g.timeline.some(e=>e.who==='dwarf'&&e.move==='Sakura Tsumuji body collision'));
