@@ -1295,3 +1295,82 @@ test('Sakura Tsumuji full launch damages a bystander once and wall-splats before
  assert.equal(g.t.sakuraFlight,null);
  assert.equal(g.t.y,0);
 });
+
+test('Normal jump has four takeoff frames and a 34-frame arc without auto-attacking',()=>{
+ for(const dir of [-1,0,1]){
+  const g=practice('normal',400),start=g.p.x;
+  g.input.x=dir;g.command('jump');g.input.x=0;
+  ticks(g,3);assert.equal(g.p.y,0);
+  assert.equal(heroKey(g),dir?'aerial8':'aerial6');
+  ticks(g,1);assert.ok(g.p.y>0);
+  let air=1,peak=g.p.y;
+  while(g.p.y>0&&air<60){ticks(g,1);air++;peak=Math.max(peak,g.p.y);}
+  assert.equal(air,34);
+  assert.ok(Math.abs(peak-126)<1);
+  assert.equal(g.p.move,null);
+  assert.equal(hits(g).length,0);
+  if(dir)assert.ok((g.p.x-start)*dir>110);else assert.equal(g.p.x,start);
+ }
+});
+
+test('Rakka strikes after five frames, hits a standing or airborne enemy and has one attack per jump',()=>{
+ for(const y of [0,55]){
+  const g=practice('normal',108);g.t.y=y;
+  g.command('jump');ticks(g,14);
+  if(y){g.t.y=55;g.t.vy=95;}
+  g.actionInput('attack',true);g.actionInput('attack',false);
+  const m=g.p.move,w=m.def.windows[0];
+  assert.equal(m.def.name,'Rakka');assert.deepEqual([w.first,w.last],[5,8]);
+  ticks(g,4);assert.equal(hits(g).length,0);
+  ticks(g,1);assert.equal(hits(g).length,1);assert.equal(g.hitstopFrames,3);
+  assert.equal(heroKey(g),'aerial0');
+  for(let i=0;i<3;i++){const f=g.frame;g.advance();assert.equal(g.frame,f);}
+  tap(g);
+  while(g.p.y>0)ticks(g,1);
+  assert.equal(m.landingRecovery,3);
+  assert.equal(hits(g).length,1);
+ }
+ const g=practice('normal',120);g.command('jump');ticks(g,30);tap(g);
+ while(g.p.y>0)ticks(g,1);
+ assert.equal(g.p.move.landingRecovery,6);
+ const late=practice('normal',120);late.command('jump');ticks(late,35);tap(late);
+ assert.equal(late.p.move,null);
+});
+
+test('Ōka Geri knocks down on heel contact and changes landing on a whiff',()=>{
+ for(const hit of [true,false]){
+  const g=practice('normal',hit?211:535);
+  g.input.x=1;g.command('jump');g.input.x=0;
+  ticks(g,22);tap(g);
+  const m=g.p.move,w=m.def.windows[0];
+  assert.equal(m.def.name,'Ōka Geri');assert.deepEqual([w.first,w.last],[6,11]);
+  ticks(g,5);assert.equal(hits(g).length,0);
+  ticks(g,1);assert.equal(hits(g).length,hit?1:0);
+  if(hit){
+   assert.equal(g.hitstopFrames,4);assert.equal(hits(g)[0].knocked,true);
+   assert.equal(g.t.down-g.frame,49);assert.equal(g.t.downDir,1);
+   for(let i=0;i<4;i++){const f=g.frame;g.advance();assert.equal(g.frame,f);}
+  }
+  tap(g);
+  while(g.p.y>0)ticks(g,1);
+  assert.equal(m.landingRecovery,hit?4:10);
+  assert.equal(heroKey(g),hit?'aerial10':'aerial11');
+  const landed=g.p.x;g.input.x=1;
+  ticks(g,m.landingRecovery);assert.equal(g.p.x,landed);
+  assert.equal(g.p.move,null);
+  assert.equal(hits(g).length,hit?1:0);
+  if(hit){
+   assert.ok(g.t.down>g.frame);assert.equal(g.trollMove('swing'),false);
+   ticks(g,50);assert.equal(g.t.y,0);assert.ok(g.t.down<=g.frame);
+  }else assert.equal(g.t.down,0);
+ }
+});
+
+test('Normal double jump tucks and exceeds the single-jump apex while retaining the jump direction',()=>{
+ const g=practice('normal',500),start=g.p.x;
+ g.input.x=-1;g.command('jump');g.input.x=0; ticks(g,20);
+ g.command('jump');assert.ok(g.p.double);assert.equal(heroKey(g),'jump1');
+ let peak=g.p.y;
+ for(let i=0;i<80&&g.p.y>0;i++){ticks(g,1);peak=Math.max(peak,g.p.y);}
+ assert.ok(peak>132);assert.ok(g.p.x<start);assert.equal(g.p.y,0);
+});
