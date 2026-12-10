@@ -15,4 +15,4 @@ Open `dist/index.html` in a browser with all of `dist/` available. For localhost
 - `tests/sunny-glade.test.cjs` covers gameplay. Run `node --test tests/*.test.cjs`.
 - `ELEMENTAL-EFFECTS.md` documents the current visual requirements.
 
-Synced with Sunny Glade build **100**, source commit `02203f3b7a8a7afaaab95fae1a258037ae50b8b4`.
+Synced with the Sunny Glade Ringo Oni combat update, source commit `aee9a46c4f0a87f5e2c0bc7c9705f5ba5c3f4adc`.
