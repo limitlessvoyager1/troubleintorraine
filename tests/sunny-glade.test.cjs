@@ -10,8 +10,8 @@ const script=assetScripts.join('\n')+'\n'+html.split('<script>')[1].split('</scr
 const context={Math:Object.create(Math)};
 const flameCanvas={getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})};
 vm.runInNewContext(script.split("const $=q=>")[0]+
- '\nthis.gladeAPI={Glade,readPad,magneticSword,heroKey,heroPlacement,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT};',context);
-const {Glade,readPad,magneticSword,heroKey,heroPlacement,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT}=context.gladeAPI;
+ '\nthis.gladeAPI={Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY};',context);
+const {Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY}=context.gladeAPI;
 
 function practice(gem,gap=116){
  const g=new Glade({gem,start:'arena',ai:'idle'});
@@ -55,23 +55,75 @@ test('Regular and Ice combos require a tap for each distinct contact and pose',(
   }
  }
 });
-test('One Magnetic attack sends the sword to the closest enemy for three heavy slashes',()=>{
+function untilKugutsu(g,phase,step=0,age=0){
+ for(let f=0;f<250;f++){
+  const b=g.kugutsu?.remote;
+  if(b?.phase===phase&&b.step===step&&g.frame-b.since>=age)return b;
+  g.tick();
+ }
+ assert.fail('Kugutsu never entered '+phase+' '+step);
+}
+test('Kugutsu Sanren homes through a wall, uses both cancel windows and docks after three distinct hits',()=>{
  const g=practice('magnetic',-280);g.p.face=1;g.d.hp=g.d.max;g.d.x=g.p.x+415;
- tap(g);
- assert.equal(g.p.face,-1);assert.equal(g.p.move.target,g.t);
- ticks(g,8);assert.equal(heroKey(g),'comboPoint');assert.equal(Boolean(magneticSword(g).outbound),false);
- ticks(g,6);assert.ok(magneticSword(g).outbound);assert.ok(magneticSword(g).x<g.p.x-56);
- ticks(g,20);assert.equal(hits(g).length,1);assert.equal(magneticSword(g).comboBlade,true);
- ticks(g,17);assert.equal(hits(g).length,2);assert.equal(magneticSword(g).comboBlade,true);
- ticks(g,25);assert.equal(hits(g).length,3);assert.equal(magneticSword(g).comboBlade,true);assert.ok(g.t.elements.magnetic.end>g.frame);
- assert.equal(hits(g).at(-1).knocked,true);
- assert.equal(g.timeline.some(h=>h.who==='dwarf'),false);
- ticks(g,34);assert.equal(Boolean(magneticSword(g).outbound),false);
- const interrupted=practice('magnetic',250);tap(interrupted);ticks(interrupted,30);
- interrupted.applyDamage('hero',6,100,-1,'Enemy hit');ticks(interrupted,90);
- assert.equal(hits(interrupted).length,1);assert.equal(Boolean(magneticSword(interrupted).outbound),false);
+ g.wall={x:g.p.x-155,hp:3,until:300,dir:0};
+ tap(g);assert.equal(g.p.face,-1);assert.equal(g.p.move.target,g.t);
+ ticks(g,13);assert.equal(magneticSword(g).outbound,false);
+ ticks(g,1);assert.equal(g.kugutsu.remote.phase,'flight');
+ g.t.x-=25;
+ untilKugutsu(g,'strike',0,6);assert.equal(hits(g)[0].move,'Tsuki');assert.equal(g.hitstopFrames,5);
+ tap(g);assert.equal(g.kugutsu.remote.step,0);
+ untilKugutsu(g,'strike',0,13);tap(g);assert.equal(g.kugutsu.remote.step,1);
+ untilKugutsu(g,'strike',1,15);tap(g);assert.equal(g.kugutsu.remote.step,2);
+ untilKugutsu(g,'strike',2,10);assert.equal(g.hitstopFrames,10);
+ assert.deepEqual(Array.from(hits(g),h=>[h.move,h.damage,h.knocked]),[
+  ['Tsuki',11,false],['Gyaku-giri',12.1,false],['Kabuto-wari',14.3,true]]);
+ assert.equal(g.timeline.some(h=>h.who==='dwarf'),false);assert.equal(g.wall.hp,3);
+ ticks(g,80);assert.equal(g.kugutsu,null);assert.equal(g.p.move,null);
+ assert.equal(Boolean(magneticSword(g).outbound),false);
 });
-test('Holding Attack does not strike until release and arrow charging still takes one second',()=>{
+test('Kugutsu holds only the selected target, retargets a defeated enemy, and recalls if no follow-up is pressed',()=>{
+ const g=practice('magnetic',200);g.d.hp=g.d.max;g.d.x=g.p.x+418;
+ g.t.hp=11;tap(g);
+ untilKugutsu(g,'strike',0,13);
+ assert.equal(g.t.hp,0);assert.equal(g.d.hp,g.d.max);
+ tap(g);assert.equal(g.p.move.target,g.d);assert.equal(g.kugutsu.remote.phase,'flight');
+ untilKugutsu(g,'strike',1,8);
+ assert.equal(g.timeline.find(h=>h.who==='dwarf').move,'Gyaku-giri');
+ ticks(g,120);
+ assert(!g.kugutsu);assert.equal(g.timeline.filter(h=>h.who==='dwarf').length,1);
+ const empty=practice('magnetic',200);empty.t.hp=0;tap(empty);
+ untilKugutsu(empty,'strike',0,6);
+ assert.ok(magneticSword(empty).x-empty.p.x>200);
+ ticks(empty,90);assert.equal(empty.kugutsu,null);assert.equal(hits(empty).length,0);
+});
+test('Kugutsu holds an aerial target in place and applies 40% machine weakness and a finisher shutdown',()=>{
+ const flying=new Glade({gem:'magnetic',gemTime:'unlimited',start:'arena',ai:'idle',practiceEnemy:'airborne',trollHP:true});
+ flying.t.hp=0;flying.d.x=flying.p.x+330;
+ tap(flying);untilKugutsu(flying,'strike',0,6);
+ const y=flying.d.y;assert.ok(y>65);
+ untilKugutsu(flying,'strike',0,13);assert.equal(flying.d.y,y);
+ tap(flying);untilKugutsu(flying,'strike',1,15);tap(flying);untilKugutsu(flying,'strike',2,10);
+ ticks(flying,17);assert.equal(flying.d.y,0);assert.ok(flying.d.down>flying.frame);
+ const g=new Glade({gem:'magnetic',start:'arena',gemTime:'unlimited',ai:'idle',practiceEnemy:'machine',trollHP:true});
+ g.t.hp=0;g.d.x=g.p.x+335;tap(g);
+ untilKugutsu(g,'strike',0,13);tap(g);untilKugutsu(g,'strike',1,15);tap(g);untilKugutsu(g,'strike',2,10);
+ assert.equal(g.d.kugutsuShutdown-g.frame,30);
+ assert.deepEqual(Array.from(g.timeline.filter(h=>h.who==='dwarf').reverse(),h=>h.damage),[15.4,16.94,20.02]);
+});
+test('Reina can only walk at half speed while the sword is out and must wait for an interrupted return',()=>{
+ const g=practice('magnetic',495);tap(g);
+ untilKugutsu(g,'flight');g.input.x=1;g.input.run=true;
+ const x=g.p.x,y=g.p.y;ticks(g,6);assert.ok(Math.abs(g.p.x-x-8.2)<.00001);
+ for(const cmd of ['dodge','jump','special','shot','unique'])g.actionInput(cmd,true);
+ assert.equal(g.p.move.def.name,'Kugutsu Sanren');assert.equal(g.p.y,y);assert(!g.manipulation);
+ const sword=magneticSword(g);
+ g.applyDamage('hero',6,100,-1,'Enemy hit');
+ assert.equal(g.p.move,null);assert.equal(g.kugutsu.remote.phase,'drift');assert.equal(magneticSword(g).linked,false);
+ ticks(g,1);const drift=magneticSword(g);assert.ok(Math.abs(Math.hypot(sword.x-drift.x,sword.y-drift.y)-1120/48)<.000001);
+ assert.equal(g.playerMove('shot'),false);
+ ticks(g,80);assert(!g.kugutsu);assert.ok(g.playerMove('shot'));assert.equal(hits(g).length,0);
+});
+test('Holding Attack does not strike until release and form-specific arrow thresholds apply',()=>{
  for(const form of ['normal','fire','ice','storm','magnetic','earth']){
   const g=practice(form);
   g.actionInput('attack',true,'controller');ticks(g,59);
@@ -79,31 +131,33 @@ test('Holding Attack does not strike until release and arrow charging still take
   assert.equal(g.visualFrame-g.chargeGesture.start,59,form);
   ticks(g,1);g.actionInput('attack',false,'controller');
   assert.equal(g.p.move.id,'charge',form);assert.equal(g.p.move.form,form);
-  ticks(g,105);assert(hits(g).every(e=>e.move===g.lastMove.p.def.name||form==='fire'&&e.move==='Hanabi Fragment'),form);
+  ticks(g,105);assert(hits(g).every(e=>e.move===g.lastMove.p.def.name||form==='fire'&&e.move==='Hanabi Fragment'||form==='storm'&&e.move.startsWith('Tatsumaki')),form);
   const tapOnly=practice(form);tap(tapOnly);ticks(tapOnly,100);
-  assert.equal(hits(tapOnly).length,form==='magnetic'?3:1,form);
-  const ranged=practice(form);ranged.actionInput('power',true);ticks(ranged,59);ranged.actionInput('power',false);
-  assert.equal(ranged.p.move,null,form);
-  ranged.actionInput('power',true);ticks(ranged,60);ranged.actionInput('power',false);
+  assert.equal(hits(tapOnly).length,1,form);
+  const ranged=practice(form),charge=form==='ice'?30:form==='storm'?24:form==='magnetic'?36:form==='earth'?40:60;
+  ranged.actionInput('power',true);ticks(ranged,charge-1);ranged.actionInput('power',false);
+  assert.equal(ranged.p.move?.id,['ice','storm','magnetic','earth'].includes(form)?'shot':undefined,form);
+  if(ranged.p.move)ticks(ranged,ranged.p.move.def.length);
+  ranged.actionInput('power',true);ticks(ranged,charge);ranged.actionInput('power',false);
   assert.equal(ranged.p.move.id,'power',form);
  }
 });
 test('Storm alone can dodge in midair while all forms retain their ground dodge',()=>{
  for(const form of ['normal','fire','ice','storm','magnetic','earth']){
   const g=practice(form);assert(g.playerMove('dodge'),form);
-  ticks(g,50);g.p.y=72;g.p.vy=160;
+  ticks(g,50);g.p.y=72;g.p.vy=160;if(form==='storm')g.p.x=1700;
   const x=g.p.x;
   assert.equal(g.playerMove('dodge'),form==='storm',form);
   assert.equal(g.p.x,x,form);
   if(form==='storm'){
-   ticks(g,10);assert.equal(g.p.x,x);ticks(g,4);assert.equal(g.p.x-x,177);
-   ticks(g,9);assert.equal(g.p.x-x,177);
+   ticks(g,4);assert.equal(g.p.x,x);ticks(g,10);assert.ok(Math.abs(g.p.x-x+1120/3)<1e-8);
+   ticks(g,3);assert.ok(Math.abs(g.p.x-x+1120/3)<1e-8);
   }
  }
 });
-test('Every form animates while walking or running with a held charge',()=>{
- for(const form of ['normal','fire','ice','storm','magnetic','earth']){
-  for(const kind of ['normal','fire','ice'].includes(form)?['power']:['attack','power']){
+test('Forms that can move during a held charge animate their walk and run',()=>{
+ for(const form of ['normal','fire','magnetic','earth']){
+  for(const kind of ['normal','fire'].includes(form)?['power']:form==='magnetic'?['attack']:['attack','power']){
    const g=practice(form,650);g.input.x=1;g.actionInput(kind,true);
    const walk=new Set(),run=new Set();
    for(let i=0;i<60;i++){
@@ -111,123 +165,455 @@ test('Every form animates while walking or running with a held charge',()=>{
     ticks(g,1);
     (i<28?walk:run).add(heroKey(g));
    }
-   assert(walk.size>=3&&[...walk].every(pose=>pose.startsWith('walk')),form);
-   assert(run.size>=3&&[...run].every(pose=>pose.startsWith('run')),form);
+   assert(walk.size>=3&&[...walk].every(pose=>/^(earth)?walk/i.test(pose)),form);
+   assert(run.size>=3&&[...run].every(pose=>/^(earth)?run/i.test(pose)),form);
    g.actionInput(kind,false);
    assert.equal(g.p.move.id,kind==='attack'?'charge':'power');
   }
  }
 });
-test('Storm sword contacts show both elements and Chain Lightning electrocutes on impact',()=>{
+test('Storm launcher charges in 24 frames, turns in place, cancels and can only be used on the ground',()=>{
+ for(const button of ['jump','dodge']){
+  const g=practice('storm',600),p=g.p,x=p.x;
+  g.actionInput('arrowTrigger',true,'controller');g.input.x=-1;g.input.run=true;
+  ticks(g,24);assert.equal(p.face,-1);assert.equal(p.x,x);assert.equal(p.move,null);
+  g.actionInput(button,true,'controller');
+  assert.equal(p.move.def.name,'Denkō Sekka');assert.equal(g.chargeGesture,null);
+  g.actionInput('arrowTrigger',false,'controller');assert(!g.projectiles.length);
+ }
+ const airborne=practice('storm');airborne.p.y=95;
+ tap(airborne,'arrowTrigger');assert.equal(airborne.p.move,null);
+ assert(!airborne.playerMove('shot'));assert(!airborne.playerMove('power'));
+ const empty=practice('storm',500);empty.p.stormEnergy=2;
+ empty.actionInput('arrowTrigger',true);ticks(empty,24);empty.actionInput('arrowTrigger',false);
+ assert.equal(empty.p.move.def.name,'Kazaya');
+ assert(empty.effects.some(f=>f.kind==='stormArrowFizzle'));
+});
+test('Kazaya fires on frame 4, hits only the first target, and leaves heavy attacks intact',()=>{
+ const g=practice('storm',270);
+ const d=g.d;d.hp=d.max;d.x=g.p.x+430;
+ g.t.next=0;assert(g.trollMove('bash'));
+ const active=g.t.move;
+ tap(g,'arrowTrigger');const move=g.p.move;assert.equal(move.def.name,'Kazaya');
+ assert.equal(move.def.length,13);
+ ticks(g,3);assert.equal(g.projectiles.length,0);
+ ticks(g,1);const [shot]=g.projectiles;assert.equal(shot.speed,4480);
+ ticks(g,6);assert.equal(g.t.move,active);
+ assert.equal(g.t.recoil,0);assert.equal(hits(g)[0].damage,5);
+ assert.equal(d.hp,d.max);assert.equal(g.p.stormEnergy,100);
+});
+test('Raishi fires two piercing arrows, pays ten energy and awards hitstop once per enemy',()=>{
+ const g=practice('storm',245);
+ g.d.hp=g.d.max;g.d.x=g.p.x+342;g.options.trollHP=true;
+ const x=g.p.x;
+ let rolls=0;
+ const old=context.Math.random;context.Math.random=()=>++rolls%2?1:0;
+ try{
+  g.actionInput('arrowTrigger',true);ticks(g,24);g.actionInput('arrowTrigger',false);
+  assert.equal(g.p.move.def.name,'Raishi');assert.equal(g.p.move.def.length,18);
+  g.d.y=52;
+  ticks(g,3);assert.equal(g.p.stormEnergy,90);assert.equal(g.projectiles.length,2);
+  ticks(g,7);assert.equal(g.p.x,x-112);
+  assert.equal(rolls,4);
+  for(const [which,enemy,lock] of [['troll',g.t,20],['dwarf',g.d,30]]){
+   const log=g.timeline.filter(h=>h.who===which&&h.move==='Raishi');
+   assert.equal(log.length,2);assert(log.every(h=>h.damage===10));
+   assert.equal(enemy.tenraiShock.until-enemy.tenraiShock.at,lock);
+  }
+  assert.equal(g.hitstopFrames,12);
+ }finally{context.Math.random=old;}
+});
+test('Raishi charging can be interrupted, full-charge flash is armored, and recoil stops at a ledge',()=>{
+ const g=practice('storm',490);
+ g.actionInput('arrowTrigger',true);ticks(g,20);
+ g.applyDamage('hero',6,100,-1,'test');assert.equal(g.chargeGesture,null);assert.equal(g.p.stormEnergy,100);
+ const armored=practice('storm',490),edge=armored.p.x-39;
+ armored.options.ledges=[{x:edge,dir:-1,pit:true,depth:100}];
+ armored.actionInput('arrowTrigger',true);ticks(armored,24);
+ armored.applyDamage('hero',6,100,-1,'test');assert.ok(armored.chargeGesture);
+ armored.actionInput('arrowTrigger',false);ticks(armored,3);
+ armored.applyDamage('hero',6,100,-1,'test');assert.equal(armored.p.move?.def.name,'Raishi');
+ ticks(armored,6);assert.equal(armored.p.x,edge+16);assert.equal(armored.p.y,0);
+ armored.applyDamage('hero',6,100,-1,'test');assert.equal(armored.p.move,null);
+});
+test('Raishi drops airborne targets, gives lightning weakness a longer lock, and never shocks bosses',()=>{
+ const old=context.Math.random;context.Math.random=()=>0;
+ try{
+  const g=new Glade({gem:'storm',gemTime:'unlimited',start:'arena',ai:'idle',practiceEnemy:'airborne',trollHP:true});
+  g.t.x=g.p.x+220;g.t.boss=true;
+  g.d.x=g.p.x+337;g.d.weaknesses=['lightning'];
+  assert(g.playerMove('power'));ticks(g,11);
+  assert(!g.t.tenraiShock);
+  assert.ok(g.d.tenraiShock.drop);assert.equal(g.d.tenraiShock.until-g.d.tenraiShock.at,60);
+  assert.equal(g.timeline.find(h=>h.who==='dwarf'&&h.move==='Raishi').damage,14);
+  ticks(g,24);assert.equal(g.d.y,0);assert(g.d.down>g.frame);
+ }finally{context.Math.random=old;}
+});
+
+test('Storm sword contacts retain both elements and Raikō Rensa throws on frame 15',()=>{
  const combo=practice('storm',91);tap(combo);ticks(combo,combo.p.move.def.windows[0].first);
  assert(combo.t.elements.storm.wind);
- assert(combo.effects.some(f=>f.kind==='stormSweep'));
+ assert(combo.effects.some(f=>f.kind==='shippuSwing'));
  for(const resisted of [false,true]){
-  const g=practice('storm',235);
-  if(resisted)g.t.resistances=['storm'];
+  const g=practice('storm',315);
+  if(resisted)g.t.resistances=['lightning'];
   assert(g.playerMove('flying'));
-  const cue=g.p.move.def.windows[0].first;
-  ticks(g,cue);assert(g.p.move.thrownBlade);assert.equal(hits(g).length,0);
-  ticks(g,14);assert.equal(hits(g).length,1);assert.equal(hits(g)[0].move,'Chain Lightning');
-  assert.equal(g.t.shockUntil>g.frame,!resisted);
-  if(!resisted)assert(!g.trollMove('swing'));
+  const m=g.p.move;assert.equal(m.def.length,32);assert.equal(m.def.name,'Raikō Rensa');
+  ticks(g,14);assert.equal(g.projectiles.length,0);
+  ticks(g,1);const bolt=g.projectiles[0];assert.equal(bolt.style,'raikoBolt');
+  assert.equal(hits(g).length,0);
+  ticks(g,4);assert.equal(hits(g).length,1);assert.equal(hits(g)[0].move,'Raikō Rensa');
+  assert.equal(hits(g)[0].damage,resisted?10.92:15.6);
+  assert.equal(hits(g)[0].knocked,false);
+  assert.equal(g.t.raikoShock?.until>g.frame,!resisted);
   ticks(g,100);assert.equal(hits(g).length,1);assert.equal(g.p.move,null);
  }
 });
-test('Storm sword combo uses five taps and keeps both elements on its finisher',()=>{
- const g=practice('storm',92);
- const poses=new Set();
- for(let i=0;i<5;i++){
+const stormFrames=[[4,2,8,3],[3,2,8,3],[4,2,9,4],[4,3,9,4],[4,2,10,5],[7,4,16,10]];
+const stormNames=['Hayate','Kamaitachi','Inazuma','Senpū','Shiden','Ikazuchi'];
+
+function stormChain(g,until=5){
+ tap(g);
+ for(let i=0;i<until;i++){
+  const [startup,active]=stormFrames[i];
+  ticks(g,startup+active+2);
   tap(g);
-  const move=g.p.move;assert.equal(move.comboIndex,i);assert.equal(move.comboCount,5);
-  ticks(g,move.def.windows[0].first);poses.add(heroKey(g));
-  assert.equal(hits(g).length,i+1);assert(g.t.elements.storm.wind);
-  ticks(g,move.def.length-move.def.windows[0].first);
  }
- assert.equal(poses.size,5);
-});
-test('A rapid five-tap Storm combo buffers each strike and connects at even intervals',()=>{
+}
+test('Shippū Jinrai requires six individual taps and uses the specified frame data and hitstop',()=>{
  const g=practice('storm',92);
- for(let i=0;i<5;i++){tap(g);ticks(g,3);}
- ticks(g,92);
- const contacts=hits(g);
- assert.equal(contacts.length,5);
- for(let i=1;i<5;i++)assert.equal(contacts[i].frame-contacts[i-1].frame,14);
-});
-test('Power Surge holds the sword up through the strike and tracks its seven-second buff',()=>{
- const g=practice('storm',300);assert(g.playerMove('dragon'));
- const start=g.p.move.def.windows[0].first;assert.equal(start,48);
- ticks(g,8);assert.equal(heroKey(g),'dragon0');
- ticks(g,1);assert.equal(heroKey(g),'dragon1');
- ticks(g,8);assert.equal(heroKey(g),'dragon1');
- ticks(g,1);assert.equal(heroKey(g),'dragon2');assert.equal(g.p.surge,0);
- ticks(g,29);assert.equal(heroKey(g),'dragon2');assert.equal(g.p.surge,0);
- ticks(g,1);assert.equal(g.p.surgeStarted,g.frame);assert.equal(g.p.surge-g.frame,420);
- assert(g.effects.some(f=>f.kind==='surgeStrike'&&f.move===g.p.move));
- ticks(g,11);assert.equal(heroKey(g),'dragon2');
- ticks(g,1);assert.equal(heroKey(g),'dragon3');assert(g.p.surge>g.frame);
-});
-test('Vortex Slash stays fixed for three seconds and ticks repeatedly',()=>{
- const g=practice('storm',106);assert(g.playerMove('charge'));
- ticks(g,g.p.move.def.windows[1].first);
- const v=g.vortex,x=v.x,count=hits(g).length;
- assert.equal(v.until-g.frame,180);
- ticks(g,179);assert.equal(g.vortex.x,x);assert(hits(g).length>=count+8);
- ticks(g,1);assert.equal(g.vortex,null);
- assert(g.effects.some(f=>f.kind==='gust'));
-});
-test('Tornado Strike spins without flattening and hurls a troll and a loose object',()=>{
- for(const dir of [-1,1]){
-  const g=practice('storm');g.input.x=dir;g.p.face=dir;g.p.x=dir>0?1450:2070;
-  g.t.x=g.p.x+dir*328;const prop={x:g.p.x+dir*200,y:0,kind:'stone'};g.looseObjects=[prop];
-  const x=g.p.x;
-  g.command('special');
-  const move=g.p.move;assert.equal(move.def.windows[0].first,36);
-  const frames=[];
-  for(let i=0;i<36;i++){frames.push(heroKey(g));if(i<35)g.tick();}
-  assert.deepEqual(frames.slice(0,12),frames.slice(12,24));
-  assert.deepEqual(frames.slice(0,12),frames.slice(24,36));
-  assert.equal(g.p.x,x);assert.equal(g.projectiles.length,0);
-  ticks(g,1);
-  const [funnel]=g.projectiles;assert.equal(g.projectiles.length,1);assert.equal(funnel.height,166*1.74);assert.equal(funnel.widthScale,1.20);
-  ticks(g,35);
-  assert(prop.carry===funnel&&prop.y>0&&g.t.y>50&&g.t.tornadoCarry===funnel);
-  ticks(g,90);
-  assert.equal(g.t.y,0);assert.equal(g.t.tornadoCarry,null);assert.equal(prop.carry,null);assert.equal(prop.y,0);
-  assert.deepEqual(Array.from(hits(g),h=>h.damage),[20.9,35.2]);
-  assert.equal(g.projectiles.length,0);
+ tap(g);
+ for(let i=0;i<6;i++){
+  const [startup,active,recovery,stop]=stormFrames[i];
+  const move=g.p.move;const w=move.def.windows[0];
+  assert.equal(move.def.name,'Shippū Jinrai');
+  assert.equal(move.comboCount,6);assert.equal(move.comboIndex,i);
+  assert.deepEqual([w.first,w.last-w.first+1,move.def.length-w.last-1],[startup,active,recovery]);
+  ticks(g,startup);
+  assert.equal(g.hitstopFrames,stop);
+  assert.equal(hits(g)[i].move,stormNames[i]);
+  if(i<5){
+   assert.ok(g.t.down<=g.frame);
+   ticks(g,active+2);tap(g);
+  }
  }
- const clear=new Glade({gem:'storm',gemTime:'unlimited',ai:'idle'});
- clear.p.x=365;clear.input.x=1;clear.command('special');ticks(clear,36);
- const [funnel]=clear.projectiles;
- assert.equal(funnel.end-funnel.x,1120);
- ticks(clear,112);assert.equal(funnel.x,funnel.end);
+ assert.equal(hits(g).length,6);
+ assert.ok(g.t.down>g.frame);
+ assert.ok(g.effects.some(f=>f.kind==='stormBolt'&&f.clipToGround));
+ ticks(g,27);assert.equal(g.p.y,0);assert.equal(g.p.move,null);
 });
-test('A solid Ice Wall dissipates Tornado Strike before it can touch anything behind it',()=>{
+test('Shippū Jinrai ignores early or out-of-window taps, and ends where input stops',()=>{
+ const g=practice('storm',92);tap(g);
+ ticks(g,7);tap(g);
+ assert.equal(g.p.move.comboIndex,0);
+ ticks(g,7);assert.equal(g.p.move,null);assert.equal(hits(g).length,1);
+ stormChain(g,2);
+ assert.equal(g.p.move.comboIndex,2);
+ ticks(g,17);assert.equal(g.p.move,null);
+ assert.deepEqual(Array.from(hits(g),e=>e.move),['Hayate','Hayate','Kamaitachi','Inazuma']);
+});
+test('Kamaitachi extends beyond melee reach, and Senpū strikes on both sides',()=>{
+ const crest=practice('storm',182);stormChain(crest,1);
+ ticks(crest,3);assert.equal(crest.projectiles.filter(q=>q.style==='shippuCrest').length,2);
+ ticks(crest,13);
+ assert.deepEqual(Array.from(hits(crest),e=>e.move),['Kamaitachi']);
+ const spin=practice('storm',94);
+ spin.d.hp=spin.d.max;spin.d.x=spin.p.x-85;
+ stormChain(spin,3);ticks(spin,4);
+ assert.equal(spin.timeline.filter(h=>h.move==='Senpū').length,2);
+});
+test('Shippū Jinrai handles either weakness, both, and resistance independently per target',()=>{
+ for(const [weaknesses,resistances,damage,extraStun] of [
+  [[],[],8,0],[['wind'],[],11.2,0],[['lightning'],[],11.2,4],
+  [['wind','lightning'],[],12.8,4],[['wind'],['lightning'],5.6,0]
+ ]){
+  const g=practice('storm',86);
+  Object.assign(g.t,{weaknesses,resistances});
+  tap(g);ticks(g,4);
+  assert.equal(hits(g)[0].damage,damage);
+  assert.equal(g.t.stagger-g.frame,14+extraStun);
+  assert.equal(g.t.shockUntil>g.frame,extraStun>0);
+  assert.equal(g.effects.filter(f=>f.kind==='shippuWeak').length,damage>8?1:0);
+  ticks(g,4);tap(g);ticks(g,3);
+  assert.equal(g.effects.filter(f=>f.kind==='shippuWeak').length,damage>8?1:0);
+ }
+});
+function startRaijin(g){
+ tap(g,'special');
+ assert.equal(g.p.move?.def.name,'Raijin Kōrin');
+}
+test('Raijin Kōrin holds the sword through a 28-frame tell, spends energy at the strike, and pushes without knocking down',()=>{
+ const g=practice('storm',92);startRaijin(g);
+ assert.equal(g.p.move.def.length,40);
+ ticks(g,8);assert.equal(heroKey(g),'dragon2');assert.equal(g.p.surge,0);
+ ticks(g,19);assert.equal(heroKey(g),'dragon2');assert.equal(g.p.stormEnergy,100);
+ ticks(g,1);assert.equal(g.p.surgeStarted,g.frame);assert.equal(g.p.surge-g.frame,600);
+ assert.equal(g.p.stormEnergy,40);
+ assert.ok(g.effects.some(f=>f.kind==='raijinStrike'&&f.move===g.p.move));
+ assert.equal(hits(g)[0].knocked,false);assert.equal(hits(g)[0].damage,6.5);assert.ok(g.t.recoil>0);
+ const hp=g.p.hp;g.applyDamage('hero',20,180,-1,'Strike',0,'normal');assert.equal(g.p.hp,hp);
+ ticks(g,9);assert.equal(heroKey(g),'idle');ticks(g,3);assert.equal(g.p.move,null);
+ assert.equal(g.playerMove('dragon'),false);
+});
+test('Raijin Kōrin is interruptible before the bolt and costs no energy on interruption',()=>{
+ const g=practice('storm',90);startRaijin(g);ticks(g,27);
+ g.applyDamage('hero',8,20,-1,'Tell interrupt',0,'normal');
+ assert.equal(g.p.move,null);assert.equal(g.p.stormEnergy,100);assert.equal(g.p.surge,0);assert.equal(g.p.surgeReady,0);
+ const noEnergy=practice('storm',130);noEnergy.p.stormEnergy=59;assert.equal(noEnergy.playerMove('dragon'),false);
+ noEnergy.p.stormEnergy=100;noEnergy.p.y=80;assert.equal(noEnergy.playerMove('dragon'),false);
+});
+test('Raijin Kōrin heals 20% over ten seconds, lowers damage by 15%, caps HP and cools down for ten seconds',()=>{
+ const g=practice('storm',600),p=g.p;p.hp=51;
+ startRaijin(g);ticks(g,28);
+ const start=p.surgeStarted;
+ ticks(g,59);assert.equal(p.hp,51);ticks(g,1);assert.equal(p.hp,53);
+ g.applyDamage('hero',6,27,-1,'Power-up damage probe',0,'normal');assert.ok(g.raijinActive);
+ g.applyDamage('troll',10,0,1,'Power-up offense probe',0,'normal');
+ assert.equal(hits(g).at(-1).damage,8.5);
+ ticks(g,start+600-g.frame);
+ assert.equal(p.hp,65);assert.ok(!g.raijinActive);
+ assert.equal(p.surgeReady-g.frame,600);assert(!g.playerMove('dragon'));
+ ticks(g,599);assert(!g.playerMove('dragon'));ticks(g,1);assert(g.playerMove('dragon'));
+ const capped=practice('storm',600);capped.p.hp=99;startRaijin(capped);ticks(capped,98);assert.equal(capped.p.hp,100);
+});
+test('Raijin Kōrin boosts movement, Denkō Sekka range and Raikō Rensa sprints without changing attack timing',()=>{
+ function scene(boosted){
+  const g=practice('storm',600);g.p.x=1450;g.t.hp=0;g.p.hp=50;
+  if(boosted){startRaijin(g);ticks(g,40);}
+  return g;
+ }
+ for(const run of [false,true]){
+  const dist=boosted=>{const g=scene(boosted),x=g.p.x;g.input.x=1;g.input.run=run;ticks(g,6);return g.p.x-x;};
+  assert.ok(Math.abs(dist(true)-1.5*dist(false))<1e-8);
+ }
+ const jump=boosted=>{const g=scene(boosted),x=g.p.x;g.input.x=1;g.command('jump');ticks(g,20);return [g.p.x-x,g.p.y];};
+ const normal=jump(false),boost=jump(true);
+ assert.ok(Math.abs(boost[0]/normal[0]-1.5)<1e-8);assert.equal(boost[1],normal[1]);
+ const dodge=boosted=>{const g=scene(boosted);g.p.x=1320;g.input.x=1;g.command('dodge');const t=g.p.move.teleport;ticks(g,14);return t.to-t.from;};
+ assert.ok(Math.abs(dodge(true)/dodge(false)-1.5)<1e-8);
+ const run=boosted=>{const g=scene(boosted),x=g.p.x;g.input.x=1;g.playerMove('flying');ticks(g,15);return [g.p.x-x,g.p.move.def.length,g.p.move.def.windows[0].first];};
+ const a=run(false),b=run(true);assert.ok(Math.abs(b[0]/a[0]-1.5)<1e-8);assert.deepEqual(a.slice(1),b.slice(1));
+});
+test('Leaving Storm form or being knocked out ends Raijin Kōrin without bypassing cooldown',()=>{
+ for(const exit of ['switch','knockout']){
+  const g=practice('storm',600);startRaijin(g);ticks(g,82);
+  if(exit==='switch'){g.activate('ice');g.activate('storm');}
+  else{g.p.hp=0;ticks(g,1);}
+  assert.equal(g.p.surge,0);assert.equal(g.p.stormEnergy,40);
+  assert.equal(g.p.surgeReady-g.frame,600);
+ }
+});
+function chargeTatsumaki(g,frames=36){
+ g.actionInput('attack',true,'controller');ticks(g,frames);g.actionInput('attack',false,'controller');
+}
+test('Tatsumaki holds for 36 frames, has no armor, and releases Hayate on a tap',()=>{
+ const g=practice('storm',200),x=g.p.x;
+ g.input.x=1;
+ chargeTatsumaki(g,35);
+ assert.equal(g.p.x,x);assert.equal(g.p.move.id,'combo');
+ assert.equal(g.p.move.comboIndex,0);
+ const full=practice('storm');chargeTatsumaki(full);
+ assert.equal(full.p.move.def.name,'Tatsumaki');assert.equal(full.p.move.def.length,31);
+ assert.equal(full.p.iceEnergy,100);
+ const cancel=practice('storm');cancel.actionInput('attack',true,'controller');ticks(cancel,20);
+ cancel.actionInput('dodge',true,'controller');cancel.actionInput('attack',false,'controller');
+ assert.equal(cancel.chargeGesture,null);assert.equal(cancel.p.move.id,'dodge');
+ const interrupted=practice('storm');interrupted.actionInput('attack',true);ticks(interrupted,32);
+ interrupted.applyDamage('hero',8,20,-1,'Light hit',0,'normal');interrupted.actionInput('attack',false);
+ assert.equal(interrupted.p.move,null);assert.equal(interrupted.vortex,null);
+ interrupted.p.y=72;assert.equal(interrupted.playerMove('charge'),false);
+});
+test('Tatsumaki spins on both sides, forms harmlessly, then hits six times before the burst',()=>{
+ const g=practice('storm',95);
+ g.d.hp=g.d.max;g.d.x=g.p.x-76;g.options.trollHP=true;
+ chargeTatsumaki(g);ticks(g,4);
+ assert.equal(g.timeline.filter(e=>e.move==='Tatsumaki Spin').length,0);
+ assert.equal(g.vortex,null);
+ ticks(g,1);
+ assert.equal(g.timeline.filter(e=>e.move==='Tatsumaki Spin').length,2);
+ ticks(g,10);assert.equal(g.vortex,null);
+ ticks(g,1);const v=g.vortex,x=v.x;
+ assert.equal(x,g.p.x+118);
+ const prop={x:x+23,y:0,kind:'branch'};g.looseObjects=[prop];
+ const hitsTaken=[];const damage=g.applyDamage.bind(g);
+ g.applyDamage=(...args)=>{if(args[0]==='troll'&&args[4]==='Tatsumaki')hitsTaken.push(g.frame-v.start);return damage(...args);};
+ ticks(g,6);assert.deepEqual(hitsTaken,[]);assert.equal(g.t.tatsumakiCarry,undefined);
+ ticks(g,1);assert.deepEqual(hitsTaken,[7]);assert.equal(g.t.tatsumakiCarry,v);assert.equal(prop.carry,v);
+ g.applyDamage('troll',6,900,1,'Attack',210,'normal');assert.equal(g.t.tatsumakiCarry,v);assert.equal(g.t.recoil,0);
+ g.actionInput('attack',true);g.actionInput('attack',false);assert.equal(g.p.move.id,'combo');
+ ticks(g,85);
+ assert.equal(g.vortex.x,x);assert.deepEqual(hitsTaken,[7,22,37,52,67,82]);assert.equal(g.t.tatsumakiCarry,v);
+ ticks(g,5);assert.equal(g.vortex,v);
+ ticks(g,4);
+ assert.ok(g.effects.some(f=>f.kind==='tatsuBurst'));assert.equal(g.hitstopFrames,8);
+ assert.equal(g.t.tatsumakiCarry,null);assert.equal(prop.carry,null);assert.ok(prop.vx);
+ assert.ok(g.t.down>g.frame);assert.ok(g.d.down>g.frame);
+ ticks(g,4);assert.equal(g.vortex,null);
+});
+test('Tatsumaki releases existing cargo without a burst when replaced',()=>{
+ const g=practice('storm',122);g.options.trollHP=true;
+ chargeTatsumaki(g);ticks(g,TATSUMAKI.end);const old=g.vortex;
+ assert.equal(g.t.tatsumakiCarry,old);
+ chargeTatsumaki(g);ticks(g,TATSUMAKI.release-1);assert.equal(g.vortex,old);
+ ticks(g,1);assert.notEqual(g.vortex,old);
+ assert.equal(g.t.tatsumakiCarry,null);
+ assert.ok(!g.effects.some(f=>f.kind==='tatsuBurst'));
+});
+test('Tatsumaki vacuum differs by weight, respects pits, and boosts wind-weak enemies',()=>{
+ const sample=(weight,weak=false,ledge=false)=>{
+  const g=practice('storm',305);g.options.trollHP=true;
+  const e=g.t;e.slideWeight=weight;
+  if(weight==='boss')e.boss=true;
+  if(weak)e.weaknesses=['wind'];
+  if(ledge)g.options.ledges=[{x:e.x-7,dir:-1,pit:true,depth:125}];
+  const from=e.x;
+  g.playerMove('charge');ticks(g,TATSUMAKI.release+TATSUMAKI.form+12);
+  return [from-e.x,g,e];
+ };
+ const [light]=sample('light'),[medium]=sample('standard'),[heavy]=sample('heavy'),[boss]=sample('boss');
+ assert.ok(light>medium&&medium>heavy&&heavy>0);assert.equal(boss,0);
+ assert.equal(sample('heavy',true)[0],medium);
+ assert.equal(sample('light',false,true)[0],5);
+ const g=practice('storm',128),e=g.t;e.weaknesses=['wind','lightning'];
+ g.playerMove('charge');ticks(g,TATSUMAKI.release+TATSUMAKI.form);assert.equal(hits(g)[0].damage,6.72);
+ assert.ok(e.shockUntil>g.frame);
+ ticks(g,94);assert.equal(hits(g).find(h=>h.move==='Tatsumaki Wind Burst').force,1035);
+});
+test('Tatsumaki can hold an aerial enemy and its burst can send a target into a pit',()=>{
+ const g=new Glade({gem:'storm',gemTime:'unlimited',start:'arena',ai:'idle',practiceEnemy:'airborne'});
+ g.t.hp=0;g.d.x=g.p.x+139;
+ assert.ok(g.d.y>0);g.playerMove('charge');ticks(g,TATSUMAKI.release+TATSUMAKI.form);
+ assert.equal(g.d.tatsumakiCarry,g.vortex);assert.ok(g.d.y>0);
+ const pit=practice('storm',156),ledge=pit.p.x+174;
+ pit.options.ledges=[{x:ledge,dir:1,pit:true,depth:100}];
+ pit.playerMove('charge');ticks(pit,180);
+ assert.equal(pit.t.hp,0);assert.ok(pit.t.x>ledge);
+});
+test('Ōtatsumaki releases at frame 15 in either facing and allows Reina to act at 40',()=>{
+ for(const dir of [-1,1]){
+  const g=practice('storm',450);
+  g.t.hp=0;g.p.x=dir>0?1260:2090;g.input.x=dir;
+  g.command('special');g.input.x=0;
+  const move=g.p.move,origin=g.p.x;
+  assert.equal(move.def.name,'Ōtatsumaki');assert.equal(move.def.length,40);
+  ticks(g,14);assert.equal(g.projectiles.length,0);assert.equal(g.p.stormEnergy,100);
+  ticks(g,1);const [q]=g.projectiles;
+  assert.equal(q.height,472.5);assert.equal(g.p.stormEnergy,50);assert.equal(q.dir,dir);
+  ticks(g,24);assert.equal(g.p.move,move);assert.equal(g.p.x,origin);
+  ticks(g,1);assert.equal(g.p.move,null);
+  assert.equal(g.playerMove('hyper'),false);assert.equal(g.playerMove('combo'),true);
+  ticks(g,60);assert.ok(Math.abs((q.x-origin-dir*88)*dir-85*1120/150)<.001);
+  ticks(g,140);assert.equal(g.projectiles.length,0);
+ }
+});
+test('Ōtatsumaki has an interruptible wind-up, an invincible release, and requires 50 energy on the ground',()=>{
+ const vulnerable=practice('storm',520);
+ assert(vulnerable.playerMove('hyper'));ticks(vulnerable,3);
+ assert(vulnerable.applyDamage('hero',15,120,-1,'test'));
+ ticks(vulnerable,20);assert.equal(vulnerable.projectiles.length,0);assert.equal(vulnerable.p.stormEnergy,100);
+ const g=practice('storm',500);
+ g.p.stormEnergy=49;assert.equal(g.playerMove('hyper'),false);
+ g.p.stormEnergy=50;g.p.y=89;assert.equal(g.playerMove('hyper'),false);
+ g.p.y=0;assert(g.playerMove('hyper'));
+ ticks(g,7);assert.equal(g.applyDamage('hero',15,120,-1,'test'),false);
+ ticks(g,8);assert.equal(g.p.stormEnergy,1);
+ ticks(g,5);assert(g.applyDamage('hero',15,120,-1,'test'));assert.equal(g.projectiles.length,1);
+});
+test('Ōtatsumaki tumbles ground and flying enemies and applies distinct slams',()=>{
+ const g=new Glade({gem:'storm',gemTime:'unlimited',start:'arena',ai:'idle',practiceEnemy:'airborne',trollHP:true});
+ g.p.x=1225;g.t.x=1480;g.d.x=1590;g.d.weaknesses=['wind','lightning'];
+ const prop={x:1488,y:0,kind:'barrel'};g.looseObjects=[prop];
+ assert(g.playerMove('hyper'));ticks(g,15);const [q]=g.projectiles;
+ ticks(g,32);
+ assert.equal(g.t.tornadoCarry,q);assert.equal(g.d.tornadoCarry,q);assert(prop.y>0);
+ assert.equal(q.victims.get(g.t).hold,30);assert.equal(q.victims.get(g.d).hold,80);
+ ticks(g,180);
+ const attacks=g.timeline.filter(h=>h.move?.startsWith('Ōtatsumaki'));
+ assert(attacks.some(h=>h.who==='troll'&&h.move.endsWith('Edge Slam')&&h.damage===15&&h.knocked));
+ assert(attacks.some(h=>h.who==='dwarf'&&h.move.endsWith('Ground Slam')&&h.damage===52&&h.knocked));
+ assert.equal(attacks.filter(h=>h.move.endsWith('Contact')&&h.who==='dwarf').length,1);
+ assert.equal(g.looseObjects.length,0);assert.equal(g.d.tornadoCarry,null);assert(g.d.y>0);
+});
+test('A solid Ice Wall dissipates Ōtatsumaki and shields anything behind it',()=>{
  for(const dir of [-1,1]){
   const g=practice('storm');g.input.x=dir;g.p.face=dir;g.p.x=dir>0?1450:2070;
   g.wall={x:g.p.x+dir*210,until:300,hp:3,dir:0};g.t.x=g.p.x+dir*310;
   const rock={x:g.t.x+dir*30,y:0,kind:'stone'};g.looseObjects=[rock];
-  g.command('special');ticks(g,65);
+  g.command('special');ticks(g,44);
   assert.equal(g.projectiles.length,0);assert.equal(g.wall.hp,3);
-  assert(g.effects.some(f=>f.kind==='tornadoDissipate'));
+  assert(g.effects.some(f=>f.kind==='otatsuExit'&&f.blocked));
   assert.equal(rock.y,0);assert.equal(g.t.tornadoCarry,undefined);assert.equal(hits(g).length,0);
  }
 });
-test('Chain Lightning arcs once to the other enemy for half damage and shocks both',()=>{
- for(const primary of ['troll','dwarf']){
-  const g=practice('storm',200);g.d.hp=g.d.max;
-  g.t.x=g.p.x+(primary==='troll'?200:385);g.d.x=g.p.x+(primary==='dwarf'?200:385);
-  assert(g.playerMove('flying'));ticks(g,30);
-  const hits=g.timeline.filter(h=>h.move==='Chain Lightning'||h.move==='Chain Lightning Arc').reverse();
-  assert.equal(hits.length,2);
-  assert.equal(hits[0].who,primary);assert.notEqual(hits[1].who,primary);
-  assert.equal(hits[1].damage,hits[0].damage/2);
-  assert(g.d.shockUntil>g.frame&&g.t.shockUntil>g.frame);
-  assert(g.effects.some(f=>f.kind==='stormChain'));
+test('Bosses take repeat contact hits and flying props deal separate damage',()=>{
+ const g=practice('storm',380);
+ g.options.trollHP=true;g.t.boss=true;
+ g.looseObjects=[{x:g.p.x+136,y:0,kind:'stone'}];
+ assert(g.playerMove('hyper'));ticks(g,145);
+ const log=hits(g);
+ assert(log.filter(h=>h.move==='Ōtatsumaki Contact').length>=2);
+ assert(log.some(h=>h.move==='Ōtatsumaki Debris'&&h.damage===10));
+ assert(!g.t.tornadoCarry);assert(!log.some(h=>h.knocked));
+});
+test('Ōtatsumaki edge throws can go into a pit while ground slams stay on the platform',()=>{
+ for(const ground of [false,true]){
+  const g=practice('storm',200),q={room:1,dir:1,edge:2240};
+  g.t.hp=g.t.max;g.t.x=2112;g.t.y=95;
+  g.options.ledges=[{x:2140,dir:1,pit:true,depth:100}];
+  g.throwOtatsuVictim(q,g.t,{weight:'heavy'},ground?'ground':'edge',q.edge);
+  ticks(g,43);
+  if(ground){assert(g.t.hp>0);assert(g.t.x<2140);}
+  else{assert.equal(g.t.hp,0);assert(g.t.x>2140);}
  }
- const far=practice('storm',185);far.d.hp=far.d.max;far.d.x=far.p.x+640;
+});
+test('Raikō Rensa chains after four frames to the closest unhit enemy at half base damage',()=>{
+ for(const primary of ['troll','dwarf']){
+  const g=practice('storm',270);g.d.hp=g.d.max;
+  g.t.x=g.p.x+(primary==='troll'?270:441);g.d.x=g.p.x+(primary==='dwarf'?270:441);
+  assert(g.playerMove('flying'));ticks(g,28);
+  const links=g.timeline.filter(h=>h.move==='Raikō Rensa'||h.move==='Raikō Rensa Arc').reverse();
+  assert.equal(links.length,2);
+  assert.equal(links[0].who,primary);assert.notEqual(links[1].who,primary);
+  assert.equal(links[1].frame-links[0].frame,4);
+  assert.equal(links[1].damage,links[0].damage/2);
+  assert.ok(g.effects.some(f=>f.kind==='stormChain'));
+ }
+ const far=practice('storm',270);far.d.hp=far.d.max;far.d.x=far.p.x+655;
  assert(far.playerMove('flying'));ticks(far,35);assert.equal(far.d.hp,far.d.max);
+});
+test('Raikō Rensa locks running direction and a miss fades at half-screen without chaining',()=>{
+ const g=practice('storm',600),p=g.p;
+ g.t.hp=0;p.x=1290;g.input.x=1;g.input.run=true;
+ g.actionInput('attack',true);assert.equal(p.move?.def.name,'Raikō Rensa');
+ g.input.x=-1;g.actionInput('attack',false);ticks(g,15);
+ assert.equal(p.face,1);assert.equal(g.projectiles[0].dir,1);
+ const x=g.projectiles[0].origin;
+ ticks(g,7);assert.ok(Math.abs(g.projectiles[0].x-(x+7*(1120/.25/60)))<1e-8);
+ ticks(g,1);assert.equal(g.projectiles.length,0);assert.equal(g.raikoChains.length,0);
+ assert.ok(g.effects.some(f=>f.kind==='raikoFade'&&f.x===x+560));
+ ticks(g,8);assert.equal(p.move.def.name,'Raikō Rensa');
+ ticks(g,1);assert.equal(p.move,null);
+ p.y=38;assert.equal(g.playerMove('flying'),false);
+});
+test('Raikō Rensa cannot revisit targets, passes through bosses as chain links, and caps at four plus one weakness link',()=>{
+ for(const mode of ['base','weak','resist']){
+  const g=practice('storm',270),left=g.p.x;
+  g.d.hp=g.d.max;g.d.x=left+425;
+  const extra=Array.from({length:4},(_,i)=>({...g.d,x:left+565+i*99,y:i===0?36:0,tag:i}));
+  g.enemies=()=>[g.t,g.d,...extra];
+  g.t.boss=true;
+  if(mode==='weak')g.d.weaknesses=['lightning','wind'];
+  if(mode==='resist')g.d.resistances=['lightning'];
+  g.playerMove('flying');ticks(g,38);
+  const links=g.timeline.filter(h=>h.move?.startsWith('Raikō Rensa')).reverse();
+  assert.equal(links.length,mode==='base'?4:mode==='weak'?5:2,mode);
+  assert.equal(links[1].damage,mode==='base'?7.8:mode==='weak'?12.48:5.46,mode);
+  assert.equal(g.t.stagger,0);
+  assert.equal(extra[0].hp<extra[0].max,mode!=='resist');
+  assert.equal(extra[2].hp<extra[2].max,mode==='weak');
+  assert.equal(extra[3].hp,extra[3].max);
+  for(let i=1;i<links.length;i++)assert.equal(links[i].frame-links[i-1].frame,4);
+ }
 });
 test('The dwarf throws and replaces his axe, hits three times in a combo, and tracks a leap before chopping',()=>{
  const make=gap=>{
@@ -247,7 +633,7 @@ test('Ice freezes for three simulation seconds, or applies the separate slow sta
  const g=practice('ice');const target=g.t;
  try{
   context.Math.random=()=>.01;
-  assert(g.applyDamage('troll',12,80,1,'Power Ice Arrows',0,'ice'));
+  assert(g.applyDamage('troll',7,60,1,'Freezing Ray',0,'ice'));
   assert.equal(target.frozenUntil-g.frame,180);
   const x=target.x,y=target.y;
   ticks(g,179);assert.equal(target.x,x);assert.equal(target.y,y);assert(!g.trollMove('swing'));
@@ -262,7 +648,7 @@ test('Ice freezes for three simulation seconds, or applies the separate slow sta
   assert.equal(target.frozenUntil,0);assert.equal(target.slow-g.frame,112);
   ticks(g,112);assert(target.slow<=g.frame);
   const resistant=practice('ice');resistant.t.resistances=['ice'];context.Math.random=()=>0;
-  resistant.applyDamage('troll',12,80,1,'Power Ice Arrows',0,'ice');
+  resistant.applyIceArrowStatus(resistant.t,{iceArrows:true},1);
   assert.equal(resistant.t.frozenUntil,0);assert.equal(resistant.t.slow,0);
  }finally{delete context.Math.random;}
 });
@@ -282,49 +668,49 @@ test('A follow-up strike shatters the frozen shell once and gives the troll thaw
   ticks(g,12);assert(g.trollMove('swing'));
  }finally{delete context.Math.random;}
 });
-test('Freezing Ray starts exactly at the drawn sword tip on both sides and only hits ahead',()=>{
- const meta=ASSETS.ice.hyper2;
- art.ice={hyper2:{...meta,image:{width:318,height:280}}};
- for(const dir of [-1,1]){
-  const g=practice('ice',250*dir);g.p.x=1650;g.p.face=dir;g.t.x=g.p.x+250*dir;
-  g.playerMove('hyper');ticks(g,g.p.move.def.windows[0].first);
-  const placement=heroPlacement(g,1120),ray=iceRaySegment(g,1120,placement);
-  const [x,y]=effectPoint(placement,312,65);
-  assert.equal(ray.x,x);assert.equal(ray.y,y);assert.equal(hits(g).length,1);
-  assert(!placement.key.armAngle);
-  assert.equal(g.p.x,1650);
-  ticks(g,12);assert(!heroPlacement(g,1120).key.armAngle);
-  assert.equal(ray.end,dir>0?1120:0);
+test('Fubuki originates at the drawn blade tip and only hits ahead on both facings',()=>{
+ const old=art.ice;art.ice={...old};
+ for(let i=0;i<6;i++){
+  const pose='fubuki'+i;
+  art.ice[pose]={...ASSETS.ice[pose],image:{width:520,height:380}};
  }
- const miss=practice('ice',-250);miss.playerMove('hyper');ticks(miss,55);
- assert.equal(hits(miss).length,0);
+ try{
+  for(const dir of [-1,1]){
+   const g=practice('ice',250*dir);g.p.x=1650;g.p.face=dir;g.t.x=1650+250*dir;
+   g.playerMove('hyper');ticks(g,18);
+   for(const time of [0,5]){
+    ticks(g,time);
+    const placement=heroPlacement(g,1120),ray=iceRaySegment(g,1120,placement);
+    const [x,y]=effectPoint(placement,...placement.key.tip);
+    assert.equal(ray.x,x);assert.equal(ray.y,y);assert.equal(hits(g).length,1);
+    assert.equal(ray.end,dir>0?1120:0);
+    const actual=iceRaySegment(g,1120);assert.equal(actual.x,ray.x);assert.equal(actual.y,ray.y);
+   }
+  }
+  const miss=practice('ice',-250);miss.playerMove('hyper');ticks(miss,66);assert.equal(hits(miss).length,0);
+ }finally{art.ice=old;}
 });
-test('Freezing Ray raises the sword through separate positions before firing',()=>{
+test('Fubuki raises and lowers the sword through distinct poses',()=>{
  const g=practice('ice',250);
- assert(g.playerMove('hyper'));
- const start=g.p.move.def.windows[0].first;
- assert(start>=23);
- assert.equal(heroKey(g),'hyper2');
- ticks(g,6);const low=heroPlacement(g,0);
- ticks(g,8);const raised=heroPlacement(g,0);
- assert(low.key.armAngle>raised.key.armAngle&&raised.key.armAngle>0);
- assert.equal(iceRaySegment(g,0,raised),null);
- ticks(g,start-14);
- assert.equal(heroPlacement(g,0).key.armAngle,undefined);
- assert.ok(iceRaySegment(g,0,heroPlacement(g,0)));
+ assert(g.playerMove('hyper'));assert.equal(g.p.move.def.windows[0].first,18);
+ assert.equal(heroKey(g),'fubuki0');ticks(g,5);assert.equal(heroKey(g),'fubuki1');
+ ticks(g,5);assert.equal(heroKey(g),'fubuki2');assert.equal(iceRaySegment(g,0),null);
+ ticks(g,8);assert.equal(heroKey(g),'fubuki3');assert(iceRaySegment(g,0));
+ ticks(g,48);assert.equal(iceRaySegment(g,0),null);
+ ticks(g,8);assert.equal(heroKey(g),'fubuki5');
 });
-test('Freezing Ray plants Reina throughout the cast, even with movement and residual recoil',()=>{
+test('Fubuki plants Reina throughout the cast, with input and residual recoil on both sides',()=>{
  for(const dir of [-1,1]){
   const g=practice('ice',250*dir);g.p.x=1650;g.p.face=dir;g.t.x=1650+250*dir;
-  g.p.recoil=180;g.input.x=dir;g.input.run=true;
+  g.p.recoil=180;g.input.x=dir;
   const x=g.p.x;
-  assert(g.playerMove('hyper'));
-  const length=g.p.move.def.length;
-  for(let i=0;i<length;i++){
-   g.tick();assert.equal(g.p.x,x);assert.equal(g.p.y,0);
+  g.command('special');assert.equal(g.p.move.def.name,'Fubuki');assert.equal(g.p.iceEnergy,50);
+  assert.equal(g.p.move.def.length,90);g.input.x=-dir;
+  for(let i=0;i<90;i++){
+   g.tick();assert.equal(g.p.x,x);assert.equal(g.p.y,0);assert.equal(g.p.face,dir);
   }
   assert.equal(g.p.recoil,0);
-  g.tick();assert((g.p.x-x)*dir>0);
+  assert.equal(g.p.move,null);g.tick();assert((g.p.x-x)*-dir>0);
  }
 });
 function chargeHyochu(g,hold){
@@ -333,9 +719,9 @@ function chargeHyochu(g,hold){
 }
 test('Hyōketsu Zuki uses 20F/45F charge thresholds, a planted hold, then a 16F lunge to one target',()=>{
  for(const [held,id] of [[19,'combo'],[20,'charge'],[44,'charge'],[45,'charge']]){
-  const g=practice('ice',140);g.input.x=1;g.input.run=true;
-  const x=g.p.x;
-  g.actionInput('attack',true);for(let f=0;f<held;f++)g.advance();
+  const g=practice('ice',140),x=g.p.x;
+  g.actionInput('attack',true);g.input.x=1;g.input.run=true;
+  for(let f=0;f<held;f++)g.advance();
   assert.equal(g.p.x,x);assert.equal(g.p.y,0);
   assert.equal(heroKey(g),'hyochu0');
   assert.equal(g.effects.some(f=>f.kind==='hyochuReady'),held===45);
@@ -454,7 +840,8 @@ test('Kasha can be interrupted after invulnerability, and Sōen recolors the bla
 });
 test('An elemental hit causes a brief reaction, and resistance suppresses only the corresponding effect',()=>{
  for(const form of ['fire','ice','storm','magnetic','earth']){
-  const g=practice(form);g.playerMove('combo');ticks(g,playerDefinition(form,'combo').windows[0].first);
+  const g=practice(form);g.playerMove('combo');
+  if(form==='magnetic')untilKugutsu(g,'strike',0,6);else ticks(g,playerDefinition(form,'combo').windows[0].first);
   assert.ok(g.t.reel>g.frame,form);
   assert.ok(g.t.elements[form].end>g.frame,form);
   const old=g.t.hp;
@@ -492,7 +879,9 @@ test('Moved enemies retain their elemental effects and the effect stops drawing 
 test('Every form keeps arrows at a fixed render height with the grounded silhouette touching the floor',()=>{
  for(const form of ['normal','fire','ice','storm','magnetic','earth']){
   art[form]={};
-  for(const key of ['idle','shot0','shot1','shot2','shot3','power0','power1','power2','power3']){
+  const parts=form==='earth'?['earthIdle','earthLauncher','earthRecoil']:['idle','shot0','shot1','shot2','shot3','power0','power1','power2','power3'];
+  if(form==='magnetic')parts.push('michiBrace','michiRecoil','michiUp','michiDown');
+  for(const key of parts){
    let meta=ASSETS[form][key];
    while(meta.alias)meta=ASSETS[form][meta.alias];
    const image={width:204,height:350};
@@ -509,7 +898,7 @@ test('Every form keeps arrows at a fixed render height with the grounded silhoue
    const length=g.p.move.def.length;
    for(let i=0;i<length;i++){
     const pose=heroPlacement(g,0);heights.add(Math.round(pose.key.scale*pose.key.image.height));
-    assert.ok(Math.abs(pose.placedY+(327-pose.key.py)*pose.key.scale-FLOOR)<.00001,form);
+    assert.ok(Math.abs(pose.placedY+spriteBottom(pose.key,pose.mirror,pose.tilt)-FLOOR)<.00001,form);
     g.tick();
    }
   }
@@ -1088,7 +1477,7 @@ test('The standalone playtest includes the maintained, layered elemental rendere
  assert.ok(html.includes('/* BEGIN TORRAINE ELEMENTAL EFFECTS */\n'+source+'\n/* END TORRAINE ELEMENTAL EFFECTS */'));
  assert.match(script,/formAura\(c,g,x,y,form,false,placement\);[\s\S]*?sprite\(c,key/);
  assert.match(script,/paintSpriteFinish\(c,placement,g\);[\s\S]*?formAura\(c,g,x,y,form,true,placement\)/);
- assert.match(script,/TorraineElementalEffects\.paintTornado/);
+ assert.match(script,/paintOtatsuFunnel\(c,g,q,offset\)/);
 });
 test('Aura layers move with Reina, remain finite on both facings, and render through whole effect cycles',()=>{
  const {paintAura,paintTornado}=require('../src/elemental-effects.js');
@@ -1184,53 +1573,147 @@ test('Practice enemy selection updates the encounter and inspects dwarf frame da
  assert.equal(axe.disabled,false);
 });
 
-test('Bolt Teleport follows all eight digital directions, including up from the ground',()=>{
+test('Denkō Sekka travels a third screen across all eight directions and preserves facing',()=>{
  for(const y of [-1,0,1])for(const x of [-1,0,1]){
   if(!x&&!y)continue;
   const g=practice('storm',600),p=g.p;
-  p.y=y===-1?0:200;
-  const [startX,startY]=[p.x,p.y],length=Math.hypot(x,y);
+  p.x=1680;p.y=y>0?300:y<0?15:185;p.face=-1;
+  const [startX,startY]=[p.x,p.y],length=Math.hypot(x,y),range=1120/3;
   g.input.x=x;g.input.y=y;g.command('dodge');
-  ticks(g,10);
-  assert.equal(p.x,startX);assert.equal(p.y,startY);
-  ticks(g,2);
-  assert.ok(Math.abs((p.x-startX)-x*88.5/length)<1e-8);
-  assert.ok(Math.abs((p.y-startY)+y*88.5/length)<1e-8);
-  ticks(g,11);
-  assert.ok(Math.abs((p.x-startX)-x*177/length)<1e-8);
-  assert.ok(Math.abs((p.y-startY)+y*177/length)<1e-8);
-  ticks(g,1);
-  assert.ok(p.y<startY-y*177/length,'gravity resumes after rematerialization');
+  ticks(g,4);assert.equal(p.x,startX);assert.equal(p.y,startY);
+  ticks(g,1);assert.notDeepEqual([p.x,p.y],[startX,startY]);
+  ticks(g,9);
+  const fraction=y<0?Math.min(1,(311-startY)*length/range):1;
+  assert.ok(Math.abs(p.x-(startX+x*range/length*fraction))<1e-8);
+  assert.ok(Math.abs(p.y-Math.max(0,startY-y*range/length*fraction))<1e-8);
+  assert.equal(p.face,-1);
+  assert.equal(p.move.def.name,'Denkō Sekka');
  }
 });
-
-test('Bolt Teleport accepts late aim and analog angles and obeys level bounds',()=>{
+test('Denkō Sekka buffers late aim, quantizes analogue input, and keeps safe ground destinations',()=>{
  const g=practice('storm',600),p=g.p;
  const analog=readPad({mapping:'standard',axes:[.24,-.89],buttons:[]});
  assert.deepEqual(Array.from(analog.aim),[.24,-.89]);
  const origin=p.x;
- g.command('dodge');ticks(g,6);g.input.teleportAim=analog.aim;ticks(g,8);
- assert.ok(Math.abs(p.x-origin-177*.24/Math.hypot(.24,.89))<1e-8);
- assert.ok(Math.abs(p.y-177*.89/Math.hypot(.24,.89))<1e-8);
- const down=practice('storm',600);down.p.y=35;down.input.y=1;
- down.command('dodge');ticks(down,23);assert.equal(down.p.y,0);
- const edge=practice('storm',600);edge.p.x=36;edge.p.y=290;edge.input.x=-1;edge.input.y=-1;
- edge.command('dodge');ticks(edge,23);assert.equal(edge.p.x,30);assert.equal(edge.p.y,FLOOR-166);
+ g.command('dodge');ticks(g,3);g.input.teleportAim=analog.aim;ticks(g,11);
+ assert.equal(p.x,origin);assert.equal(p.y,311);
+ const edge=practice('storm',600);edge.p.x=1155;edge.p.y=70;edge.input.x=-1;edge.input.y=-1;
+ edge.command('dodge');ticks(edge,14);
+ assert.equal(edge.p.x,1150);assert.equal(edge.p.y,75);
+ const wall=practice('storm',600);wall.wall={x:wall.p.x+100,until:500,dir:0};
+ wall.input.x=1;wall.command('dodge');ticks(wall,14);
+ assert.equal(wall.p.x,wall.wall.x-24);
+ const floor=practice('storm',600);floor.input.x=1;floor.input.y=1;
+ floor.command('dodge');ticks(floor,14);
+ assert.equal(floor.p.y,0);assert.ok(floor.p.x-floor.p.move.teleport.from>370);
+ for(const airborne of [false,true]){
+  const pit=practice('storm',600),start=pit.p.x;pit.p.y=airborne?108:0;
+  pit.options.ledges=[{x:start+100,end:start+410,dir:1,pit:true}];
+  pit.input.x=1;pit.command('dodge');ticks(pit,14);
+  assert.equal(pit.p.x,airborne?start+1120/3:start+97);
+ }
 });
-
-test('Aerial Lightning keeps its aim and stops at the ground surface',()=>{
- for(const [x,y] of [[0,1],[-1,1],[1,1],[0,-1],[1,0]]){
-  const g=practice('storm',600);
-  g.p.y=140;g.input.x=x;g.input.y=y;g.command('special');
-  const cue=g.p.move.def.windows[0].first;
-  ticks(g,cue);
-  const bolt=g.effects.find(f=>f.kind==='stormBolt');
-  assert.equal(bolt.clipToGround,true);
-  const startY=FLOOR-bolt.y;
-  const length=Math.hypot(x,y),dx=x/length,dy=y/length;
-  const reach=dy>0?(FLOOR-startY)/dy:480;
-  assert.ok(Math.abs(bolt.to-(bolt.x+dx*reach))<1e-8);
-  assert.ok(Math.abs(bolt.toY-(dy>0?FLOOR:startY+dy*reach))<1e-8);
+test('Denkō Sekka has ten invincible frames, free movement at 18, attacks at 28, and dodge cooldown at 35',()=>{
+ for(const age of [2,4,5,14,15,17,20]){
+  const g=practice('storm',600),hp=g.p.hp;g.input.x=1;
+  g.command('dodge');ticks(g,age);
+  g.applyDamage('hero',8,0,-1,'Timing probe',0,'normal');
+  assert.equal(g.p.hp,age>=5&&age<15?hp:hp-8);
+ }
+ const g=practice('storm',90),start=g.p.x;
+ g.command('dodge');ticks(g,17);
+ assert.equal(g.p.move.id,'dodge');const dest=g.p.x;
+ g.input.x=1;ticks(g,1);assert.equal(g.p.move,null);assert.ok(g.p.x>dest);
+ assert.ok(dest<start);
+ const f=g.p.face;g.input.x=-1;
+ tap(g);tap(g,'special');tap(g,'arrowTrigger');
+ assert.equal(g.p.move,null);assert.equal(g.chargeGesture,null);assert.equal(g.p.face,f);
+ ticks(g,9);tap(g);assert.equal(g.p.move,null);
+ ticks(g,1);tap(g);assert.equal(g.p.move.id,'combo');
+ const cooldown=practice('storm',90);
+ cooldown.command('dodge');ticks(cooldown,34);assert(!cooldown.playerMove('dodge'));
+ ticks(cooldown,1);assert(cooldown.playerMove('dodge'));
+});
+test('Denkō Sekka passes through axes without consuming them and permits one dodge per jump',()=>{
+ const g=practice('storm',600);
+ g.p.y=115;g.input.x=1;g.input.y=-1;
+ g.command('dodge');ticks(g,5);
+ const q={x:g.p.x+39,y:g.p.y+83,dir:1,speed:40,vy:0,damage:13,force:180,life:52,style:'dwarfAxe',name:'Axe Throw'};
+ g.projectiles.push(q);g.input.x=0;g.input.y=0;ticks(g,2);
+ assert.ok(g.projectiles.includes(q));assert.equal(g.p.hp,g.p.max);
+ ticks(g,29);
+ assert.ok(g.p.y>0);assert.ok(g.p.denkoAirUsed);
+ assert.equal(g.playerMove('dodge'),false);
+ assert.ok(g.p.vy<0);tap(g);assert.equal(g.p.move.def.name,'Raigeki');
+});
+test('Tenrai latches all eight directions and defaults down and turns toward backward casts during charge',()=>{
+ for(const face of [-1,1])for(const [x,y] of [[0,0],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]]){
+  const g=practice('storm',600),p=g.p;
+  p.y=140;p.vy=-170;p.face=face;g.input.x=x;g.input.y=y;g.command('special');
+  const m=p.move;assert.equal(m.def.name,'Tenrai');assert.equal(p.face,face);
+  g.input.x=-x;g.input.y=-y;
+  const shotFacing=Math.sign(x)||face;
+  ticks(g,2);assert.equal(p.face,face);
+  ticks(g,1);assert.equal(p.face,shotFacing);
+  ticks(g,4);assert.equal(p.y,140);assert.equal(p.stormEnergy,100);assert(!m.rays);
+  ticks(g,1);const [main,...branches]=m.rays;
+  const dx=x||y?x:0,dy=x||y?y:1;
+  assert.equal(branches.length,4);
+  assert.equal(Math.sign(main.x2-main.x),dx);
+  assert.equal(Math.sign(main.y2-main.y),dy);
+  for(const r of m.rays)assert.ok(r.y<=FLOOR&&r.y2<=FLOOR);
+  assert.equal(main.ground,dy>0);
+  assert.equal(p.stormEnergy,65);assert.equal(p.face,shotFacing);
+  assert.equal(heroKey(g),'tenraiAim'+(main.y2<main.y?(x?7:6):main.y2>main.y?(x?1:2):0));
+  ticks(g,9);assert.equal(p.move,m);ticks(g,1);
+  assert.equal(Math.sign(p.vy),dx===0&&dy>0?1:-1);
+  for(let i=0;i<80&&m.landedAt===undefined;i++)g.tick();
+  assert.ok(m.landedAt);
+  const xAtLanding=p.x;ticks(g,21);
+  assert.equal(p.move,m);assert.equal(p.x,xAtLanding);assert.equal(p.y,0);
+  ticks(g,1);assert.equal(p.move,null);
+  g.jump();ticks(g,10);g.command('special');assert.equal(p.move.def.name,'Tenrai');
+ }
+});
+test('Tenrai requires airborne Storm Energy, and Denkō Sekka settle and the once-per-jump latch block it',()=>{
+ const g=practice('storm',600),p=g.p;
+ assert.equal(g.playerMove('spin'),false);
+ p.y=110;p.stormEnergy=34;assert.equal(g.playerMove('spin'),false);
+ p.stormEnergy=100;p.denkoSettleUntil=10;assert.equal(g.playerMove('spin'),false);
+ ticks(g,10);p.y=110;assert(g.playerMove('spin'));
+ g.applyDamage('hero',6,10,-1,'test');assert.equal(p.move,null);assert.equal(p.stormEnergy,100);
+ p.stagger=0;assert.equal(g.playerMove('spin'),false);
+});
+test('Tenrai pierces with one main and one branch hit per enemy and preserves the lock through follow-ups',()=>{
+ const g=new Glade({gem:'storm',gemTime:'unlimited',start:'arena',ai:'idle',practiceEnemy:'both',trollHP:true});
+ g.p.x=1450;g.p.y=45;g.t.x=1690;g.d.x=1810;g.d.y=82;
+ g.d.weaknesses=['lightning'];
+ g.input.x=1;g.command('special');ticks(g,8);const m=g.p.move;
+ assert.equal(g.hitstopFrames,3);assert.equal(g.t.tenraiShock.until-g.frame,20);
+ assert.equal(g.d.tenraiShock.until-g.frame,60);
+ assert(g.timeline.some(h=>h.who==='troll'&&h.move==='Tenrai · Main Bolt'));
+ assert(g.timeline.some(h=>h.who==='dwarf'&&h.move==='Tenrai · Main Bolt'));
+ const until=g.t.tenraiShock.until;
+ g.applyDamage('troll',5,60,1,'follow-up');
+ ticks(g,9);assert.equal(g.t.tenraiShock.until,until);
+ for(const kind of ['troll','dwarf']){
+  const log=g.timeline.filter(h=>h.who===kind&&h.move?.startsWith('Tenrai'));
+  assert.ok(log.length>=1&&log.length<=2);
+ }
+ assert.equal(m.contacts.size,2);
+});
+test('Tenrai drops a flyer and applies short or reduced reactions to bosses and resistant enemies',()=>{
+ const g=new Glade({gem:'storm',gemTime:'unlimited',start:'arena',ai:'idle',practiceEnemy:'airborne',trollHP:true});
+ g.p.x=g.d.x;g.p.y=154;g.d.y=95;g.t.x=g.d.x+500;
+ assert(g.playerMove('spin'));ticks(g,8);assert.ok(g.d.tenraiShock.drop);
+ ticks(g,19);assert.equal(g.d.y,0);assert(g.d.down>g.frame);
+ ticks(g,130);assert(g.d.y>60);
+ for(const boss of [false,true]){
+  const other=practice('storm',259);other.p.y=44;other.input.x=1;
+  other.t.boss=boss;other.t.resistances=['lightning'];
+  assert(other.playerMove('spin'));ticks(other,8);
+  assert.equal(other.t.tenraiShock.until-other.frame,boss?8:10);
+  assert.equal(hits(other).find(h=>h.move==='Tenrai · Main Bolt').damage,10.5);
  }
 });
 
@@ -1254,72 +1737,388 @@ test('Magnetic charge lifts armor and divides loose metal between onscreen targe
  dry.applyDamage('hero',7,80,-1,'Abort');ticks(dry,1);assert.equal(dry.metalLift,null);
 });
 
-test('Magnetic boomerang hits outbound and returning, and neutral special deploys and launches orbs',()=>{
+test('Magnetic boomerang hits outbound and returning, and Jirai launches one orb per Special',()=>{
  const g=practice('magnetic',227);g.options.trollHP=true;g.input.x=1;g.command('special');
  assert.equal(g.p.move.id,'hyper');
  const move=g.p.move;
  ticks(g,137);assert.equal(g.magneticBlade,null);assert(move.caughtAt>0);
  assert.equal(hits(g).filter(e=>e.move==='Magnetic Boomerang').length,2);
- ticks(g,15);g.input.x=0;g.command('special');ticks(g,46);assert.equal(g.p.orbs,3);
- g.actionInput('attack',true);assert.equal(g.p.orbs,0);
- assert.equal(g.projectiles.filter(q=>q.style==='magOrb'&&q.radius===14).length,3);
+ ticks(g,15);g.input.x=0;g.command('special');ticks(g,30);assert.equal(g.p.orbs,3);
+ g.command('special');ticks(g,3);assert.equal(g.p.orbs,3);
+ ticks(g,1);assert.equal(g.p.orbs,2);
+ assert.equal(g.projectiles.filter(q=>q.style==='jiraiBomb').length,1);
+ g.command('special');ticks(g,6);assert.equal(g.p.orbs,2);
+ g.command('special');ticks(g,4);assert.equal(g.p.orbs,1);
+ assert.equal(g.projectiles.filter(q=>q.style==='jiraiBomb').length,2);
 });
 
-test('Magnetic shield blocks damage, staggers the attacker, then expires',()=>{
- const g=practice('magnetic',104);g.command('dodge');
- const health=g.p.hp;assert(g.trollMove('swing'));ticks(g,23);
- assert.equal(g.p.hp,health);assert(g.t.stagger>g.frame+20);assert.equal(g.t.move,null);
- ticks(g,8);g.applyDamage('hero',10,130,-1,'Late strike',0,'normal',0,g.t);
- assert.equal(g.p.hp,health-10);
-});
-
-test('Magnetic aerial wave boosts machine damage and sends robots after both sides',()=>{
- for(const allyNearest of [false,true]){
-  const g=new Glade({gem:'magnetic',start:'arena',ai:'idle',practiceEnemy:'machine',trollHP:true,heroHP:true});
-  g.p.x=1450;g.p.y=80;g.d.x=allyNearest?1730:1530;g.t.x=allyNearest?1814:1940;
-  const guardX=g.d.x,trollX=g.t.x;
-  g.command('special');ticks(g,29);
-  assert(g.p.y>=89);assert.equal(g.timeline.filter(h=>h.move==='Magnetic Shockwave').length,0);
-  ticks(g,27);
-  assert(g.d.berserk>g.frame);
-  assert(g.d.x>guardX+24&&g.t.x>trollX+24);
-  assert(g.d.waveRecoil>g.frame||g.t.waveRecoil>g.frame);
-  const hits=g.timeline.filter(h=>h.move==='Magnetic Shockwave');
-  assert.equal(hits.length,2);
-  assert(hits.find(h=>h.who==='dwarf').damage>hits.find(h=>h.who==='troll').damage*1.6);
-  ticks(g,94);
-  assert(g.timeline.some(h=>h.who===(allyNearest?'troll':'hero')&&h.move==='Berserk Piston Strike'));
+test('Magnetic Boomerang rips back at full range and immediately at a wall, in both directions',()=>{
+ for(const dir of [-1,1])for(const withWall of [false,true]){
+  const g=practice('magnetic',450);
+  g.p.x=dir>0?1260:2090;g.t.x=g.p.x+dir*(withWall?470:390);
+  g.options.trollHP=true;
+  const wallX=g.p.x+dir*350;
+  if(withWall)g.wall={x:wallX,hp:3,until:250,dir:0};
+  g.input.x=dir;g.command('special');g.input.x=0;
+  const move=g.p.move;
+  for(let i=0;i<110&&move.ripAt===undefined;i++)ticks(g,1);
+  const sword=g.magneticBlade;
+  assert.equal(move.ripAt,g.frame);
+  assert.equal(sword.returning,true);
+  assert.equal(heroKey(g),'jiraiGather');
+  const turnX=sword.x;
+  assert(Math.abs(turnX-(withWall?wallX-dir*89:sword.end))<.001);
+  assert.equal(g.effects.some(f=>f.kind==='boomerangWall'),withWall);
+  ticks(g,1);assert((sword.x-turnX)*dir<0);
+  assert(Math.abs(sword.x-turnX)>16.9);
+  ticks(g,5);assert.equal(heroKey(g),'hyper2');
+  ticks(g,77);
+  assert(move.caughtAt>0);
+  assert.equal(hits(g).filter(e=>e.move==='Magnetic Boomerang').length,withWall?0:2);
  }
 });
 
-test('Magnetic palm strike launches enemies and both magnetic arrows travel faster',()=>{
- const g=practice('magnetic',148);g.input.x=1;g.input.run=true;tap(g);
- assert.equal(g.p.move.id,'flying');ticks(g,18);
- assert(g.t.y>0&&g.t.down>g.frame);
- for(const id of ['shot','power']){
-  const shot=practice('magnetic',310),normal=practice('normal',310);
-  shot.playerMove(id);normal.playerMove(id);
-  ticks(shot,shot.p.move.def.windows[0].first);ticks(normal,normal.p.move.def.windows[0].first);
-  assert(shot.projectiles[0].speed>normal.projectiles[0].speed);
-  assert(shot.projectiles[0].damage>normal.projectiles[0].damage);
+test('Hanpatsu counters only during its active window and rewards a perfect guard',()=>{
+ for(const [age,damage,knock] of [[5,18,true],[11,12,false]]){
+  const g=practice('magnetic',104);g.gem.begun=-200;g.command('dodge');ticks(g,age);
+  const health=g.p.hp,begin=g.gem.begun;
+  g.applyDamage('hero',21,130,-1,'Club swing',0,'normal',0,g.t);
+  assert.equal(g.p.hp,health);assert.equal(g.p.move?.hanpatsu.target,g.t);
+  assert.equal(g.gem.begun-begin,age===5?90:0);
+  ticks(g,9);assert.equal(hits(g).length,0);assert.equal(heroKey(g),'hanpatsuDraw');
+  ticks(g,1);assert.equal(hits(g)[0].damage,damage);assert.equal(Boolean(hits(g)[0].knocked),knock);
+  assert.equal(heroKey(g),'hanpatsuPalm');
+  g.applyDamage('hero',10,130,-1,'Recovery strike',0,'normal',0,g.t);
+  assert.equal(g.p.hp,health-10);
+ }
+ for(const age of [1,22]){
+  const g=practice('magnetic');g.command('dodge');ticks(g,age);
+  g.applyDamage('hero',12,130,-1,'Club swing',0,'normal',0,g.t);
+  assert.equal(g.p.hp,88);
+ }
+});
+test('Hanpatsu absorbs energy, dissolves physical projectiles, and lets grabs through',()=>{
+ const g=practice('magnetic');g.gem.begun=-300;g.command('dodge');ticks(g,4);
+ g.applyDamage('hero',10,90,-1,'Magic bolt',0,'energy',0,{projectileType:'energy'});
+ assert.equal(g.gem.begun,-84);
+ assert.equal(g.p.move.hanpatsu,undefined);
+ ticks(g,6);g.applyDamage('hero',10,90,-1,'Axe',0,'normal',0,{projectileType:'physical'});
+ assert.equal(g.gem.begun,-84);assert.equal(g.p.hp,100);
+ g.applyDamage('hero',10,90,-1,'Energy beam',0,'energy',0,{projectileType:'energy'});
+ assert.equal(g.gem.begun,g.frame);
+ g.applyDamage('hero',10,90,-1,'Grab',0,'normal',0,g.t);assert.equal(g.p.hp,90);
+ const repeat=practice('magnetic');repeat.command('dodge');ticks(repeat,36);
+ assert(!repeat.playerMove('dodge'));ticks(repeat,6);assert(repeat.playerMove('dodge'));
+});
+test('Hanpatsu repels a second attacker without a second palm hit',()=>{
+ const g=new Glade({gem:'magnetic',start:'arena',ai:'idle',practiceEnemy:'both'});
+ g.t.x=g.p.x+95;g.d.x=g.p.x+112;g.d.slideWeight='light';
+ g.command('dodge');ticks(g,4);
+ g.applyDamage('hero',12,145,-1,'Swing',0,'normal',0,g.t);
+ g.applyDamage('hero',12,145,-1,'Axe slash',0,'normal',0,g.d);
+ assert.equal(g.d.stagger-g.frame,30);
+ ticks(g,24);assert.equal(g.timeline.filter(h=>h.move==='Hanpatsu').length,1);
+ assert(g.d.down>g.frame);
+});
+
+test('Denji Arashi commits half the meter at its first pulse and locks out repeat, directional, and interrupted casts',()=>{
+ const g=practice('magnetic',160);g.p.y=80;
+ g.input.x=1;g.command('special');assert.equal(g.p.move,null);
+ g.input.x=0;g.p.denjiDodgeUntil=1;g.command('special');assert.equal(g.p.move,null);
+ ticks(g,1);g.command('special');assert.equal(g.p.move.def.name,'Denji Arashi');
+ const move=g.p.move,start=g.frame,heldY=g.p.y;
+ ticks(g,18);assert.equal(g.p.y,heldY);assert.equal(g.gem.begun,0);
+ ticks(g,1);assert.equal(g.gem.begun,-900);assert.equal(g.hitstopFrames,4);
+ assert.equal(g.applyDamage('hero',8,30,1,'Invincibility test'),false);
+ ticks(g,24);assert.equal(g.frame-start,43);assert.equal(g.hitstopFrames,10);
+ assert.equal(g.applyDamage('hero',8,30,1,'Invincibility test'),false);
+ ticks(g,1);assert.equal(g.applyDamage('hero',8,30,1,'Release test'),true);
+ ticks(g,15);g.command('special');assert.equal(g.p.move,null);assert(g.p.denjiUsed);
+ assert.equal(move.landedAt,undefined);
+ const interrupted=practice('magnetic',160);interrupted.p.y=90;
+ interrupted.command('special');ticks(interrupted,18);
+ interrupted.applyDamage('hero',8,30,1,'Startup test');ticks(interrupted,10);
+ assert.equal(interrupted.gem.begun,0);assert.equal(interrupted.denjiWaves.length,0);
+ assert.equal(interrupted.p.move,null);
+ const swordBusy=practice('magnetic',160);swordBusy.p.y=90;swordBusy.magneticBlade={};
+ swordBusy.command('special');assert.equal(swordBusy.p.move,null);
+});
+
+test('Denji Arashi expands in three ranges, cancels wind-up, and destroys enemy projectiles',()=>{
+ const g=new Glade({gem:'magnetic',start:'arena',ai:'idle',practiceEnemy:'both',trollHP:true});
+ g.p.x=1360;g.p.y=90;g.d.x=1550;g.t.x=2175;
+ g.dwarfMove('chop');
+ g.projectiles.push({x:1530,y:110,life:100,style:'testShot',hostile:true,dir:1,speed:0,damage:12});
+ g.command('special');ticks(g,29);
+ assert.equal(g.d.move,null);assert(g.d.denjiHalt.until>g.frame);
+ assert.equal(g.projectiles.length,0);assert(g.effects.some(f=>f.kind==='denjiShatter'));
+ assert.equal(g.timeline.filter(h=>h.move==='Denji Arashi'&&h.who==='dwarf').length,1);
+ assert.equal(g.timeline.filter(h=>h.move==='Denji Arashi'&&h.who==='troll').length,0);
+ ticks(g,24);
+ const damage=(who)=>Array.from(g.timeline.filter(h=>h.move==='Denji Arashi'&&h.who===who),h=>h.damage);
+ assert.deepEqual(damage('dwarf'),[5,5,5]);assert.deepEqual(damage('troll'),[5]);
+});
+
+test('Denji Arashi applies machine damage and weight-based berserk rolls, and survivors attack the nearest actor',()=>{
+ for(const [chance,light,berserk] of [[.24,false,true],[.25,false,false],[.49,true,true],[.50,true,false]]){
+  context.Math.random=()=>chance;
+  try{
+   const g=new Glade({gem:'magnetic',start:'arena',ai:'idle',practiceEnemy:'machine',trollHP:true,heroHP:true});
+   g.p.x=1450;g.p.y=110;g.d.x=1700;g.t.x=1775;
+   if(light)g.d.slideWeight='light';
+   g.command('special');ticks(g,54);
+   const contacts=g.timeline.filter(h=>h.move==='Denji Arashi'&&h.who==='dwarf');
+   assert.equal(contacts.length,3);assert(contacts.every(h=>h.damage===25));
+   assert.equal(Boolean(g.d.denjiBerserk),berserk);
+   if(berserk){
+    ticks(g,57);
+    assert(g.timeline.some(h=>h.who==='troll'&&h.move==='Berserk Piston Strike'&&h.damage===13));
+    g.applyDamage('dwarf',2,0,1,'Interrupt');assert(g.d.denjiBerserk);
+    const until=g.d.denjiBerserk.until;ticks(g,until-g.frame);
+    assert.equal(g.d.denjiBerserk,null);assert(g.effects.some(f=>f.kind==='denjiReboot'));
+   }
+  }finally{delete context.Math.random;}
  }
 });
 
-test('Orbiting Magnetic Orbs hit by contact, sometimes stun and launch only the surviving slots',()=>{
- for(const roll of [.1,.92]){
-  const g=practice('magnetic',315);
-  g.command('special');ticks(g,46);assert.equal(g.p.orbs,3);
+test('Denji Arashi halts robot bosses for 60 frames without turning them berserk',()=>{
+ const g=new Glade({gem:'magnetic',start:'arena',ai:'idle',practiceEnemy:'machine',trollHP:true});
+ g.p.y=90;g.d.x=g.p.x+200;g.d.boss=true;
+ g.command('special');ticks(g,53);
+ assert.equal(g.d.denjiBerserk,undefined);assert(g.d.denjiHalt.until-g.frame>=50);
+ const move=g.p.move;
+ for(let f=0;f<60&&move.landedAt===undefined;f++)ticks(g,1);
+ assert(move.landedAt);ticks(g,19);assert.equal(g.p.move,move);ticks(g,1);
+ assert.equal(g.p.move,null);
+ g.command('jump');ticks(g,8);g.command('special');
+ assert.equal(g.p.move,null,'insufficient energy for a second use with standard duration');
+});
+
+function startHikiyose(g,dir=1){
+ g.input.x=dir;g.input.run=true;tap(g);
+ g.input.x=0;g.input.run=false;
+ const move=g.p.move;assert.equal(move?.def.name,'Hikiyose');return move;
+}
+function hikiyoseUntil(g,move,stage,limit=120){
+ for(let f=0;f<limit&&move.stage!==stage;f++)ticks(g,1);
+ assert.equal(move.stage,stage);
+}
+
+test('Hikiyose stabs the first enemy, holds standard targets and launches them with the magnetic flying knee',()=>{
+ for(const variant of ['standard','heavy','machine','boss']){
+  const g=new Glade({gem:'magnetic',start:'arena',ai:'idle',practiceEnemy:variant==='machine'?'machine':'both',trollHP:true});
+  g.p.x=1270;g.d.x=1640;g.t.x=1810;
+  if(variant==='heavy'||variant==='boss')g.d.slideWeight='heavy';
+  if(variant==='boss')g.d.boss=true;
+  const move=startHikiyose(g);
+  ticks(g,15);assert.equal(move.blade,undefined);
+  ticks(g,1);assert.equal(move.stage,'flight');
+  hikiyoseUntil(g,move,'lock');
+  assert.equal(move.target,g.d);assert.equal(g.hitstopFrames,5);
+  assert.equal(Boolean(g.d.hikiHeld),variant==='standard');
+  const stabbedAt=g.d.x;
+  hikiyoseUntil(g,move,'impact');
+  assert.equal(g.hitstopFrames,10);assert.equal(g.d.hikiHeld,false);
+  const hits=g.timeline.filter(h=>h.move.startsWith('Hikiyose'));
+  assert(hits.every(h=>h.who==='dwarf'));
+  assert.equal(hits[1].damage,variant==='machine'?8.4:6);
+  assert.equal(hits[0].damage,variant==='machine'?19.6:14);
+  assert.equal(hits[0].knocked,variant==='machine'||variant==='standard');
+  if(variant==='boss')assert(move.rebound);
+  assert(Math.abs(g.p.x-stabbedAt)<85);
+  ticks(g,55);assert.equal(g.hikiyose,null);assert.equal(g.p.y,0);
+ }
+});
+
+test('Hikiyose uses ground anchors, kicks away from a wall, and recalls above a pit without zipping',()=>{
+ for(const mode of ['ground','wall','pit'])for(const dir of [-1,1]){
+  const g=practice('magnetic',400);g.t.hp=0;g.p.x=dir>0?1250:2100;
+  if(mode==='wall')g.wall={x:g.p.x+dir*350,until:250,dir:0,hp:3};
+  if(mode==='pit')g.options.ledges=[{x:g.p.x+dir*590,end:g.p.x+dir*850,dir,pit:true}];
+  const m=startHikiyose(g,dir);
+  if(mode==='pit'){
+   hikiyoseUntil(g,m,'drift');assert.equal(g.p.move,null);
+   const from=g.p.x;ticks(g,45);
+   assert.equal(g.p.x,from);assert.equal(g.hikiyose,null);continue;
+  }
+  hikiyoseUntil(g,m,'impact');
+  assert.equal(m.anchor.kind,mode);assert.equal(Boolean(m.rebound),mode==='wall');
+  const contact=g.p.x;ticks(g,55);
+  assert.equal(g.hikiyose,null);assert.equal(g.p.y,0);
+  assert(Math.abs(g.p.x-contact-(mode==='wall'?-dir*124:0))<.001);
+ }
+});
+
+test('Hikiyose takes light damage through its zip while a heavy hit snaps the tether and locks sword moves',()=>{
+ const g=practice('magnetic',495);g.options.trollHP=true;
+ const m=startHikiyose(g);hikiyoseUntil(g,m,'pull');
+ const hp=g.p.hp;g.input.x=-1;
+ g.applyDamage('hero',7,130,-1,'Light hit');
+ assert.equal(g.p.hp,hp-7);assert.equal(g.p.move,m);
+ g.applyDamage('hero',16,465,-1,'Heavy hit');ticks(g,1);
+ assert.equal(g.p.move,null);assert.equal(g.hikiyose?.stage,'drift');
+ assert.equal(g.playerMove('combo'),false);
+ ticks(g,55);assert.equal(g.hikiyose,null);
+ assert(!hits(g).some(h=>h.move==='Hikiyose · Knee'));
+ const interrupted=practice('magnetic',495);
+ const windup=startHikiyose(interrupted);hikiyoseUntil(interrupted,windup,'lock');
+ interrupted.applyDamage('hero',7,65,-1,'Interrupt');ticks(interrupted,1);
+ assert.equal(interrupted.hikiyose?.stage,'drift');assert.equal(interrupted.p.move,null);
+});
+
+function launchMagneticShot(g,hold=0){
+ g.actionInput('arrowTrigger',true,'controller');ticks(g,hold);
+ g.actionInput('arrowTrigger',false,'controller');
+ const move=g.p.move;
+ assert(move);ticks(g,move.id==='power'?4:5);return {move,shot:g.projectiles.at(-1)};
+}
+
+test('Jishin fires below 36 frames, bends toward metal, and limits Reina to one needle',()=>{
+ const g=new Glade({gem:'magnetic',start:'arena',ai:'idle',practiceEnemy:'machine',trollHP:true});
+ g.p.x=1280;g.d.x=1850;g.t.x=2110;
+ const {move,shot}=launchMagneticShot(g,35);
+ assert.equal(move.def.name,'Jishin');assert.equal(g.gem.begun,0);
+ assert.equal(shot.style,'jishin');assert.equal(shot.angle,0);
+ ticks(g,12);assert(shot.angle<-.04&&shot.angle>=-Math.PI/12);
+ assert.equal(g.playerMove('shot'),false);
+ ticks(g,26);
+ assert(g.timeline.some(h=>h.who==='dwarf'&&h.move==='Jishin'&&h.damage===7));
+ assert.equal(g.hitstopFrames,3);assert.equal(g.projectiles.length,0);
+ const air=practice('magnetic');air.p.y=70;air.actionInput('arrowTrigger',true);
+ assert.equal(air.chargeGesture,null);assert.equal(air.playerMove('power'),false);
+});
+
+test('Michibiki commits one bolt and a tenth of the meter, curves, coasts, and releases on dodge',()=>{
+ const g=practice('magnetic',640);g.p.x=1330;g.t.x=2130;
+ const from=g.p.x,{move,shot}=launchMagneticShot(g,36);
+ assert.equal(move.def.name,'Michibiki');assert.equal(g.gem.begun,-180);
+ assert.equal(g.projectiles.length,1);assert.equal(shot.control,move);assert.equal(shot.angle,0);
+ g.input.y=-1;ticks(g,8);assert(Math.abs(shot.angle-Math.PI/15)<1e-8);
+ assert(Math.abs(g.p.x-(from-1120/12))<1e-8);
+ const heldX=g.p.x;g.input.x=1;g.input.y=0;ticks(g,4);
+ assert.equal(g.p.x,heldX);assert(Math.abs(shot.angle-Math.PI/15)<1e-8);
+ g.command('jump');assert.equal(g.p.vy,0);assert.equal(g.playerMove('combo'),false);
+ g.actionInput('dodge',true);assert.equal(g.p.move?.def.name,'Hanpatsu');assert.equal(shot.control,null);
+ g.input.y=1;ticks(g,1);assert(Math.abs(shot.angle-Math.PI/15)<1e-8);
+ const low=practice('magnetic',600);low.gem.begun=-1690;
+ const fallback=launchMagneticShot(low,36);
+ assert.equal(fallback.move.def.name,'Jishin');assert.equal(low.gem.begun,-1690);
+});
+
+test('Michibiki steers over low solid cover and hits flying targets, while breakable objects stop the shot',()=>{
+ const g=new Glade({gem:'magnetic',start:'arena',ai:'idle',practiceEnemy:'airborne',trollHP:true});
+ g.p.x=1300;g.d.x=1930;g.d.y=g.d.flightHeight=223;g.t.x=2120;
+ const cover={kind:'crate',solid:true,height:161,x:1700,y:0};
+ g.looseObjects.push(cover);
+ const {move,shot}=launchMagneticShot(g,36);
+ g.input.y=-1;ticks(g,10);g.input.y=0;ticks(g,22);
+ assert.equal(shot.life,0);assert(g.looseObjects.includes(cover));
+ assert(g.timeline.some(h=>h.who==='dwarf'&&h.move==='Michibiki'&&h.damage===35&&h.knocked));
+ assert(g.d.y<223);assert(g.d.vy<0);assert(move.releaseAt!==undefined);
+ const breakable=practice('magnetic',700);breakable.p.x=1300;breakable.t.x=2100;
+ const barrel={kind:'barrel',breakable:true,height:52,x:1700,y:0};breakable.looseObjects.push(barrel);
+ const fired=launchMagneticShot(breakable,36);
+ breakable.input.y=1;ticks(breakable,15);breakable.input.y=0;ticks(breakable,14);
+ assert.equal(fired.shot.life,0);assert(!breakable.looseObjects.includes(barrel));assert.equal(hits(breakable).length,0);
+});
+
+test('Michibiki keeps its heading on hit, hits machines for 49, and leaves bosses standing',()=>{
+ const g=new Glade({gem:'magnetic',start:'arena',ai:'idle',practiceEnemy:'machine',trollHP:true});
+ g.p.x=1300;g.d.x=1780;g.t.x=2100;
+ const {shot}=launchMagneticShot(g,36);
+ g.input.y=1;ticks(g,8);g.applyDamage('hero',8,135,-1,'Enemy tap');
+ const aim=shot.angle;g.input.y=-1;ticks(g,17);
+ assert.equal(shot.control,null);assert.equal(shot.angle,aim);
+ assert(g.timeline.some(h=>h.who==='dwarf'&&h.move==='Michibiki'&&h.damage===49&&h.knocked));
+ const boss=practice('magnetic',470);boss.p.x=1300;boss.t.x=1810;boss.t.boss=true;
+ launchMagneticShot(boss,36);ticks(boss,27);
+ assert(hits(boss).some(h=>h.move==='Michibiki'&&h.damage===35&&!h.knocked&&h.force===0));
+});
+
+test('Jirai Sanrin commits energy on frame 22 and keeps orbs while Reina uses Attack',()=>{
+ const g=practice('magnetic',400);g.command('special');ticks(g,21);
+ assert.equal(g.p.orbs,0);assert.equal(g.gem.begun,0);
+ ticks(g,1);assert.equal(g.p.orbs,3);assert.equal(g.gem.begun,-540);
+ ticks(g,8);g.p.y=70;g.actionInput('attack',true);
+ assert.equal(g.p.move?.def.name,'Kusabi Otoshi');assert.equal(g.p.orbs,3);
+ const cancelled=practice('magnetic',400);cancelled.command('special');ticks(cancelled,21);
+ cancelled.applyDamage('hero',7,100,-1,'Interrupt');ticks(cancelled,2);
+ assert.equal(cancelled.p.orbs,0);assert.equal(cancelled.gem.begun,0);
+});
+test('Jirai replaces directional and airborne specials until the final bomb detonates',()=>{
+ const g=practice('magnetic',465);g.command('special');ticks(g,30);
+ assert.equal(g.playerMove('hyper'),false);assert.equal(g.playerMove('spin'),false);
+ g.input.x=-1;g.actionInput('special',true,'keyboard');g.input.x=0;
+ ticks(g,10);assert.equal(g.p.orbs,2);assert.equal(g.p.face,-1);
+ g.p.y=80;g.input.y=-1;g.command('special');ticks(g,10);
+ assert.equal(g.p.orbs,1);assert.equal(g.lastMove.p.id,'jiraiThrow');
+ g.command('special');ticks(g,10);assert.equal(g.p.orbs,0);
+ assert.equal(g.p.move,null);assert.equal(g.jiraiInPlay(),true);
+ g.command('special');assert.equal(g.p.move,null);
+ ticks(g,40);assert.equal(g.jiraiInPlay(),false);
+ g.p.y=0;g.p.vy=0;g.input.y=0;g.input.x=1;g.command('special');
+ assert.equal(g.p.move?.id,'hyper');
+});
+test('Jirai orbit contact spends just one orb and stuns according to enemy weight',()=>{
+ for(const [role,damage,stun] of [['medium',8,90],['heavy',8,45],['boss',8,15],['robot',11.2,75]]){
+  const g=new Glade({gem:'magnetic',start:'arena',ai:'idle',practiceEnemy:role==='robot'?'machine':'both'});
+  g.t.x=g.p.x+360;g.d.x=g.p.x+480;
+  const target=['medium','robot'].includes(role)?g.d:g.t;
+  if(role==='boss')target.boss=true;
+  g.command('special');ticks(g,82);
   const x=g.orbPosition(0).x;
-  g.t.x=x+(x>g.p.x?47:-47);
-  context.Math.random=()=>roll;
-  try{g.updateOrbitingOrbs();}finally{delete context.Math.random;}
-  assert.equal(g.p.orbs,2);
-  assert(!g.p.orbSlots.includes(0));
-  assert.equal(g.t.stagger>g.frame,roll<.35);
-  g.actionInput('attack',true);
-  assert.equal(g.p.orbs,0);
-  assert.equal(g.projectiles.filter(q=>q.style==='magOrb').length,2);
+  target.x=x+25;
+  g.updateOrbitingOrbs();
+  assert.equal(g.p.orbs,2);assert.equal(g.timeline[0].damage,damage);
+  assert.equal(target.jiraiStun.end-g.frame,stun);assert.equal(g.hitstopFrames,6);
+  g.activate('storm');assert.equal(g.p.orbs,0);
  }
+});
+test('Jirai circles for ten seconds and projectiles do not consume its orbs',()=>{
+ const g=practice('magnetic',450);g.command('special');ticks(g,22);
+ const spawned=g.frame;assert.equal(g.p.jiraiUntil-spawned,600);
+ g.applyDamage('hero',6,10,-1,'Thrown projectile',0,'normal',0,{style:'dwarfAxe'});
+ assert.equal(g.p.orbs,3);
+ ticks(g,599);assert.equal(g.p.orbs,3);
+ ticks(g,1);assert.equal(g.p.orbs,0);assert.equal(g.effects.filter(f=>f.kind==='jiraiFade').length,3);
+});
+test('Jirai bombs can be lobbed in the air, pull before detonating, and never hurt Reina',()=>{
+ const g=practice('magnetic',390);
+ g.command('special');ticks(g,30);g.p.y=48;g.p.vy=30;
+ g.command('special');ticks(g,4);assert.equal(g.p.orbs,2);assert.equal(g.projectiles[0]?.style,'jiraiBomb');
+ for(let i=0;i<24&&!g.jiraiBlasts.length;i++)ticks(g,1);
+ assert.equal(g.jiraiBlasts.length,1);const before=g.t.x,x=g.jiraiBlasts[0].x;
+ assert.equal(hits(g).length,0);ticks(g,1);assert(Math.abs(g.t.x-x)<Math.abs(before-x));
+ ticks(g,2);assert.equal(hits(g)[0].damage,15);assert.equal(g.hitstopFrames,8);assert.equal(g.p.hp,100);
+});
+
+test('Jirai detonation reaches beyond its old radius, launches standard enemies, and respects heavy and boss reactions',()=>{
+ const g=new Glade({gem:'magnetic',start:'arena',ai:'idle',practiceEnemy:'both'});
+ const x=g.p.x+420;
+ g.d.x=x-145;g.t.x=x+150;
+ const detonate=()=>{
+  const bomb={style:'jiraiBomb',room:g.room,dir:1,x,y:0,startX:x,startY:0,endX:x,
+   floor:0,flight:20,fired:g.frame-20,life:1,trail:[]};
+  g.updateJiraiBomb(bomb);
+  assert.equal(g.jiraiBlasts.length,1);
+  assert.equal(g.jiraiBlasts[0].effect.burstAt,undefined);
+  ticks(g,3);
+  assert.equal(g.jiraiImpact.frame,g.visualFrame);
+ };
+ detonate();
+ const results=g.timeline.filter(h=>h.move==='Jirai Sanrin · Detonation');
+ assert(results.some(h=>h.who==='dwarf'&&h.force>=700&&h.knocked));
+ assert(results.some(h=>h.who==='troll'&&h.force>=230&&!h.knocked));
+ assert(g.d.recoil<0&&g.d.vy>250&&g.t.recoil>0);
+ const pastRadius=new Glade({gem:'magnetic',start:'arena',ai:'idle',practiceEnemy:'both'});
+ pastRadius.d.x=x+220;pastRadius.t.x=x+150;pastRadius.t.boss=true;
+ pastRadius.updateJiraiBomb({style:'jiraiBomb',room:pastRadius.room,dir:1,x,y:0,startX:x,startY:0,endX:x,
+  floor:0,flight:20,fired:-20,life:1,trail:[]});
+ ticks(pastRadius,3);
+ const distantHits=pastRadius.timeline.filter(h=>h.move==='Jirai Sanrin · Detonation');
+ assert.equal(distantHits.length,1);
+ assert.equal(distantHits[0].who,'troll');assert.equal(distantHits[0].force,0);
+ assert.equal(pastRadius.t.x,x+150);
 });
 
 test('R2 is the unique action on standard and raw DualSense, while R1 taps or charges arrows',()=>{
@@ -1481,12 +2280,11 @@ test('Distant canopies sway independently while the forest floor and seams stay 
  }
 });
 
-test('The sixth Ice Wall block catches projectiles at its new height',()=>{
+test('A six-block ice obstacle catches projectiles at its full height',()=>{
  assert.equal(ICE_WALL_BLOCKS,6);assert.equal(ICE_WALL_HEIGHT,168);
  assert.ok(ASSETS.ice.wallColumn.src.startsWith('data:image/webp;'));
  const g=practice('ice',450);
- assert(g.playerMove('dragon'));ticks(g,g.p.move.def.windows[0].first);
- assert.equal(g.wall.hp,3);
+ g.wall={x:g.p.x+105,hp:3,until:g.frame+300,dir:0};
  const axe=y=>({x:g.wall.x-29,y,dir:1,speed:516,vy:0,style:'dwarfAxe',life:10});
  g.projectiles.push(axe(151));ticks(g,1);
  assert.equal(g.wall.hp,2);assert.equal(g.projectiles.length,0);
@@ -1499,7 +2297,7 @@ test('Idle, walk, and run use consistent scale and grounded contact across all f
  const old={...art};
  try{
   for(const form of forms){
-   const frames=['idle','walk0','walk1','walk2','walk3','run0','run1','run2','run3'];
+   const frames=form==='earth'?['earthIdle','earthWalk0','earthWalk1','earthWalk2','earthRun0','earthRun1','earthRun2']:['idle','walk0','walk1','walk2','walk3','run0','run1','run2','run3'];
    art[form]={};
    for(const name of frames){
     let frame=ASSETS[form][name];
@@ -1513,11 +2311,11 @@ test('Idle, walk, and run use consistent scale and grounded contact across all f
     g.p.face=face;
     g.p.speed=speed;
     const heights=[];
-    for(let i=0;i<4;i++){
-     g.p.distance=i*(speed>250?33:27)+.5;
+    for(let i=0;i<(form==='earth'?3:4);i++){
+     g.p.distance=i*(form==='earth'?(speed>250?22:14):(speed>250?33:27))+.5;
      const pose=heroPlacement(g,0);
-     assert.equal(pose.pose,(speed>250?'run':'walk')+i);
-     assert.equal(effectPoint(pose,0,Math.max(...pose.key.support.map(([,y])=>y)))[1],FLOOR);
+     assert.equal(pose.pose,(form==='earth'?(speed>250?'earthRun':'earthWalk'):(speed>250?'run':'walk'))+i);
+     assert.ok(Math.abs(effectPoint(pose,0,Math.max(...pose.key.support.map(([,y])=>y)))[1]-FLOOR)<1e-8);
      heights.push(pose.key.scale*pose.key.image.height);
     }
     assert.ok(Math.max(...heights)-Math.min(...heights)<1e-9,form);
@@ -1527,40 +2325,66 @@ test('Idle, walk, and run use consistent scale and grounded contact across all f
  }finally{Object.assign(art,old);}
 });
 
-test('Earth flying kicks clear the ground and stay planted through recovery',()=>{
- const form='earth';
+test('Ganpa Zan stays grounded and stops before its recovery finishes',()=>{
  for(const face of [-1,1]){
-  const gap=228;
-  const g=practice(form,gap);
-  g.t.x=g.p.x+face*gap;
-  g.p.face=face;
-  g.input.x=face;
-  g.input.run=true;
-  const start=g.p.x;
+  const g=practice('earth',315);
+  g.p.x=1610;g.t.x=g.p.x+face*315;g.p.face=face;g.input.x=face;g.input.run=true;
+  const start=g.p.x, poses=new Set();
+  g.t.guard=true;
   assert(g.playerMove('flying'));
-  let apex=0;
-  const poses=new Set();
-  for(let i=0;i<60&&g.p.move.landedAt===undefined;i++){
-   ticks(g,1);
-   apex=Math.max(apex,g.p.y);
-   poses.add(heroKey(g));
+  const m=g.p.move;
+  while(g.frame-m.start<27){
+   ticks(g,1);poses.add(heroKey(g));assert.equal(g.p.y,0);
   }
-  assert.ok(apex>41,form);
-  assert.ok((g.p.x-start)*face>65);
-  assert.equal(hits(g).length,1);
-  assert.ok(poses.has('flying2')&&poses.has('flying3'));
-  assert.equal(heroKey(g),'drop3');
-  const touchdown=g.p.x;
-  for(let i=0;i<15;i++){
-   ticks(g,1);
-   assert.equal(g.p.x,touchdown);
-   assert.equal(g.p.y,0);
-   assert.equal(g.p.speed,0);
-  }
-  assert.equal(g.p.move,null);
-  ticks(g,1);
-  assert.ok((g.p.x-touchdown)*face>0);
+  assert.ok((g.p.x-start)*face>=1120*.2);
+  assert.ok(poses.has('earthDrag')&&poses.has('earthCut'));
+  assert.ok(hits(g).some(hit=>hit.knocked&&hit.move==='Ganpa Zan'));
+  assert.ok(g.timeline.some(hit=>hit.guardBreak));
+  assert.equal(g.t.guard,false);
+  const x=g.p.x;
+  while(g.p.move){ticks(g,1);assert.equal(g.p.x,x);}
  }
+});
+
+test('Daichi Gōken requires five presses and uses the Earth finisher fissure',()=>{
+ const g=practice('earth',106);
+ for(const gap of [16,20,24,28,69]){tap(g);ticks(g,gap);}
+ assert.equal(hits(g).length,5);
+ assert.equal(hits(g).filter(hit=>hit.knocked).length,1);
+ assert.ok(g.effects.some(f=>f.kind==='earthFissure'));
+});
+
+test('Ganpeki braces against strikes, while grabs interrupt and directional steps evade',()=>{
+ const g=practice('earth',105),hp=g.p.hp;
+ tap(g,'dodge');ticks(g,4);
+ assert(g.applyDamage('hero',20,480,1,'Strike',142,'normal',0,g.t));
+ assert.equal(g.p.hp,hp-2);
+ assert.equal(g.p.recoil,0);assert.equal(g.p.move.def.name,'Ganpeki');
+ assert(g.applyDamage('hero',20,480,1,'Grab',142,'normal',0,{grab:true}));
+ assert.equal(g.p.hp,hp-16);assert.equal(g.p.move,null);
+ const slide=practice('earth',620);slide.input.x=1;tap(slide,'dodge');
+ const x=slide.p.x;ticks(slide,3);
+ assert.equal(slide.applyDamage('hero',20,480,1,'Strike',142,'normal'),false);
+ ticks(slide,13);assert.ok(Math.abs(slide.p.x-x-112)<1e-8);
+ assert.equal(slide.playerMove('dodge'),false);
+});
+
+test('Ganshi chips guards, knocks down and refreshes a nonstacking defense debuff',()=>{
+ const g=practice('earth',420),p=g.p;
+ for(const pose of ['earthLauncher','earthRecoil']){
+  const meta=ASSETS.earth[pose];
+  art.earth[pose]={...meta,image:{width:330,height:meta.py+1}};
+ }
+ g.t.guard=true;
+ g.actionInput('arrowTrigger',true);
+ ticks(g,40);g.actionInput('arrowTrigger',false);ticks(g,26);
+ assert.equal(g.lastMove.p.def.name,'Ganshi');
+ assert.equal(hits(g).filter(h=>h.move==='Ganshi'&&h.knocked).length,2);
+ assert.ok(g.t.earthDefenseUntil>g.frame);
+ assert.equal(g.t.guard,false);
+ const hp=g.t.hp;
+ g.applyDamage('troll',10,0,p.face,'QA check',0,'normal');
+ assert.equal(g.t.hp,hp-12);
 });
 
 test('Hanafubuki uses the specified frame windows, grounded cleave, and exact hitstop',()=>{
@@ -1751,6 +2575,61 @@ test('Normal double jump tucks and exceeds the single-jump apex while retaining 
  let peak=g.p.y;
  for(let i=0;i<80&&g.p.y>0;i++){ticks(g,1);peak=Math.max(peak,g.p.y);}
  assert.ok(peak>132);assert.ok(g.p.x<start);assert.equal(g.p.y,0);
+});
+
+function jumpApex(g){
+ let peak=g.p.y;
+ for(let f=0;f<110&&(g.p.vy>0||g.p.y>0);f++){
+  ticks(g,1);peak=Math.max(peak,g.p.y);
+  if(g.p.vy<=0)break;
+ }
+ return peak;
+}
+
+test('Storm hold raises the single-jump apex by 50 percent and still permits one double jump',()=>{
+ const base=practice('storm',600),g=practice('storm',600);
+ base.command('jump');
+ g.input.jumpHeld=true;g.actionInput('jump',true,'keyboard');
+ ticks(g,11);assert.equal(g.p.gust,false);
+ ticks(g,1);assert.equal(g.p.gust,true);assert.equal(g.p.double,false);
+ const first=g.effects.find(f=>f.kind==='stormGustBurst');assert(first&&first.y>0);
+ const peak=jumpApex(g);
+ assert(Math.abs(peak/jumpApex(base)-1.5)<.004);
+ assert(Math.abs(peak-189)<.35);assert.equal(g.p.double,false);
+ g.input.jumpHeld=false;g.actionInput('jump',false,'keyboard');assert.equal(g.p.double,false);
+ g.input.jumpHeld=true;g.actionInput('jump',true,'keyboard');assert.equal(g.p.double,true);
+ assert(jumpApex(g)>240);
+ assert.equal(g.effects.filter(f=>f.kind==='stormGustBurst').length,0);
+ const vy=g.p.vy;g.actionInput('jump',true,'keyboard');assert.equal(g.p.vy,vy);
+});
+
+test('A midair Storm tap double jumps while a fresh hold can trigger the gust on descent',()=>{
+ const tapped=practice('storm',600);tapped.actionInput('jump',true,'controller');ticks(tapped,7);
+ tapped.actionInput('jump',false,'controller');tapped.input.jumpHeld=true;tapped.actionInput('jump',true,'controller');
+ ticks(tapped,3);assert.equal(tapped.p.double,false);
+ tapped.input.jumpHeld=false;tapped.actionInput('jump',false,'controller');
+ assert.equal(tapped.p.double,true);assert.equal(tapped.p.gust,false);
+ const held=practice('storm',600);
+ held.actionInput('jump',true,'controller');held.actionInput('jump',false,'controller');ticks(held,27);
+ assert(held.p.y>0&&held.p.vy<0);
+ const down=readPad({mapping:'standard',buttons:Array.from({length:18},(_,i)=>Number(i===1)),axes:[0,0]});
+ assert(down.actions.includes('jump'));held.input.jumpHeld=down.jumpHeld;held.actionInput('jump',true,'controller');
+ ticks(held,12);assert.equal(held.p.gust,true);assert.equal(held.p.double,false);
+ const up=readPad({mapping:'standard',buttons:Array(18).fill(0),axes:[0,0]},down.buttons);
+ assert(up.releases.includes('jump'));held.input.jumpHeld=up.jumpHeld;held.actionInput('jump',false,'controller');
+ assert.equal(held.p.double,false);
+});
+
+test('A regular double jump reaches 15 percent above its former apex in every form',()=>{
+ for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+  const g=practice(form,650);
+  g.command('jump');ticks(g,20);
+  assert(g.p.y>0,form);
+  const oldPeak=Math.max(g.p.y+20,126*(form==='earth'?.60:1)*1.125);
+  g.command('jump');assert(g.p.double);
+  const peak=jumpApex(g);
+  assert(Math.abs(peak-oldPeak*1.15)<.36,form+' apex '+peak);
+ }
 });
 
 test('Hien Zan starts on a run press and cannot repeat until a fresh run',()=>{
@@ -2020,7 +2899,7 @@ test('A missed Hyakka Ryōran has 24 frames of recovery and an interrupted flurr
  interrupted.applyDamage('hero',9,120,-1,'Enemy attack');
  ticks(interrupted,100);assert.equal(interrupted.t.hp,hp);
  const earth=practice('earth');earth.input.x=1;tap(earth,'special');
- assert.equal(earth.p.move.def.name,'Hyper Slashes + Thrust');
+ assert.equal(earth.p.move.def.name,'Iwakudaki');
 });
 
 test('Hyōka builds frost over four timed taps, breaks the freeze for bonus damage, and chills a bystander',()=>{
@@ -2102,10 +2981,10 @@ test('Refreeze history carries across Ice moves and is tracked separately for ea
   for(let i=0;i<2;i++){tap(g);ticks(g,g.p.move.def.length);}
   tap(g);ticks(g,9);assert.equal(g.t.frozenUntil-g.frame,42);
   ticks(g,55);
-  g.applyDamage('troll',6,0,1,'Power Ice Arrows',0,'ice');
-  assert.equal(g.t.frozenUntil-g.frame,126);
-  g.applyDamage('dwarf',6,0,1,'Power Ice Arrows',0,'ice');
-  assert.equal(g.d.frozenUntil-g.frame,180);
+  g.applyIceArrowStatus(g.t,{iceArrows:true},1);
+  assert.equal(g.t.frozenUntil-g.frame,63);
+  g.applyIceArrowStatus(g.d,{iceArrows:true},1);
+  assert.equal(g.d.frozenUntil-g.frame,150);
   ticks(g,600);
   g.applyDamage('troll',6,0,1,'Freezing Ray',0,'ice');
   assert.equal(g.t.frozenUntil-g.frame,180);
@@ -2141,4 +3020,845 @@ test('Full freeze and shatter render Ice Wall texture on trolls, dwarves, and Cl
  }finally{
   Object.assign(art,old);context.document=previous;
  }
+});
+
+test('Ice jumps use their launch direction and require a new attack press',()=>{
+ for(const dir of [-1,0,1]){
+  const g=practice('ice',550);
+  g.input.x=dir;g.command('jump');ticks(g,20);
+  assert.equal(g.p.move,null);assert(g.p.y>0);
+  g.input.x=dir?-dir:1;g.actionInput('attack',true);
+  const m=g.p.move;assert.equal(m.def.name,dir?'Nadare':'Shimobashira');
+  if(dir)assert.equal(m.dir,dir);
+  ticks(g,3);g.actionInput('attack',true);assert.equal(g.p.move,m);
+  const empty=practice('ice',550);
+  empty.input.x=dir;empty.command('jump');ticks(empty,105);
+  assert.equal(empty.p.y,0);assert.equal(empty.p.move,null);assert.equal(hits(empty).length,0);
+ }
+});
+test('Shimobashira drops vertically, strikes under the blade, and starts simultaneous 14F waves',()=>{
+ const g=practice('ice',42),origin=g.p.x;
+ g.command('jump');ticks(g,15);g.actionInput('attack',true);
+ const stab=g.p.move;
+ ticks(g,7);assert.equal(hits(g).length,0);
+ const before=g.p.y;ticks(g,1);assert(before-g.p.y>14);assert.equal(g.p.x,origin);
+ assert.equal(hits(g)[0].move,'Shimobashira');consumeHitstop(g,5);
+ while(stab.landedAt===undefined)ticks(g,1);
+ assert.equal(g.iceWaves.length,1);assert.equal(g.p.y,0);assert(g.t.hyokaChillUntil>g.frame);
+ ticks(g,15);assert.equal(g.p.move,stab);assert.equal(hits(g).length,1);
+ ticks(g,1);assert.equal(g.p.move,null);
+ const waves=practice('ice',198);waves.p.x=1610;waves.t.x=1610+42+70;
+ waves.d.hp=waves.d.max;waves.d.x=1610+42-57;
+ waves.command('jump');ticks(waves,23);waves.command('attack');
+ while(waves.p.move?.landedAt===undefined)ticks(waves,1);
+ ticks(waves,20);
+ assert.equal(waves.timeline.filter(h=>h.move==='Shimobashira Wave').length,2);
+ assert(waves.iceWaves[0].hit.has(waves.t)&&waves.iceWaves[0].hit.has(waves.d));
+ assert(waves.t.hyokaChillUntil>waves.frame&&waves.d.hyokaChillUntil>waves.frame);
+ const outside=practice('ice',42+38+37);
+ outside.command('jump');ticks(outside,23);outside.command('attack');
+ while(outside.p.move?.landedAt===undefined)ticks(outside,1);
+ ticks(outside,18);assert.equal(hits(outside).length,0);
+ const airborne=practice('ice',530);airborne.command('jump');ticks(airborne,24);airborne.command('attack');
+ while(airborne.p.move?.landedAt===undefined)ticks(airborne,1);
+ airborne.t.x=airborne.p.x+42+48;airborne.t.y=115;airborne.t.vy=30;
+ ticks(airborne,14);assert.equal(hits(airborne).length,0);
+});
+test('Nadare hits at 7F, carries its target 415 units, staggers a bystander and then knocks down',()=>{
+ const g=practice('ice');g.p.x=1420;g.t.x=1650;g.d.hp=g.d.max;g.d.x=1920;
+ g.input.x=1;g.command('jump');ticks(g,35);g.input.x=0;g.command('attack');
+ ticks(g,6);assert.equal(hits(g).length,0);
+ ticks(g,1);assert.equal(hits(g)[0].move,'Nadare');assert.equal(g.t.down,0);consumeHitstop(g,6);
+ assert(g.t.nadareSlide);assert(g.t.hyokaChillUntil>g.frame);
+ ticks(g,17);assert(g.t.x>1860);assert.equal(g.t.down,0);
+ ticks(g,15);assert.equal(g.t.x,2065);assert(g.t.down>g.frame);assert.equal(g.t.nadareSlide,null);
+ assert(g.d.reelDir>0&&g.d.stagger>g.frame);assert.equal(g.d.hp,g.d.max);
+});
+test('A missed Nadare back-lands, protects only its kip-up, and stands after 31F',()=>{
+ for(const phase of ['none','back','kip','landing']){
+  const g=practice('ice',570);g.p.x=1440;g.t.x=2140;
+  g.input.x=1;g.command('jump');ticks(g,28);g.input.x=0;g.command('attack');
+  const m=g.p.move;while(m.landedAt===undefined)ticks(g,1);
+  assert.equal(heroKey(g),'nadare3');const x=g.p.x;
+  if(phase==='back'){ticks(g,3);assert(g.applyDamage('hero',4,60,-1,'Counter'));assert.equal(g.p.move,null);continue;}
+  if(phase==='kip'){ticks(g,20);assert.equal(heroKey(g),'nadareKip3');assert.equal(g.applyDamage('hero',4,60,-1,'Counter'),false);}
+  if(phase==='landing'){ticks(g,24);assert(g.applyDamage('hero',4,60,-1,'Counter'));assert.equal(g.p.move,null);continue;}
+  ticks(g,30-(g.frame-m.landedAt));assert.equal(g.p.move,m);assert.equal(g.p.x,x);
+  ticks(g,1);assert.equal(g.p.move,null);assert.equal(g.p.y,0);assert.equal(hits(g).length,0);
+ }
+});
+
+test('Nadare tucks, kicks into a hands-free arch, then lands in a squat on both facings',()=>{
+ for(const dir of [-1,1]){
+  const g=practice('ice',570);
+  g.p.x=1610;g.t.x=2170;
+  const old=art.ice;art.ice={...old};
+  for(let n=0;n<6;n++){
+   const pose='nadareKip'+n,meta=ASSETS.ice[pose];
+   assert(meta,pose);
+   art.ice[pose]={...meta,image:{width:420,height:340}};
+  }
+  try{
+   g.input.x=dir;g.command('jump');ticks(g,28);g.input.x=0;g.command('attack');
+   const m=g.p.move;while(m.landedAt===undefined)ticks(g,1);
+   const x=g.p.x;
+   for(const [age,index] of [[8,0],[10,1],[14,2],[18,3],[24,4],[28,5]]){
+    ticks(g,age-(g.frame-m.landedAt));
+    const {key,tilt,placedY,mirror,pose}=heroPlacement(g,0);
+    const sin=Math.sin(tilt)*(mirror?-1:1);
+    const lowest=Math.max(...key.support.map(([sx,sy])=>((sx-key.px)*sin+(sy-key.py)*Math.cos(tilt))*key.scale));
+    assert.equal(pose,'nadareKip'+index);
+    assert.equal(mirror,dir<0);
+    assert.equal(g.p.x,x);
+    const clearance=FLOOR-placedY-lowest;
+    assert(index===3?clearance>20:Math.abs(clearance)<.001);
+   }
+   ticks(g,3);assert.equal(g.p.move,null);
+  }finally{art.ice=old;}
+ }
+});
+
+test('Usugōri taps two body lengths with a three-frame startup and eight-frame brake',()=>{
+ for(const dir of [-1,1]){
+  const g=practice('ice',530);g.p.x=1600;g.t.hp=0;g.input.x=dir;
+  g.actionInput('dodge',true);g.actionInput('dodge',false);
+  const m=g.p.move;assert.equal(m.def.name,'Usugōri');
+  assert.equal(g.p.iceEnergy,92);
+  ticks(g,2);assert.equal(g.p.x,1600);
+  ticks(g,1);assert.notEqual(g.p.x,1600);
+  ticks(g,18);assert.equal(m.brakeAt,21);
+  assert.equal(g.p.face,1);
+  ticks(g,7);assert.equal(g.p.move,m);
+  const distance=332*(dir<0?.85:1);
+  assert(Math.abs(Math.abs(g.p.x-1600)-distance)<.001);
+  ticks(g,1);assert.equal(g.p.move,null);
+  assert.equal(g.p.iceEnergy,92);
+ }
+});
+test('Usugōri extends to six body lengths, requires held direction and dodge, and brakes on empty energy',()=>{
+ for(const stop of ['button','direction','empty','cap']){
+  const g=new Glade({gem:'ice',start:'entry',gemTime:'unlimited'});
+  g.p.x=75;g.input.x=1;
+  if(stop==='empty')g.p.iceEnergy=14;
+  g.actionInput('dodge',true,'controller');const m=g.p.move;
+  ticks(g,23);
+  if(stop==='button')g.actionInput('dodge',false,'controller');
+  if(stop==='direction')g.input.x=0;
+  while(g.p.move&&g.frame<80)ticks(g,1);
+  assert(!g.p.move,stop);
+  const glide={button:21,direction:21,empty:21,cap:58}[stop];
+  assert.equal(m.brakeAt,3+glide);
+  assert(Math.abs(g.p.x-75-(glide+2)*16.6)<.001);
+  assert.equal(g.p.iceEnergy,(stop==='empty'?14:100)-8-2*(glide-18));
+ }
+ const g=new Glade({gem:'ice',start:'entry'});
+ g.input.x=1;g.p.iceEnergy=0;g.actionInput('dodge',true);
+ ticks(g,29);assert(!g.p.move);assert(Math.abs(g.p.x-515)<.001);
+});
+test('Usugōri can be hit before or after 3–14F and blocks attack inputs all the way through braking',()=>{
+ for(const age of [2,3,14,15,23]){
+  const g=new Glade({gem:'ice',start:'entry'});
+  g.input.x=1;g.command('dodge');ticks(g,age);
+  const m=g.p.move,protectedFrame=age>=3&&age<=14;
+  assert.equal(g.applyDamage('hero',10,40,-1,'Counter'),!protectedFrame,'frame '+age);
+  assert.equal(g.p.hp,protectedFrame?100:90);
+  assert.equal(g.p.move,protectedFrame?m:null);
+ }
+ const g=new Glade({gem:'ice',start:'entry'});
+ g.input.x=1;g.command('dodge');const m=g.p.move;
+ for(const age of [5,17,25]){
+  ticks(g,age-g.frame);
+  for(const key of ['attack','special','shot','power','arrowTrigger','unique','charge','jump']){
+   g.actionInput(key,true);g.actionInput(key,false);
+  }
+  assert.equal(g.p.move,m);assert.equal(g.chargeGesture,null);assert.equal(g.p.y,0);
+ }
+});
+test('Usugōri passes through enemies early, stops at a later blocker, and cannot skate across the unfrozen lake',()=>{
+ const g=practice('ice',500);g.p.x=1300;g.t.x=1440;g.d.x=1645;g.d.hp=g.d.max;g.input.x=1;
+ g.actionInput('dodge',true);ticks(g,14);assert(g.p.x>g.t.x);
+ ticks(g,15);assert.equal(g.p.x,1599);assert(!g.p.move);
+ const lake=new Glade({gem:'ice',start:'lake'});lake.input.x=1;lake.actionInput('dodge',true);
+ const m=lake.p.move;ticks(lake,31);
+ assert(lake.p.x<=LAKE.left);assert(m.blocked);assert(!lake.lake.frozen);
+});
+test('Usugōri sheets trip a grounded enemy once and melt sixty frames after the glide stops',()=>{
+ const g=practice('ice',530);g.p.x=1540;g.t.x=1570;g.t.hp=0;g.input.x=-1;
+ g.actionInput('dodge',true);g.actionInput('dodge',false);ticks(g,29);
+ const [sheet]=g.usugoriSheets;assert(sheet&&sheet.lo<1250&&sheet.hi>1550);
+ g.t.hp=g.t.max;g.input.x=0;g.options.ai='live';g.t.next=Infinity;
+ ticks(g,12);assert(g.t.iceSlip);assert.equal(sheet.slipped.size,1);
+ const x=g.t.x;ticks(g,6);assert(g.t.x<x-13);
+ ticks(g,22);assert(!g.t.iceSlip);assert.equal(g.effects.filter(f=>f.kind==='usugoriTrip').length,0);
+ ticks(g,sheet.last+59-g.frame);assert.equal(g.usugoriSheets.length,1);
+ ticks(g,1);assert.equal(g.usugoriSheets.length,0);
+});
+test('Standard and raw DualSense release Cross as the dodge button and keep Circle as jump',()=>{
+ for(const [mapping,cross,circle] of [['standard',0,1],['',1,2]]){
+  const buttons=Array(18).fill(0);buttons[cross]=1;buttons[circle]=1;
+  const pad={id:'DualSense Wireless Controller',buttons,mapping,axes:[1,0,0,0]};
+  const down=readPad(pad);assert.deepEqual(Array.from(down.actions),['dodge','jump']);
+  buttons[cross]=0;
+  const up=readPad(pad,down.buttons);assert.deepEqual(Array.from(up.releases),['dodge']);assert(up.jumpHeld);
+ }
+});
+
+function driftIce(options={}){
+ const g=new Glade({gem:'ice',gemTime:'unlimited',start:'arena',ai:'idle',practiceEnemy:'troll',...options});
+ g.p.x=1168;g.t.x=1300;
+ return g;
+}
+function startDriftIce(g){
+ g.input.x=1;g.input.run=true;
+ tap(g);
+ g.input.x=0;g.input.run=false;
+ const m=g.p.move;assert.equal(m.def.name,'Ryūhyō');return m;
+}
+test('Ryūhyō starts only from the run, touches at 8F, and kicks 10F later without damaging the block',()=>{
+ const g=driftIce();assert.equal(g.playerMove('flying'),false);
+ g.input.x=1;assert.equal(g.playerMove('flying'),false);
+ const m=startDriftIce(g);ticks(g,7);assert.equal(g.t.frozenUntil,0);
+ ticks(g,1);assert.equal(m.touchAt,8);assert.equal(g.t.frozenBy,m);
+ assert.equal(hits(g)[0].damage,5.5);consumeHitstop(g,6);
+ ticks(g,9);assert(!g.t.ryuSlide);
+ ticks(g,1);assert.equal(m.kickedAt,18);assert(g.t.ryuSlide);consumeHitstop(g,4);
+ assert.equal(hits(g).length,1);assert.equal(g.t.hp,414.5);
+ for(const [age,pose] of [[0,'ryu5'],[3,'ryu9'],[7,'ryu10'],[11,'ryu6'],[14,'ryu11'],[18,'ryu8']]){
+  ticks(g,age-(g.frame-m.kickedAt));assert.equal(heroKey(g),pose);
+  assert(ASSETS.ice[pose],pose);
+  assert.equal(g.t.hp,414.5);
+ }
+ ticks(g,3);assert.equal(g.p.move,m);ticks(g,1);assert(!g.p.move);
+ const miss=driftIce();miss.t.x=2110;const whiff=startDriftIce(miss);
+ ticks(miss,33);assert.equal(whiff.kickedAt,undefined);assert.equal(miss.p.move,whiff);
+ ticks(miss,1);assert.equal(miss.p.move,null);
+});
+test('Ryūhyō takes an airborne target down as an intact frozen block, then it takes flight after thawing',()=>{
+ const g=driftIce({practiceEnemy:'airborne'});g.t.hp=0;g.d.x=1330;
+ const m=startDriftIce(g);ticks(g,8);assert(g.d.y>60&&g.d.frozenDrop);
+ assert.equal(g.d.frozenBy,m);
+ ticks(g,10);assert(g.d.y>0&&g.d.y<60);assert(!g.d.ryuSlide);
+ while(!g.d.ryuSlide)ticks(g,1);
+ assert.equal(g.d.y,0);assert(m.kickedAt-m.touchAt>10);
+ const hp=g.d.hp;ticks(g,48);
+ assert.equal(g.d.frozenUntil,g.frame+60);assert.equal(g.d.y,0);assert.equal(g.d.hp,hp);
+ ticks(g,60);assert.equal(g.d.frozenUntil,0);assert(g.effects.some(f=>f.kind==='iceShatter'&&f.target===g.d));
+ ticks(g,30);assert(g.d.y>60);
+});
+test('Ryūhyō launches light, standard and heavy targets ¾, ½ and ¼ screen, then waits one second to thaw',()=>{
+ for(const [weight,range] of [['light',840],['standard',560],['heavy',280]]){
+  const g=driftIce();g.t.slideWeight=weight;
+  startDriftIce(g);ticks(g,66);
+  assert(Math.abs(g.t.x-1300-range)<.001,weight);assert.equal(g.t.frozenUntil,126);
+  ticks(g,59);assert(g.t.frozenUntil>g.frame);
+  ticks(g,1);assert.equal(g.t.frozenUntil,0);
+ }
+});
+test('Ryūhyō chills and pushes a boss on palm contact and breaks on a wall or follow-up hit',()=>{
+ const boss=driftIce();boss.t.boss=true;
+ const denied=startDriftIce(boss);ticks(boss,36);
+ assert(boss.t.x>1300&&boss.t.slow>boss.frame);assert.equal(boss.t.frozenUntil,0);assert.equal(denied.kickedAt,undefined);
+ const wall=driftIce();wall.wall={x:1480,dir:0,hp:3,until:500};
+ startDriftIce(wall);while(wall.frame<66&&!(wall.frame>18&&!wall.t.ryuSlide))ticks(wall,1);
+ assert.equal(wall.t.x,1422);assert.equal(wall.t.frozenUntil-wall.frame,16);
+ ticks(wall,16);assert.equal(wall.t.frozenUntil,0);
+ const hit=driftIce();
+ startDriftIce(hit);ticks(hit,22);assert(hit.t.ryuSlide);
+ hit.applyDamage('troll',2,45,1,'Follow-up',0,'ice');assert(!hit.t.ryuSlide&&!hit.t.frozenUntil);
+});
+test('Ryūhyō lower-land shatters scale with drop height, while a pit defeats its captive',()=>{
+ const outcomes=[52,112,null].map(depth=>{
+  const g=driftIce({ledges:[{x:1480,dir:1,depth}]});
+  startDriftIce(g);ticks(g,90);
+  assert.equal(g.t.frozenUntil,0);
+  if(depth===null){assert.equal(g.t.hp,0);return Infinity;}
+  assert.equal(g.t.y,-depth);assert(g.t.downStart!==undefined);assert(g.t.hp>0);
+  return hits(g).find(h=>h.move==='Ryūhyō fall').damage;
+ });
+ assert(outcomes[0]<outcomes[1]&&outcomes[1]<outcomes[2]);
+});
+
+test('A Ryūhyō block carries weak targets and shatters after controlled pushes against stronger targets',()=>{
+ const offsets={weak:undefined,standard:72,heavy:24,elite:24};
+ for(const [tier,expected] of Object.entries(offsets)){
+  const g=driftIce({practiceEnemy:'both'});
+  g.t.slideWeight='standard';g.d.x=1510;
+  if(tier==='weak')g.d.freezeTier='weak';
+  if(tier==='heavy')g.d.slideWeight='heavy';
+  if(tier==='elite')g.d.freezeTier='strong';
+  startDriftIce(g);
+  let impact,minimumSpacing=Infinity,shattered=false;
+  for(let f=0;f<82;f++){
+   ticks(g,1);
+   if(!impact&&g.d.ryuPushedBy===g.t)impact=g.t.ryuSlide.carry;
+   if(g.t.ryuSlide)minimumSpacing=Math.min(minimumSpacing,g.d.x-g.t.x);
+   shattered||=g.effects.some(f=>f.kind==='iceShatter'&&f.target===g.t);
+  }
+  assert(minimumSpacing>=70,tier);
+  assert.equal(impact,.78);
+  const hits=g.timeline.filter(h=>h.move==='Ryūhyō collision');
+  assert.equal(hits.length,1);assert.equal(hits[0].knocked,false);
+  assert.equal(g.d.down,0);assert.equal(g.d.y,0);assert.equal(g.d.ryuPushedBy,null);
+  assert.equal(g.d.hp,g.d.max-3.3);
+  if(tier==='weak'){
+   assert(g.d.x-1510>250);assert(g.t.frozenUntil>g.frame);
+  }else{
+   assert(Math.abs(g.d.x-1510-expected)<.001,tier);
+   assert.equal(g.t.frozenUntil,0);assert(shattered);
+  }
+ }
+});
+test('A boss stops and shatters the block at contact, then resumes the same attack six frames later',()=>{
+ const g=driftIce({practiceEnemy:'both'});
+ g.t.slideWeight='standard';g.d.x=1510;g.d.freezeTier='boss';
+ const playerMove=startDriftIce(g);ticks(g,20);
+ assert(g.dwarfMove('throw'));
+ const attack=g.d.move,start=attack.start;
+ while(!g.d.ryuStallUntil&&g.frame<60)ticks(g,1);
+ assert.equal(g.d.x,1510);assert.equal(g.d.move,attack);assert.equal(g.t.frozenUntil,0);
+ assert(g.d.x-g.t.x>=70);assert(playerMove.kickedAt!==undefined);
+ const heldAge=g.frame-attack.start,bossStop=g.d.ryuStallUntil;
+ while(g.frame<bossStop-1){
+  ticks(g,1);assert.equal(g.frame-attack.start,heldAge);
+ }
+ ticks(g,1);assert.equal(g.frame-attack.start,heldAge+1);assert.equal(attack.start,start+6);
+ assert.equal(g.d.move,attack);assert.equal(g.d.x,1510);
+});
+
+test('Fubuki costs half a bar and delivers eight piercing pulses with one frame of hitstop',()=>{
+ const g=practice('ice',220);g.d.hp=g.d.max;g.d.x=g.p.x+360;g.input.x=1;
+ g.p.iceEnergy=49;g.command('special');assert.equal(g.p.move,null);assert.equal(g.p.iceEnergy,49);
+ g.p.iceEnergy=50;g.command('special');const m=g.p.move;assert.equal(g.p.iceEnergy,0);
+ const expected=[18,24,30,36,42,48,54,60];
+ for(let f=1;f<=65;f++){
+  g.advance();
+  if(!expected.includes(f))continue;
+  assert.equal(g.frame,f);
+  assert.equal(g.hitstopFrames,1);
+  assert.equal(m.contactsByEnemy.get(g.t),expected.indexOf(f)+1);
+  assert.equal(m.contactsByEnemy.get(g.d),expected.indexOf(f)+1);
+  g.advance();assert.equal(g.frame,f);
+  assert.equal(g.hitstopFrames,0);
+ }
+ assert.equal(g.t.hp,g.t.max-26.4);assert.equal(g.d.hp,g.d.max-26.4);
+ assert.equal(g.p.iceEnergy,0);assert(!m.resolved);
+ ticks(g,1);assert(m.resolved);
+ const safe=practice('ice');safe.input.x=1;safe.command('special');ticks(safe,8);
+ assert(safe.applyDamage('hero',10,40,1,'Attack from behind'));
+ assert.equal(safe.p.move,null);assert.equal(safe.p.iceEnergy,50);assert.equal(safe.p.hp,90);
+});
+test('Fubuki rolls only at beam end, with hit-count odds, half odds for heavy targets and boss slow',()=>{
+ try{
+  for(const [count,weight,roll,frozen] of [
+   [1,'standard',0,0],[2,'light',0,0],[3,'standard',.24,120],[4,'light',.25,0],
+   [5,'light',.54,180],[6,'standard',.55,0],[7,'standard',.84,120],[8,'standard',.85,0],
+   [8,'heavy',.42,75],[8,'heavy',.425,0],[8,'boss',0,0]
+  ]){
+   const g=practice('ice',800);g.t.slideWeight=weight;
+   if(weight==='boss')g.t.freezeTier='boss';
+   let draws=0;context.Math.random=()=>{draws++;return roll;};
+   g.playerMove('hyper');const m=g.p.move;m.contactsByEnemy.set(g.t,count);
+   ticks(g,65);assert.equal(draws,0);assert.equal(g.t.frozenUntil,0);
+   ticks(g,1);
+   assert.equal(g.t.frozenUntil>0?g.t.frozenUntil-g.frame:0,frozen);
+   assert.equal(g.t.deepIceSlowUntil>0?g.t.deepIceSlowUntil-g.frame:0,frozen?0:240);
+   assert.equal(draws,weight==='boss'||count<=2?0:1);
+  }
+ }finally{delete context.Math.random;}
+});
+test('Fubuki remembers early exits and applies the four-second slowdown to movement and attack clocks',()=>{
+ const g=practice('ice',260);g.t.slideWeight='standard';g.playerMove('hyper');
+ const m=g.p.move;ticks(g,24);assert.equal(m.contactsByEnemy.get(g.t),2);
+ g.t.x=g.p.x-200;ticks(g,42);assert.equal(m.contactsByEnemy.get(g.t),2);
+ assert.equal(g.t.deepIceSlowUntil-g.frame,240);
+ const base=g.t.x;g.options.ai='live';g.t.next=Infinity;
+ ticks(g,20);assert(Math.abs(g.t.x-base-107*.60/3)<.001);
+ g.t.x=g.p.x+460;assert(g.trollMove('swing'));
+ const attack=g.t.move;ticks(g,25);assert.equal(g.frame-attack.start-(attack.chillHeld??0),15);
+ g.options.ai='idle';ticks(g,195);assert.equal(g.t.deepIceSlowUntil,g.frame);
+});
+test('Fubuki drops a frozen flyer intact and a follow-up breaks the shell for bonus damage',()=>{
+ const g=new Glade({gem:'ice',start:'arena',ai:'idle',practiceEnemy:'airborne'});
+ g.t.hp=0;g.d.x=g.p.x+255;
+ try{
+  context.Math.random=()=>0;
+  g.playerMove('hyper');const m=g.p.move;ticks(g,65);
+  assert.equal(m.contactsByEnemy.get(g.d),8);assert(g.d.y>60);assert(!g.d.frozenUntil);
+  ticks(g,1);assert.equal(g.d.frozenUntil-g.frame,180);assert(g.d.frozenDrop);
+  ticks(g,25);assert.equal(g.d.y,0);assert(g.d.frozenUntil>g.frame);
+  const health=g.d.hp;
+  g.applyDamage('dwarf',5,0,1,'Follow-up',0,'ice');
+  assert.equal(g.d.frozenUntil,0);assert.equal(Math.round((health-g.d.hp)*10),135);
+  ticks(g,35);assert(g.d.y>60);
+ }finally{delete context.Math.random;}
+});
+
+function summonHyoheki(g){
+ tap(g,'special');const m=g.p.move;assert.equal(m.def.name,'Hyōheki');
+ ticks(g,19);assert.equal(g.p.shield,null);
+ ticks(g,1);assert.equal(g.p.move,null);return g.p.shield;
+}
+function raiseHyoheki(g,source='keyboard'){
+ g.input.x=0;g.actionInput('special',true,source);
+ ticks(g,4);
+}
+test('Hyōheki replaces the neutral wall and creates a 40%-max-HP shield after 20 frames',()=>{
+ const g=practice('ice',350);g.p.max=125;g.p.hp=90;
+ const s=summonHyoheki(g);
+ assert.equal(g.wall,null);assert.equal(s.hp,50);assert.equal(s.max,50);
+ assert.equal(s.until-g.frame,600);assert.equal(g.p.iceEnergy,70);
+ assert.equal(g.p.hp,90);
+ const weak=practice('ice');weak.p.iceEnergy=29;tap(weak,'special');assert(!weak.p.move);
+ const interrupted=practice('ice');tap(interrupted,'special');ticks(interrupted,12);
+ assert(interrupted.applyDamage('hero',5,0,-1,'Counter'));ticks(interrupted,20);
+ assert.equal(interrupted.p.shield,null);assert.equal(interrupted.p.hp,95);
+});
+test('Hyōheki blocks front melee and projectiles, doubles fire damage, and lets rear hits and grabs through',()=>{
+ const g=practice('ice',125);g.p.max=125;
+ const s=summonHyoheki(g);
+ raiseHyoheki(g);ticks(g,6);const energy=g.p.iceEnergy;
+ assert(g.applyDamage('hero',10,100,-1,'Club swing',0,'normal',0,g.t));
+ assert.equal(s.hp,40);
+ const axe={x:g.p.x+32,y:77,dir:-1,speed:516,vy:0,style:'dwarfAxe',life:10,damage:7,force:110,name:'Axe Throw'};
+ g.projectiles.push(axe);ticks(g,1);assert.equal(g.projectiles.length,0);assert.equal(s.hp,33);
+ assert(g.applyDamage('hero',9,120,-1,'Fire bolt',0,'fire',0,{style:'projectile'}));
+ assert.equal(s.hp,15);assert.equal(g.p.hp,100);assert.equal(g.p.iceEnergy,energy);
+ assert(g.applyDamage('hero',5,0,-1,'Command grab',0,'normal',0,{grab:true}));
+ assert.equal(s.hp,15);assert.equal(g.p.hp,95);
+ const rear=practice('ice');const rearShield=summonHyoheki(rear);raiseHyoheki(rear);
+ assert(rear.applyDamage('hero',8,20,1,'Rear strike'));
+ assert.equal(rearShield.hp,40);assert.equal(rear.p.hp,92);
+ const lowered=practice('ice');const loweredShield=summonHyoheki(lowered);raiseHyoheki(lowered);
+ lowered.actionInput('special',false);
+ assert(lowered.applyDamage('hero',6,20,-1,'Strike while lowering'));
+ assert.equal(loweredShield.hp,40);assert.equal(lowered.p.hp,94);
+});
+test('Hyōheki perfect timing freezes attackers by weight and grants a follow-up shatter bonus',()=>{
+ for(const [tier,expected] of [['standard',60],['heavy',36],['boss',0]]){
+  const g=practice('ice',120);g.t.slideWeight=tier;g.t.boss=tier==='boss';
+  const shield=summonHyoheki(g);raiseHyoheki(g);ticks(g,5);
+  assert(g.applyDamage('hero',7,60,-1,'Melee',0,'normal',0,g.t));
+  assert.equal(g.t.frozenUntil>0?g.t.frozenUntil-g.frame:0,expected);
+  assert.equal(shield.hp,33);assert.equal(g.p.hp,100);
+  if(expected){
+   g.applyDamage('troll',5,0,1,'Follow-up',0,'ice');
+   assert.equal(hits(g)[0].damage,13.5);
+   assert.equal(g.t.frozenUntil,0);
+  }
+ }
+ const g=practice('ice',125);summonHyoheki(g);raiseHyoheki(g);ticks(g,6);
+ for(let i=0;i<3;i++){g.applyDamage('hero',2,0,-1,'Melee',0,'normal',0,g.t);if(i<2)ticks(g,14);}
+ assert.equal(g.t.frozenUntil,0);assert.equal(g.t.deepIceSlowUntil-g.frame,180);
+});
+test('Hyōzan uses shield HP and replaces Fubuki while the shield is equipped',()=>{
+ const g=practice('ice',102);g.p.max=125;const s=summonHyoheki(g);
+ assert(!g.playerMove('hyper'));assert(!g.playerMove('spin'));assert(!g.playerMove('dodge'));
+ g.input.x=1;g.input.run=true;
+ const x=g.p.x;ticks(g,10);
+ assert(Math.abs(g.p.x-x-164/6)<.001);g.t.x=g.p.x+92;
+ tap(g,'special');assert.equal(g.p.move.def.name,'Hyōzan');
+ assert.equal(g.p.move.def.length,28);assert.equal(g.p.move.def.windows[0].first,10);g.input.x=0;g.input.run=false;
+ ticks(g,9);assert.equal(s.hp,50);
+ ticks(g,1);assert.equal(s.hp,45);assert.equal(g.p.hp,100);assert.equal(g.p.iceEnergy,70);
+ assert(hits(g).some(h=>h.move==='Hyōzan'&&h.force===460));
+ ticks(g,18);assert.equal(g.p.move,null);
+ tap(g);assert.equal(g.p.move.id,'combo');
+});
+test('Hyōheki shatters and staggers on break, crumbles quietly at ten seconds, and has separate cooldowns',()=>{
+ const g=practice('ice',110);
+ const s=summonHyoheki(g);raiseHyoheki(g);ticks(g,7);
+ g.applyDamage('hero',30,170,-1,'Fire attack',0,'fire',0,{});
+ assert.equal(s.hp,0);assert.equal(g.p.shield,null);assert.equal(g.p.hp,100);
+ assert.equal(g.p.stagger-g.frame,30);assert.equal(g.p.shieldReadyAt-g.frame,900);
+ assert(g.effects.some(f=>f.kind==='hyohekiShatter'));assert(hits(g).some(h=>h.move==='Hyōheki shatter'&&h.force===310));
+ ticks(g,899);assert(!g.playerMove('dragon'));ticks(g,1);assert(g.playerMove('dragon'));
+ const timed=new Glade({gem:'ice',gemTime:'unlimited',start:'arena',ai:'idle'});
+ const full=summonHyoheki(timed);ticks(timed,599);
+ assert.equal(full.hp,40);assert.equal(timed.p.shield,full);
+ ticks(timed,1);assert.equal(timed.p.shield,null);assert.equal(timed.p.shieldReadyAt-timed.frame,600);
+ assert(timed.effects.some(f=>f.kind==='hyohekiCrumble'));assert(!timed.effects.some(f=>f.kind==='hyohekiShatter'));
+});
+test('Shield jump is lower and a DualSense held special releases only once both bindings are up',()=>{
+ const bare=practice('ice'),shielded=practice('ice');summonHyoheki(shielded);
+ bare.command('jump');shielded.command('jump');
+ assert(Math.abs(shielded.p.vy/bare.p.vy-Math.sqrt(.86))<.001);
+ const buttons=Array(18).fill(0);buttons[3]=1;buttons[4]=1;
+ const pad={id:'DualSense Wireless Controller',buttons,mapping:'standard',axes:[0,0]};
+ let old=readPad(pad);assert.deepEqual(Array.from(old.actions),['special']);
+ buttons[3]=0;old=readPad(pad,old.buttons);
+ assert.deepEqual(Array.from(old.releases),[]);
+ buttons[4]=0;assert.deepEqual(Array.from(readPad(pad,old.buttons).releases),['special']);
+});
+
+test('Icicle Burst faces front during its active windows and tracks spike hits per target',()=>{
+ for(const side of [-1,1]){
+  const g=new Glade({gem:'ice',gemTime:'unlimited',start:'arena',ai:'idle',practiceEnemy:'both'});
+  g.p.x=1650;g.p.face=side;g.t.x=1650+185*side;g.d.x=1650-90*side;
+  g.looseObjects=[];
+  g.command('jump');ticks(g,12);tap(g,'special');
+  const move=g.p.move;
+  assert.equal(move.def.name,'Icicle Burst');
+  assert.notEqual(heroKey(g),'icicleBurst');
+  ticks(g,move.def.windows[0].first);
+  assert.equal(heroKey(g),'icicleBurst');
+  assert.equal(g.projectiles.filter(q=>q.burst===move).length,12);
+  ticks(g,move.def.windows.at(-1).last-move.def.windows[0].first+1);
+  assert.notEqual(heroKey(g),'icicleBurst');
+  ticks(g,30);
+  assert.equal(move.spikeHits.get(g.t),2);
+  assert.equal(move.spikeHits.get(g.d),2);
+  assert.ok(g.t.deepIceSlowUntil>g.frame);
+  assert.equal(g.t.frozenUntil,0);
+  assert.equal(g.d.frozenBy,move);
+  assert.ok(g.d.frozenUntil>g.frame);
+ }
+});
+
+test('Icicle Burst uses the refreeze penalty and additional spikes do not shatter its own ice',()=>{
+ const g=practice('ice',70);
+ g.d.hp=0;g.looseObjects=[];
+ g.command('jump');ticks(g,12);tap(g,'special');
+ const move=g.p.move;
+ ticks(g,move.def.windows[0].first);
+ const spike=g.projectiles.find(q=>q.burst===move);
+ g.t.lastIceFreeze=g.frame-60;
+ g.icicleBurstContact(move,g.t,1);
+ assert.equal(g.t.frozenUntil,0);
+ assert.equal(g.t.slow,0);
+ g.icicleBurstContact(move,g.t,1);
+ assert.equal(g.t.frozenUntil-g.frame,126);
+ g.applyDamage('troll',10,110,1,move.def.name,0,'ice',0,spike);
+ assert.equal(g.t.frozenBy,move);
+ g.applyDamage('troll',1,0,1,'Sword',0,'normal');
+ assert.equal(g.t.frozenUntil,0);
+ assert.ok(g.effects.some(f=>f.kind==='iceShatter'&&f.target===g.t));
+});
+
+test('Ice Arrows tap stops at the first target, is free, and applies no freeze or slow',()=>{
+ const g=practice('ice',450);
+ g.d.hp=g.d.max;g.d.x=g.p.x+180;
+ let rolls=0;
+ try{
+  context.Math.random=()=>{rolls++;return 0;};
+  tap(g,'arrowTrigger');
+  ticks(g,30);
+  assert.equal(g.p.iceEnergy,100);
+  assert.equal(g.timeline.filter(e=>e.move==='Ice Arrows'&&e.who==='dwarf').length,1);
+  assert.equal(g.t.hp,g.t.max);
+  assert.equal(g.d.slow,0);assert.equal(g.d.frozenUntil,0);
+  assert.equal(rolls,0);
+ }finally{delete context.Math.random;}
+});
+
+test('Power Ice Arrows costs ten energy and two piercing bolts share one status roll per enemy',()=>{
+ const g=practice('ice',515);
+ g.d.hp=g.d.max;g.d.x=g.p.x+245;
+ let rolls=0;
+ try{
+  context.Math.random=()=>{rolls++;return rolls===1?.05:.30;};
+  g.actionInput('arrowTrigger',true,'controller');ticks(g,30);
+  g.actionInput('arrowTrigger',false,'controller');ticks(g,4);
+  assert.equal(g.p.iceEnergy,90);
+  assert.equal(g.projectiles.length,2);
+  assert.ok(g.projectiles.every(q=>q.charged));
+  ticks(g,30);
+  for(const [target,key] of [[g.t,'troll'],[g.d,'dwarf']]){
+   const landed=g.timeline.filter(h=>h.move==='Power Ice Arrows'&&h.who===key);
+   assert.equal(landed.length,2);
+   assert.ok(landed.every(h=>h.damage===13.2));
+  }
+  assert.equal(rolls,2);
+  assert.ok(g.d.frozenUntil>g.frame);
+  assert.ok(g.t.deepIceSlowUntil>g.frame);
+  assert.ok(!g.effects.some(f=>f.kind==='iceShatter'&&f.target===g.d));
+  const shatter=g.applyDamage('dwarf',10,0,1,'Follow-up',0,'normal');
+  assert(shatter);
+  assert.equal(g.timeline[0].damage,15);
+ }finally{delete context.Math.random;}
+});
+
+test('Power Ice Arrows rolls by weight, gives chilled enemies 10 extra percentage points and refreshes slow',()=>{
+ const volley={iceArrows:true};
+ const status=(weight,roll,chilled=false)=>{
+  const g=practice('ice');const target=g.t;
+  target.slideWeight=weight;
+  if(weight==='boss')target.boss=true;
+  if(chilled)g.applyDeepIceSlow(target,200);
+  context.Math.random=()=>roll;
+  g.applyIceArrowStatus(target,volley,1);
+  return [target.frozenUntil>0,target.deepIceSlowUntil];
+ };
+ try{
+  for(const [weight,threshold,slow] of [['light',.33,180],['standard',.25,180],['heavy',.18,150]]){
+   assert.deepEqual(status(weight,threshold-.001),[true,0]);
+   assert.deepEqual(status(weight,threshold+.001),[false,slow]);
+   assert.deepEqual(status(weight,threshold+.09,true),[true,0]);
+   assert.deepEqual(status(weight,threshold+.11,true),[false,200]);
+   assert.deepEqual(status(weight,threshold+(1-threshold)*.321),[false,undefined]);
+  }
+  assert.deepEqual(status('boss',.31),[false,120]);
+  assert.deepEqual(status('boss',.33),[false,undefined]);
+  const g=practice('ice');context.Math.random=()=>.4;
+  g.applyIceArrowStatus(g.t,volley,1);ticks(g,55);
+  g.applyIceArrowStatus(g.t,volley,1);
+  assert.equal(g.t.deepIceSlowUntil-g.frame,150);
+ }finally{delete context.Math.random;}
+});
+
+test('Ice launcher charge is stationary, interruptible, and a light hit at release preserves firing',()=>{
+ const g=practice('ice',600),x=g.p.x;
+ g.actionInput('arrowTrigger',true);g.input.x=-1;ticks(g,14);
+ assert.equal(g.p.face,-1);assert.equal(g.p.x,x);
+ g.applyDamage('hero',8,28,-1,'Light hit',0,'normal');
+ assert.equal(g.chargeGesture,null);g.actionInput('arrowTrigger',false);assert.equal(g.p.move,null);
+ ticks(g,30);g.input.x=0;g.actionInput('arrowTrigger',true);ticks(g,30);g.actionInput('arrowTrigger',false);ticks(g,4);
+ const move=g.p.move,hp=g.p.hp;
+ g.applyDamage('hero',8,28,-1,'Light hit',0,'normal');
+ assert.equal(g.p.move,move);assert.equal(g.p.hp,hp-8);assert.equal(g.p.recoil,0);
+ g.applyDamage('hero',21,385,-1,'Heavy hit',0,'normal');assert.equal(g.p.move,null);
+});
+
+test('Recoil stops at a ledge or lake edge, and low energy falls back to one free shot',()=>{
+ const g=practice('ice',600);g.options.ledges=[{dir:-1,x:g.p.x-22}];
+ const edge=g.options.ledges[0].x;g.playerMove('power');ticks(g,16);
+ assert.equal(g.p.x,edge+16);assert.equal(g.p.y,0);
+ const lake=new Glade({gem:'ice',start:'lake',ai:'idle'});
+ lake.p.x=2387-22;lake.p.face=-1;
+ lake.playerMove('power');ticks(lake,16);
+ assert.equal(lake.p.x,2224+147); // The near bank is 2387 and stops recoil sixteen units back.
+ assert.equal(lake.lake.splash,null);
+ const empty=practice('ice',600);empty.p.iceEnergy=9;empty.p.iceEnergyUsed=empty.frame;
+ empty.actionInput('arrowTrigger',true);ticks(empty,30);empty.actionInput('arrowTrigger',false);
+ assert.equal(empty.p.move.id,'shot');ticks(empty,7);
+ assert.equal(empty.projectiles.length,1);assert.equal(empty.p.iceEnergy,9);
+});
+
+test('Power Ice Arrows kick at most 16 units and must recover before a new charge',()=>{
+ const g=practice('ice',600),x=g.p.x;
+ assert(g.playerMove('power'));const move=g.p.move;
+ ticks(g,8);assert.equal(g.p.x,x-16);assert.equal(g.p.y,0);
+ ticks(g,17);assert.equal(g.p.move,move);
+ g.actionInput('arrowTrigger',true);assert.equal(g.chargeGesture,null);
+ ticks(g,10);assert.equal(g.p.move,null);
+ g.actionInput('arrowTrigger',true);assert.equal(g.chargeGesture?.kind,'arrowTrigger');
+});
+
+test('Electrocution follows the enemy’s active cel, mirror, airborne offset and knockdown rotation',()=>{
+ const old={troll:art.troll,dwarf:art.dwarf},previous=context.document;
+ const sources={};
+ for(const [family,poses] of Object.entries({troll:['idle','belly','stagger'],dwarf:['idle','chop']})){
+  art[family]={};
+  for(const [i,pose] of poses.entries()){
+   const image={width:229+i*5,height:320+i*8,name:family+'/'+pose};
+   art[family][pose]={image,px:104,py:303,scale:family==='troll'?.65:.365};
+   sources[family+'/'+pose]=image;
+  }
+ }
+ const clipOps=[],draws=[],ops=[];
+ const offscreen=new Proxy({},{
+  get(target,k){
+   if(k==='drawImage')return image=>clipOps.push([target.globalCompositeOperation,image]);
+   return target[k]??(()=>{});
+  }
+ });
+ context.document={createElement:()=>({getContext:()=>offscreen})};
+ const canvas=new Proxy({},{
+  get(_,k){
+   if(['translate','rotate','scale'].includes(k))return (...args)=>ops.push([k,...args]);
+   if(k==='drawImage')return (image,...args)=>draws.push({image,args,ops:ops.splice(0)});
+   return ()=>{};
+  }
+ });
+ try{
+  for(const [family,age,pose] of [['troll',2,'belly'],['troll',11,'stagger'],['dwarf',11,'chop']]){
+   const g=new Glade({gem:'storm',start:'arena',ai:'idle',practiceEnemy:'both'});
+   const enemy=family==='troll'?g.t:g.d;
+   Object.assign(enemy,{y:35,down:80,downDir:1,downStart:0,shockStart:age-1,shockUntil:80});
+   g.frame=age;
+   const source=sources[family+'/'+pose];
+   for(const face of [-1,1]){
+    enemy.face=face;
+    paintEnemy(canvas,g,1120,enemy);
+    const [body,bones]=draws.splice(0);
+    assert.equal(body.image,source);
+    assert.notEqual(bones.image,source);
+    assert.deepEqual(bones.args,body.args);
+    assert.deepEqual(bones.ops,body.ops);
+    assert.ok(bones.ops.some(command=>command[0]==='rotate'&&command[1]>0));
+    assert.deepEqual(bones.ops.find(command=>command[0]==='scale'),['scale',face===1?-1:1,1]);
+    assert.ok(clipOps.some(([mode,image])=>mode==='destination-in'&&image===source));
+   }
+  }
+ }finally{
+  Object.assign(art,old);context.document=previous;
+ }
+});
+
+function launchStormAttack(g,direction,age=24){
+ g.input.x=direction;g.command('jump');ticks(g,age);
+ g.input.x=0;tap(g);
+ return g.p.move;
+}
+function landStormAttack(g){
+ for(let f=0;g.p.move&&!g.p.move.landedAt&&f<90;f++)ticks(g,1);
+ return g.p.move;
+}
+test('Raigeki locks a tracked dive once, leaves a ground target standing, and can link to Hayate',()=>{
+ const g=practice('storm',104);
+ const m=launchStormAttack(g,0);
+ assert.equal(m.def.name,'Raigeki');
+ assert.ok(m.angle>Math.PI/6&&m.angle<Math.PI/2);
+ const angle=m.angle;
+ g.input.x=-1;
+ ticks(g,4);
+ assert.equal(m.angle,angle);
+ const landed=landStormAttack(g);
+ assert.equal(landed.landingRecovery,10);
+ assert.equal(hits(g)[0].move,'Raigeki');
+ assert.equal(hits(g)[0].knocked,false);
+ assert.equal(g.hitstopFrames,6);
+ assert.ok(g.t.stagger>g.frame);
+ ticks(g,10);
+ g.input.x=0;tap(g);assert.equal(g.p.move.def.name,'Shippū Jinrai');
+});
+test('Storm aerial direction is set at launch and attacks cannot start in the last six frames',()=>{
+ for(const side of [-1,1]){
+  const g=practice('storm',500);
+  g.input.x=side;g.command('jump');ticks(g,19);
+  g.input.x=-side;tap(g);
+  assert.equal(g.p.move.def.name,'Fūrai Renzan');assert.equal(g.p.move.dir,side);
+ }
+ const late=practice('storm',100);
+ late.command('jump');
+ ticks(late,42);
+ assert.equal(late.p.move,null);
+ assert.ok(late.p.y>0);
+ while(late.p.y>0&&late.p.y>48)ticks(late,1);
+ tap(late);
+ assert.equal(late.p.move,null);
+ assert.equal(late.chargeGesture,null);
+ const noAttack=practice('storm',100);noAttack.command('jump');ticks(noAttack,58);
+ assert.equal(noAttack.p.y,0);assert.equal(hits(noAttack).length,0);
+});
+test('Fūrai Renzan follows a single kick with a multi-target slash and skips knockdown on bosses',()=>{
+ for(const boss of [false,true]){
+  const g=practice('storm',202);
+  g.t.boss=boss;g.d.hp=g.d.max;g.d.x=g.p.x+257;
+  const m=launchStormAttack(g,1,25);
+  assert.equal(m.def.name,'Fūrai Renzan');
+  const landed=landStormAttack(g);
+  assert.ok(m.kickAt!==undefined);assert.equal(m.slashAt-m.kickAt,5);
+  assert.equal(landed.landingRecovery,16);
+  assert.deepEqual(Array.from(hits(g),v=>[v.move,v.knocked]),[['Fūrai Renzan · Kick',false],['Fūrai Renzan · Slash',!boss]]);
+  assert.ok(g.timeline.some(h=>h.who==='dwarf'&&h.move==='Fūrai Renzan · Slash'&&h.knocked));
+ }
+});
+test('Fūrai Renzan whiff still has a weaker slash and both misses have longer grounded recovery',()=>{
+ const fury=practice('storm',213);
+ const m=launchStormAttack(fury,1,22);
+ fury.t.x=fury.p.x+385;
+ for(let f=0;m.slashAt===undefined&&f<60;f++){
+  if(fury.p.y<36&&f>9)fury.t.x=fury.p.x+153;
+  ticks(fury,1);
+ }
+ const landed=landStormAttack(fury);
+ assert.equal(m.kickAt,undefined);
+ assert.ok(m.slashAt!==undefined);assert.equal(landed.landingRecovery,22);
+ assert.equal(hits(fury)[0].damage,10.4);assert.ok(hits(fury)[0].knocked);
+ const dive=practice('storm',570),raigeki=launchStormAttack(dive,0,20);
+ assert.equal(raigeki.angle,Math.PI/3);
+ assert.equal(landStormAttack(dive).landingRecovery,20);
+ assert.equal(hits(dive).length,0);
+});
+test('Raigeki keeps airborne victims suspended through the stagger before they fall',()=>{
+ const g=new Glade({gem:'storm',gemTime:'unlimited',start:'arena',ai:'idle',practiceEnemy:'airborne'});
+ g.t.hp=0;g.d.x=g.p.x+95;
+ const m=launchStormAttack(g,0);
+ landStormAttack(g);
+ assert.ok(m.strikeAt!==undefined);
+ const enemy=g.d,y=enemy.y;
+ assert.ok(y>0);assert.ok(enemy.raidAirStall>g.frame);
+ ticks(g,enemy.raidAirStall-g.frame-1);assert.equal(enemy.y,y);
+ ticks(g,10);assert.ok(enemy.y<y);
+});
+
+test('The pinned Dwarf and Guard stay on their floor during the sword pull and recovery pivot',()=>{
+ for(const family of ['dwarf','clockwork']){
+  const key=ASSETS[family].kusabiGround;
+  assert(key.support.length>=3);
+  for(const floor of [FLOOR,FLOOR-38])for(const mirror of [false,true])for(const tilt of [-.42,0,.42]){
+   const y=kusabiGroundSpriteY(floor,key,mirror,tilt);
+   assert(Math.abs(y+spriteBottom(key,mirror,tilt)-floor)<.00001);
+  }
+ }
+});
+test('Kusabi plants Reina, stabs the kicked target mid-bounce, and recalls after the weight-based pin',()=>{
+ for(const [role,pin,peak,kick,stab] of [['light',40,90,6,14],['medium',30,46,6,14],['heavy',15,0,6,14],['robot',25,0,8.4,19.6],['boss',0,0,6,14]]){
+  const g=new Glade({gem:'magnetic',gemTime:'unlimited',start:'arena',ai:'idle',practiceEnemy:role==='robot'?'machine':'both',trollHP:true});
+  const target=role==='heavy'||role==='boss'?g.t:g.d,other=target===g.t?g.d:g.t;
+  target.x=g.p.x+30;other.x=g.p.x+100;
+  if(role==='light')target.slideWeight='light';
+  if(role==='boss')target.boss=true;
+  g.jump();ticks(g,18);g.actionInput('attack',true,'keyboard');
+  for(let i=0;i<18&&!g.kusabi;i++)ticks(g,1);
+  assert.equal(g.kusabi?.target,target);assert.equal(g.kusabi.pin,pin);
+  assert.equal(g.hitstopFrames,5);
+  assert.equal(heroKey(g),'kusabiHeel');
+  const spec=MAG_JUMP.stomp;
+  ticks(g,spec.plant);assert.equal(g.p.y,0);assert.equal(g.p.vy,0);
+  assert.equal(heroKey(g),'kusabiPlant');
+  const plantedX=g.p.x;
+  ticks(g,spec.command-spec.plant);
+  const raisedSword=magneticSword(g);
+  ticks(g,spec.plunge-1);
+  const fallingSword=magneticSword(g);
+  assert.equal(g.p.y,0);assert.equal(g.p.x,plantedX);
+  assert.equal(raisedSword.x,fallingSword.x);assert(raisedSword.y>fallingSword.y);
+  assert.equal(fallingSword.angle,Math.PI/2);
+  ticks(g,1);assert.equal(g.hitstopFrames,10);
+  assert(target.y>=peak);
+  assert.equal(target.magJumpReaction?.type==='drive',pin>0);
+  assert.equal(magneticSword(g).y,g.kusabi.strike.y);
+  assert.deepEqual(Array.from(g.timeline.filter(hit=>hit.move==='Kusabi Otoshi').map(hit=>hit.damage)),[stab,kick]);
+  assert(g.timeline.filter(hit=>hit.move==='Kusabi Otoshi').every(hit=>hit.who===g.enemyKey(target)));
+  if(role==='robot')assert.equal(g.effects.filter(f=>f.kind==='kugutsuWeak').length,1);
+  if(pin){
+   ticks(g,spec.drive);assert.equal(target.y,0);assert.equal(target.magJumpReaction?.type,'pin');
+   assert.equal(target.magJumpReaction.end-g.frame,pin);
+   const implanted=magneticSword(g);
+   ticks(g,pin-1);
+   assert.equal(target.y,0);assert.equal(target.magJumpReaction?.type,'pin');
+   assert.deepEqual(magneticSword(g),implanted);assert.equal(g.kusabi.recall,undefined);
+   ticks(g,1);assert.equal(target.magJumpReaction,null);
+   assert(g.kusabi.recall);assert.equal(target.magJumpRecover.start-g.frame,spec.pull);
+   assert.deepEqual(magneticSword(g),implanted);
+   ticks(g,spec.pull);
+   const extracted=magneticSword(g);
+   assert.equal(extracted.x,implanted.x);assert.equal(extracted.angle,Math.PI/2);
+   assert(extracted.y>implanted.y);assert.equal(target.y,0);
+   ticks(g,spec.recall-spec.pull);
+  }else ticks(g,spec.recall);
+  assert.equal(g.kusabi,null);
+ }
+});
+test('Tettsui locks the forward jump direction and only damages a ground target',()=>{
+ for(const [role,damage,knocked,flat] of [['medium',20,false,true],['heavy',20,true,false],['robot',28,true,false],['boss',20,false,false],['flying',0,false,false]]){
+  const g=new Glade({gem:'magnetic',gemTime:'unlimited',start:'arena',ai:'idle',practiceEnemy:role==='robot'?'machine':role==='flying'?'moth':'both',trollHP:true});
+  const e=role==='heavy'||role==='boss'?g.t:g.d,other=e===g.t?g.d:g.t;
+  e.x=g.p.x+196;other.x=g.p.x+265;
+  if(role==='boss')e.boss=true;
+  g.input.x=1;g.jump();ticks(g,18);g.input.x=-1;g.actionInput('attack',true,'controller');
+  assert.equal(g.p.move?.dir,1);ticks(g,17);
+  const hits=g.timeline.filter(h=>h.move==='Tettsui');
+  assert.equal(hits.length,damage?1:0);
+  if(damage){
+   assert.equal(hits[0].damage,damage);assert.equal(Boolean(hits[0].knocked),knocked);
+   assert.equal(g.hitstopFrames,12);
+   assert(other.recoil>0);
+  }
+  assert.equal(e.magJumpReaction?.type==='flat',flat);
+  assert.equal(g.p.move.landingRecovery,damage?18:20);
+ }
+ const low=practice('magnetic');low.p.y=9;low.p.vy=-520;
+ low.actionInput('attack',true,'keyboard');assert(!low.p.move);
 });

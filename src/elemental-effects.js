@@ -384,7 +384,142 @@
    return [from[0]+dx*u+nx*side,from[1]+dy*u+ny*side];
   });
  }
- function magnetic(c,{x,y,body,face,frame,front,attachment}){
+ const magneticFields=new WeakMap();
+ const MAGNETIC_SAMPLE=1.25,MAGNETIC_REACH=16;
+ const MAGNETIC_PAD=Math.ceil(MAGNETIC_REACH*MAGNETIC_SAMPLE)+2;
+ function magneticDistances(solid,w,h,inside){
+  const distances=Float32Array.from(solid,pixel=>(pixel===1)===inside?4096:0);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+   const i=y*w+x;
+   distances[i]=Math.min(distances[i],distances[i-1]+1,distances[i-w]+1,
+    distances[i-w-1]+1.414,distances[i-w+1]+1.414);
+  }
+  for(let y=h-2;y>0;y--)for(let x=w-2;x>0;x--){
+   const i=y*w+x;
+   distances[i]=Math.min(distances[i],distances[i+1]+1,distances[i+w]+1,
+    distances[i+w-1]+1.414,distances[i+w+1]+1.414);
+  }
+  return distances;
+ }
+ function magneticField(placement){
+  if(!placement)return null;
+  const {image,px,py,scale,widthScale=1}=placement.key;
+  let fields=magneticFields.get(image);
+  if(!fields)magneticFields.set(image,fields=new Map());
+  const id=[px,py,scale,widthScale].join('/');
+  if(fields.has(id))return fields.get(id);
+  const sx=scale*widthScale,sy=scale,r=MAGNETIC_SAMPLE,pad=MAGNETIC_PAD;
+  const ox=-px*sx-pad/r,oy=-py*sy-pad/r;
+  const w=Math.ceil(image.width*sx*r)+pad*2,h=Math.ceil(image.height*sy*r)+pad*2;
+  const back=fireCanvas(w,h),front=fireCanvas(w,h);
+  if(!back||!front)return null;
+  const bc=back.getContext('2d',{willReadFrequently:true}),fc=front.getContext('2d');
+  bc.drawImage(image,pad,pad,image.width*sx*r,image.height*sy*r);
+  const pixels=bc.getImageData(0,0,w,h),solid=new Uint8Array(w*h),rows=[],edges=[];
+  const span=new Array(h);
+  for(let y=1;y<h-1;y++){
+   let left=w,right=-1;
+   for(let x=1;x<w-1;x++){
+    const i=y*w+x;
+    if(pixels.data[4*i+3]<120)continue;
+    solid[i]=1;left=Math.min(left,x);right=x;
+   }
+   if(right>=0){
+    span[y]={y,left,right};
+    rows.push(span[y]);
+   }
+  }
+  for(let y=2;y<h-2;y+=2)for(let x=2;x<w-2;x+=2){
+   const i=y*w+x;
+   if(solid[i]&&!(solid[i-1]&&solid[i+1]&&solid[i-w]&&solid[i+w]))edges.push([x,y]);
+  }
+  const field={back,front,bc,fc,paintBack:bc.createImageData(w,h),paintFront:fc.createImageData(w,h),w,h,ox,oy,
+   solid,outer:magneticDistances(solid,w,h,false),inner:magneticDistances(solid,w,h,true),rows,span,edges,last:-Infinity};
+  fields.set(id,field);
+  return field;
+ }
+ function magneticPulse(field,frame){
+  if(field.last===frame)return;
+  const {w,h,outer,inner,solid,span,paintBack,paintFront}=field,r=MAGNETIC_SAMPLE;
+  const back=paintBack.data,front=paintFront.data;
+  const phase=frame/53,beat=.54+.46*Math.sin(Math.PI*positive(phase+.12))**2;
+  for(let y=1;y<h-1;y++){
+   const scan=.56+.44*Math.sin(y*.19+frame*.158),glow=.62+.38*scan;
+   for(let x=1;x<w-1;x++){
+    const i=y*w+x,j=i*4;
+    if(solid[i]){
+     const d=inner[i]/r;
+     if(d>8)continue;
+     const innerGlow=Math.max(0,1.15-d/5)**2;
+     const ripple=Math.max(0,1-Math.abs(d-(2+scan*3))/1.18)*.14;
+     front[j]=216+28*innerGlow;front[j+1]=130+82*innerGlow;front[j+2]=255;
+     front[j+3]=255*(innerGlow*.55*beat*glow+ripple*beat);
+     continue;
+    }
+    const d=outer[i]/r;
+    // Leave room between adjacent limbs while the outer pulse expands.
+    const enclosed=span[y]&&x>span[y].left&&x<span[y].right;
+    const reach=enclosed?7:MAGNETIC_REACH;
+    if(d>reach)continue;
+    const spread=positive(phase-y*.0033+x*.0009);
+    const crest=enclosed?1.4+4.0*spread:2.8+10.9*spread;
+    const ring=Math.max(0,1-Math.abs(d-crest)/1.65)*(1-spread*.86)*.88;
+    const rim=Math.max(0,1.26-d/3.35)**2;
+    const halo=Math.max(0,1-d/reach)**2*.47*beat;
+    back[j]=129+110*rim+61*ring;back[j+1]=51+164*rim+92*ring;back[j+2]=255;
+    back[j+3]=255*clamp(rim*.95+.82*ring+halo);
+   }
+  }
+  field.bc.putImageData(paintBack,0,0);field.fc.putImageData(paintFront,0,0);
+  field.last=frame;
+ }
+ function magneticToWorld(placement,x,y){
+  const flip=placement.mirror?-1:1,cos=Math.cos(placement.tilt),sin=Math.sin(placement.tilt);
+  return [placement.x+x*flip*cos-y*sin,placement.placedY+x*flip*sin+y*cos];
+ }
+ function magneticContourAnchors(placement,sword){
+  const field=magneticField(placement);
+  if(!field?.rows.length)return null;
+  const {rows,ox,oy}=field,r=MAGNETIC_SAMPLE;
+  const cos=Math.cos(placement.tilt),sin=Math.sin(placement.tilt),flip=placement.mirror?-1:1;
+  const dx=sword.x-placement.x,dy=sword.y-placement.placedY;
+  const direction=((dx*cos+dy*sin)*flip)<0?-1:1;
+  const side=direction>0?'right':'left';
+  const low=rows[0].y,high=rows.at(-1).y;
+  return [.33,.47,.61].map(u=>{
+   const target=low+u*(high-low);
+   const row=rows.reduce((best,next)=>Math.abs(next.y-target)<Math.abs(best.y-target)?next:best);
+   return magneticToWorld(placement,ox+row[side]/r,oy+row.y/r);
+  });
+ }
+ function paintMagneticContour(c,state){
+  const {placement,frame,front}=state,field=magneticField(placement);
+  if(!field)return false;
+  magneticPulse(field,frame);
+  const r=MAGNETIC_SAMPLE;
+  c.save();
+  if(state.breakAge<13)c.globalAlpha*=.25+.75*Math.sin((state.breakAge+1)*1.85)**2;
+  c.translate(placement.x,placement.placedY);
+  c.rotate(placement.tilt);c.scale(placement.mirror?-1:1,1);
+  c.drawImage(front?field.front:field.back,field.ox,field.oy,field.w/r,field.h/r);
+  c.restore();
+  if(front&&field.edges.length){
+   c.save();
+   for(let i=0;i<9;i++){
+    const wave=positive(frame*.031+i*.273);
+    const [ex,ey]=field.edges[Math.floor(positive(i*.618+Math.floor(frame*.36+i)/field.edges.length)*field.edges.length)];
+    const [px,py]=magneticToWorld(placement,field.ox+ex/r,field.oy+ey/r);
+    const alpha=fade(wave)*.85;
+    c.beginPath();c.ellipse(px,py,.55+alpha*.72,.55+alpha*.72,0,0,TAU);
+    c.fillStyle=magneticColor('250,219,255',alpha);c.fill();
+   }
+   c.restore();
+  }
+  return true;
+ }
+ function magnetic(c,state){
+  if(paintMagneticContour(c,state))return;
+  const {x,y,body,face,frame,front,attachment}=state;
   const height=body,scale=height/176,t=frame/60;
   const point=attachment??((dx,dy)=>[x+dx*(face??1),y+dy]);
   const anchors=[
@@ -429,18 +564,19 @@
   const {x,y,body,frame,attachment,hand}=state;
   const {x:sx,y:sy,angle,length}=sword;
   const scale=body/176,t=frame/60;
-  const anchors=[attachment(9*scale,-body*.75),attachment(17*scale,-body*.59),
-   hand??attachment(14*scale,-body*.48)];
+  const anchors=sword.remote&&hand?[hand,hand,hand]:magneticContourAnchors(state.placement,sword)??[
+   attachment(9*scale,-body*.75),attachment(17*scale,-body*.59),hand??attachment(14*scale,-body*.48)];
   const ux=Math.cos(angle),uy=Math.sin(angle);
   const distance=Math.hypot(sx-x,sy-y+body*.62);
   const strength=clamp(1.03-distance*.001,.50,.96);
   c.save();c.lineJoin='round';c.lineCap='round';
   for(const [i,from] of anchors.entries()){
-   const point=length*[.21,.46,.73][i];
+   const point=sword.remote?[-8,2,10][i]:length*[.11,.41,.69][i];
    const to=[sx+ux*point,sy+uy*point];
    const bend=((i-1)*19+6*Math.sin(t*5+i))*scale;
    const pts=magneticArc(from,to,t,3+i*7.7,bend,30);
-   magneticGlow(c,pts,strength*(i===1?.88:.72),i===1?1.55:1.14);
+   const pulse=.79+.21*Math.sin(t*7.1+i*.7)**2;
+   magneticGlow(c,pts,strength*pulse*(i===1?1:.86),i===1?1.63:1.16);
    const transit=(t*(1.9+i*.24)+i*.32)%1;
    const idx=Math.floor(transit*30);
    const streak=pts.slice(Math.max(0,idx-3),Math.min(31,idx+2));
