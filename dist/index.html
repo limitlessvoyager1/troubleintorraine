@@ -1787,6 +1787,7 @@ class Glade{
  }
  reset(place=this.options.start){
   this.startPlace=place;
+  this.encounterExitUntil=0;
   this.cancelManipulation();this.kusabi=null;this.hikiyose=null;this.hikiImpact=null;this.magLauncherImpact=null;this.earthImpact=null;this.earthPillars=[];this.earthRipples=[];this.magJumpImpact=null;this.hanpatsuImpact=null;this.jiraiImpact=null;this.jiraiBlasts=[];this.denjiFlash=null;this.denjiStatic=null;this.frame=0;this.visualFrame=0;this.chargeGesture=null;this.comboLink=null;this.slowUntil=0;this.hitstopFrames=0;this.hanafubukiImpact=null;this.sakuraImpact=null;this.hienImpact=null;this.tenkuImpact=null;this.shidareImpact=null;this.enbuImpact=null;this.hanabiImpact=null;this.fireAirImpact=null;this.kageroImpact=null;this.soenImpact=null;this.kashaImpact=null;this.hyokaImpact=null;this.motionCarry=0;this.lastFireImpact=null;
   this.effects=[];this.projectiles=[];this.magneticBlade=null;this.kugutsu=null;this.denjiWaves=[];this.metalLift=null;this.timeline=[];this.last=null;this.lastMove={};this.wall=null;this.vortex=null;this.tatsumakiImpact=-Infinity;this.stormAirImpact=null;this.raikoFlash=-Infinity;this.raijinImpact=-Infinity;this.raikoChains=[];this.denkoFlash=-Infinity;
   this.iceWaves=[];this.usugoriSheets=[];this.mothClouds=[];this.mothFadeAt=-Infinity;this.mothMistTick=0;
@@ -2634,7 +2635,17 @@ class Glade{
    moth:{state:'hover',phase:'hover',ready:{},hits:[],decision:this.frame+MOTH.decision}};
  }
  moths(){return [this.d,...this.extraMoths].filter(actor=>actor.moth);}
- enemies(){return [this.t,this.d,...this.extraMoths,...this.extraGuards,...this.extraBeetles,...this.extraJackets].filter(actor=>this.hasEnemy(actor.kind)&&actor.moth?.phase!=='hidden');}
+ encounterEnemies(){
+  return [this.t,this.d,...this.extraMoths,...this.extraGuards,...this.extraBeetles,...this.extraJackets]
+   .filter(actor=>this.hasEnemy(actor.kind));
+ }
+ enemies(){return this.encounterEnemies().filter(actor=>actor.moth?.phase!=='hidden');}
+ encounterLocked(){return this.encounterEnemies().some(actor=>actor.hp>0);}
+ limitEncounterExit(from,to){
+  if(from<W||from>=ARENA_END||to>=W&&to<ARENA_END||!this.encounterLocked())return to;
+  this.encounterExitUntil=this.frame+90;
+  return to<W?W:ARENA_END-1;
+ }
  enemyKey(actor){return actor.kind;}
  visibleEnemies(){
   return this.room===1?this.enemies().filter(actor=>actor.hp>0&&!mothUntouchable(actor)&&!ringoDazed(actor,this.frame)&&Math.floor(actor.x/W)===this.room):[];
@@ -9124,15 +9135,19 @@ class Glade{
  travel(a,speed,min=29,max=WORLD-29){
   if(a===this.p&&a.ringoStuck){a.speed=0;return;}
   a.speed=speed;a.distance+=Math.abs(speed)*DT;
-  const wanted=clamp(a.x+speed*DT,min,max);
+  const next=clamp(a.x+speed*DT,min,max);
+  const wanted=a===this.p?this.limitEncounterExit(a.x,next):next;
   const pillar=(a===this.t||a===this.d)&&speed&&Math.abs(wanted-a.x)>.001?this.earthBarrier(a.x,wanted,a.y+33):null;
   a.x=pillar?clamp(pillar.x-(Math.sign(pillar.x-a.x)||Math.sign(speed))*47,min,max):wanted;
  }
  physics(a,min,max,gravity=GRAVITY){
   if(a.recoil){
-   const next=clamp(a.x+a.recoil*DT,min,max),pillar=(a===this.t||a===this.d)?this.earthBarrier(a.x,next,a.y+33):null;
-   if(pillar){a.x=clamp(pillar.x+(Math.sign(a.x-pillar.x)||-Math.sign(a.recoil))*47,min,max);a.recoil=0;}
-   else{a.x=next;a.recoil*=.88;if(Math.abs(a.recoil)<1)a.recoil=0;}
+   const wanted=clamp(a.x+a.recoil*DT,min,max);
+   const next=a===this.p?this.limitEncounterExit(a.x,wanted):wanted;
+   const pillar=(a===this.t||a===this.d)?this.earthBarrier(a.x,next,a.y+33):null;
+   a.x=pillar?clamp(pillar.x+(Math.sign(a.x-pillar.x)||-Math.sign(a.recoil))*47,min,max):next;
+   a.recoil=pillar||next!==wanted?0:a.recoil*.88;
+   if(Math.abs(a.recoil)<1)a.recoil=0;
   }
   const nextY=a.y+a.vy*DT-gravity*.5*DT*DT;
   if(a===this.p){
@@ -9219,6 +9234,9 @@ class Glade{
    this.p.x=this.p.ringoStuck.x;this.p.y=this.p.floorY??0;
    this.p.recoil=this.p.vy=this.p.speed=0;
   }
+  // Moves that set Reina's position directly must also stop at the encounter exit.
+  const exitX=this.limitEncounterExit(previousX,this.p.x);
+  if(exitX!==this.p.x){this.p.x=exitX;this.p.recoil=0;}
   if(this.d.tree||this.ringoSeeds.length||this.ringoSap.length)this.ringoSwordContact(this.p.move);
   this.updateRingoSeeds();
   this.interceptHeavyMissiles();
@@ -16731,6 +16749,10 @@ function paint(c,g,settings={}){
   c.fillStyle=magLauncherAge===0?'#f3d9ffc0':'#e5beff63';c.fillRect(0,0,W,H);
  }
  const form=g.currentGem(),gem=GEM[form],p=g.p,t=g.t;
+ if(g.room===1&&g.frame<g.encounterExitUntil&&g.encounterLocked()){
+  round(c,W/2-106,FLOOR+23,212,31,7,'#172a20ed');
+  text(c,'Defeat the remaining enemies',W/2,FLOOR+43,13,'#f7efdc','center',true);
+ }
  if(g.chargeGesture&&!g.metalLift)paintChargeMeter(c,g,g.chargeGesture);
  round(c,22,17,295,91,9,'#172a20ed');
  text(c,'REINA',39,41,14,'#f7efdc','left',true);

@@ -4892,3 +4892,54 @@ test('Kurogane lifts both Clockwork classes and balances six throws across three
  assert(g.guards().every(actor=>!actor.magneticCarry));
  assert.equal(g.d.y,g.d.floorY??0);
 });
+
+test('An encounter stops enemy knockback at both exits without canceling the airborne fall',()=>{
+ for(const side of [-1,1]){
+  const g=practice('normal');
+  const edge=side<0?1120:2240;
+  g.p.x=edge-side*5;
+  assert(g.applyDamage('hero',24,710,side,'Running Belly Buster',232,'normal',0,g.t));
+  ticks(g,1);
+  assert.equal(g.room,1);
+  assert.equal(g.p.x,side<0?1120:2239);
+  assert.equal(g.p.recoil,0);
+  assert(g.p.y>0);
+  assert(g.p.down>g.frame);
+  ticks(g,65);
+  assert.equal(g.room,1);
+  assert.equal(g.p.y,0);
+  assert.equal(g.p.down<=g.frame,true);
+ }
+});
+
+test('Both encounter exits stay locked while a hidden moth survives and open after the last enemy falls',()=>{
+ for(const side of [-1,1]){
+  const g=new Glade({start:'arena',practiceEnemy:'mothGroup',ai:'idle'});
+  const moth=g.extraMoths.at(-1),edge=side<0?1120:2240;
+  for(const enemy of g.encounterEnemies())if(enemy!==moth)enemy.hp=0;
+  moth.moth.phase='hidden';
+  assert.equal(g.visibleEnemies().length,0);
+  g.p.x=edge-side*4;g.input.x=side;g.input.run=true;
+  ticks(g,12);
+  assert.equal(g.room,1);
+  moth.hp=0;
+  ticks(g,2);
+  assert.equal(g.room,side<0?0:2);
+ }
+});
+
+test('A dazed Ringo Oni still locks the encounter exit, including movement that sets position directly',()=>{
+ const g=new Glade({start:'arena',practiceEnemy:'ringo',ai:'idle'});
+ const ringo=g.d;
+ assert(g.applyDamage(ringo,20,525,1,'Sweep',210,'normal',0,{earthKnock:true}));
+ assert(ringo.hp>0);
+ assert(ringo.tree.dazeUntil>g.frame);
+ assert.equal(g.visibleEnemies().length,0);
+ g.updatePlayer=()=>{g.p.x=2265;};
+ ticks(g,1);
+ assert.equal(g.room,1);
+ assert.equal(g.p.x,2239);
+ ringo.hp=0;
+ ticks(g,1);
+ assert.equal(g.room,2);
+});
