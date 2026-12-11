@@ -1473,8 +1473,8 @@ test('A DualSense takes over from an idle controller and Options resumes a mouse
 });
 
 test('The standalone playtest includes the maintained, layered elemental renderer',()=>{
- const source=fs.readFileSync(path.join(__dirname,'../src/elemental-effects.js'),'utf8').trimEnd();
- assert.ok(html.includes('/* BEGIN TORRAINE ELEMENTAL EFFECTS */\n'+source+'\n/* END TORRAINE ELEMENTAL EFFECTS */'));
+ const source=fs.readFileSync(path.join(__dirname,'../src/elemental-effects.js'),'utf8').replace(/\r\n/g,'\n').trimEnd();
+ assert.ok(html.replace(/\r\n/g,'\n').includes('/* BEGIN TORRAINE ELEMENTAL EFFECTS */\n'+source+'\n/* END TORRAINE ELEMENTAL EFFECTS */'));
  assert.match(script,/formAura\(c,g,x,y,form,false,placement\);[\s\S]*?sprite\(c,key/);
  assert.match(script,/paintSpriteFinish\(c,placement,g\);[\s\S]*?formAura\(c,g,x,y,form,true,placement\)/);
  assert.match(script,/paintOtatsuFunnel\(c,g,q,offset\)/);
@@ -3682,7 +3682,7 @@ test('Power Ice Arrows kick at most 16 units and must recover before a new charg
 test('Electrocution follows the enemy’s active cel, mirror, airborne offset and knockdown rotation',()=>{
  const old={troll:art.troll,dwarf:art.dwarf},previous=context.document;
  const sources={};
- for(const [family,poses] of Object.entries({troll:['idle','belly','stagger'],dwarf:['idle','chop']})){
+ for(const [family,poses] of Object.entries({troll:['idle','belly','stagger'],dwarf:['idle','kusabiRecline']})){
   art[family]={};
   for(const [i,pose] of poses.entries()){
    const image={width:229+i*5,height:320+i*8,name:family+'/'+pose};
@@ -3706,7 +3706,7 @@ test('Electrocution follows the enemy’s active cel, mirror, airborne offset an
   }
  });
  try{
-  for(const [family,age,pose] of [['troll',2,'belly'],['troll',11,'stagger'],['dwarf',11,'chop']]){
+  for(const [family,age,pose] of [['troll',2,'belly'],['troll',11,'stagger'],['dwarf',11,'kusabiRecline']]){
    const g=new Glade({gem:'storm',start:'arena',ai:'idle',practiceEnemy:'both'});
    const enemy=family==='troll'?g.t:g.d;
    Object.assign(enemy,{y:35,down:80,downDir:1,downStart:0,shockStart:age-1,shockUntil:80});
@@ -4712,4 +4712,65 @@ test('A landed apple can be batted toward Ringo Oni and the held spear can be se
  h.ringoSwordContact({start:h.frame,dir:1,form:'normal',def:{windows:[{first:0,last:3,reach:110,height:129,damage:10}]}});
  assert.equal(h.d.hp,hp-15);assert.equal(h.d.tree.state,'stagger');
  assert.equal(h.d.tree.staggerEnd-h.frame,40);
+});
+
+test('Reina finishes airborne defeat in all forms and lands on the active surface',()=>{
+ for(const gem of ['normal','fire','ice','storm','magnetic','earth']){
+  const g=practice(gem);
+  for(const launch of [0,290]){
+   g.reset('arena');
+   Object.assign(g.p,{hp:1,y:85,vy:-90});
+   assert(g.applyDamage('hero',20,launch?650:90,-1,'Fatal hit',launch,'normal'));
+   assert.equal(g.p.hp,0);
+   const idleX=g.p.x;
+   g.input.x=1;g.input.run=true;
+   ticks(g,110);
+   assert.equal(g.p.y,0,gem);
+   assert.equal(g.p.vy,0,gem);
+   assert.equal(g.p.move,null,gem);
+   assert(g.p.x<=idleX,gem);
+  }
+ }
+ const g=new Glade({gem:'normal',start:'arena',ai:'idle',practiceEnemy:'beetle'});
+ const surface=g.playerCoverFloor({x:1510,y:300,vy:-90},0);
+ assert(surface,'fixture needs an overhead branch');
+ Object.assign(g.p,{x:1510,y:surface.top+60,vy:-120,hp:1});
+ assert(g.applyDamage('hero',5,0,1,'Fatal hit'));
+ ticks(g,90);
+ assert.equal(g.p.y,surface.top);
+ assert.equal(g.p.coverFloor,surface);
+});
+test('Airborne enemy defeats land, with one moth landing effect and one Guard wreck',()=>{
+ for(const option of ['troll','dwarf','moth','guard','heavy','beetle','jacket','ringo']){
+  const g=new Glade({start:'arena',practiceEnemy:option,ai:'idle'});
+  const t=option==='troll'?g.t:g.d;
+  Object.assign(t,{hp:1,y:80,vy:-90});
+  assert(g.applyDamage(t,40,90,1,'Fatal contact',0,'normal'));
+  ticks(g,22);
+  if(option==='moth'){
+   assert.equal(t.moth.state,'dead');
+   assert(Number.isFinite(t.moth.landedDeath));
+   assert.equal(g.effects.filter(f=>f.kind==='mothDeath').length,1);
+  }
+  if(option==='guard')assert.equal(g.looseObjects.filter(q=>q.droppedBy===t).length,1);
+  ticks(g,110);
+  assert.equal(t.y,t.floorY??0,option);
+  assert.equal(t.vy,0,option);
+  if(option==='guard')assert.equal(g.looseObjects.filter(q=>q.droppedBy===t).length,1);
+ }
+});
+test('Every Reina form uses distinct airborne, grounded and recovery cels before the original unlock',()=>{
+ for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+  const g=practice(form);g.p.y=72;g.p.vy=-90;
+  g.applyDamage('hero',4,900,-1,'Knockdown',0,'normal');
+  const end=g.p.down,air=heroKey(g);
+  assert(end>g.frame,form);
+  ticks(g,20);const ground=heroKey(g);
+  ticks(g,end-g.frame-6);const rise=heroKey(g);
+  for(const cel of [air,ground,rise])assert(ASSETS[form][cel],form+' '+cel);
+  assert.equal(new Set([air,ground,rise]).size,3,form);
+  assert.equal(g.p.down,end,form);
+  assert.equal(g.playerMove('combo'),false,form);
+  ticks(g,6);assert(g.playerMove('combo'),form);
+ }
 });

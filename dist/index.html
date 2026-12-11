@@ -3528,6 +3528,11 @@ class Glade{
   if(target.jacket){target.jacket.move=null;target.jacket.state='hit';}
   const lock=which==='hero'?this.options.heroHP:this.options.trollHP;
   if(!lock)target.hp=Math.max(0,Math.round((target.hp-amount)*100)/100);
+  if(amount>0){target.hurtAt=this.frame;target.hurtDir=dir;}
+  if(!target.hp){
+   target.defeatAt=this.frame;target.defeatDir=dir;
+   if(which==='hero')target.defeatForm=form;
+  }
   target.flash=this.frame+11;
   const sealedPunch=target.hp>0&&target.guardAI?.actions.some(a=>a.id==='punch'&&this.frame>=a.start+target.guardAI.config.punch.tell&&
    this.frame<a.start+target.guardAI.config.punch.tell+target.guardAI.config.punch.active);
@@ -3631,6 +3636,7 @@ class Glade{
    launch>=145||force>=510||source?.form==='normal'&&source.comboIndex===4)));
   if(!target.tree&&!heavyUnit&&!heroArmor&&!sapPinned&&!caught&&target.frozenUntil<=this.frame&&(knocked||launch>95))target.vy=Math.max(target.vy,launch);
   if(knocked){
+   target.fallAt=this.frame;target.fallDir=dir;
    target.down=this.frame+(move==='Hammer Bash'?79:tenkuKnock&&part===2?78:49);target.move=null;
    if(magneticKnock||reinaKnock){target.downStart=this.frame;target.downDir=dir;target.downLanded=false;target.stormAirTumble=false;}
   }
@@ -7589,10 +7595,15 @@ class Glade{
   else q.life--;
  }
  updatePlayer(){
+  const p=this.p,form=this.currentGem();
+  if(p.hp<=0){
+   p.move=null;p.leap=null;
+   this.physics(p,30,WORLD-30,this.jumpGravity());
+   return;
+  }
   if(sneezeActing(this.p)&&!isRaijin(this.p.move)&&!isSoen(this.p.move)){
    this.physics(this.p,30,WORLD-30,this.jumpGravity());return;
   }
-  const p=this.p,form=this.currentGem();
   if(this.kugutsu){this.updateKugutsu();return;}
   let m=p.move;
   if(isEarthMove(m)){this.updateEarthMove(m);return;}
@@ -7604,7 +7615,6 @@ class Glade{
   if(isMagJump(m)){this.updateMagneticJump(m);return;}
   if(isUsugori(m)){this.updateUsugori(m);return;}
   if(isRyuhyo(m)){this.updateRyuhyo(m);return;}
-  if(p.hp<=0)return;
   if(isHyoheki(m))return;
   if(isHyozan(m)){this.updateHyozan(m);return;}
   if(isFubuki(m)){this.updateFubuki(m);return;}
@@ -8907,6 +8917,9 @@ class Glade{
  }
  updateDwarf(d=this.d){
   const p=this.p;
+  if(!d.hp&&!d.tree&&!d.beetle&&!d.jacket&&!d.guardAI?.heavy){
+   this.updateFallenDwarf(d);return;
+  }
   if(d.tree){this.updateRingoOni(d);return;}
   if(d.guardAI?.heavy){
    this.enforceHeavyArmor(d);
@@ -8929,19 +8942,9 @@ class Glade{
    this.finishTornadoSlam(d);this.finishTenkuLanding(d);
    return;
   }
-  if(d.hp<=0||this.room!==1){
+  if(this.room!==1){
    d.move=null;
-   if(d.guardAI&&this.room!==1)this.interruptClockwork(d);
-   if(d.guardAI&&!d.hp&&d.guardAI.state!=='dead'){
-    this.interruptClockwork(d);d.guardAI.state='dead';
-    this.fx('guardWreck',d.x,d.y+51,{dir:d.face,life:42});
-    this.looseObjects.push({kind:'metal',metal:true,x:d.x,droppedBy:d,y:d.floorY??0});
-    this.sound?.('guardJam');
-   }
-   if(!d.hp&&d.moth&&d.moth.state!=='dead'){
-    d.moth.state=d.moth.phase='dead';d.moth.death=this.frame;
-    this.fx('mothDeath',d.x,d.y+42,{life:45});
-   }
+   if(d.guardAI)this.interruptClockwork(d);
    return;
   }
   if(magneticMachine(d)){this.updateMachine(d);return;}
@@ -8986,6 +8989,26 @@ class Glade{
   if(!jumping)this.physics(d,W+28,ARENA_END-28);
   if(age>=m.def.length){d.move=null;d.next=this.frame+39;}
  }
+ updateFallenDwarf(d){
+  d.move=null;d.speed=0;
+  if(d.guardAI?.state==='dead')return;
+  if(d.moth&&d.moth.state!=='dead'){
+   d.moth.move=null;d.moth.state=d.moth.phase='dead';d.moth.death=this.frame;
+  }
+  this.physics(d,W+28,ARENA_END-28);
+  if(!onFloor(d)||d.vy)return;
+  if(d.down>this.frame){this.finishTornadoSlam(d);this.finishTenkuLanding(d);}
+  if(d.moth&&d.moth.landedDeath===undefined){
+   d.moth.landedDeath=this.frame;
+   this.fx('mothDeath',d.x,d.y+23,{life:45});
+  }
+  if(d.guardAI){
+   this.interruptClockwork(d);d.guardAI.state='dead';
+   this.fx('guardWreck',d.x,d.y+51,{dir:d.face,life:42});
+   this.looseObjects.push({kind:'metal',metal:true,x:d.x,droppedBy:d,y:d.floorY??0});
+   this.sound?.('guardJam');
+  }
+ }
  finishTornadoSlam(target){
   if(target.y>0||target.downLanded)return;
   target.downLanded=true;this.fx('dust',target.x,0,{life:24});
@@ -8993,6 +9016,12 @@ class Glade{
  }
  updateTroll(){
   const t=this.t,p=this.p;
+  if(!t.hp){
+   t.move=null;t.speed=0;
+   this.physics(t,W+42,ARENA_END-54);
+   if(t.down>this.frame){this.finishTornadoSlam(t);this.finishTenkuLanding(t);}
+   return;
+  }
   if(this.updateEarthFlight(t)||t.earthHeld||t.hikiHeld||t.denjiHalt?.until>this.frame)return;
   if(this.updateHanpatsuFlight(t)||this.updateMagJumpReaction(t))return;
   if(this.pauseRyuhyoActor(t)||this.updateNadareSlide(t)||this.updateSakuraFlight(t)||this.updateUsugoriSlip(t,W+42,ARENA_END-54))return;
@@ -9005,7 +9034,7 @@ class Glade{
    this.finishTornadoSlam(t);this.finishTenkuLanding(t);
    return;
   }
-  if(t.hp<=0||this.room!==1){t.move=null;t.speed=0;return;}
+  if(this.room!==1){t.move=null;t.speed=0;return;}
   if(t.thawUntil>this.frame){this.physics(t,W+42,ARENA_END-54);return;}
   const dx=p.x-t.x,dist=Math.abs(dx),mode=this.options.ai;
   if(t.move){
@@ -9310,8 +9339,6 @@ function comboPose(m,age){
 }
 function earthHeroKey(g){
  const p=g.p,m=p.move,t=g.frame;
- if(p.hp<=0||p.down>t)return 'earthCleave';
- if(p.stagger>t)return 'earthDraw';
  if(isEarthMove(m)){
   const a=t-m.start;
   switch(m.id){
@@ -9537,12 +9564,44 @@ function earthSound(cue,t){
  return Math.min(t*490,1)*(1-u)**2*(bass*(low?.57:.19)+clink*.22+n*(low?.25:.45));
 }
 
+const REACTION_RECOVERY=12;
+const REINA_REACTIONS={
+ normal:{hit:'stagger',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle'},
+ fire:{hit:'soen1',air:'jump2',ground:'down',groundAngle:-1.42,rise:'charge3',idle:'idle'},
+ ice:{hit:'charge3',air:'jump2',ground:'down',groundAngle:.75,rise:'nadareKip1',idle:'idle'},
+ storm:{hit:'charge0',air:'jump2',ground:'down',groundAngle:-1.42,rise:'charge3',idle:'idle'},
+ magnetic:{hit:'hanpatsuCross',air:'jump2',ground:'down',groundAngle:-1.42,rise:'kusabiChamber',idle:'idle'},
+ earth:{hit:'earthBrace',air:'earthJump',ground:'down',groundAngle:1.10,rise:'earthBrace',idle:'earthIdle'}
+};
+const reactionEase=u=>u*u*(3-2*u);
+function hurtMotion(actor,frame,frames=12){
+ const age=frame-(actor.hurtAt??-Infinity);
+ return age>=0&&age<frames?reactionEase(1-age/frames):0;
+}
+function knockdownMotion(actor,frame){
+ if(actor.hp>0&&actor.down<=frame)return null;
+ const dead=actor.hp<=0,air=heightAboveFloor(actor)>3;
+ const latestFall=Math.max(actor.fallAt??-Infinity,actor.downStart??-Infinity);
+ const began=dead?actor.defeatAt??latestFall:latestFall;
+ const dir=(dead?actor.defeatDir:latestFall===actor.fallAt?actor.fallDir:actor.downDir)||-actor.face;
+ const age=Math.max(0,frame-began);
+ const remain=actor.down-frame;
+ const rise=!dead&&!air&&remain<=REACTION_RECOVERY?reactionEase(clamp(1-remain/REACTION_RECOVERY,0,1)):0;
+ return {dead,air,age,dir,rise,fall:reactionEase(clamp(age/(air?14:7),0,1))};
+}
+function reinaReactionPose(form,r){
+ const row=REINA_REACTIONS[form];
+ if(!r)return row.hit;
+ if(r.air)return row.air;
+ if(form==='normal')return r.rise>0?row.rise:row.ground;
+ return r.rise>.85?row.idle:r.rise>.26?row.rise:row.ground;
+}
 function heroKey(g){
- if(g.currentGem()==='earth')return earthHeroKey(g);
- const p=g.p,m=p.move,s=p.shield;
- if(p.hp<=0)return 'knockGround';
- if(p.down>g.frame)return heightAboveFloor(p)>3?'knockAir':p.down-g.frame>12?'knockGround':'recover';
- if(p.stagger>g.frame||p.flash>g.frame&&!m)return 'stagger';
+ const p=g.p,m=p.move,s=p.shield,form=p.defeatForm??g.currentGem();
+ const reaction=knockdownMotion(p,g.frame);
+ if(reaction)return reinaReactionPose(form,reaction);
+ if(p.stagger>g.frame||p.flash>g.frame&&!m&&hurtMotion(p,g.frame)>0)return reinaReactionPose(form,null);
+ if(form==='earth')return earthHeroKey(g);
  if(g.kugutsu)return kugutsuHeroKey(g);
  if(isDenjiArashi(m)){
   const age=g.frame-m.start;
@@ -9872,12 +9931,11 @@ function trollKey(g){
  if(t.manipulated)return 'idle';
  if(t.tornadoCarry||t.tatsumakiCarry)return 'belly';
  if(t.nadareSlide||t.iceSlip||t.ryuPushedBy)return 'stagger';
- if(t.down>g.frame){
-  if(g.frame-t.downStart<9)return 'belly';
-  if(t.down-g.frame<=12&&t.hp>0)return 'bash0';
-  return 'stagger';
+ const reaction=knockdownMotion(t,g.frame);
+ if(reaction){
+  if(reaction.rise>.88)return 'idle';
+  return reaction.air&&reaction.fall<.56?'belly':'stagger';
  }
- if(t.hp<=0)return 'stagger';
  if(!m&&t.rakuenCrumple?.end>g.frame)return g.frame-t.rakuenCrumple.start<7?'belly':'bash0';
  if(t.thawUntil>g.frame)return t.thawUntil-g.frame>5?'stagger':'idle';
  if(!m&&g.p.move?.target===t&&isHyakka(g.p.move)&&g.frame-g.p.move.confirmAt>=HYAKKA.finish&&g.frame-g.p.move.confirmAt<HYAKKA.swipe)return 'belly';
@@ -9891,10 +9949,10 @@ function trollKey(g){
  return active?'bash2':next?'bash1':'bash3';
 }
 function effectPoint(placement,px,py){
- const {key,x,placedY,mirror,tilt}=placement;
+ const {key,x,placedY,mirror,tilt,compression=1}=placement;
  const dx=(px-key.px)*key.scale*(mirror?-1:1)*(key.widthScale??1),dy=(py-key.py)*key.scale;
  const cos=Math.cos(tilt),sin=Math.sin(tilt);
- return [x+dx*cos-dy*sin,placedY+dx*sin+dy*cos];
+ return [x+dx*cos-dy*sin,placedY+(dx*sin+dy*cos)*compression];
 }
 const STORM_SURGE_BLADES={dragon1:[128,85,151,4],dragon2:[69,65,76,4]};
 function stormBladeTip(g){
@@ -10066,7 +10124,8 @@ function reinaSprite(form,pose,asset){
 const SNEEZE_ART={normal:'hana0',fire:'soen1',ice:'fubuki0',storm:'charge3',magnetic:'hanpatsuCross',earth:'earthBrace'};
 function heroPlacement(g,offset){
  const p=g.p,x=p.x-offset,y=FLOOR-p.y;
- const form=p.move?.form??g.currentGem(),sneeze=sneezePose(g);
+ const form=p.defeatForm??p.move?.form??g.currentGem(),reaction=knockdownMotion(p,g.frame);
+ const sneeze=!reaction&&sneezePose(g);
  const pose=sneeze?SNEEZE_ART[form]:heroKey(g);
  const native=Boolean(art[form]?.[pose]);
  const fallback=pose==='knockAir'||pose==='knockGround'?'down':pose==='recover'?'dodge3':pose;
@@ -10120,7 +10179,7 @@ function heroPlacement(g,offset){
  const heading=stormSpin?(airAge-OTATSU.windup)*Math.PI*2/OTATSU.spin:0;
  const reverseSpin=isTatsumaki(p.move)&&tatsumakiPose(airAge)[2];
  const mirror=pose==='kagero2'||pose==='icicleBurst'||pose.startsWith('denji')?false:stormSpin?(Math.cos(heading)*p.face<0):reverseSpin?p.face>0:p.face<0;
- let kipLift=0;
+ let kipLift=0,compression=1;
  if(pose==='nadareKip2'||pose==='nadareKip3'){
   const kipAge=g.frame-p.move.landedAt;
   // Uncoil from the shoulders, crest through the arched cel, then land on both feet.
@@ -10129,15 +10188,25 @@ function heroPlacement(g,offset){
   const tiltAmount=pose==='nadareKip2'?-.10+.24*arc:.03+.51*clamp((kipAge-18)/5,0,1);
   tilt=tiltAmount*p.face;
  }
- if(form==='earth'&&(p.hp<=0||p.down>g.frame))tilt=p.y>4?-.48*p.face:-1.28*p.face;
+ if(reaction){
+  const r=reaction,row=REINA_REACTIONS[form];
+  if(r.air)tilt=r.dir*(form==='normal'?.14:.18+.56*r.fall);
+  else if(row.groundAngle!==undefined&&pose===row.ground){
+   tilt=row.groundAngle*p.face*(.65+.35*r.fall-.45*r.rise);
+   compression=.62+.24*r.rise;
+  }
+  else if(r.rise>0)tilt=r.dir*(form==='normal'?.15:.34)*(1-r.rise);
+ }else if(!sneeze&&pose===REINA_REACTIONS[form].hit&&p.stagger>g.frame){
+  tilt=(p.hurtDir||-p.face)*hurtMotion(p,g.frame,13)*.23;
+ }
  if(pose==='tettsuiDive2')tilt=.075*p.face;
  if(isHikiyose(p.move)&&p.move.rebound&&p.move.stage==='drop'){
   const u=clamp((g.frame-p.move.since)/p.move.rebound.frames,0,1);
   tilt=-p.move.dir*Math.PI*2*(u*u*(3-2*u));
  }
  if(sneeze)tilt=0;
- const placedY=y-spriteBottom(key,mirror,tilt)-kipLift-(pose.startsWith('denjiCurl')?35:0);
- return {key,pose,form,placedY,x,y,mirror,tilt};
+ const placedY=y-spriteBottom(key,mirror,tilt)*compression-kipLift-(pose.startsWith('denjiCurl')?35:0);
+ return {key,pose,form,placedY,x,y,mirror,tilt,compression,sneeze};
 }
 function paintTeleport(c,g,placement){
  const move=g.p.move,age=g.frame-move.start,{x,y,key,placedY,mirror,tilt}=placement;
@@ -10407,8 +10476,8 @@ function paintRaijinEffects(c,g,offset){
  }
 }
 function paintHero(c,g,offset){
- const p=g.p,placement=heroPlacement(g,offset),sneeze=sneezePose(g);
- const {key:base,form,pose,placedY,x,y,mirror,tilt}=placement;
+ const p=g.p,placement=heroPlacement(g,offset);
+ const {key:base,form,pose,placedY,x,y,mirror,tilt,compression=1,sneeze}=placement;
  const key=form==='fire'&&g.ragingFlames?infernalBody(base):base;
  const inBolt=isDenko(p.move)&&denkoBolt(g.frame-p.move.start);
  ellipse(c,x,FLOOR-(p.floorY??0)+2,Math.max(18,30-heightAboveFloor(p)*.08),4,'#29352764');
@@ -10449,7 +10518,10 @@ function paintHero(c,g,offset){
   if(form==='storm')paintStormLauncherSword(c,g,placement);
   if(form==='earth'&&isEarthGuard(p.move)&&!p.move.slide&&g.frame-p.move.start>=2&&g.frame-p.move.start<16)c.filter='grayscale(.85) contrast(1.13) brightness(1.12)';
   if(sneeze)paintGroundedSneeze(c,key,x,placedY,mirror,sneeze.headShift,p.flash>g.frame&&!surge);
-  else sprite(c,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge);
+  else {
+   if(compression!==1){c.translate(0,placedY);c.scale(1,compression);c.translate(0,-placedY);}
+   sprite(c,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge);
+  }
   c.restore();
   if(form==='earth')paintEarthAura(c,g,placement,true);
   if((isSoen(p.move)&&g.frame-p.move.start>=SOEN.burst)||fireCombo||isHanabiMove(p.move)||isHanabiGesture(g.chargeGesture)||isKaryu(p.move)||isKagero(p.move)||isKasha(p.move))paintEnbuBlade(c,g,placement);
@@ -10636,11 +10708,13 @@ function spriteFinish(image,style){
  return variants.get(style);
 }
 function paintSpriteFinish(c,placement,g){
- const {key,x,placedY,mirror,tilt,form}=placement;
+ const {key,x,placedY,mirror,tilt,form,compression=1}=placement;
  const style=form==='ice'?'ice':g.ragingFlames?'infernal':'fire';
  const {canvas,pad,relief}=spriteFinish(key.image,style);
  c.save();
- c.translate(x,placedY);c.rotate(tilt);c.scale(mirror?-1:1,1);
+ c.translate(x,placedY);
+ if(compression!==1)c.scale(1,compression);
+ c.rotate(tilt);c.scale(mirror?-1:1,1);
  c.globalCompositeOperation='screen';
  const rect=[-(key.px+pad)*key.scale,-(key.py+pad)*key.scale,canvas.width*key.scale,canvas.height*key.scale];
  if(form==='fire'){
@@ -10739,7 +10813,15 @@ function spriteBottom(key,mirror=false,tilt=0){
 function dwarfKey(g){
  const d=g.d,m=d.move,age=m?moveAge(m,g.frame):0;
  if(d.tenraiShock?.until>g.frame&&!d.tenraiShock.boss&&!d.tenraiShock.resist&&d.down<=g.frame)return 'wind';
- if(d.hp<=0||d.down>g.frame||d.nadareSlide)return 'chop';
+ const reaction=knockdownMotion(d,g.frame);
+ if(reaction){
+  if(reaction.air)return 'kusabiRecline';
+  if(reaction.rise>.88)return d.hasAxe?'idle':'reload';
+  if(reaction.rise>.24)return 'kusabiRecline';
+  return 'kusabiGround';
+ }
+ if(d.nadareSlide)return 'chop';
+ if(!m&&(d.stagger>g.frame||d.reel>g.frame))return 'reload';
  if(d.iceSlip||d.ryuPushedBy)return 'wind';
  if(d.iceThaw>g.frame)return 'wind';
  if(!m&&d.rakuenCrumple?.end>g.frame)return 'chop';
@@ -10775,6 +10857,12 @@ const SHOCK_RIGS={
   reload:{head:[.194,.171,.076],neck:[.331,.260],hip:[.527,.647],rib:.118,
    arms:[[[.24,.314],[.153,.488],[.435,.574]],[[.751,.253],[.704,.404],[.555,.476]]],
    legs:[[[.452,.648],[.216,.763],[.171,.924],[.114,.957]],[[.639,.653],[.792,.755],[.864,.919],[.911,.958]]]},
+  kusabiRecline:{head:[.81,.27,.12],neck:[.69,.44],hip:[.50,.70],rib:.11,
+   arms:[[[.57,.45],[.46,.36],[.39,.28]],[[.79,.51],[.81,.72],[.69,.91]]],
+   legs:[[[.48,.67],[.29,.49],[.15,.59],[.065,.51]],[[.47,.73],[.31,.61],[.19,.76],[.071,.76]]]},
+  kusabiGround:{head:[.87,.42,.13],neck:[.77,.57],hip:[.48,.57],rib:.07,
+   arms:[[[.68,.22],[.56,.14],[.46,.13]],[[.72,.64],[.58,.78],[.40,.81]]],
+   legs:[[[.47,.44],[.28,.43],[.09,.46],[.03,.22]],[[.48,.68],[.28,.73],[.092,.77],[.035,.59]]]},
   chop:{head:[.390,.205,.083],neck:[.458,.280],hip:[.612,.581],rib:.110,
    arms:[[[.340,.312],[.322,.517],[.321,.698]],[[.595,.311],[.559,.471],[.432,.646]]],
    legs:[[[.518,.574],[.399,.727],[.384,.893],[.301,.937]],[[.706,.580],[.803,.690],[.910,.878],[.957,.924]]]},
@@ -10881,7 +10969,8 @@ function paintClockworkEffects(c,g,offset){
 function clockworkPose(t,frame){
  const ai=t.guardAI,cfg=ai?.config;
  if(t.frozenUntil>frame||t.manipulated||t.magneticCarry)return 'idle';
- if(t.down>frame&&!t.tatsumakiCarry)return 'down';
+ const reaction=!t.tatsumakiCarry&&knockdownMotion(t,frame);
+ if(reaction)return reaction.air||reaction.rise>.26&&reaction.rise<=.88?'pass':reaction.rise>.88?'idle':'down';
  const punch=ai?.actions.find(a=>a.id==='punch');
  if(punch){
   const age=frame-punch.start;
@@ -10897,6 +10986,7 @@ function clockworkPose(t,frame){
   return walking[t.speed*t.face>0?index:(walking.length-index)%walking.length];
  }
  if(ai?.actions.some(a=>a.id==='hop')&&t.y>4)return 'pass';
+ if(t.stagger>frame&&hurtMotion(t,frame)>0)return 'punchWind';
  return 'idle';
 }
 function clockworkAttachment(t,frame,name,pose=clockworkPose(t,frame)){
@@ -10926,7 +11016,7 @@ function heavySpritePose(t,frame){
   return (age-ai.config.flurry.tell)%ai.config.flurry.interval<5?
    (Math.floor((age-ai.config.flurry.tell)/ai.config.flurry.interval)%2?'charge':'punch'):'brace';
  if(m?.id==='hammer')return age<ai.config.hammer.tell?'brace':'charge';
- if(m)return 'brace';
+ if(m||ai.stunUntil>frame||t.stagger>frame)return 'brace';
  return Math.abs(t.speed)>6&&Math.floor(t.distance/16)%2?'walk':'idle';
 }
 function paintClockworkHeavy(c,g,t,x,y){
@@ -10936,7 +11026,8 @@ function paintClockworkHeavy(c,g,t,x,y){
  c.save();
  if(dying&&g.frame%6<2)c.filter='brightness(1.35)';
  if(shockFrame(t,g.frame))c.filter='brightness(.45) saturate(.7)';
- sprite(c,key,x,y,mirrored,t.magneticCarry?t.face*.28:0,t.flash>g.frame);
+ const lean=t.magneticCarry?t.face*.28:ai.stunUntil>g.frame?(t.hurtDir||-t.face)*hurtMotion(t,g.frame,22)*.16:0;
+ sprite(c,key,x,y-(lean?spriteBottom(key,mirrored,lean):0),mirrored,lean,t.flash>g.frame);
  c.restore();
  const blink=g.visualFrame%12<6;
  if(m?.id==='missiles'&&age<ai.config.missiles.tell&&blink){
@@ -11003,14 +11094,18 @@ function paintMachine(c,g,t,x,y){
  const eye=clockworkAttachment(t,g.frame,'eye',pose),launcher=clockworkAttachment(t,g.frame,'launcher',pose);
  const sx=launcher.x-offset,sy=FLOOR-launcher.y,ex=eye.x-offset,ey=FLOOR-eye.y;
  const carried=t.tatsumakiCarry?Math.sin(t.tatsumakiTurn)*.57:t.magneticCarry?t.face*.37:0;
+ const reaction=!t.manipulated&&!t.magneticCarry&&!t.tatsumakiCarry&&t.frozenUntil<=g.frame&&knockdownMotion(t,g.frame);
  const lean=carried||(!t.manipulated&&t.waveRecoil>g.frame?magneticWaveLean(t,g.frame):0);
+ const reactionTilt=reaction?(reaction.air?reaction.dir*(.16+.86*reaction.fall):pose==='down'?0:
+  reaction.dir*.46*(1-reaction.rise)):!ai?.actions.length&&t.stagger>g.frame?
+  (t.hurtDir||-t.face)*hurtMotion(t,g.frame)*.22:0;
  c.save();
  if(lean){
   const mid=y-58;
   c.translate(x,mid);c.rotate(lean);c.translate(-x,-mid);
  }
  if(shocked)c.filter='brightness(.45) saturate(.62)';
- sprite(c,key,x,y,t.face<0,0,!shocked&&t.flash>g.frame);
+ sprite(c,key,x,y-(reactionTilt?spriteBottom(key,t.face<0,reactionTilt):0),t.face<0,reactionTilt,!shocked&&t.flash>g.frame);
  if(shocked)c.filter='none';
  // All light and projectile cues originate at the single eye or the forearm launcher.
  if(laserCharging){
@@ -11050,17 +11145,20 @@ function paintMachine(c,g,t,x,y){
 }
 function paintWingedEnemy(c,g,t,x,y){
  const ai=t.moth,m=ai?.move,age=m?g.frame-m.start:0;
- const death=ai?.state==='dead'?g.frame-ai.death:0;
- if(death>20)return;
+ const defeated=t.hp<=0,death=ai?.landedDeath===undefined?0:g.frame-ai.landedDeath;
+ if(defeated&&death>20)return;
  if(m?.id==='fade'&&ai.phase==='hidden')return;
  const frozen=t.frozenUntil>g.frame;
  const tense=t.tenraiShock?.until>g.frame&&!t.tenraiShock.resist;
- const pose=death||frozen||ai?.phase==='hit'||ai?.phase==='recovery'&&m?.id==='slam'?'folded':t.y-(t.floorY??0)<13?'ground':tense?'hover0':Math.floor(g.visualFrame/4)%2?'hover1':'hover0';
+ const reaction=!frozen&&knockdownMotion(t,g.frame);
+ const pose=reaction?(reaction.rise>.28?'ground':'folded'):
+  frozen||ai?.phase==='hit'||ai?.phase==='recovery'&&m?.id==='slam'?'folded':
+  heightAboveFloor(t)<13?'ground':tense?'hover0':Math.floor(g.visualFrame/4)%2?'hover1':'hover0';
  const key=art.moth?.[pose];
  if(!key)return;
  const mirror=t.face>0;
  c.save();
- if(death){c.globalAlpha=1-death/21;c.translate(0,Math.min(t.y,death*death*.18));}
+ if(defeated)c.globalAlpha*=1-death/21;
  if(m?.id==='fade'){
   if(ai.phase==='fadeOut'||ai.phase==='invisible')c.globalAlpha=clamp(1-(age-MOTH.fade.tell)/MOTH.fade.out,0,1);
   if(ai.phase==='fadeIn')c.globalAlpha=clamp((age-MOTH.fade.tell-MOTH.fade.out-MOTH.fade.hidden+2)/MOTH.fade.in,0,1);
@@ -11073,9 +11171,12 @@ function paintWingedEnemy(c,g,t,x,y){
   c.fillStyle=glow;c.fillRect(xCue-33,yCue-33,66,66);
   if(m.id==='slam'){c.translate(x-m.dir*10,y-13);c.rotate(-m.dir*.14);c.translate(-x,-y);}
  }
- if(!frozen&&t.down>g.frame&&t.downStart!==undefined){
-  const age=g.frame-t.downStart,rotation=t.downDir*(1.18*clamp(age/14,0,1)+(t.stormAirTumble?Math.PI*2*clamp(age/31,0,1):0));
-  c.translate(x,y-38);c.rotate(rotation);c.translate(-x,38-y);
+ if(reaction){
+  const tumble=reaction.air&&t.stormAirTumble?Math.PI*2*clamp(reaction.age/31,0,1):0;
+  const rotation=reaction.dir*((reaction.air?.88:.51)*reaction.fall*(1-reaction.rise)+tumble);
+  c.translate(x,y-spriteBottom(key,mirror,rotation));c.rotate(rotation);c.translate(-x,-y);
+ }else if(!frozen&&ai?.phase==='hit'){
+  c.translate(x,y-32);c.rotate((t.hurtDir||-t.face)*hurtMotion(t,g.frame,9)*.26);c.translate(-x,32-y);
  }
  if(t.tatsumakiCarry){c.translate(x,y-48);c.rotate(Math.sin(t.tatsumakiTurn)*.63);c.translate(-x,48-y);}
  if(t.ryuSlide?.drop){
@@ -11251,7 +11352,8 @@ function paintVoltBeetle(c,g,t,x,y,shadow){
  };
  c.save();c.translate(x,y);
  if(t.otatsuTurn!=null)c.rotate(t.otatsuTurn);
- const flipProgress=flipped?Math.min(1,(VOLT_BEETLE.flipped-(ai.flipUntil-f))/7,(ai.flipUntil-f)/7):dead?clamp(deathAge/14,0,1)*.92:0;
+ const flipProgress=flipped?reactionEase(clamp(Math.min((VOLT_BEETLE.flipped-(ai.flipUntil-f))/9,(ai.flipUntil-f)/10),0,1)):
+  dead?reactionEase(clamp(deathAge/14,0,1))*.92:0;
  if(flipProgress){c.translate(0,-29);c.rotate(-t.face*Math.PI*flipProgress);c.translate(0,29);}
  if(open){c.translate(0,Math.sin(visual*1.65)*1.8);c.rotate(t.face*.07);}
  if(charge)c.rotate(t.face*.13*charge);
@@ -11262,6 +11364,10 @@ function paintVoltBeetle(c,g,t,x,y,shadow){
   c.rotate(t.face*(lashRecoil*.11-pull*settled));
  }
  if(overheated&&!open)c.rotate(-t.face*.14);
+ if(!frozen&&!flipped&&!dead&&ai.state==='hit'){
+  const flinch=hurtMotion(t,f);
+  c.rotate((t.hurtDir||-t.face)*flinch*.16);c.scale(1+flinch*.05,1-flinch*.11);
+ }
  if(t.speed&&!flipped&&!dead)c.translate(0,Math.sin(visual*.84)*1.2);
  c.scale(-t.face,1);
  if(frozen)c.filter='grayscale(.45) sepia(.35) hue-rotate(153deg) saturate(1.7) brightness(.91)';
@@ -11373,8 +11479,14 @@ function paintYellowJacket(c,g,t,x,y){
  if(ai.puffed)c.globalAlpha*=Math.max(0,1-death/34);
  ellipse(c,x,FLOOR+4,Math.max(19,38-t.y*.15),4,'#212a225e');
  c.save();c.translate(x,y);
- c.rotate(ai.death!==undefined?death*.25:dir*(strafe?.40:wind*.22+thrust*.18));
- c.scale(-dir,1);
+ const reaction=!frozen&&t.hp>0&&knockdownMotion(t,f);
+ const flinch=!frozen&&!reaction&&t.hp>0&&ai.state==='hit'?hurtMotion(t,f):0;
+ const downAmount=reaction?reaction.fall*(1-reaction.rise):0;
+ const angle=reaction?reaction.dir*(reaction.air?1.08:.87)*downAmount:
+  (t.hurtDir||-dir)*flinch*.34+dir*(strafe?.40:wind*.22+thrust*.18);
+ if(reaction&&!reaction.air)c.translate(0,-downAmount*(34+Math.abs(Math.sin(angle))*14));
+ c.rotate(ai.death!==undefined?death*.25:angle);
+ c.scale(-dir*(1+flinch*.05),1-downAmount*(reaction?.air?.05:.37)-flinch*.09);
  if(frozen)c.filter='saturate(.38) brightness(1.23)';
  else if(t.flash>f)c.filter='brightness(1.35)';
  const wings=[[.43,.30],[.46,.18],[.55,.02],[1.04,-.04],[1.04,.46],[.72,.46],[.52,.38],[.44,.38]];
@@ -11383,10 +11495,11 @@ function paintYellowJacket(c,g,t,x,y){
  const draw=()=>c.drawImage(image,left,top,width,height);
  c.save();c.beginPath();c.rect(-width,-height,width*2,height*2);path(wings);path(tail);c.clip('evenodd');draw();c.restore();
  c.save();c.translate(11,-27);
- c.scale(1,frozen?.47:.28+.69*Math.abs(Math.sin(g.visualFrame*(ai.lastAlive?3.05:2.41))));
+ const flutter=.28+.69*Math.abs(Math.sin(g.visualFrame*(ai.lastAlive?3.05:2.41)));
+ c.scale(1,frozen?.47:flutter*(1-.82*downAmount-.36*flinch));
  c.translate(-11,27);c.beginPath();path(wings);c.clip();draw();c.restore();
  c.save();c.translate(18,-12);
- c.rotate(strafe?.67:wind*.62+thrust*.59+(sting?.18*Math.sin(age*.58):0));
+ c.rotate(downAmount*.32+flinch*.29+(strafe?.67:wind*.62+thrust*.59+(sting?.18*Math.sin(age*.58):0)));
  c.translate(-18,-12);c.beginPath();path(tail);c.clip();draw();c.restore();
  if((wind>.45||sting)&&!frozen){
   const u=.40+.40*Math.sin(g.visualFrame*.84);
@@ -11568,7 +11681,10 @@ function paintRingoOni(c,g,t,x,y,shadow){
  const ai=t.tree,m=ai.move,f=g.frame,v=g.visualFrame,age=m?f-m.start:0;
  const dazed=ringoDazed(t,f),walking=ai.state==='lumber'&&t.speed,dead=ai.death!==undefined;
  const phase=dead?clamp((f-ai.death)/34,0,1):0;
- const pose=dazed?'dazed':walking&&Math.floor(t.distance/13)%2?'stride':'idle';
+ const dazeLeft=Math.max(ai.dazeUntil??0,t.down)-f;
+ const stand=dazed?reactionEase(clamp(1-dazeLeft/REACTION_RECOVERY,0,1)):0;
+ const heavyHit=!dazed&&!dead&&ai.staggerEnd>f?hurtMotion(t,f,20):0;
+ const pose=dazed&&stand<.70?'dazed':walking&&Math.floor(t.distance/13)%2?'stride':'idle';
  const image=art.ringo?.[pose]?.image;
  if(!image)return;
  if(shadow)ellipse(c,x,FLOOR+5,91+phase*26,7,'#332d215d');
@@ -11576,6 +11692,10 @@ function paintRingoOni(c,g,t,x,y,shadow){
  const height=pose==='dazed'?229:255,width=height*image.width/image.height,left=-width*(pose==='dazed'?.47:.52);
  c.save();c.translate(x,y);
  if(dead)c.rotate(-t.face*phase*1.48);
+ else if(dazed||heavyHit){
+  c.rotate((t.hurtDir||-t.face)*(dazed?.10*(1-stand):.14*heavyHit));
+  c.scale(1+.05*heavyHit,1-.10*heavyHit-(pose==='idle'&&dazed?.10*(1-stand):0));
+ }
  c.scale(-t.face*(ai.turn?(.78+.22*Math.abs((f-ai.turn.start)/RINGO_ONI.turn-.5)*2):1),1);
  if(dead)c.filter='brightness(.69) saturate(.66)';
  else if(dazed)c.filter='brightness(.84) saturate(.76)';
@@ -11745,7 +11865,7 @@ function paintEnemyBody(c,g,offset,t,shadow=true){
   if(t.otatsuTurn!=null||t.otatsuPull?.until>g.frame){
    c.translate(x,y-42);c.rotate(t.otatsuTurn??-t.otatsuPull.dir*.3);c.translate(-x,42-y);
   }
-  if(t.hp>0)paintWingedEnemy(c,g,t,x,y);
+  if(t.hp>0||t.moth)paintWingedEnemy(c,g,t,x,y);
   c.restore();
   return;
  }
@@ -11768,9 +11888,12 @@ function paintEnemyBody(c,g,offset,t,shadow=true){
  const frozen=t.frozenUntil>g.frame,slow=t.slow>g.frame;
  const family=dwarf?'dwarf':'troll',pose=frozen?t.frozenPose:t.denjiHalt?.until>g.frame?t.denjiHalt.pose:dwarf?dwarfKey(g):trollKey(g);
  const key=spriteAt(family,pose),mirror=t.face>0;
- const downAge=g.frame-(t.downStart??-Infinity),remaining=t.down-g.frame;
- const falling=remaining>0||t.hp<=0&&t.downStart!==undefined;
- const fallTilt=t.downDir*(1.52*clamp(downAge/19,0,1)*(t.hp<=0?1:clamp(remaining/13,0,1))+(t.stormAirTumble?Math.PI*2*clamp(downAge/34,0,1):0));
+ const bodyReaction=knockdownMotion(t,g.frame);
+ const downAge=g.frame-(t.downStart??-Infinity);
+ const fallTilt=!bodyReaction?0:dwarf?
+  pose==='kusabiRecline'?bodyReaction.dir*(bodyReaction.air?.42*bodyReaction.fall:.20*(1-bodyReaction.rise)):0:
+  bodyReaction.dir*(1.46*bodyReaction.fall*(1-bodyReaction.rise)+(t.stormAirTumble&&bodyReaction.air?Math.PI*2*clamp(downAge/34,0,1):0));
+ const hitLean=!bodyReaction&&!m&&(t.reel>g.frame||t.stagger>g.frame)?hurtMotion(t,g.frame)*.19*(t.hurtDir||-t.face):0;
  const tug=dwarf&&g.disarmStruggling();
  const struggle=tug?(Math.sign(t.x-g.p.x)||1)*(.13+.085*Math.sin((g.frame-g.manipulation.start)*1.02)):0;
  const flight=t.sakuraFlight,twist=t.sakuraTwist;
@@ -11781,14 +11904,17 @@ function paintEnemyBody(c,g,offset,t,shadow=true){
   t.tenkuLaunch.dir*(Math.PI*2+1.52)*clamp((g.frame-t.tenkuLaunch.started)/42,0,1):null;
  const slide=t.nadareSlide,slideTilt=slide?slide.dir*1.52*clamp((g.frame-slide.start)/8,.18,1):null;
  const slip=t.iceSlip;
- const slipTilt=slip&&!falling?-.36*slip.dir*Math.sin(Math.PI*clamp((g.frame-slip.start+3)/(USUGORI.slip+3),0,1)/1.3):null;
+ const slipTilt=slip&&!bodyReaction?-.36*slip.dir*Math.sin(Math.PI*clamp((g.frame-slip.start+3)/(USUGORI.slip+3),0,1)/1.3):null;
  const pulled=t.otatsuPull?.until>g.frame?t.otatsuPull.dir*-.28:t.tatsumakiPulled?.until>g.frame?t.tatsumakiPulled.dir*-.14:0;
  const orbit=t.tatsumakiCarry?t.tatsumakiTurn:null;
  const windTilt=t.otatsuTurn??(orbit===null?null:t.weaknesses?.includes('wind')?orbit:Math.sin(orbit)*.49);
  const reaction=t.kugutsuFlinch;
  const magneticLean=reaction?.until>g.frame&&reaction.index<2?
   reaction.dir*(reaction.index===0?.34:-.29)*clamp((reaction.until-g.frame)/10,0,1):null;
- const angle=frozen?(t.ryuSlide?.drop?t.ryuSlide.dir*clamp(-t.y*.013,0,.7):0):t.manipulated?struggle:windTilt??magneticLean??slideTilt??tenkuSpin??launchLean??slipTilt??(falling?fallTilt:lean+pulled),drawY=y-(angle&&orbit===null&&t.otatsuTurn==null?spriteBottom(key,mirror,angle):0);
+ const angle=frozen?(t.ryuSlide?.drop?t.ryuSlide.dir*clamp(-t.y*.013,0,.7):0):t.manipulated?struggle:windTilt??magneticLean??slideTilt??tenkuSpin??launchLean??slipTilt??(bodyReaction?fallTilt:lean+pulled+hitLean);
+ const reactionCel=pose==='kusabiGround'||pose==='kusabiRecline';
+ const drawY=reactionCel&&key.bottom!==undefined?kusabiGroundSpriteY(y,key,mirror,angle):
+  y-(angle&&orbit===null&&t.otatsuTurn==null?spriteBottom(key,mirror,angle):0);
  if(t.otatsuTurn!=null){
   c.save();
   const pivot=enemyHeight(t)*.43;
@@ -11821,7 +11947,7 @@ function paintEnemyBody(c,g,offset,t,shadow=true){
   round(c,x-Math.max(59,sw*.5+14),captionY,Math.max(118,sw+28),25,6,info.state==='Active'?'#662720eb':'#253c2fed');
   text(c,cue,x,captionY+17,12,info.state==='Active'?'#ffdab6':'#f6edd0','center',true);
  }
- const attach=falling&&!frozen||dwarf?(dx,dy)=>{
+ const attach=bodyReaction&&!frozen||dwarf?(dx,dy)=>{
   const sx=dx*(dwarf?.68:1),sy=dy*(dwarf?.62:1);
   return [x+sx*Math.cos(angle)-sy*Math.sin(angle),drawY+sx*Math.sin(angle)+sy*Math.cos(angle)];
  }:null;
