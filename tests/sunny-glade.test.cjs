@@ -160,13 +160,14 @@ test('Forms that can move during a held charge animate their walk and run',()=>{
   for(const kind of ['normal','fire'].includes(form)?['power']:form==='magnetic'?['attack']:['attack','power']){
    const g=practice(form,650);g.input.x=1;g.actionInput(kind,true);
    const walk=new Set(),run=new Set();
-   for(let i=0;i<60;i++){
+   for(let i=0;i<(form==='magnetic'?59:60);i++){
     if(i===28)g.input.run=true;
     ticks(g,1);
     (i<28?walk:run).add(heroKey(g));
    }
    assert(walk.size>=3&&[...walk].every(pose=>/^(earth)?walk/i.test(pose)),form);
    assert(run.size>=3&&[...run].every(pose=>/^(earth)?run/i.test(pose)),form);
+   if(form==='magnetic')ticks(g,1);
    g.actionInput(kind,false);
    assert.equal(g.p.move.id,kind==='attack'?'charge':'power');
   }
@@ -1717,24 +1718,122 @@ test('Tenrai drops a flyer and applies short or reduced reactions to bosses and 
  }
 });
 
-test('Magnetic charge lifts armor and divides loose metal between onscreen targets',()=>{
- const g=practice('magnetic',240);g.options.trollHP=true;
- g.d.hp=g.d.max;g.d.x=g.p.x+420;g.d.metalArmor=true;
- g.looseObjects=Array.from({length:3},(_,i)=>({x:g.p.x+i*58,y:0,kind:'metal'}));
- assert(g.playerMove('charge'));ticks(g,36);
- assert.equal(g.metalLift.entries.length,4);assert(g.d.y>60&&g.d.magneticCarry);
- ticks(g,19);
- const thrown=g.projectiles.filter(q=>q.style==='magMetal');
- assert.equal(thrown.length,4);
- assert.equal(thrown.filter(q=>q.target===g.t).length,2);
- assert.equal(thrown.filter(q=>q.target===g.d).length,2);
- assert.equal(thrown.filter(q=>q.actor===g.d&&q.target===g.t).length,1);
- ticks(g,50);assert(!g.d.magneticCarry);
- assert(g.timeline.some(e=>e.who==='troll'&&e.move==='Magnetic Lift and Hurl'));
- const dry=practice('magnetic',180);assert(dry.playerMove('charge'));ticks(dry,11);
- assert.equal(dry.metalLift.entries.length,4);
- assert(dry.metalLift.entries.every(e=>e.item.kind==='metal'));
- dry.applyDamage('hero',7,80,-1,'Abort');ticks(dry,1);assert.equal(dry.metalLift,null);
+function beginKurogane(g, source='keyboard'){
+ g.actionInput('attack',true,source);
+ ticks(g,60);
+ assert.equal(g.p.move?.def.name,'Kurogane Arashi');
+ return g.metalLift;
+}
+function kuroganeThrows(g){
+ return g.projectiles.filter(q=>q.name==='Kurogane Arashi');
+}
+test('Kurogane releases to the first Kugutsu Sanren hit one frame before metal rises',()=>{
+ const g=practice('magnetic',200);
+ g.actionInput('attack',true);ticks(g,59);
+ assert.equal(g.metalLift,null);
+ g.actionInput('attack',false);
+ assert.equal(g.p.move.def.name,'Kugutsu Sanren');
+ ticks(g,100);
+ assert.equal(hits(g).length,1);
+ assert.equal(kuroganeThrows(g).length,0);
+});
+test('Kurogane commits on the first rising frame or during the lift and throws at the apex',()=>{
+ for(const releaseDelay of [0,11,40]){
+  const g=practice('magnetic',240),lift=beginKurogane(g,'controller');
+  const first=lift.entries[0];
+  assert.equal(lift.start,g.frame);
+  assert(first.item.y>first.y);
+  assert.equal(g.p.y,0);
+  assert(!magneticSword(g).outbound);
+  assert(!lift.released);
+  g.actionInput('attack',false,'keyboard');
+  assert(!lift.released);
+  ticks(g,releaseDelay);
+  assert.equal(kuroganeThrows(g).length,0);
+  g.actionInput('attack',false,'controller');
+  assert(lift.released);
+  const untilThrow=Math.max(1,25-releaseDelay);
+  ticks(g,untilThrow-1);
+  assert.equal(kuroganeThrows(g).length,0);
+  ticks(g,1);
+  assert.equal(kuroganeThrows(g).length,6);
+  assert.equal(g.p.y,0);
+  assert(!magneticSword(g).outbound);
+  assert(!g.kugutsu);
+ }
+});
+test('Kurogane caps the lift at six and fills an undersupplied cast with distinct buried metal',()=>{
+ const g=practice('magnetic',230);
+ g.looseObjects=Array.from({length:8},(_,i)=>({x:g.p.x+i*58,y:0,kind:'metal'}));
+ assert.equal(beginKurogane(g).entries.length,6);
+ assert.equal(g.looseObjects.filter(item=>item.carry).length,6);
+ assert.equal(g.metalLift.entries.filter(entry=>entry.buried).length,0);
+ const dry=practice('magnetic',180);
+ dry.looseObjects=[{kind:'crate',metal:true,x:dry.p.x+30,y:0},{kind:'metal',manipulated:true,x:dry.p.x+70,y:0}];
+ const {entries}=beginKurogane(dry);
+ assert.equal(entries.length,6);
+ const buried=entries.filter(entry=>entry.buried);
+ assert.equal(buried.length,5);
+ assert.equal(new Set(buried.map(entry=>entry.x)).size,5);
+ assert.equal(new Set(buried.map(entry=>entry.item.variant)).size,5);
+ assert.equal(dry.effects.filter(effect=>effect.kind==='kuroganeSoil').length,5);
+});
+test('Kurogane divides six pieces evenly between onscreen targets and avoids a self-target',()=>{
+ const g=practice('magnetic',240);
+ g.options.trollHP=true;g.d.hp=g.d.max;g.d.x=g.p.x+420;g.d.machine=true;
+ const lift=beginKurogane(g);
+ assert.equal(lift.entries.length,6);
+ assert(lift.entries.some(entry=>entry.actor===g.d));
+ assert(g.d.magneticCarry);
+ g.actionInput('attack',false);ticks(g,25);
+ const thrown=kuroganeThrows(g);
+ assert.equal(thrown.length,6);
+ assert.equal(thrown.filter(q=>q.target===g.t).length,3);
+ assert.equal(thrown.filter(q=>q.target===g.d).length,3);
+ assert.equal(thrown.find(q=>q.actor===g.d).target,g.t);
+ ticks(g,50);
+ assert(!g.d.magneticCarry);
+ assert(hits(g).some(event=>event.move==='Kurogane Arashi'));
+});
+test('Kurogane restores suspended actors and props when interrupted or when the gem expires',()=>{
+ for(const reason of ['hit','expiry']){
+  const g=practice('magnetic',200);
+  g.d.hp=g.d.max;g.d.x=g.p.x+430;
+  const item={kind:'barrel',metal:true,x:g.p.x+50,y:0};
+  g.looseObjects=[item];
+  const lift=beginKurogane(g);
+  ticks(g,8);g.actionInput('attack',false);
+  assert(lift.released&&g.d.magneticCarry&&item.carry&&item.y>0);
+  if(reason==='hit')g.applyDamage('hero',7,80,-1,'Abort');
+  else {g.gem.limit=g.frame-g.gem.begun+1;ticks(g,1);}
+  assert.equal(g.metalLift,null);
+  assert.equal(g.chargeGesture,null);
+  assert.equal(g.p.move,null);
+  assert.equal(g.d.magneticCarry,false);
+  assert.equal(g.d.y,0);
+  assert.equal(item.carry,null);
+  assert.equal(item.y,0);
+  ticks(g,60);
+  assert.equal(g.looseObjects.length,1);
+  assert.equal(kuroganeThrows(g).length,0);
+ }
+});
+test('Kurogane completes a targetless throw and lands existing props with their identities intact',()=>{
+ const g=practice('magnetic');
+ g.t.hp=0;
+ const axe={kind:'axe',metal:true,x:g.p.x+30,y:0};
+ g.looseObjects=[axe];
+ beginKurogane(g);g.actionInput('attack',false);ticks(g,25);
+ assert.equal(kuroganeThrows(g).length,6);
+ assert(kuroganeThrows(g).every(q=>!q.target));
+ ticks(g,60);
+ assert.equal(g.p.move,null);
+ assert.equal(g.metalLift,null);
+ assert.equal(kuroganeThrows(g).length,0);
+ assert.equal(g.looseObjects.length,1);
+ assert.equal(g.looseObjects[0].kind,'axe');
+ assert.equal(g.looseObjects[0].y,0);
+ assert(!magneticSword(g).outbound);
 });
 
 test('Magnetic boomerang hits outbound and returning, and Jirai launches one orb per Special',()=>{
@@ -4773,4 +4872,23 @@ test('Every Reina form uses distinct airborne, grounded and recovery cels before
   assert.equal(g.playerMove('combo'),false,form);
   ticks(g,6);assert(g.playerMove('combo'),form);
  }
+});
+
+test('Kurogane lifts both Clockwork classes and balances six throws across three distinct enemies',()=>{
+ const g=new Glade({gem:'magnetic',start:'arena',ai:'idle',practiceEnemy:'heavyMixed',gemTime:'unlimited',trollHP:true});
+ g.p.x=1450;g.d.x=1880;g.extraGuards[0].x=1540;
+ g.extraGuards.push(g.makeClockworkGuard(1720));
+ g.looseObjects=[];
+ const lift=beginKurogane(g);
+ assert(lift.entries.some(entry=>entry.actor===g.d));
+ assert(lift.entries.some(entry=>entry.actor===g.extraGuards[0]));
+ assert.equal(lift.entries.filter(entry=>entry.buried).length,3);
+ g.actionInput('attack',false);ticks(g,25);
+ const throws=kuroganeThrows(g);
+ assert.equal(throws.length,6);
+ for(const enemy of g.guards())assert.equal(throws.filter(q=>q.target===enemy).length,2);
+ assert(throws.every(q=>q.target!==q.actor));
+ ticks(g,65);
+ assert(g.guards().every(actor=>!actor.magneticCarry));
+ assert.equal(g.d.y,g.d.floorY??0);
 });

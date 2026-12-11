@@ -48,7 +48,7 @@ details{margin-top:12px;color:var(--muted);font-size:13px;line-height:1.55}
 summary{cursor:pointer;color:var(--light)}
 .touch{display:none}
 @media (max-width:980px){.developer-open .layout{grid-template-columns:minmax(0,1fr)}}
-@media (pointer:coarse){.touch{display:flex;justify-content:space-between;gap:8px;margin:10px 0}.touch div{display:flex;gap:5px}.touch button{min-width:38px}}
+@media (pointer:coarse){.touch{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin:10px 0}.touch div{display:flex;flex-wrap:wrap;gap:5px}.touch button{min-width:44px;min-height:44px}}
 </style>
 <main>
 <header>
@@ -63,6 +63,7 @@ summary{cursor:pointer;color:var(--light)}
  <nav class="touch" aria-label="Touch controls">
   <div><button data-touch="ArrowLeft" aria-label="Move left">←</button><button data-touch="ArrowRight" aria-label="Move right">→</button></div>
   <div><button data-touch="Space">Jump</button><button data-touch="KeyJ">Attack</button><button data-touch="KeyX">Dodge</button><button data-touch="KeyQ">Special</button><button data-touch="KeyE">Unique</button></div>
+  <div><button data-touch="KeyF">Arrow</button><button data-touch="KeyG">Power Arrow</button><button data-touch="KeyC">Guard</button></div>
  </nav>
  <details>
   <summary>Keyboard and DualSense controls</summary>
@@ -1362,6 +1363,9 @@ function enemyElementMultiplier(enemy,element){
 }
 const mothUntouchable=t=>Boolean(t.flightHeight&&['hidden','invisible'].includes(t.moth?.phase));
 const isIcicleBurst=m=>m?.form==='ice'&&m.id==='spin';
+const KUROGANE={count:6,rise:26,recovery:24,damage:20};
+const isKurogane=m=>m?.form==='magnetic'&&m.id==='charge';
+const isKuroganeGesture=g=>g?.form==='magnetic'&&(g.kind==='attack'||g.kind==='charge');
 const CHARGE_FRAMES=HZ, ICE_FREEZE_FRAMES=3*HZ, ICE_THAW_FRAMES=12;
 const ICE_REFREEZE_WINDOW=10*HZ,ICE_REFREEZE_FACTOR=.70;
 const FLYING_KICK_LANDING_FRAMES=15;
@@ -1461,7 +1465,7 @@ const VARIANTS={
  fire:{combo:'Enbu',charge:'Hanabi',flying:'Karyū',slash:'Rakuen',drop:'Hōō Zan',dodge:'Kagerō',dragon:'Sōen',hyper:'Engetsu',spin:'Kasha',shot:'Flame Arrows',power:'Charged Flame Arrows'},
  ice:{combo:'Hyōka',charge:'Hyōketsu Zuki',flying:'Ryūhyō',slash:'Shimobashira',drop:'Nadare',dodge:'Usugōri',dragon:'Hyōheki',hyper:'Fubuki',spin:'Icicle Burst',shot:'Ice Arrows',power:'Power Ice Arrows'},
  storm:{combo:'Shippū Jinrai',charge:'Tatsumaki',flying:'Raikō Rensa',slash:'Raigeki',drop:'Fūrai Renzan',dodge:'Denkō Sekka',dragon:'Raijin Kōrin',hyper:'Ōtatsumaki',spin:'Tenrai',shot:'Kazaya',power:'Raishi'},
- magnetic:{combo:'Kugutsu Sanren',charge:'Magnetic Lift and Hurl',flying:'Hikiyose',slash:'Kusabi Otoshi',drop:'Tettsui',dodge:'Hanpatsu',dragon:'Jirai Sanrin',hyper:'Magnetic Boomerang',spin:'Denji Arashi',shot:'Jishin',power:'Michibiki'}
+ magnetic:{combo:'Kugutsu Sanren',charge:'Kurogane Arashi',flying:'Hikiyose',slash:'Kusabi Otoshi',drop:'Tettsui',dodge:'Hanpatsu',dragon:'Jirai Sanrin',hyper:'Magnetic Boomerang',spin:'Denji Arashi',shot:'Jishin',power:'Michibiki'}
 };
 const HANAFUBUKI=[
  {name:'Shingetsu',startup:5,active:3,recovery:8,stop:2,damage:10,force:30,
@@ -1685,7 +1689,7 @@ const OVERRIDES={
   spin:{damage:[TENRAI.main],cues:[TENRAI.fire/HZ],duration:TENRAI.drop/HZ,travel:0}
  },
  magnetic:{
-  combo:{damage:[],cues:[],duration:1},charge:{damage:[0,20],cues:[.17,.92],duration:1.34},
+  combo:{damage:[],cues:[],duration:1},charge:{damage:[],cues:[],duration:(KUROGANE.rise+KUROGANE.recovery)/HZ},
   dragon:{damage:[],cues:[],duration:JIRAI.summon/HZ},hyper:{damage:[20],cues:[.35],duration:2.52,travel:0},
   spin:{damage:[46],cues:[.47],duration:1.12},flying:{damage:[29],cues:[.28],duration:.65,range:158,travel:235},
   slash:{damage:[18],cues:[.23],duration:.57,range:126},drop:{damage:[23],cues:[.24],duration:.63,travel:280},
@@ -1787,6 +1791,10 @@ class Glade{
   this.effects=[];this.projectiles=[];this.magneticBlade=null;this.kugutsu=null;this.denjiWaves=[];this.metalLift=null;this.timeline=[];this.last=null;this.lastMove={};this.wall=null;this.vortex=null;this.tatsumakiImpact=-Infinity;this.stormAirImpact=null;this.raikoFlash=-Infinity;this.raijinImpact=-Infinity;this.raikoChains=[];this.denkoFlash=-Infinity;
   this.iceWaves=[];this.usugoriSheets=[];this.mothClouds=[];this.mothFadeAt=-Infinity;this.mothMistTick=0;
   this.looseObjects=[{x:1580,y:0,kind:'branch'},{x:1840,y:0,kind:'stone'}];
+  if(place==='entry')this.looseObjects.push(
+   {x:1250,y:0,kind:'crate',metal:true},{x:1170,y:0,kind:'barrel',metal:true},
+   {x:1884,y:0,kind:'axe',metal:true,angle:-.82},{x:1987,y:0,kind:'crate',metal:true},
+   {x:2055,y:0,kind:'barrel',metal:true});
   this.otatsuFlights=[];this.tenraiFlash=-Infinity;
   this.lake={progress:0,frozen:false,crossed:false,splash:null};
   this.p=freshActor(place==='lake'?LAKE.marker-45:place==='arena'?1460:183,100,1);
@@ -1839,10 +1847,7 @@ class Glade{
   this.yellowPollen=[];this.jacketPlayAt=0;this.jacketStrafeAt=-Infinity;
   this.ringoSeeds=[];this.ringoSap=[];this.releaseRingoSap();
   this.cancelManipulation();
-  if(this.metalLift){
-   for(const entry of this.metalLift.entries)if(entry.item)this.dropLiftedMetal(entry.item);
-   this.metalLift=null;
-  }
+  this.cancelMetalLift();
   this.clearHikiyose();this.magneticBlade=null;this.denjiWaves=[];
   if(this.kugutsu)this.breakKugutsu();
   this.spawnTroll();this.spawnDwarf();
@@ -2649,7 +2654,7 @@ class Glade{
  get ragingFlames(){return this.p.infernal>this.frame&&this.currentGem()==='fire';}
  currentGem(){return this.gem.begun+this.gem.limit>this.frame?this.gem.type:'normal';}
  activate(type){
-  this.cancelManipulation();this.chargeGesture=null;this.comboLink=null;
+  this.cancelMetalLift();this.cancelManipulation();this.chargeGesture=null;this.comboLink=null;
   if(type!=='magnetic'){
    this.clearJiraiOrbs(true);this.clearHikiyose();
    if(isDenjiArashi(this.p.move))this.p.move=null;
@@ -2793,6 +2798,14 @@ class Glade{
  }
  actionInput(kind,pressed,source='keyboard'){
   const p=this.p;
+  if(this.metalLift){
+   const gesture=this.chargeGesture;
+   if(!pressed&&isKuroganeGesture(gesture)&&gesture.kind===kind&&gesture.source===source){
+    this.metalLift.released=true;
+    this.chargeGesture=null;
+   }
+   return;
+  }
   if(p.ringoStuck&&pressed&&(kind==='jump'||kind==='dodge'))return;
   if(sneezeActing(p)||sneezeRestrictsAttack(p)&&kind!=='dodge'&&kind!=='guard')return;
   if(this.kugutsu){
@@ -2869,6 +2882,10 @@ class Glade{
   this.chargeGesture=null;
   if(p.hp<=0||p.down>this.frame||p.stagger>this.frame||gesture.form!==this.currentGem())return;
   const held=this.p.chokedUntil>this.frame&&['attack','charge'].includes(kind)?0:this.visualFrame-gesture.start;
+  if(isKuroganeGesture(gesture)){
+   if(kind==='attack')this.command('attack');
+   return;
+  }
   if(isTatsumakiGesture(gesture)){
    if(onFloor(p)&&!p.vy)this.playerMove(held>=TATSUMAKI.charge?'charge':'combo');
    return;
@@ -3078,6 +3095,7 @@ class Glade{
   if(form==='earth')return this.startEarthMove(id);
   if(isStormArrowCharge(this.chargeGesture)&&id!=='dodge')return false;
   const denko=isDenko({form,id}),inAir=!onFloor(p)||p.vy>0;
+  if(isKurogane({form,id})&&(inAir||p.vy||p.leap||this.magneticBlade||this.hikiyose||this.kusabi))return false;
   const magJump=isMagJump({form,id}),denji=isDenjiArashi({form,id});
   if(form==='magnetic'&&['dragon','hyper','spin'].includes(id)&&this.jiraiInPlay())return false;
   if(form==='magnetic'&&id==='dragon'&&(inAir||!this.hasMagneticEnergy(JIRAI.cost,JIRAI.spawn)))return false;
@@ -3230,6 +3248,10 @@ class Glade{
   if(hikiyose){p.face=Math.sign(this.input.x);p.recoil=p.speed=0;this.chargeGesture=null;}
   if(raijin){p.recoil=p.speed=0;this.chargeGesture=null;this.sound?.('raijinRaise');}
   const m=p.move={id,form,def,start:this.frame,dir:p.face,spent:new Set(),contacts:new Set(),comboIndex,comboCount};
+  if(isKurogane(m)){
+   p.speed=p.recoil=0;
+   this.liftMetal(m);
+  }
   if(otatsu){
    p.speed=p.recoil=0;this.chargeGesture=null;
    m.contacts=new Set();
@@ -3604,7 +3626,7 @@ class Glade{
      if(target.frozenUntil<=this.frame)launch=Math.max(launch,124);
     }
    }
-   if(element==='magnetic'&&['Magnetic Lift and Hurl','Magnetic Boomerang'].includes(move)){
+   if(element==='magnetic'&&['Kurogane Arashi','Magnetic Boomerang'].includes(move)){
     target.reel=Math.max(target.reel,this.frame+14);
     this.fx('magImpact',target.x,enemyCenter(target),{form:'magnetic',dir,life:28});
    }
@@ -3653,6 +3675,7 @@ class Glade{
    this.chargeGesture=null;this.comboLink=null;
    target.stagger=this.frame+(move==='Stinger Flurry'?3:move==='Antenna Lash'||move==='Punch Flurry'?5:13);target.move=null;
   }
+  if(which==='hero'&&this.metalLift&&(p.move!==this.metalLift.move||p.hp<=0))this.cancelMetalLift();
   if(target.hp<=0&&target.denjiBerserk)this.endDenjiBerserk(target,true);
   const previous=fireMove?this.effects.findLast(f=>f.kind==='number'&&f.which===which&&f.start===this.frame):null;
   if(fireMove)this.effects=this.effects.filter(f=>f.kind!=='number'||f.which!==which);
@@ -3689,10 +3712,6 @@ class Glade{
      vy:dy*speed,damage:10,force:110,form,name,style:'icicle',burst:m,radius:3,height:3,life:40});
    }
    this.fx('iceContact',p.x,p.y+82,{form,dir:m.dir,visualStart:this.visualFrame,life:38});
-   return;
-  }
-  if(id==='charge'&&form==='magnetic'){
-   if(i===0)this.liftMetal(m);else this.hurlMetal(m,w);
    return;
   }
   if(id==='hyper'&&form==='magnetic'){
@@ -7606,6 +7625,10 @@ class Glade{
   }
   if(this.kugutsu){this.updateKugutsu();return;}
   let m=p.move;
+  if(isKurogane(m)){
+   if(m.thrownAt!==undefined&&this.frame-m.thrownAt>=KUROGANE.recovery)p.move=null;
+   return;
+  }
   if(isEarthMove(m)){this.updateEarthMove(m);return;}
   if(isMagneticLauncher(m)){this.updateMagneticLauncher(m);return;}
   if(isHikiyose(m)){this.updateHikiyose(m);return;}
@@ -8203,85 +8226,110 @@ class Glade{
    return true;
   });
  }
- dropLiftedMetal(item){
-  Object.assign(item,{carry:null,vx:0,vy:0,spin:0,angle:item.angle??0});
+ cancelMetalLift(){
+  const lift=this.metalLift;
+  if(!lift)return;
+  for(const entry of lift.entries){
+   if(entry.item&&!entry.buried)Object.assign(entry.item,entry.origin,{carry:null});
+   if(entry.actor){
+    Object.assign(entry.actor,entry.origin,{magneticCarry:false});
+   }
+  }
+  if(this.p.move===lift.move)this.p.move=null;
+  if(isKuroganeGesture(this.chargeGesture))this.chargeGesture=null;
+  this.metalLift=null;
  }
  liftMetal(move){
-  const visible=this.visibleEnemies(),room=this.room;
-  const items=this.looseObjects.filter(item=>(item.metal||item.kind==='metal')&&!item.carry&&Math.floor(item.x/W)===room)
-   .map(item=>({item,x:item.x,y:item.y}));
-  for(const actor of visible)if((actor.machine||actor.metalArmor)&&!actor.tornadoCarry){
-   if(actor.frozenUntil>this.frame)this.shatterIce(0,actor);
-   items.push({actor,x:actor.x,y:actor.y});
+  const room=this.room,visible=this.visibleEnemies(),entries=[];
+  const props=this.looseObjects.filter(item=>(item.metal||['metal','axe'].includes(item.kind))&&
+   !item.carry&&!item.manipulated&&!item.otatsuThrown&&Math.floor(item.x/W)===room)
+   .sort((a,b)=>Math.abs(a.x-this.p.x)-Math.abs(b.x-this.p.x));
+  for(const item of props.slice(0,KUROGANE.count)){
+   entries.push({item,x:item.x,y:item.y,origin:{x:item.x,y:item.y}});
+   item.carry=move;
+  }
+  for(const actor of visible){
+   if(entries.length===KUROGANE.count)break;
+   if(!(magneticMachine(actor)||actor.metalArmor||actor.armored||actor.metal)||
+    actor.tornadoCarry||actor.tatsumakiCarry||actor.magneticCarry||actor.manipulated||
+    actor.earthHeld||actor.hikiHeld||actor.frozenUntil>this.frame||actor.denjiHalt?.until>this.frame)continue;
+   entries.push({actor,x:actor.x,y:actor.y,origin:{x:actor.x,y:actor.y,vy:actor.vy,recoil:actor.recoil}});
+   if(actor.guardAI)this.interruptClockwork(actor);
    actor.move=null;actor.recoil=0;actor.vy=0;actor.magneticCarry=true;
   }
-  if(!items.length){
-   for(let i=0;i<Math.max(4,visible.length*2);i++){
-    const x=clamp(this.p.x+move.dir*(32+i*62),room*W+24,(room+1)*W-24);
-    items.push({item:{kind:'metal',metal:true,x,y:0},x,y:0});
-    this.fx('magImpact',x,3,{form:'magnetic',dir:move.dir,life:27});
-   }
+  const left=room*W+30,right=(room+1)*W-30;
+  const start=clamp(this.p.x+move.dir*44,left+145,right-145);
+  const candidates=[0,1,-1,2,-2,3,-3,4,-4,5,-5].map(n=>start+n*move.dir*56)
+   .filter(x=>x>=left&&x<=right);
+  for(let i=entries.length;i<KUROGANE.count;i++){
+   const preferred=candidates.findIndex(x=>entries.every(entry=>Math.abs(entry.x-x)>36));
+   const [x]=candidates.splice(Math.max(0,preferred),1);
+   const item={kind:'metal',metal:true,variant:i,x,y:0};
+   entries.push({item,buried:true,x,y:0});
+   this.fx('kuroganeSoil',x,0,{seed:i,life:23});
   }
-  for(const entry of items)if(entry.item)entry.item.carry=move;
-  this.metalLift={move,entries:items,start:this.frame};
+  this.metalLift={move,entries,start:this.frame,room,released:!isKuroganeGesture(this.chargeGesture)};
  }
  liftPosition(entry,index){
-  const n=clamp((this.frame-this.metalLift.start)/26,0,1);
-  const x=entry.x+Math.sin((this.frame+index*11)*.16)*12*n;
-  const y=entry.y+(entry.actor?68:104+(index%3)*28)*n+Math.sin((this.frame+index*7)*.18)*7*n;
+  const age=this.frame-this.metalLift.start;
+  const n=clamp((age+1)/KUROGANE.rise,0,1);
+  const u=n*(2-n);
+  const x=entry.x+Math.sin((Math.max(0,age-8)+index*11)*.13)*9*n;
+  const y=entry.y+(entry.actor?78:112+(index%3)*27)*u+Math.sin(age*.17+index)*5*n;
   return {x,y};
  }
- hurlMetal(move,w){
-  if(this.metalLift?.move!==move)return;
-  const entries=this.metalLift.entries,targets=this.visibleEnemies();
-  const allocations=new Map(targets.map(target=>[target,0]));
-  const indexed=entries.map((entry,index)=>({entry,index}));
-  indexed.sort((a,b)=>Number(Boolean(b.entry.actor))-Number(Boolean(a.entry.actor)));
-  for(const {entry,index} of indexed){
-   const {x,y}=this.liftPosition(entry,index);
-   const target=targets.filter(candidate=>candidate!==entry.actor)
-    .sort((a,b)=>allocations.get(a)-allocations.get(b))[0];
-   if(target)allocations.set(target,allocations.get(target)+1);
+ hurlMetal(move){
+  const {entries,room}=this.metalLift,targets=this.visibleEnemies();
+  const assigned=kuroganeTargets(entries,targets);
+  const thrownItems=new Set();
+  for(const [index,entry] of entries.entries()){
+   const {x,y}=this.liftPosition(entry,index),target=assigned[index];
    const dir=target?Math.sign(target.x-x)||move.dir:move.dir;
-   if(entry.item){
-    entry.item.carry=null;
-    this.looseObjects=this.looseObjects.filter(item=>item!==entry.item);
-   }
-   this.projectiles.push({style:'magMetal',x,y,dir,actor:entry.actor,target,
-    form:'magnetic',name:move.def.name,damage:w.damage,force:242,life:46,fired:this.frame});
+   if(entry.item){entry.item.carry=null;thrownItems.add(entry.item);}
+   const landingX=clamp(x+dir*235,room*W+28,(room+1)*W-28);
+   this.projectiles.push({style:'magMetal',x,y,dir,actor:entry.actor,target,item:entry.item,
+    kurogane:true,angle:(entry.item?.angle??0)+kuroganeAngle(this.frame-this.metalLift.start,index),buried:entry.buried,landingX,room,
+    form:'magnetic',name:move.def.name,damage:KUROGANE.damage,force:242,life:46,fired:this.frame});
   }
+  this.looseObjects=this.looseObjects.filter(item=>!thrownItems.has(item));
+  move.thrownAt=this.frame;
   this.metalLift=null;
-  this.fx('magPalm',this.p.x+move.dir*55,this.p.y+107,{form:'magnetic',dir:move.dir,life:32});
+  this.fx('magPalm',this.p.x+move.dir*55,this.p.y+107,{form:'magnetic',dir:move.dir,life:23});
  }
  updateThrownMetal(q){
   if(q.bodyHurl){this.updateMagneticBodyHurl(q);return;}
-  const target=q.target?.hp>0?q.target:null;
-  const endX=target?.x??clamp(q.x+q.dir*80,this.room*W+28,(this.room+1)*W-28);
-  const endY=target?enemyCenter(target)-(q.actor?45:0):0;
+  const kurogane=q.kurogane;
+  const target=q.target?.hp>0&&(!kurogane||Math.floor(q.target.x/W)===q.room&&!mothUntouchable(q.target)&&!ringoDazed(q.target,this.frame))?q.target:null;
+  const endX=target?.x??q.landingX??clamp(q.x+q.dir*80,this.room*W+28,(this.room+1)*W-28);
+  // Airborne bodies can target each other. Use their landing height to avoid an upward chase.
+  const targetY=target&&q.actor&&kurogane&&target.magneticCarry?
+   (target.floorY??0)+enemyHeight(target)*.56:target?enemyCenter(target):0;
+  const aimY=target?targetY-(q.actor?45:0):0;
+  const endY=kurogane?Math.max(0,aimY):aimY;
   const dx=endX-q.x,dy=endY-q.y,distance=Math.hypot(dx,dy),step=Math.min(q.speed??22,distance);
   if(distance){q.x+=dx/distance*step;q.y+=dy/distance*step;}
   if(q.actor){q.actor.x=q.x;q.actor.y=Math.max(0,q.y);}
-  if(--q.life<=0||distance<=24){
+  if(--q.life<=0||distance<=(kurogane?step:24)){
    if(target)this.applyDamage(target,q.damage,q.force,q.dir,q.name,115,q.form);
-   if(!q.axe)this.fx('magImpact',q.x,Math.max(5,q.y),{form:q.form,dir:q.dir,heavy:Boolean(q.actor),life:30});
+   if(!q.axe)this.fx('magImpact',q.x,Math.max(5,q.y),{form:q.form,dir:q.dir,heavy:Boolean(q.actor),life:kurogane?24:30});
    if(q.actor){
     q.actor.magneticCarry=false;
-    this.applyDamage(q.actor,14,220,q.dir,q.name,0,q.form);
-   }else if(!target&&!q.axe)this.looseObjects.push({kind:'metal',metal:true,x:q.x,y:0});
+    if(target||!kurogane)this.applyDamage(q.actor,14,220,q.dir,q.name,0,q.form);
+    if(!q.actor.hp)q.actor.y=q.actor.floorY??0;
+   }else if(!target&&!q.axe&&!q.buried){
+    this.looseObjects.push({...q.item,kind:q.item?.kind??'metal',metal:true,x:q.x,y:0,vx:0,vy:0,spin:0,angle:0});
+   }
    q.life=0;
   }
  }
  updateMagnetism(){
   const p=this.p,blade=this.magneticBlade;
-  if(this.metalLift){
-   const {move,entries}=this.metalLift;
-   if(p.move!==move){
-    for(const entry of entries){
-     if(entry.item)this.dropLiftedMetal(entry.item);
-     if(entry.actor)entry.actor.magneticCarry=false;
-    }
-    this.metalLift=null;
-   }else entries.forEach((entry,i)=>{
+  const lift=this.metalLift;
+  if(lift){
+   if(p.move!==lift.move||p.hp<=0||sneezeRestrictsAttack(p)||this.currentGem()!=='magnetic'||this.room!==lift.room||
+    !lift.released&&!this.chargeGesture)this.cancelMetalLift();
+   else if(lift.released&&this.frame-lift.start>=KUROGANE.rise-1)this.hurlMetal(lift.move);
+   else lift.entries.forEach((entry,i)=>{
     const at=this.liftPosition(entry,i);
     if(entry.item)Object.assign(entry.item,at);
     if(entry.actor)Object.assign(entry.actor,at);
@@ -9157,6 +9205,9 @@ class Glade{
   }
   this.updateRaijin();
   this.updateSneezing();
+  const gesture=this.chargeGesture;
+  if(isKuroganeGesture(gesture)&&this.visualFrame-gesture.start>=CHARGE_FRAMES&&
+    this.currentGem()==='magnetic'&&!this.manipulation)this.playerMove('charge');
   const previousX=this.p.x,previousY=this.p.y;
   if(this.p.chokedUntil>this.frame){
    const move=this.p.move;
@@ -9265,7 +9316,7 @@ class Glade{
     if(q.burst)this.icicleBurstContact(q.burst,target,q.dir);
    }
   }
-  this.projectiles=this.projectiles.filter(q=>q.life>0&&(q.style==='tornado'||q.x>=0&&q.x<=WORLD&&q.y>=0&&q.y<H+80));
+  this.projectiles=this.projectiles.filter(q=>q.life>0&&(q.style==='tornado'||q.kurogane&&q.actor||q.x>=0&&q.x<=WORLD&&q.y>=0&&q.y<H+80));
   this.updateRingoSap();
   this.updateVortex();
   this.updateOtatsuProps();
@@ -9882,7 +9933,7 @@ function heroKey(g){
   const elapsed=g.frame-m.hanpatsu.start;
   return elapsed<HANPATSU.repel?'hanpatsuRepel':elapsed<HANPATSU.palmAt?'hanpatsuDraw':elapsed<HANPATSU.palmEnd+5?'hanpatsuPalm':'idle';
  }
-  if(m.form==='magnetic'&&m.id==='charge')return age<9?'dragon0':age<19?'dragon1':age<55?'dodge1':age<70?'dodge2':'dragon3';
+  if(isKurogane(m))return m.thrownAt===undefined?'dragon1':g.frame-m.thrownAt<9?'dodge2':'dragon3';
   if(m.form==='magnetic'&&m.id==='dragon')return age<10?'dragon0':age<29?'dodge1':'dragon3';
   if(m.form==='magnetic'&&['slash','drop'].includes(m.id))return age<8?'jump0':age<12?'jump1':age<25?'unarmedKick':'jump3';
   if(isIcicleBurst(m)&&age>=m.def.windows[0].first&&age<=m.def.windows.at(-1).last)return 'icicleBurst';
@@ -10733,9 +10784,31 @@ function magneticWeapon(){
  const blade=art.magnetic.weapon;
  return {...blade,scale:blade.scale*REINA_SCALE};
 }
+function kuroganeAngle(age,index){
+ return (index%2?-1:1)*(.18*(index-2)*clamp(age/8,0,1)+
+  Math.min(age,KUROGANE.rise)*.045+Math.max(0,age-KUROGANE.rise)*.024);
+}
+function kuroganeTargets(entries,targets){
+ if(!targets.length)return [];
+ const slots=entries.map((_,i)=>targets[i%targets.length]),used=new Array(slots.length).fill(-1);
+ // Match each piece to one balanced slot. An armored target cannot be thrown at itself.
+ function assign(index,seen){
+  return slots.some((target,i)=>{
+   if(seen.has(i)||target===entries[index].actor)return false;
+   seen.add(i);
+   if(used[i]>=0&&!assign(used[i],seen))return false;
+   used[i]=index;return true;
+  });
+ }
+ entries.forEach((_,i)=>assign(i,new Set()));
+ const assigned=[];
+ used.forEach((index,i)=>{if(index>=0)assigned[index]=slots[i];});
+ return assigned;
+}
 function magneticSword(g){
  const p=g.p,m=p.move,blade=g.magneticBlade;
  const rest=magneticRest(g),sneeze=sneezePose(g);
+ if(isKurogane(m))return rest;
  if(sneeze&&sneeze.age>=16){
   const recoil=1-sneeze.recovery;
   rest.y-=24*recoil;rest.angle+=p.face*.46*Math.cos((sneeze.age-16)*.51)*recoil;
@@ -13448,15 +13521,17 @@ function paintIceWallColumn(c,x,y){
  ellipse(c,x,y+1,29,4,'#25404a64');
  c.drawImage(wall,x-width/2,y-ICE_WALL_HEIGHT,width,ICE_WALL_HEIGHT);
 }
+function paintKuroganeSprite(c,index,size){
+ const sheet=art.kuroganeMetal;
+ if(!sheet)return;
+ c.drawImage(sheet,index%3*96,Math.floor(index/3)*96,96,96,-size/2,-size/2,size,size);
+}
 function paintFlyingAxe(c,x,y,angle){
  c.save();c.translate(x,y);c.rotate(angle);
- poly(c,[[-3,18],[-3,-11],[1,-15],[4,-12],[4,18]],'#4d321c',1,'#a47948');
- const metal=c.createLinearGradient(-7,-17,13,6);
- metal.addColorStop(0,'#e1dfd1');metal.addColorStop(.55,'#94958c');metal.addColorStop(1,'#51534c');
- poly(c,[[0,-13],[9,-19],[19,-15],[22,-7],[19,4],[12,8],[6,0],[-2,-1]],'#4a4940',1.25,metal);
- poly(c,[[19,-14],[21,-7],[18,3],[12,7]],'#d6d3b6',1.4);
+ paintKuroganeSprite(c,6,56);
  c.restore();
 }
+const KUROGANE_PROPS={axe:6,barrel:7,crate:8};
 function paintLooseObject(c,object,offset){
  if(object.kind==='ringoHealth'){paintRingoApple(c,object.x-offset,FLOOR-10,10,0,false);return;}
  if(object.kind==='voltEnergy'){
@@ -13466,20 +13541,13 @@ function paintLooseObject(c,object,offset){
   return;
  }
  const x=object.x-offset,y=FLOOR-object.y;
- c.save();c.translate(x,y-(object.kind==='stone'?10:8));c.rotate(object.angle??0);
- if(object.kind==='crate'){
-  round(c,-15,-24,30,30,2,'#674526');
-  round(c,-12,-21,24,24,1,'#a97b46');
-  for(const y of [-16,-9,-2])stroke(c,-12,y,12,y,'#754e2e',1.1);
-  stroke(c,-12,2,12,-20,'#e1ae6a',4);
- }else if(object.kind==='barrel'){
-  c.fillStyle='#95663c';c.beginPath();c.ellipse(0,-10,12,17,-.1,0,Math.PI*2);c.fill();
-  for(const y of [-19,-1])stroke(c,-10,y,10,y,'#595651',3);
-  ellipse(c,0,-24,8,2,'#c99860');
+ const prop=KUROGANE_PROPS[object.kind];
+ const height=prop!==undefined?object.kind==='axe'?15:23:object.kind==='metal'?13:object.kind==='stone'?10:8;
+ c.save();c.translate(x,y-height);c.rotate(object.angle??0);
+ if(prop!==undefined){
+  paintKuroganeSprite(c,prop,object.kind==='axe'?54:51);
  }else if(object.kind==='metal'){
-  poly(c,[[-11,3],[-13,-5],[-5,-12],[4,-9],[11,-4],[12,4],[4,9],[-7,8]],'#4d3e64',1.8,'#a4a9b5');
-  poly(c,[[-10,-5],[-4,-9],[4,-7],[10,-3]],'#ebdbff',2.2);
-  poly(c,[[2,-7],[3,0],[-4,6]],'#625774',2);
+  paintKuroganeSprite(c,object.variant??2,48);
  }else if(object.kind==='stone'){
   const shade=c.createLinearGradient(-7,-12,9,10);
   shade.addColorStop(0,'#b3a78a');shade.addColorStop(.55,'#847861');shade.addColorStop(1,'#514c3b');
@@ -13488,6 +13556,31 @@ function paintLooseObject(c,object,offset){
  }else{
   poly(c,[[-20,4],[-14,-3],[-3,-4],[8,-9],[11,-6],[5,-1],[18,-3],[21,0],[11,6],[-11,8]],'#594128',1,'#947648');
   poly(c,[[-12,3],[-3,1],[9,0],[16,-2]],'#b79b66',1.35);
+ }
+ c.restore();
+}
+function kuroganeFilament(c,x,y,toX,toY,phase,opacity){
+ const dx=toX-x,dy=toY-y,wave=Math.sin(phase)*.045;
+ c.beginPath();c.moveTo(x,y);
+ c.quadraticCurveTo(x+dx*.44-dy*wave,y+dy*.44+dx*wave,toX,toY);
+ c.lineWidth=1.5;c.strokeStyle=rgb('221,179,255',opacity);c.stroke();
+}
+function kuroganeSoil(c,x,y,age,seed,shedding=false){
+ const limit=shedding?15:23;
+ if(age<0||age>=limit)return;
+ const count=shedding?4:11;
+ const colors=['#493520','#73563b','#aa8860'];
+ c.save();
+ for(let i=0;i<count;i++){
+  const t=age-i*.43;
+  if(t<0)continue;
+  const r=fireRandom(seed*29+i*13+1),v=fireRandom(seed*17+i*31+2);
+  const dx=(r-.5)*(shedding?1.9:4.7)*t;
+  const dy=(shedding?.7*t:-v*3.2*t)+.115*t*t;
+  const size=1+r*(shedding?2.1:3.7);
+  const py=shedding?y+dy:Math.min(FLOOR,y+dy);
+  c.fillStyle=colors[i%3];c.globalAlpha=clamp((limit-age)/8,0,1);
+  c.fillRect(x+dx,py,size,size*.8);
  }
  c.restore();
 }
@@ -15855,17 +15948,27 @@ function paintStormGustBurst(c,g,offset,f){
  c.restore();
 }
 function effects(c,g,offset){
- for(const f of g.effects)if(f.kind==='stormGustBurst')paintStormGustBurst(c,g,offset,f);
+ for(const f of g.effects){
+  if(f.kind==='stormGustBurst')paintStormGustBurst(c,g,offset,f);
+  if(f.kind==='kuroganeSoil')kuroganeSoil(c,f.x-offset,FLOOR,g.frame-f.start,f.seed);
+ }
  paintTatsumakiFunnel(c,g,offset);
 
  if(g.wall)paintIceWallColumn(c,g.wall.x-offset,FLOOR);
  for(const object of g.looseObjects)if(!object.manipulated&&(!g.metalLift||object.carry!==g.metalLift.move))paintLooseObject(c,object,offset);
  if(g.metalLift){
-  const p=g.p;
+  const p=g.p,age=g.frame-g.metalLift.start;
   for(const [i,entry] of g.metalLift.entries.entries()){
-   const at=g.liftPosition(entry,i),x=at.x-offset,y=FLOOR-at.y-(entry.actor?52:0);
-   magneticRay(c,p.x-offset+p.face*37,FLOOR-p.y-105,x,y,g.frame*.27+i,.72);
-   if(entry.item)paintLooseObject(c,{...entry.item,...at,angle:g.frame*.07+i},offset);
+   const at=g.liftPosition(entry,i),x=at.x-offset,y=FLOOR-at.y-(entry.actor?52:12);
+   kuroganeFilament(c,p.x-offset+p.face*37,FLOOR-p.y-105,x,y,g.frame*.27+i,.36);
+   if(entry.buried)kuroganeSoil(c,x,y+12,age-5,i,true);
+   if(entry.item){
+    const submerged=entry.buried?29*clamp(1-age/7,0,1):0;
+    if(submerged){c.save();c.beginPath();c.rect(0,0,W,FLOOR);c.clip();}
+    paintLooseObject(c,{...entry.item,...at,y:at.y-submerged,
+     angle:(entry.item.angle??0)+kuroganeAngle(age,i)},offset);
+    if(submerged)c.restore();
+   }
   }
  }
  const firePalette=g.ragingFlames?FIRE_PALETTES.blue:FIRE_PALETTES.orange;
@@ -15903,9 +16006,14 @@ function effects(c,g,offset){
   }else if(q.style==='dwarfAxe')paintFlyingAxe(c,x,y,g.frame*q.dir*.40);
   else if(q.style==='magMetal'){
    const trailY=q.bodyHurl?y-enemyHeight(q.actor)*.52:y;
-   magneticRay(c,x-q.dir*(q.bodyHurl?93:47),trailY-6,x,trailY,g.frame*.24,.94);
+   if(q.kurogane)kuroganeFilament(c,x-q.dir*42,y-1,x,y-12,g.frame*.24,.42);
+   else magneticRay(c,x-q.dir*(q.bodyHurl?93:47),trailY-6,x,trailY,g.frame*.24,.94);
    if(q.axe)paintFlyingAxe(c,x,y,g.frame*q.dir*.59);
-   else if(!q.actor)paintLooseObject(c,{kind:'metal',x:q.x,y:q.y,angle:g.frame*.39},offset);
+   else if(!q.actor){
+    const age=g.frame-q.fired;
+    const angle=(q.angle??0)+q.dir*(age*.052+Math.max(0,age-4)*.078);
+    paintLooseObject(c,{kind:'metal',...q.item,x:q.x,y:q.y,angle},offset);
+   }
   }
   else if(q.style==='jiraiBomb')paintJiraiBomb(c,g,q,offset);
   else if(q.style==='tornado')paintOtatsuFunnel(c,g,q,offset);else if(q.style==='engetsu'){
@@ -16623,7 +16731,7 @@ function paint(c,g,settings={}){
   c.fillStyle=magLauncherAge===0?'#f3d9ffc0':'#e5beff63';c.fillRect(0,0,W,H);
  }
  const form=g.currentGem(),gem=GEM[form],p=g.p,t=g.t;
- if(g.chargeGesture)paintChargeMeter(c,g,g.chargeGesture);
+ if(g.chargeGesture&&!g.metalLift)paintChargeMeter(c,g,g.chargeGesture);
  round(c,22,17,295,91,9,'#172a20ed');
  text(c,'REINA',39,41,14,'#f7efdc','left',true);
  text(c,g.options.heroHP?'HP LOCKED':Math.ceil(p.hp)+' / '+p.max,301,41,12,'#d4ddc3','right',true);
@@ -17569,7 +17677,10 @@ async function loadSprites(){
  for(const pose of Object.keys(ASSETS.fire))if(/^(?:enbu|hanabi|fireAir|houou|fireDash|karyu|kagero|soen|engetsu|kasha)\d+$/.test(pose))critical.push(['fire',pose]);
  for(const pose of Object.keys(ASSETS.ice))if(/^(?:hyoka|hyochu|shimo|nadare(?:Kip)?|usugori|ryu|fubuki|hyoheki)\d+$/.test(pose))critical.push(['ice',pose]);
  for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku|shidare|hyakka)\d+$/.test(pose))critical.push(['normal',pose]);
- await Promise.all(critical.map(([form,key])=>loadSprite(form,key)));
+ await Promise.all([
+  ...critical.map(([form,key])=>loadSprite(form,key)),
+  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;})
+ ]);
 }
 async function warmSprites(){
  const queue=Object.entries(ASSETS).flatMap(([form,entries])=>Object.keys(entries).map(key=>[form,key]));
