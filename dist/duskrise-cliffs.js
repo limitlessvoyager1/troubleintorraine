@@ -1,0 +1,345 @@
+'use strict';
+const CLIFF_WIDTH = 1120, CLIFF_HEIGHT = 630;
+const cliffShelf = (left, right, y, kind = 'stone') => ({left, right, y, kind});
+const CLIFF_ROOMS = [
+  {name:'The Ascent', hint:'Climb to the high trail. Press Up or Jump to pull up from a ledge.',
+    start:[130,1440], bottom:1440,
+    shelves:[cliffShelf(0,405,1440),cliffShelf(385,560,1310),cliffShelf(555,790,1170),cliffShelf(385,580,1030,'loose'),
+      cliffShelf(180,380,890),cliffShelf(360,620,750),cliffShelf(600,760,600),cliffShelf(745,1120,455)],
+    exit:[1040,455,1]},
+  {name:'Windcut Traverse', hint:'Head left along the shelf. Jump the gap or take the lower route.',
+    start:[1040,405], bottom:540,
+    shelves:[cliffShelf(650,1120,405),cliffShelf(0,540,405),cliffShelf(480,702,520)],
+    back:[1092,405,0,950,455], exit:[70,405,2]},
+  {name:'Twilight Cavern', hint:'Descend, cross the cavern, then climb toward the light. Watch for falling stone.',
+    start:[65,390], bottom:590,
+    shelves:[cliffShelf(0,200,390),cliffShelf(195,370,480),cliffShelf(350,650,570),
+      cliffShelf(665,816,485,'loose'),cliffShelf(810,935,405),cliffShelf(925,1120,340)],
+    back:[26,390,1,145,405], exit:[1055,340,3]},
+  {name:'The Summit', hint:'Defeat the guardian. Dodge its wind-up and strike while it recovers.',
+    start:[105,404], bottom:404, shelves:[cliffShelf(0,990,404)],
+    back:[22,404,2,1008,340]}
+];
+const cliffClamp = (value, lo, hi) => Math.min(hi,Math.max(lo,value));
+const cliffMix = (a,b,t) => a + (b-a)*t;
+
+class DuskriseCliffs {
+  constructor() { this.enter(0); }
+  enter(index,x,y) {
+    this.index=index;
+    this.room=CLIFF_ROOMS[index];
+    const [spawnX,spawnY]=this.room.start;
+    this.hero={x:x??spawnX,y:y??spawnY,vx:0,vy:0,face:index===1?-1:1,hp:100,ground:null,jumps:0,guard:0,swing:0,dodge:0,hurt:0,ledge:null,climb:0};
+    this.hero.ground=this.room.shelves.find(s=>s.y===this.hero.y&&this.hero.x>=s.left&&this.hero.x<=s.right)??null;
+    this.floorState=new Map();
+    this.time=0;
+    this.rock=null;
+    this.rockDelay=0;
+    this.cleared=false;
+    this.camera=this.viewY();
+    this.boss=index===3?{x:810,hp:100,face:-1,phase:'approach',timer:0,flash:0}:null;
+  }
+  viewY() {
+    return this.index===0?cliffClamp(this.hero.y-455,0,920):0;
+  }
+  loseHealth(amount,direction) {
+    const p=this.hero;
+    if(p.hurt||p.dodge)return;
+    p.hp-=amount;
+    p.hurt=.56;
+    p.vx=direction*250;
+    p.vy=-180;
+    p.ground=null;
+    p.ledge=null;
+    p.climb=0;
+    if(p.hp<=0)this.enter(this.index);
+  }
+  tick(dt,input) {
+    const p=this.hero;
+    this.time+=dt;
+    if(input.restart){this.enter(this.cleared?0:this.index);return;}
+    if(this.cleared)return;
+    for(const key of ['swing','dodge','hurt','guard'])p[key]=Math.max(0,p[key]-dt);
+    for(const [shelf,left] of this.floorState)this.floorState.set(shelf,left-dt);
+    const active=shelf=>(this.floorState.get(shelf)??1)>0;
+    if(p.ledge){
+      const {shelf,edge,side}=p.ledge;
+      if(!active(shelf)||(input.down&&!p.climb)){
+        p.ledge=null;p.climb=0;p.vy=65;p.guard=.26;
+      }else if(p.climb||input.up||input.jump){
+        p.climb+=dt;
+        const lift=cliffClamp(p.climb/.35,0,1);
+        const settle=cliffClamp((p.climb-.25)/.23,0,1);
+        p.x=edge+side*cliffMix(-15,28,settle);
+        p.y=shelf.y+cliffMix(65,0,lift);
+        if(p.climb>=.48){p.climb=0;p.ledge=null;p.ground=shelf;p.jumps=0;}
+      }
+    }else{
+      if(p.ground&&!active(p.ground))p.ground=null;
+      if(input.attack&&!p.swing&&!p.hurt&&!p.dodge)p.swing=.30;
+      if(input.dodge&&!p.dodge&&!p.hurt&&!p.swing){p.dodge=.36;p.guard=.38;}
+      if(input.move&&!p.hurt&&!p.dodge)p.face=Math.sign(input.move);
+      if(!p.hurt)p.vx=p.dodge?390*p.face:(input.move??0)*(p.swing?135:285);
+      if(this.index===1&&!p.ground&&p.x>520&&p.x<700)p.vx+=45*Math.sin(this.time*2.5);
+      if(input.jump&&(p.ground||p.jumps<2)&&!p.hurt){
+        p.jumps=p.ground?1:Math.max(1,p.jumps)+1;
+        p.ground=null;p.vy=p.jumps===2?-450:-550;
+      }
+      const oldX=p.x, oldY=p.y;
+      p.x=cliffClamp(p.x+p.vx*dt,12,CLIFF_WIDTH-12);
+      if(p.ground&&(p.x<p.ground.left||p.x>p.ground.right)){p.ground=null;p.jumps=1;}
+      if(!p.ground){
+        p.vy+=1280*dt;p.y+=p.vy*dt;
+        if(p.vy>=0){
+          const floor=this.room.shelves.filter(s=>active(s)&&p.x>=s.left&&p.x<=s.right&&oldY<=s.y&&p.y>=s.y).sort((a,b)=>a.y-b.y)[0];
+          if(floor){p.y=floor.y;p.vy=0;p.ground=floor;p.jumps=0;}
+        }
+        if(!p.ground&&!p.guard&&!p.hurt&&input.move){
+          const side=Math.sign(input.move);
+          const shelf=this.room.shelves.find(s=>{
+            const edge=side>0?s.left:s.right;
+            return active(s)&&(edge-oldX)*side>=0&&Math.abs(edge-p.x)<23&&p.y-s.y>23&&p.y-s.y<87;
+          });
+          if(shelf){
+            const edge=side>0?shelf.left:shelf.right;
+            p.ledge={shelf,edge,side};p.x=edge-side*15;p.y=shelf.y+65;p.vx=p.vy=0;
+          }
+        }
+      }
+    }
+    const shelf=p.ground??p.ledge?.shelf;
+    if(shelf?.kind==='loose'&&!this.floorState.has(shelf))this.floorState.set(shelf,.8);
+    for(const [loose,left] of this.floorState)if(left < -2.8 && shelf!==loose)this.floorState.delete(loose);
+    if(p.y>this.room.bottom+240){this.enter(this.index);return;}
+    if(this.index===2)this.tickRock(dt);
+    if(this.boss)this.tickBoss(dt);
+    if(this.hero!==p)return;
+    this.camera=cliffMix(this.camera,this.viewY(),Math.min(1,dt*8));
+    const portal=[this.room.exit,this.room.back].find(link=>link&&Math.abs(p.x-link[0])<44&&p.ground?.y===link[1]);
+    if(portal&&(!this.boss||input.up)&&(!this.room.back||portal!==this.room.back||input.up)){
+      this.enter(portal[2],portal[3],portal[4]);
+    }
+  }
+  tickRock(dt) {
+    const p=this.hero;
+    this.rockDelay=Math.max(0,this.rockDelay-dt);
+    if(!this.rock&&!this.rockDelay&&p.x>285&&p.x<670){
+      this.rock={x:p.x,time:0};this.rockDelay=2.5;
+    }
+    if(!this.rock)return;
+    const r=this.rock;
+    r.time+=dt;
+    const y=25+Math.max(0,r.time-.7)*790;
+    if(r.time>.7&&Math.abs(r.x-p.x)<35&&Math.abs(y-(p.y-35))<42)this.loseHealth(22,p.x<r.x?-1:1);
+    if(y>620)this.rock=null;
+  }
+  tickBoss(dt) {
+    const b=this.boss,p=this.hero;
+    b.timer-=dt;b.flash=Math.max(0,b.flash-dt);
+    const distance=p.x-b.x;
+    if(p.swing>.13&&p.swing<.23&&!b.flash&&Math.abs(distance)<120&&Math.abs(p.y-404)<100&&distance*p.face<0){
+      b.hp=Math.max(0,b.hp-(b.phase==='recover'?17:9));b.flash=.24;
+      if(!b.hp){this.cleared=true;return;}
+    }
+    if(b.phase==='approach'){
+      b.face=Math.sign(distance)||b.face;
+      if(Math.abs(distance)>120)b.x=cliffClamp(b.x+b.face*135*dt,72,920);
+      else{b.phase='tell';b.timer=b.hp>45?.66:.47;}
+    }else if(b.phase==='tell'&&b.timer<=0){
+      b.phase='strike';b.timer=.17;
+      if(Math.abs(distance)<170&&distance*b.face> -30&&Math.abs(p.y-404)<85)this.loseHealth(24,b.face);
+    }else if(b.phase==='strike'&&b.timer<=0){b.phase='recover';b.timer=.76;}
+    else if(b.phase==='recover'&&b.timer<=0)b.phase='approach';
+  }
+}
+if(typeof module!=='undefined')module.exports={DuskriseCliffs,CLIFF_ROOMS};
+
+function startDuskrise(canvas, assets, renderSprite) {
+  const game=new DuskriseCliffs(), c=canvas.getContext('2d');
+  const backgrounds=CLIFF_ROOMS.map((_,index)=>{
+    const image=new Image();
+    image.src='duskrise-'+(index+1)+'.png';
+    return image;
+  });
+  const keys=new Set(), pressed=new Set();
+  const bindings=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','Space','KeyJ','KeyX','KeyR']);
+  function setKey(key,down){
+    if(down){if(!keys.has(key))pressed.add(key);keys.add(key);}
+    else keys.delete(key);
+  }
+  for(const [event,down] of [['keydown',true],['keyup',false]]){
+    window.addEventListener(event,e=>{if(bindings.has(e.code)){e.preventDefault();e.stopImmediatePropagation();setKey(e.code,down);}},true);
+  }
+  window.addEventListener('blur',()=>{keys.clear();pressed.clear();});
+  for(const button of document.querySelectorAll('[data-cliff-key]')){
+    button.addEventListener('pointerdown',e=>{button.setPointerCapture(e.pointerId);setKey(button.dataset.cliffKey,true);});
+    for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,()=>setKey(button.dataset.cliffKey,false));
+  }
+
+  function shelfShape(s,image) {
+    if(game.index===3&&image.naturalWidth)return;
+    const width=s.right-s.left;
+    const loose=s.kind==='loose';
+    const depth=loose?48:Math.min(122,63+width*.18);
+    const rooted=game.index===0&&s.y!==1440;
+    const root=rooted?Math.min(1120,Math.max(770,s.right+85)):s.right;
+    c.save();
+    c.beginPath();
+    c.moveTo(s.left,s.y);c.lineTo(s.right,s.y);
+    c.lineTo(root,s.y+depth*.41);c.lineTo(root-12,s.y+depth*.91);
+    c.lineTo(s.left+width*.57,s.y+depth);c.lineTo(s.left+width*.48,s.y+depth*.81);
+    c.lineTo(s.left+width*.32,s.y+depth*.78);c.lineTo(s.left+width*.27,s.y+depth*.62);
+    c.lineTo(s.left+13,s.y+depth*.51);c.lineTo(s.left+19,s.y+depth*.38);
+    c.lineTo(s.left+4,s.y+depth*.25);c.closePath();c.clip();
+    const rockWidth=root-s.left;
+    c.fillStyle='#46364b';c.fillRect(s.left,s.y,rockWidth,depth);
+    if(image.naturalWidth){
+      for(let x=s.left;x<root;x+=88){
+        const offset=(x*13+s.y*7)%100/100;
+        const sx=image.naturalWidth*(.72+offset*.12);
+        const sy=image.naturalHeight*(.52+offset*.19);
+        c.drawImage(image,sx,sy,image.naturalWidth*.13,image.naturalHeight*.16,x,s.y,88,depth);
+      }
+    }
+    const shade=c.createLinearGradient(0,s.y,0,s.y+depth);
+    shade.addColorStop(0,'#c18b7456');shade.addColorStop(.38,'#20152312');shade.addColorStop(1,'#170d209d');
+    c.fillStyle=shade;c.fillRect(s.left,s.y,rockWidth,depth);
+    for(let i=0;i<width-20;i+=32){
+      const stagger=Math.sin(i+s.left)*8;
+      line([[s.left+i+8,s.y+4],[s.left+i+stagger,s.y+depth*.28],[s.left+i+5+stagger,s.y+depth*.76]],'#231a2c6b',1.5);
+    }
+    c.strokeStyle=s.kind==='loose'?'#ddb07c':'#cf9c87';c.lineWidth=3;
+    c.beginPath();c.moveTo(s.left,s.y+1);
+    for(let x=s.left+13;x<s.right;x+=13)c.lineTo(x,s.y+2+Math.sin(x*.07)*1.6);
+    c.lineTo(s.right,s.y+1);c.stroke();
+    c.restore();
+  }
+
+  function line(points,color,width){
+    c.lineJoin='round';c.lineCap='round';c.strokeStyle=color;c.lineWidth=width;
+    c.beginPath();c.moveTo(...points[0]);for(const point of points.slice(1))c.lineTo(...point);c.stroke();
+  }
+
+  function ledgePose(p) {
+    const {edge,side,shelf}=p.ledge, t=cliffClamp(p.climb/.48,0,1);
+    c.save();c.translate(edge,shelf.y);c.scale(side,1);
+    const x=(p.x-edge)*side,y=p.y-shelf.y;
+    const shoulder=[x-3,y-39], hip=[x-6,y-21];
+    const head=[x-1,y-49];
+    line([[head[0]-4,head[1]], [head[0]-15,head[1]+8], [head[0]-23,head[1]+15+Math.sin(game.time*7)*3]],'#272d75',12);
+    line([hip,[x+5,y-12],[t>.40?13:x+8,t>.40?-3:y-4],[x+12,y-1]],'#a56e59',8);
+    line([hip,[x-12,y-11],[x-5,y+1]],'#c9906d',8);
+    line([[x-5,y+1],[x+1,y+1]],'#39282d',5);
+    line([shoulder,hip,[x-12,y-8]],'#201c29',16);
+    line([[x-10,y-28],[x+2,y-26]],'#e2bf9b',4);
+    line([[x-6,y-22],[x-26,y-8]],'#513833',5);
+    c.fillStyle='#d6a384';c.beginPath();c.ellipse(head[0],head[1],6,8,.15,0,Math.PI*2);c.fill();
+    line([[head[0]-4,head[1]-5],[head[0]+3,head[1]-6]],'#333f99',7);
+    const grip=t>.72?10:2;
+    const elbow=[cliffMix(-12,12,t),cliffMix(10,-12,t)];
+    line([[shoulder[0]+4,shoulder[1]-2],[elbow[0]+5,elbow[1]-3],[grip+7,-3]],'#9f6c58',5);
+    line([shoulder,elbow,[grip,-2]],'#cd9678',6);
+    line([elbow,[grip,-2]],'#51403d',4);
+    line([[grip-2,-1],[grip+4,-1]],'#e3ac87',4);
+    c.restore();
+  }
+
+  function marker(link,label) {
+    if(!link)return;
+    c.fillStyle='#f7d5a8';
+    c.font='bold 14px system-ui';c.textAlign='center';
+    c.fillText(label,link[0],link[1]-28);
+    c.fillText('◆',link[0],link[1]-8);
+  }
+
+  function paint() {
+    const room=game.room,p=game.hero,image=backgrounds[game.index];
+    c.fillStyle='#272036';c.fillRect(0,0,CLIFF_WIDTH,CLIFF_HEIGHT);
+    if(image.naturalWidth){
+      const scale=Math.max(CLIFF_WIDTH/image.width,CLIFF_HEIGHT/image.height);
+      const w=image.width*scale,h=image.height*scale;
+      c.drawImage(image,(CLIFF_WIDTH-w)/2,-(h-CLIFF_HEIGHT)*(game.index===0?game.camera/920:.5),w,h);
+    }
+    c.fillStyle=game.index===2?'#170c2942':'#24142b30';c.fillRect(0,0,1120,630);
+    c.save();c.translate(0,-game.camera);
+    for(const shelf of room.shelves){
+      const life=game.floorState.get(shelf);
+      if(life!==undefined&&life<=0)continue;
+      c.save();
+      if(life!==undefined)c.translate(Math.sin(game.time*65)*1.7,0);
+      shelfShape(shelf,image);c.restore();
+    }
+    marker(room.exit,['Traverse','Cavern','Summit'][game.index]);
+    if(room.back){
+      const shown=[...room.back];shown[0]=cliffClamp(shown[0],58,1062);
+      marker(shown,'↑ Back');
+    }
+    if(game.rock){
+      const {x,time}=game.rock,y=25+Math.max(0,time-.7)*790;
+      c.fillStyle=time<.7?'#ffba6360':'#676077';
+      if(time<.7){c.fillRect(x-2,45,4,520);c.fillRect(x-25,564,50,6);}
+      c.beginPath();c.moveTo(x-19,y-8);c.lineTo(x+10,y-11);c.lineTo(x+19,y+5);
+      c.lineTo(x+7,y+18);c.lineTo(x-16,y+13);c.closePath();c.fill();
+    }
+    if(game.boss&&!game.cleared){
+      const b=game.boss;
+      const pose=b.phase==='strike'?'bash1':b.phase==='tell'?'bash0':'idle';
+      const s=assets.troll?.[pose]??assets.troll?.idle;
+      if(s){
+        c.save();c.filter=b.phase==='tell'?'brightness(1.25) sepia(.7)':'brightness(.67) saturate(.5)';
+        renderSprite(c,s,b.x,404,b.face>0,b.phase==='recover'?b.face*.12:0,b.flash>0);c.restore();
+      }
+      if(b.phase==='tell'){
+        c.fillStyle='#fbaf6480';c.fillRect(b.face>0?b.x:b.x-170,400,170,4);
+      }
+    }
+    if(p.ledge)ledgePose(p);
+    else{
+      const pose=p.hurt?'stagger':p.dodge?'dodge1':p.swing?'combo'+(p.swing>.22?0:p.swing>.13?1:2):
+        !p.ground?(p.jumps===2?'spin1':p.vy<0?'jump1':'jump3'):
+        Math.abs(p.vx)>5?'run'+Math.floor(game.time*12)%4:'idle';
+      const sprite=assets.normal[pose]??assets.normal.idle;
+      c.save();c.translate(p.x,p.y);c.scale(.58,.58);
+      renderSprite(c,sprite,0,0,p.face<0);c.restore();
+    }
+    if(p.swing>.1&&p.swing<.24){
+      c.strokeStyle='#ffcf9799';c.lineWidth=4;c.beginPath();
+      c.ellipse(p.x+p.face*25,p.y-42,58,34,p.face*-.35,p.face>0?-1:2,p.face>0?1:4);c.stroke();
+    }
+    c.restore();
+    c.textAlign='left';c.fillStyle='#211829e8';c.fillRect(22,18,335,74);
+    c.font='bold 20px system-ui';c.fillStyle='#ffdfbb';c.fillText(room.name,38,47);
+    c.font='14px system-ui';c.fillStyle='#f5decf';c.fillText(game.cleared?'Summit cleared':('Duskrise Cliffs · '+(game.index+1)+' of 4'),38,69);
+    c.fillStyle='#713f63';c.fillRect(38,77,170,5);c.fillStyle='#ebb084';c.fillRect(38,77,1.7*p.hp,5);
+    if(game.boss&&!game.cleared){
+      c.fillStyle='#211829e8';c.fillRect(800,18,296,60);
+      c.font='bold 17px system-ui';c.fillStyle='#ffdfbb';c.fillText('Summit Guardian',816,44);
+      c.fillStyle='#684253';c.fillRect(816,55,256,7);c.fillStyle='#e29367';c.fillRect(816,55,2.56*game.boss.hp,7);
+    }
+    c.fillStyle='#211829e8';c.fillRect(20,580,1080,36);c.fillStyle='#ffdfbb';c.textAlign='center';
+    c.font='16px system-ui';c.fillText(game.cleared?'Duskrise Cliffs cleared · Press R to replay':room.hint,560,603);
+  }
+
+  let last=null, accumulator=0, padButtons=[];
+  function frame(time){
+    accumulator+=last===null?0:Math.min(.08,(time-last)/1000);last=time;
+    const pad=Array.from(navigator.getGamepads?.()??[]).find(Boolean);
+    const down=index=>Boolean(pad?.buttons[index]?.pressed);
+    const tapped=index=>down(index)&&!padButtons[index];
+    while(accumulator>=1/60){
+      const stick=pad?.axes[0]??0;
+      const move=(keys.has('ArrowRight')||keys.has('KeyD')||down(15)?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')||down(14)?1:0);
+      game.tick(1/60,{
+        move:move||(Math.abs(stick)>.27?stick:0),
+        jump:pressed.has('Space')||tapped(1), up:keys.has('ArrowUp')||keys.has('KeyW')||down(12),
+        down:keys.has('ArrowDown')||keys.has('KeyS')||down(13), attack:pressed.has('KeyJ')||tapped(2),
+        dodge:pressed.has('KeyX')||tapped(0),restart:pressed.has('KeyR')||tapped(9)
+      });
+      pressed.clear();padButtons=Array.from(pad?.buttons??[],button=>button.pressed);
+      accumulator-=1/60;
+    }
+    paint();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}

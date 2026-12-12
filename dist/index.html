@@ -53,7 +53,7 @@ summary{cursor:pointer;color:var(--light)}
 <main>
 <header>
 <div><p>Trouble in Torraine</p><h1>Sunny Glade</h1></div>
-<div class="tools"><span id="pad-state">Controller ready</span><button class="primary" id="panel-button" aria-controls="developer" aria-expanded="false">Developer panel</button></div>
+<div class="tools"><span id="pad-state">Controller ready</span><a style="color:var(--light)" id="duskrise-link" href="?level=duskrise">Duskrise Cliffs</a><button class="primary" id="panel-button" aria-controls="developer" aria-expanded="false">Developer panel</button></div>
 </header>
 <div class="layout">
 <section class="game" aria-label="Sunny Glade game">
@@ -137,6 +137,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="marsh-platforms.js"></script>
 <script src="marsh-plants.js"></script>
 <script src="mirkmire-marsh.js"></script>
+<script src="duskrise-cliffs.js"></script>
 <script src="terror-dactyl.js"></script>
 <script src="treetops.js"></script>
 <script src="hero-launchers.js"></script>
@@ -18272,6 +18273,7 @@ for(const button of panel.querySelectorAll('[data-dwarf]'))button.addEventListen
 });
 const gameplayKeys=new Set([...Object.keys(KEY_COMMANDS),'ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyC','KeyA','KeyD']);
 window.addEventListener('keydown',e=>{
+ if(levelLink==='duskrise')return;
  if(e.code==='Escape'){e.preventDefault();if(!e.repeat){if(panel.hidden)togglePanel(true);else resumePlay();}return;}
  if(e.code==='F3'&&g.ruins?.marsh){
   e.preventDefault();
@@ -18617,6 +18619,20 @@ function loop(time){
  requestAnimationFrame(loop);
 }
 loadSprites().then(()=>{
+ if(levelLink==='duskrise'){
+   document.title='Duskrise Cliffs · Trouble in Torraine';
+   document.querySelector('h1').textContent='Duskrise Cliffs';
+   canvas.setAttribute('aria-label','Duskrise Cliffs side-scrolling playtest');
+   document.querySelector('#loading').hidden=true;
+   document.querySelector('#panel-button').hidden=true;
+   document.querySelector('#pad-state').hidden=true;
+   document.querySelector('#duskrise-link').textContent='Return to Sunny Glade';
+   document.querySelector('#duskrise-link').href='?level=glade';
+   document.querySelector('.touch').innerHTML='<div><button data-cliff-key="ArrowLeft">Left</button><button data-cliff-key="ArrowRight">Right</button><button data-cliff-key="ArrowUp">Climb</button><button data-cliff-key="ArrowDown">Drop</button></div><div><button data-cliff-key="Space">Jump</button><button data-cliff-key="KeyJ">Attack</button><button data-cliff-key="KeyX">Dodge</button><button data-cliff-key="KeyR">Retry</button></div>';
+   document.querySelector('details').innerHTML='<summary>Duskrise Cliffs controls</summary><p>Move with Left/Right, A/D, the D-pad, or the left stick. Jump with Space or Circle, and press again in the air to double jump. Move into a ledge to grab it. Press Up or Jump to pull up, or Down to drop. Attack with J or Square, dodge with X or Cross, and retry with R or Options.</p>';
+   startDuskrise(canvas,art,sprite);
+   return;
+ }
  paint(ctx,g);
  ready=true;$('#loading').hidden=true;refresh();requestAnimationFrame(loop);
  void warmSprites();
