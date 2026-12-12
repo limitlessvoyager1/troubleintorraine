@@ -1872,7 +1872,7 @@ class Glade{
    this.d=this.makeRingoOni(1940);
    this.extraMoths=[this.makeMoth(1620,110,MOTH.hover)];
    this.extraBeetles=[this.makeVoltBeetle(2170)];
-   this.extraJackets=[this.makeYellowJacket(1300,1),this.makeYellowJacket(2035,2)];
+   this.extraJackets=[this.makeYellowJacket(1300,1)];
   }
   if(mode.startsWith('jacket')){
    this.d=this.makeYellowJacket(1800);
@@ -1950,7 +1950,7 @@ class Glade{
   const statues=this.ruins?.guardians.filter(e=>e.hp>0&&!e.guardian.decoy)??[];
   const statueTokens=statues.filter(e=>e.guardian.move&&!e.guardian.move.counter).length*STATUE_GUARDIAN.tokens;
   return {active:active+bees+melee.filter(e=>e.move&&!e.tree).length+(tree&&this.d.tree.move?RINGO_ONI.tokens:0)+spiritTokens(this)+statueTokens,
-   limit:spirits||statues.length?3:jacket.length===6||guards.some(x=>x.guardAI.heavy)||tree&&(jacket.length+moths.length+beetles.length)>0?3:tree||jacket.length||guards.length>=2||families>=2||moths.length>=3||beetles.length>=3||melee.length?2:1};
+   limit:this.options.practiceEnemy==='wild'&&!this.ruins?2:spirits||statues.length?3:jacket.length===6||guards.some(x=>x.guardAI.heavy)||tree&&(jacket.length+moths.length+beetles.length)>0?3:tree||jacket.length||guards.length>=2||families>=2||moths.length>=3||beetles.length>=3||melee.length?2:1};
 
  }
  makeRingoOni(x){
@@ -2701,6 +2701,17 @@ class Glade{
  }
  enemies(){return this.encounterEnemies().filter(actor=>actor.moth?.phase!=='hidden'&&!snakeHidden(actor)&&!colossusHidden(actor));}
  encounterLocked(){return this.encounterEnemies().some(actor=>actor.hp>0);}
+ // Ringo Oni is rooted and solid: Reina stops at its trunk instead of
+ // walking into the sprite. Jumps over it and teleports through it still work.
+ limitRingoBody(previousX){
+  const e=this.d,p=this.p;
+  if(this.ruins||!e?.tree||e.hp<=0||p.y>=RINGO_ONI.height*.62||p.ringoStuck)return;
+  const gap=RINGO_ONI.radius+26,dx=p.x-e.x;
+  if(Math.abs(dx)>=gap)return;
+  const side=Math.sign(dx)||Math.sign(previousX-e.x)||-e.face;
+  p.x=clamp(e.x+side*gap,29,WORLD-29);
+  if(Math.sign(p.recoil)===-side)p.recoil=0;
+ }
  limitEncounterExit(from,to){
   if(from<W||from>=ARENA_END||to>=W&&to<ARENA_END||!this.encounterLocked())return to;
   this.encounterExitUntil=this.frame+90;
@@ -3788,8 +3799,9 @@ class Glade{
   if(target.snake&&amount>0)snakeTookHit(this,target,dir,element);
   if(target.hp<=0&&target.denjiBerserk)this.endDenjiBerserk(target,true);
   const previous=fireMove?this.effects.findLast(f=>f.kind==='number'&&f.which===which&&f.start===this.frame):null;
-  if(fireMove&&!this.ruins?.marsh)this.effects=this.effects.filter(f=>f.kind!=='number'||f.which!==which||f.anchor);
-  if(this.ruins?.marsh)marshDamageNumber(this,target,amount,which);
+  const chainNumbers=this.ruins?.marsh||!this.ruins&&!target.snake&&!source?.snake;
+  if(fireMove&&!chainNumbers)this.effects=this.effects.filter(f=>f.kind!=='number'||f.which!==which||f.anchor);
+  if(chainNumbers)marshDamageNumber(this,target,amount,which);
   else if(target.snake||source?.snake)snakeDamageNumber(this,target,amount,which,snakeDamageTop);
   else this.fx('number',target.x,target.y+(which==='hero'?113:enemyHeight(target)),
    {amount:previous?Math.round((previous.amount+amount)*100)/100:amount,which,life:43});
@@ -9392,6 +9404,7 @@ class Glade{
   // Moves that set Reina's position directly must also stop at the encounter exit.
   const exitX=this.limitEncounterExit(previousX,this.p.x);
   if(exitX!==this.p.x){this.p.x=exitX;this.p.recoil=0;}
+  this.limitRingoBody(previousX);
   if(this.d.tree||this.ringoSeeds.length||this.ringoSap.length)this.ringoSwordContact(this.p.move);
   this.updateRingoSeeds();
   this.interceptHeavyMissiles();
@@ -12228,8 +12241,8 @@ function paintRingoHazards(c,g,offset,front){
    ellipse(c,x+side*18,y+3,19,4,'#d88718be');
    stroke(c,x+side*7,y+4,x+side*25,y-7,'#fab449',2.3);
   }
-  bar(c,x-26,y-135,52,remaining,'#ffc953');
-  text(c,'STUCK IN SAP',x,y-144,10,'#fff0b6','center',true);
+  bar(c,x-26,y-REINA_STANDING_HEIGHT-30,52,remaining,'#ffc953');
+  text(c,'STUCK IN SAP',x,y-REINA_STANDING_HEIGHT-39,11,'#fff0b6','center',true);
  }
 }
 function paintEnemyBody(c,g,offset,t,shadow=true){
@@ -16837,7 +16850,8 @@ function paintMothEffects(c,g,offset){
   }
  }
  if(g.p.chokedUntil>g.frame){
-  const x=g.p.x-offset,y=FLOOR-g.p.y-126;
+  // Above her head (and above the sap label when both apply), not across her face.
+  const x=g.p.x-offset,y=FLOOR-g.p.y-REINA_STANDING_HEIGHT-(g.p.ringoStuck?62:28);
   text(c,'CHOKED',x,y,13,'#dcf7a4','center',true);
  }
 }
