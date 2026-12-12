@@ -1373,7 +1373,7 @@ const YELLOW_JACKET=Object.freeze({
  weights:[[10,50,10,0,30],[50,0,15,10,25],[30,0,0,20,50]]
 });
 const JACKET_ACTIONS=['strafe','flurry','drop','wall','reposition'];
-const RINGO_ONI=Object.freeze({
+const RINGO_ONI=Object.freeze({lyingGap:66,
  height:251,radius:69,combos:7,walk:205*.35,decision:40,turn:20,idle:.20,
  fire:1.40,lightning:1.40,earth:.70,burn:1.50,stagger:20,daze:64,heavyForce:410,
  tokens:2,close:W/6,near:W/4,far:W/2,flinchGap:14,
@@ -2731,9 +2731,18 @@ class Glade{
  limitRingoBody(previousX){
   const e=this.d,p=this.p;
   if(this.ruins||!e?.tree||e.hp<=0||p.y>=RINGO_ONI.height*.62||p.ringoStuck)return;
-  const gap=RINGO_ONI.radius+26,dx=p.x-e.x;
+  // Reina knocked down or out is lying flat: Ringo stops beside her instead
+  // of standing on her, and she is never shoved along the ground.
+  const lying=p.hp<=0||p.down>this.frame;
+  const gap=RINGO_ONI.radius+(lying?RINGO_ONI.lyingGap:26),dx=p.x-e.x;
   if(Math.abs(dx)>=gap)return;
   const side=Math.sign(dx)||Math.sign(previousX-e.x)||-e.face;
+  if(lying){
+   const [low,high]=this.clockworkBounds();
+   e.x=clamp(p.x-side*gap,low,high);
+   if(e.tree?.state==='lumber')e.tree.state='idle';
+   return;
+  }
   p.x=clamp(e.x+side*gap,29,WORLD-29);
   if(Math.sign(p.recoil)===-side)p.recoil=0;
  }
@@ -11156,7 +11165,7 @@ function paintHeroHandGear(c,g,placement,key,light){
 function stormArrowGrip(g,placement){
  const {form,pose,key}=placement,m=g.p.move;
  if(form!=='storm'||!(isStormArrow(m)||isStormArrowCharge(g.chargeGesture)))return null;
- if(pose==='power0')return {fist:stormLauncherPoint(STORM_BRACE,key.launcherAngle??0),reach:8,angle:1.38,scale:.3};
+ if(pose==='power0')return {fist:stormLauncherPoint(STORM_BRACE,key.launcherAngle??0),reach:8,angle:STORM_BRACE_BLADE,scale:.3};
  return /^(shot[0-3]|power[1-3])$/.test(pose)?HERO_GRIPS.stormShot:null;
 }
 function spritePixelSize(placement){
@@ -13626,6 +13635,9 @@ function paintShippuEffects(c,g,offset){
  }
 }
 const STORM_MUZZLE=[205,58],STORM_GRIP=[51,161],STORM_BRACE=[175,73];
+// While the storm arrow is braced the sword rides under the launcher, angled
+// forward and down clear of her body so it stays in view.
+const STORM_BRACE_BLADE=.55;
 function stormLauncherPoint(point,angle){
  const [x,y]=armParts.stormLauncher.joint,dx=point[0]-x,dy=point[1]-y;
  return [x+dx*Math.cos(angle)-dy*Math.sin(angle),y+dx*Math.sin(angle)+dy*Math.cos(angle)];

@@ -4808,6 +4808,16 @@ test('Volt Beetles in the clearing give way to Ringo Oni, each other and Reina',
  beetle.y=120;beetle.x=1504;g.separateGladeCrowd();assert.equal(beetle.x,1504,'airborne beetles are left alone');
 });
 
+test('Ringo Oni stops beside a knocked-down Reina instead of standing on her',()=>{
+ const g=ringoPractice({ai:'idle'});
+ g.p.down=g.frame+120;g.p.y=0;const px=g.p.x;
+ g.d.x=px+20;g.limitRingoBody(px);
+ assert.equal(g.p.x,px,'Reina is not shoved while lying down');
+ assert(Math.abs(g.d.x-px)>=90,'Ringo keeps a lying-body gap');
+ g.p.down=0;g.p.hp=0;g.d.x=px-10;g.limitRingoBody(px);
+ assert.equal(g.p.x,px);assert(g.d.x<px);
+});
+
 test('Empty sap lasts six seconds, and stepping in near expiry starts a fresh three-second lock',()=>{
  const open=()=>{
   const g=ringoPractice({ai:'idle'});
