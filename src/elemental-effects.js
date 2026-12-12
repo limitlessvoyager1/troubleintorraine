@@ -453,7 +453,7 @@
      const innerGlow=Math.max(0,1.15-d/5)**2;
      const ripple=Math.max(0,1-Math.abs(d-(2+scan*3))/1.18)*.14;
      front[j]=216+28*innerGlow;front[j+1]=130+82*innerGlow;front[j+2]=255;
-     front[j+3]=255*(innerGlow*.55*beat*glow+ripple*beat);
+     front[j+3]=255*(innerGlow*.39*beat*glow+ripple*beat);
      continue;
     }
     const d=outer[i]/r;
@@ -467,7 +467,7 @@
     const rim=Math.max(0,1.26-d/3.35)**2;
     const halo=Math.max(0,1-d/reach)**2*.47*beat;
     back[j]=129+110*rim+61*ring;back[j+1]=51+164*rim+92*ring;back[j+2]=255;
-    back[j+3]=255*clamp(rim*.95+.82*ring+halo);
+    back[j+3]=255*clamp(rim*.72+.69*ring+halo);
    }
   }
   field.bc.putImageData(paintBack,0,0);field.fc.putImageData(paintFront,0,0);
@@ -557,6 +557,52 @@
    const spark=pts[Math.floor(flow*20)];
    c.beginPath();c.ellipse(...spark,1.8,1.6,0,0,TAU);
    c.fillStyle=magneticColor('242,200,255',.54*Math.sin(Math.PI*flow));c.fill();
+  }
+  c.restore();
+ }
+ function paintMagneticFlux(c,x,y,u,v,frame,intensity=.82){
+  const dx=u-x,dy=v-y,len=Math.hypot(dx,dy);
+  if(len<2)return;
+  const nx=-dy/len,ny=dx/len;
+  const palette=['#8755d5','#bc82ed','#edd6ff'];
+  c.save();
+  c.globalCompositeOperation='screen';c.lineJoin='round';c.lineCap='round';
+  for(let strand=0;strand<4;strand++){
+   const seeded=Math.floor((frame+strand)/4)*13+strand*87;
+   const rough=clamp(len*.065,4,19),width=strand===0?1.12:.59;
+   const base=electricChannel(x,y,u,v,seeded,rough*(strand===0?.71:1.04));
+   const points=base.map(([px,py],i)=>{
+    const t=i/(base.length-1),trail=Math.sin(Math.PI*t)*((strand-1.5)*rough*.88+
+     Math.sin(t*7.3-frame*.16+strand*1.72)*rough*.49);
+    return [px+nx*trail,py+ny*trail];
+   });
+   const strength=intensity*(strand===0?.92:.62)*(.73+.27*Math.sin(frame*.49+strand*2.7)**2);
+   const tone=c.createLinearGradient(x,y,u,v);
+   tone.addColorStop(0,magneticColor('224,178,255',strength));
+   tone.addColorStop(.24,magneticColor('179,110,239',strength*.51));
+   tone.addColorStop(.67,magneticColor('184,101,239',strength*.58));
+   tone.addColorStop(1,magneticColor('239,207,255',strength*.95));
+   magneticStroke(c,points,magneticColor('141,69,219',strength*.12),width*10);
+   magneticStroke(c,points,magneticColor('164,96,235',strength*.23),width*4.6);
+   magneticStroke(c,points,tone,width*1.5);
+   const at=positive(strand*.21-frame*.046),head=Math.floor((points.length-1)*at);
+   const streak=points.slice(Math.max(0,head-1),Math.min(points.length,head+3));
+   if(streak.length>1)magneticStroke(c,streak,magneticColor('250,222,255',strength*.9),width*.9);
+  }
+  for(const [i,[tx,ty]] of [[x,y],[u,v]].entries()){
+   const r=(i?18:13)+Math.sin(frame*.22+i)*2;
+   const haze=c.createRadialGradient(tx,ty,1,tx,ty,r);
+   haze.addColorStop(0,magneticColor('238,204,255',intensity*.7));
+   haze.addColorStop(.23,magneticColor('183,118,245',intensity*.33));
+   haze.addColorStop(1,magneticColor('123,60,220',0));
+   c.fillStyle=haze;c.fillRect(tx-r,ty-r,r*2,r*2);
+   for(let j=0;j<(i?10:6);j++){
+    const life=positive(frame*.041+j*.382),angle=j*2.399+frame*.035;
+    const px=tx+Math.cos(angle)*life*(12+j*2),py=ty+Math.sin(angle)*life*(9+j*2);
+    c.globalAlpha=(1-life)*intensity;
+    spark(c,px,py,-Math.cos(angle)*(1+j%4),-Math.sin(angle)*2,palette[j%3],.65);
+   }
+   c.globalAlpha=1;
   }
   c.restore();
  }
@@ -675,6 +721,6 @@
   }
   c.restore();
  }
- root.TorraineElementalEffects={paintAura,paintTornado,paintMagneticSword,paintLightning:stormBolt,paintStormSweep,paintStormReaction,paintStormSpin};
+ root.TorraineElementalEffects={paintAura,paintTornado,paintMagneticSword,paintMagneticFlux,paintLightning:stormBolt,paintStormSweep,paintStormReaction,paintStormSpin};
  if(typeof module==='object'&&module.exports)module.exports=root.TorraineElementalEffects;
 })(globalThis);

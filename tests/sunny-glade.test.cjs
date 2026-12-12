@@ -4,13 +4,13 @@ const path=require('node:path');
 const vm=require('node:vm');
 const test=require('node:test');
 const html=fs.readFileSync(path.join(__dirname,'../dist/index.html'),'utf8');
-const assetScripts=Array.from(html.matchAll(/<script src="(assets\/[^"]+)"><\/script>/g), match=>
+const externalScripts=Array.from(html.matchAll(/<script src="([^"]+)"><\/script>/g), match =>
  fs.readFileSync(path.join(__dirname,'../dist',match[1]),'utf8'));
-const script=assetScripts.join('\n')+'\n'+html.split('<script>')[1].split('</script>')[0];
+const script=externalScripts.join('\n')+'\n'+html.split('<script>')[1].split('</script>')[0];
 const context={Math:Object.create(Math)};
 const flameCanvas={getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})};
 vm.runInNewContext(script.split("const $=q=>")[0]+
- '\nthis.gladeAPI={Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY};',context);
+ '\nthis.gladeAPI={Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY,RUINS,RUINS_AREAS,ruinsWorld,paint,makeSpirit,startSpiritMove,beginSpiritPossession,spiritPlayerHit,updateSpiritProjectiles,spiritUntouchable,spiritShotGlow,SPIRIT,awakeGuardian,startGuardianAttack,STATUE_GUARDIAN,guardianPose,renderEnemyBehindHero,guardianLimitReina,guardianTravel,GUARDIAN_BODY};',context);
 const {Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY}=context.gladeAPI;
 
 function practice(gem,gap=116){
@@ -2755,15 +2755,16 @@ test('A midair Storm tap double jumps while a fresh hold can trigger the gust on
  assert.equal(held.p.double,false);
 });
 
-test('A regular double jump reaches 15 percent above its former apex in every form',()=>{
+test('A double jump gains height and uses the tucked spin in every form',()=>{
  for(const form of ['normal','fire','ice','storm','magnetic','earth']){
   const g=practice(form,650);
   g.command('jump');ticks(g,20);
   assert(g.p.y>0,form);
   const oldPeak=Math.max(g.p.y+20,126*(form==='earth'?.60:1)*1.125);
   g.command('jump');assert(g.p.double);
+  assert.equal(vm.runInNewContext('doubleJumpTuck',context)(g),true,form);
   const peak=jumpApex(g);
-  assert(Math.abs(peak-oldPeak*1.15)<.36,form+' apex '+peak);
+  assert(Math.abs(peak-oldPeak*1.24)<.36,form+' apex '+peak);
  }
 });
 
@@ -4942,4 +4943,1129 @@ test('A dazed Ringo Oni still locks the encounter exit, including movement that 
  ringo.hp=0;
  ticks(g,1);
  assert.equal(g.room,2);
+});
+
+const {RUINS,RUINS_AREAS,ruinsWorld}=context.gladeAPI;
+function ruinsFixture(area,testMode=true,gem='normal'){
+ const g=new Glade({start:testMode?'ruins-test':'ruins',ai:'idle',gem,gemTime:'unlimited'});
+ g.ruins.enter(g,area);
+ return g;
+}
+function ruinsPlace(g,x,y=0){
+ Object.assign(g.p,{x:ruinsWorld(x),y,floorY:y,vy:0,recoil:0});
+}
+test('Story fire pits kill outside Fire Form, recover at the checkpoint, and grant 90 frames of protection',()=>{
+ const g=ruinsFixture(7,false);
+ const entry=g.ruins.entry.x;
+ ruinsPlace(g,325,-146);ticks(g,1);
+ assert.equal(g.p.hp,0);assert(g.ruins.respawn.death);
+ ticks(g,32);assert.equal(g.p.x,entry);assert.equal(g.p.hp,g.p.max);
+ assert.equal(g.ruins.protected-g.frame,90);
+ assert(!g.applyDamage('hero',15,100,1,'Probe',0,'normal'));
+});
+test('Ruins playtest fire pit keeps HP and Fire Reina walks on the coals',()=>{
+ const g=ruinsFixture(7);
+ g.p.hp=63;ruinsPlace(g,330,-146);ticks(g,1);assert.equal(g.p.hp,63);
+ assert.equal(g.ruins.respawn.kind,'fire');
+ ticks(g,32);assert.equal(g.p.hp,63);
+ const fire=ruinsFixture(7,false,'fire');
+ ruinsPlace(fire,330,-146);fire.input.x=1;ticks(fire,15);
+ assert.equal(fire.p.hp,100);assert(fire.p.x>ruinsWorld(330));assert.equal(fire.ruins.respawn,null);
+ assert.equal(fire.ruins.flash.text,'IMMUNE');
+});
+test('Spear plate has 20 frames of warning and Earth takes 70% physical damage',()=>{
+ const g=ruinsFixture(4,true,'earth');
+ ruinsPlace(g,256);ticks(g,1);ticks(g,19);
+ assert.equal(g.p.hp,100);
+ ticks(g,1);assert.equal(g.p.hp,94.4);
+ assert.equal(g.p.down,0);
+});
+test('Matching elements suppress damage and stagger only inside the Ruins',()=>{
+ for(const [form,element] of [['fire','fire'],['ice','ice'],['storm','wind'],['storm','lightning'],['magnetic','magnetic'],['earth','earth']]){
+  const g=ruinsFixture(5,true,form);
+  assert(!g.applyDamage('hero',40,850,1,'Matched',120,element));
+  assert.equal(g.p.hp,100);assert.equal(g.p.down,0);
+  assert.equal(g.ruins.flash.text,'IMMUNE');
+  assert(g.applyDamage('hero',10,0,1,'Physical',0,'normal'));
+  assert.equal(g.p.hp,form==='earth'?93:90);
+ }
+});
+test('The first floor collapse reaches the lower path without pit damage',()=>{
+ const g=ruinsFixture(6);
+ ruinsPlace(g,320);
+ ticks(g,56);
+ assert.equal(g.p.y,-113);assert.equal(g.p.hp,100);assert.equal(g.ruins.respawn,null);
+});
+test('Earth can jump, catch and mantle the required rubble ledge in the temple',()=>{
+ const g=ruinsFixture(2,true,'earth');
+ ruinsPlace(g,447,55);
+ // A route check uses the same jump, travel and catch logic as the player.
+ ruinsPlace(g,384,55);g.input.x=1;
+ g.jump();g.input.y=-1;ticks(g,78);
+ assert(g.p.y>=112,JSON.stringify({x:g.p.x,y:g.p.y,hang:g.ruins.hang}));
+ assert.equal(RUINS.climb.earth.slice(0,3).reduce((a,b)=>a+b),44);
+});
+test('Both additional temple refuges have no traps and no active enemies',()=>{
+ for(const name of ['Rainlit Cloister','Rootbound Refuge']){
+  const index=RUINS_AREAS.findIndex(a=>a.name===name),g=ruinsFixture(index);
+  assert.equal(g.ruins.jobs.length,0);assert(g.enemies().every(e=>e.hp===0));
+  assert(g.ruins.areaInfo.rest);
+ }
+});
+test('Courtyard spawns the Ringo Oni wave and the exit opens only when the fight is over',()=>{
+ const g=ruinsFixture(11);
+ ruinsPlace(g,1065);ticks(g,1);
+ assert(!g.ruins.done);
+ for(const enemy of g.enemies())enemy.hp=0;
+ ticks(g,1);assert(g.d.tree);assert(!g.ruins.done);
+ for(const enemy of g.enemies())enemy.hp=0;
+ ticks(g,1);assert(g.ruins.done);
+});
+
+test('The chasm doorway leads through a one-time bonus and the buried passage into the Flooded Gallery',()=>{
+ const g=ruinsFixture(7,true);
+ ruinsPlace(g,1019);g.input.y=-1;ticks(g,1);
+ assert.equal(g.ruins.areaInfo.name,'Hidden Reliquary');
+ g.p.hp=40;g.input.y=0;ticks(g,1);
+ ruinsPlace(g,572);g.input.y=-1;ticks(g,1);
+ assert.equal(g.p.hp,75);
+ g.input.y=0;ticks(g,1);g.input.y=-1;ticks(g,1);
+ assert.equal(g.p.hp,75);
+ g.input.y=0;ruinsPlace(g,1068);ticks(g,1);
+ assert.equal(g.ruins.areaInfo.name,'Buried Aqueduct');
+ ruinsPlace(g,1068,-76);ticks(g,1);
+ assert.equal(g.ruins.areaInfo.name,'Flooded Gallery');
+ assert.equal(g.ruins.areaInfo.puzzle,undefined);
+ const direct=ruinsFixture(7,true);
+ ruinsPlace(direct,1068);ticks(direct,1);
+ assert.equal(direct.ruins.areaInfo.name,'Flooded Gallery');
+});
+
+test('Ruins pressure plates trigger spears, fire, a falling slab, and a real hole',()=>{
+ for(const [area,kind] of [[5,'flame'],[9,'spear'],[9,'slab'],[9,'weak']]){
+  const g=ruinsFixture(area,true),job=g.ruins.jobs.find(t=>t.kind===kind);
+  ruinsPlace(g,job.x,job.y+24);g.p.vy=1;ticks(g,1);
+  assert.equal(job.start,-Infinity);
+  ruinsPlace(g,job.x,job.y);ticks(g,1);assert.equal(job.delay,job.warning);
+  ticks(g,job.delay+12);
+  if(kind==='weak'){
+   assert(g.p.y<job.y);assert(!g.ruins.solids(g).some(s=>s.left===job.left));
+   ticks(g,55);assert(g.p.hp<100);
+  }else assert(g.p.hp<100,kind);
+ }
+});
+
+test('Far shore opens the story-rules temple only when the player presses Up',()=>{
+ const g=new Glade({start:'lake',ai:'idle'});
+ g.lake.frozen=g.lake.crossed=true;
+ g.p.x=3280;ticks(g,1);assert(!g.ruins);
+ g.input.y=-1;ticks(g,1);
+ assert.equal(g.ruins.areaInfo.name,'Entry Arch');assert.equal(g.ruins.test,false);
+});
+
+test('Developer Level selector switches areas and preserves the Glade start and Ruins rules',()=>{
+ const nodes=new Map();
+ function element(selector){
+  if(!nodes.has(selector))nodes.set(selector,{
+   hidden:true,value:'t',textContent:'',disabled:false,handlers:{},dataset:{},
+   addEventListener(event,callback){this.handlers[event]=callback;},
+   getContext(){},replaceChildren(){},
+  });
+  return nodes.get(selector);
+ }
+ const settings={'#developer-level':'level','#glade-start':'start','#ruins-mode':'ruinsMode','#ruins-checkpoint':'ruinsArea'};
+ for(const [selector,setting] of Object.entries(settings))element(selector).dataset.setting=setting;
+ element('#developer').querySelectorAll=selector=>selector==='[data-setting]'?Object.keys(settings).map(element):[];
+ const browser={document:{querySelector:element,querySelectorAll:()=>[],createElement:()=>({})},window:{addEventListener(){}}};
+ vm.runInNewContext(script.split('loadSprites().then(')[0]+'\nthis.api={g,refresh};',browser);
+ const {g,refresh}=browser.api;
+ refresh();
+ function choose(selector,value){const control=element(selector);control.value=value;control.handlers.change();}
+ assert.equal(element('#developer-level').value,'glade');
+ choose('#glade-start','lake');
+ choose('#developer-level','ruins');
+ assert(g.ruins.test);
+ assert.equal(element('#ruins-checkpoint').disabled,false);
+ choose('#ruins-checkpoint','7');
+ assert.equal(g.ruins.areaInfo.name,'Ember Chasm');
+ choose('#ruins-mode','ruins');
+ assert.equal(g.ruins.test,false);
+ assert.equal(element('#ruins-checkpoint').disabled,true);
+ choose('#developer-level','glade');
+ assert.equal(g.ruins,null);
+ assert.equal(g.startPlace,'lake');
+ choose('#developer-level','ruins');
+ assert.equal(g.ruins.test,false);
+});
+
+const {
+ makeSpirit,startSpiritMove,beginSpiritPossession,spiritPlayerHit,updateSpiritProjectiles,spiritUntouchable,SPIRIT,
+}=context.gladeAPI;
+function spiritFixture(type,gem='normal'){
+ const g=new Glade({start:'ruins-test',spiritPractice:type,spiritDifficulty:'normal',gem,gemTime:'unlimited',ai:'idle'});
+ const spirit=g.ruins.spirits[0];
+ spirit.spirit.first=false;
+ ticks(g,SPIRIT.spawn+SPIRIT.shown);
+ return {g,spirit};
+}
+test('Spirits use simple names, absorb their own element, resist physical and take 140% from their opposite',()=>{
+ for(const [type,own,weak,name] of [
+  ['fire','fire','ice','Fire Spirit'],['ice','ice','fire','Ice Spirit'],['storm','wind','earth','Storm Spirit'],
+  ['earth','earth','storm','Earth Spirit'],['hollow',null,null,'Hollow Spirit']
+ ]){
+  const {g,spirit}=spiritFixture(type),full=spirit.hp;
+  assert.equal(spirit.spirit.spec.name,name);
+  assert(g.applyDamage(spirit,20,900,1,'Sword',190,'normal'));assert.equal(spirit.hp,full-10);assert.equal(spirit.down,0);
+  assert(g.applyDamage(spirit,10,0,1,'Magnetic',0,'magnetic'));assert.equal(spirit.hp,full-20);
+  assert(!g.magneticCandidates().some(c=>c.object===spirit));
+  if(own){
+   assert(!g.applyDamage(spirit,10,0,1,'Matching',0,own));assert.equal(spirit.hp,full-10);
+   assert(g.applyDamage(spirit,10,0,1,'Opposite',0,weak));assert.equal(spirit.hp,full-24);
+  }else{
+   assert(g.applyDamage(spirit,10,0,1,'Fire',0,'fire'));assert.equal(spirit.hp,full-30);
+  }
+ }
+});
+test('Matching forms resist possession and eject spirits in the direction they came from',()=>{
+ for(const [type,form] of [['fire','fire'],['ice','ice'],['storm','storm'],['earth','earth'],['hollow','fire']]){
+  const {g,spirit}=spiritFixture(type,form),hp=spirit.hp;
+  spirit.x=g.p.x+30;
+  assert(beginSpiritPossession(g,spirit));
+  assert.equal(beginSpiritPossession(g,spirit),false);
+  const x=g.p.x;g.input.x=1;g.command('jump');
+  assert.equal(g.applyDamage('hero',20,550,1,'Other enemy hit',0,'normal'),false);
+  const end=type==='hollow'?100:20;
+  ticks(g,end-1);assert.equal(g.p.x,x);assert(g.ruins.possession);
+  assert.equal(g.p.hp,100);
+  ticks(g,1);assert.equal(g.ruins.possession,null);
+  assert.equal(g.ruins.possessReady-g.frame,180);
+  assert.equal(g.p.hp,type==='hollow'?75:100);
+  assert.equal(g.p.down,0);
+  if(type!=='hollow'){
+   assert.equal(g.p.down,0);assert(Math.abs(spirit.hp-hp*.9)<.02);
+   assert.equal(spirit.spirit.stun-g.frame,60);
+   const emerging=spirit.x;ticks(g,6);assert(spirit.x>emerging+100);
+   ticks(g,8);assert(spirit.x>x+180);
+  }
+ }
+});
+test('Failed possession deals one burst and animates the fall without knockdown',()=>{
+ for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+  const {g,spirit}=spiritFixture('hollow',form),floor=g.p.y;
+  assert(beginSpiritPossession(g,spirit));
+  ticks(g,SPIRIT.possessTime-1);
+  assert.equal(g.p.hp,100);
+  ticks(g,1);
+  assert.equal(g.p.hp,75);assert.equal(g.p.down,0);
+  assert.equal(g.effects.filter(e=>e.kind==='spirit-burst').length,1);
+  const poses=new Set(),heights=new Set();
+  for(let i=0;i<60&&g.p.spiritFall;i++){
+   poses.add(heroKey(g));heights.add(g.p.y);ticks(g,1);
+  }
+  assert(poses.size>=3);assert(heights.size>6);
+  assert.equal(g.p.y,floor);assert.equal(g.p.spiritFall,null);assert.equal(g.p.down,0);
+  assert.equal(g.p.hp,75);
+ }
+});
+test('A distinct Ice Spirit volley freezes Reina briefly, and matching form remains immune',()=>{
+ const {g,spirit}=spiritFixture('ice'),first={cast:{}};
+ assert(spiritPlayerHit(g,spirit,'Ice Shard Fan',.05,1,0,first));
+ const landed=g.frame;assert.equal(g.p.spiritChill,landed+90);
+ g.frame+=20;assert(spiritPlayerHit(g,spirit,'Ice Shard Fan',.05,1,0,first));
+ assert(!g.p.spiritFrozen);
+ g.frame+=140;assert(spiritPlayerHit(g,spirit,'Ice Shard Fan',.05,1,0,{cast:{}}));
+ assert.equal(g.p.spiritFrozen-g.frame,SPIRIT.freeze);
+ tap(g);g.command('jump');assert(!g.p.move&&!g.p.leap);
+ g.frame=g.p.spiritFrozen;tap(g);assert(g.p.move);
+ const ice=spiritFixture('ice','ice');
+ spiritPlayerHit(ice.g,ice.spirit,'Ice Shard Fan',.05,1,0,first);
+ assert.equal(ice.g.p.hp,100);assert.equal(ice.g.p.spiritChill,0);assert.equal(ice.g.p.spiritFrozen,0);
+});
+test('Ember Chasm has five varied, reachable stone landings between the two pit walls',()=>{
+ const g=ruinsFixture(7,true),surfaces=g.ruins.solids(g);
+ const landings=surfaces.filter(s=>['pitWall','bridge'].includes(s.kind));
+ assert.equal(landings.filter(s=>s.kind==='bridge').length,5);
+ assert.equal(landings.filter(s=>s.kind==='pitWall').length,2);
+ assert.equal(g.ruins.lanterns[0].type,'fire');
+ for(let i=1;i<landings.length;i++){
+  const g=ruinsFixture(7,true),from=landings[i-1],to=landings[i];
+  const rise=to.top-from.top;
+  ruinsPlace(g,Math.max(from.left+5,to.left-(rise<0?129:rise>45?81:111)),from.top);
+  g.input.x=1;g.command('jump');
+  let landed=false;
+  for(let n=0;n<52;n++){
+   if(g.p.x>=ruinsWorld(to.left+8))g.input.x=0;
+   ticks(g,1);
+   if(g.p.x>=ruinsWorld(to.left)&&g.p.y===to.top&&g.p.floorY===to.top){landed=true;break;}
+  }
+  assert(landed,'Landing '+i+' from '+from.right+' to '+to.left+' ended at '+JSON.stringify([g.p.x-ruinsWorld(0),g.p.y,g.p.floorY]));
+ }
+});
+test('Fade is invulnerable, draws an arrival cue 20 frames early, and Denji exposes it',()=>{
+ const {g,spirit}=spiritFixture('fire');
+ assert(startSpiritMove(g,spirit,'fade'));
+ const move=spirit.spirit.move;
+ assert(spiritUntouchable(spirit,g.frame));
+ assert(!g.applyDamage(spirit,10,0,1,'Slash',0,'normal'));
+ ticks(g,move.arrive-g.frame-20);
+ assert(g.effects.some(f=>f.kind==='spirit-arrival'&&f.x===move.dest));
+ assert(g.applyDamage(spirit,10,0,1,'Denji Arashi',0,'magnetic',0,{denji:true}));
+ assert(!spiritUntouchable(spirit,g.frame));
+});
+test('Ice spirit fires three shards, Storm fires one locked bolt, and Hollow fires five wisps',()=>{
+ for(const [type,projectiles] of [['fire',1],['ice',3],['storm',1],['earth',1],['hollow',5]]){
+  const {g,spirit}=spiritFixture(type);
+  if(type==='fire')g.options.spiritDifficulty='easy';
+  assert(startSpiritMove(g,spirit,'lob'));
+  const m=spirit.spirit.move;
+  ticks(g,m.tell-1);assert.equal(g.ruins.shots.length+g.ruins.bolts.length,0);
+  ticks(g,type==='hollow'?25:1);
+  assert.equal(g.ruins.shots.length+g.ruins.bolts.length,projectiles,type);
+ }
+});
+test('Fire Spirit projectiles pass harmlessly through Fire Reina and shards chill for 90 frames',()=>{
+ const fire=spiritFixture('fire','fire');
+ assert(spiritPlayerHit(fire.g,fire.spirit,'Fireball',.06,1,80));
+ assert.equal(fire.g.p.hp,100);
+ const ice=spiritFixture('ice');
+ assert(spiritPlayerHit(ice.g,ice.spirit,'Ice Shard Fan',.05,1,80));
+ assert.equal(ice.g.p.hp,95);
+ assert.equal(ice.g.p.spiritChill-ice.g.frame,90);
+});
+test('A Life Drain dash damages Fire Reina and restores the spirit by the amount stolen',()=>{
+ const {g,spirit}=spiritFixture('fire','fire');
+ spirit.x=g.p.x+177;spirit.y=40;spirit.hp-=25;
+ const hp=spirit.hp;
+ assert(startSpiritMove(g,spirit,'drain'));
+ ticks(g,SPIRIT.drainTell+SPIRIT.dash);
+ assert.equal(g.p.hp,92);
+ assert.equal(spirit.hp-hp,8);
+});
+
+test('Hanpatsu absorbs spirit fire as energy and shatters ice shards without a refund',()=>{
+ for(const type of ['fire','ice','storm','earth','hollow']){
+  const {g,spirit}=spiritFixture(type,'magnetic');
+  g.gem.limit=1800;g.gem.begun=-200;
+  assert(g.playerMove('dodge'));
+  ticks(g,8);
+  const old=g.gem.begun;
+  assert(spiritPlayerHit(g,spirit,spirit.spirit.spec.attack,.05,-1,65));
+  assert.equal(g.p.hp,100);
+  if(['fire','storm'].includes(type))assert(g.gem.begun>old);
+  else assert.equal(g.gem.begun,old);
+ }
+});
+test('Ruins lanterns spawn their spirit at a fair distance and broken lanterns remain spent',()=>{
+ const g=new Glade({start:'ruins-test',spiritPractice:'story',ai:'live'});
+ g.ruins.enter(g,5);
+ assert.equal(g.ruins.lanterns.length,1);assert.equal(g.ruins.spirits.length,0);
+ ruinsPlace(g,400);ticks(g,1);
+ const [first]=g.ruins.spirits;
+ assert.equal(first.spirit.spec.name,'Fire Spirit');
+ assert(first.x-g.p.x>1120/3);
+ assert(spiritUntouchable(first,g.frame));
+ const h=new Glade({start:'ruins-test',spiritPractice:'story',ai:'live'});
+ h.ruins.enter(h,5);
+ h.ruins.lanterns[0].broken=true;
+ ruinsPlace(h,400);ticks(h,35);
+ assert.equal(h.ruins.spirits.length,0);
+});
+
+test('Only the last Hollow Spirit wisp interrupts an attack',()=>{
+ const {g,spirit}=spiritFixture('hollow');
+ assert(g.playerMove('combo'));
+ const move=g.p.move;
+ assert(spiritPlayerHit(g,spirit,'Wisp Stream',.03,-1,0,{last:false}));
+ assert.equal(g.p.hp,97);assert.equal(g.p.move,move);assert.equal(g.p.stagger,0);
+ assert(spiritPlayerHit(g,spirit,'Wisp Stream',.03,-1,64,{last:true}));
+ assert.equal(g.p.hp,94);assert.equal(g.p.move,null);assert(g.p.stagger>g.frame);
+});
+
+test('Default ranged shots reach the grounded Axe Dwarf and Volt Beetle from both sides',()=>{
+ for(const option of ['dwarf','beetle'])for(const side of [-1,1]){
+  const forms=option==='dwarf'?['normal','fire','storm','magnetic','earth']:['normal','fire'];
+  for(const form of forms)for(const id of ['shot','power']){
+   const g=new Glade({gem:form,gemTime:'unlimited',start:'arena',ai:'idle',practiceEnemy:option,trollHP:true});
+   const e=g.d;
+   g.p.x=side<0?1820:1650;g.p.face=side;
+   e.x=g.p.x+side*155;e.face=-side;
+   assert.equal(e.y,0);
+   assert(g.playerMove(id));
+   ticks(g,100);
+   const name=g.lastMove.p.def.name;
+   assert(g.timeline.some(h=>h.who==='dwarf'&&h.move===name),[option,form,id,side,name].join(' '));
+  }
+ }
+});
+
+test('Steering Michibiki upward still overrides the default path toward a short target',()=>{
+ const g=new Glade({gem:'magnetic',gemTime:'unlimited',start:'arena',ai:'idle',practiceEnemy:'dwarf'});
+ g.p.x=1480;g.d.x=1740;
+ assert(g.playerMove('power'));
+ ticks(g,4);
+ const q=g.p.move.shot;assert(q.lowAim);
+ g.input.y=-1;ticks(g,8);
+ assert.equal(q.lowAim,null);
+ assert(q.angle>0);
+ assert(!g.timeline.some(h=>h.who==='dwarf'&&h.move==='Michibiki'));
+});
+
+test('Both Hyoketsu Zuki charge levels thrust into a grounded Volt Beetle',()=>{
+ for(const hold of [24,55]){
+  const g=new Glade({gem:'ice',start:'arena',ai:'idle',practiceEnemy:'beetle',trollHP:true});
+  g.p.x=1680;g.d.x=1780;
+  g.actionInput('attack',true);ticks(g,hold);g.actionInput('attack',false);
+  ticks(g,20);
+  assert.equal(g.d.y,0);
+  assert(g.timeline.some(h=>h.who==='dwarf'&&h.move==='Hyōketsu Zuki'));
+  assert(g.d.frozenUntil>g.frame);
+ }
+});
+
+test('Tettsui hits landed flyers and misses those still above the ground',()=>{
+ for(const option of ['moth','jacket'])for(const height of [0,70]){
+  const g=new Glade({gem:'magnetic',start:'arena',ai:'idle',practiceEnemy:option,trollHP:true});
+  g.p.x=1480;g.d.x=g.p.x+196;g.d.y=height;
+  if(!height)g.applyIceFreeze(g.d,180,{id:'power',form:'ice'});
+  g.input.x=1;g.jump();ticks(g,18);
+  g.actionInput('attack',true);ticks(g,38);
+  assert.equal(g.timeline.some(h=>h.who==='dwarf'&&h.move==='Tettsui'),height===0,option);
+ }
+});
+
+const {awakeGuardian,startGuardianAttack,STATUE_GUARDIAN}=context.gladeAPI;
+function guardianFixture(gem='normal'){
+ const g=new Glade({start:'ruins-test',guardianPractice:'single',ruinsArea:0,ai:'idle',gem,gemTime:'unlimited'});
+ const e=g.ruins.guardians[0];g.p.x=e.x-125;
+ assert(awakeGuardian(g,e));ticks(g,50);
+ return {g,e,s:e.guardian};
+}
+test('Statue Guardian blocks frontal damage, opens from behind and ignores Earth attacks',()=>{
+ const {g,e,s}=guardianFixture(),hp=e.hp;
+ assert(!g.applyDamage(e,20,50,1,'Sword',0,'normal'));assert.equal(e.hp,hp);assert.equal(s.guard,92);
+ assert(g.applyDamage(e,20,700,-1,'Sword',280,'normal'));assert.equal(e.hp,hp-20);assert.equal(e.down,0);assert.equal(e.recoil,0);
+ assert(!g.applyDamage(e,80,900,1,'Earth hit',280,'earth'));assert.equal(s.guard,92);
+});
+test('Storm fills the kneel meter and Fire followed by Ice triggers thermal shock',()=>{
+ const {g,e,s}=guardianFixture(),hp=e.hp;
+ for(let i=0;i<4;i++)assert(g.applyDamage(e,20,0,1,'Storm combo',0,'storm'));
+ assert.equal(e.hp,hp-20);assert.equal(s.kneelEnd-g.frame,150);
+ assert(g.applyDamage(e,20,0,1,'Storm combo',0,'storm'));assert.equal(e.hp,hp-48);
+ const ice=guardianFixture(),health=ice.e.hp;
+ assert(!ice.g.applyDamage(ice.e,8,0,1,'Fire slash',0,'fire'));
+ assert(ice.g.applyDamage(ice.e,8,0,1,'Ice slash',0,'ice'));
+ assert(ice.e.hp<health-75);assert.equal(ice.s.chill-ice.g.frame,180);
+ assert.equal(ice.s.thermalReady-ice.g.frame,480);
+});
+test('Shield guard breaks on four heavy hits and recovery gives a frontal opening',()=>{
+ const {g,e,s}=guardianFixture();
+ for(let i=0;i<4;i++)assert(!g.applyDamage(e,12,410,1,'Heavy slash',0,'normal'));
+ assert.equal(s.broken-g.frame,90);
+ assert(g.applyDamage(e,20,0,1,'Sword',0,'normal'));
+ ticks(g,92);assert.equal(s.guard,100);
+ g.p.x=e.x-68;assert(startGuardianAttack(g,e,'ground'));g.p.x=e.x+435;
+ ticks(g,45);const hp=e.hp;
+ assert(g.applyDamage(e,20,0,1,'Sword',0,'normal'));
+ assert.equal(e.hp,hp-14);assert.equal(e.face,-1);
+});
+test('Magnetic focus must hold 45 frames to remove the shield, then R2 throws it',()=>{
+ const {g,e,s}=guardianFixture('magnetic');
+ g.actionInput('unique',true);assert.equal(g.manipulation.candidate.type,'guardianShield');
+ ticks(g,34);g.actionInput('unique',false);ticks(g,1);assert(s.shield);assert(!g.manipulation);
+ g.actionInput('unique',true);ticks(g,45);assert.equal(s.shield,false);assert.equal(g.ruins.guardianWeapon.kind,'shield');
+ const hp=e.hp;g.actionInput('unique',false);g.actionInput('unique',true);ticks(g,20);
+ assert(e.hp<hp-55);assert.equal(g.ruins.guardianWeapon,null);
+});
+test('A swordless Guardian uses Stomp until its sword returns and rubble remains as cover',()=>{
+ const {g,e,s}=guardianFixture('magnetic');
+ g.actionInput('unique',true);g.cycleManipulation(1);assert.equal(g.manipulation.candidate.type,'guardianSword');
+ ticks(g,45);assert(!s.sword);assert.equal(s.swordReturn-g.frame,300);
+ assert(!startGuardianAttack(g,e,'slash'));
+ g.p.x=e.x-88;assert(startGuardianAttack(g,e,'stomp'));g.p.x=e.x-390;ticks(g,300);assert(s.sword);
+ assert(g.applyDamage(e,1000,0,-1,'Sword',0,'normal'));ticks(g,60);assert(s.dropped);
+ assert(g.ruins.cover(g,e.x-70,e.y+13,140,0)!==null);
+});
+
+test('A dormant guardian wakes through distinct poses and telegraphs an attack after stepping down',()=>{
+ const g=new Glade({start:'ruins-test',guardianPractice:'single',ruinsArea:0,ai:'live'});
+ const e=g.ruins.guardians[0],s=e.guardian,y=e.y;
+ g.p.x=e.x-317;
+ ticks(g,1);assert.equal(context.gladeAPI.guardianPose(g,e),'dormant');
+ g.p.x=e.x-259;ticks(g,1);
+ assert.equal(s.state,'awakening');
+ ticks(g,20);assert.equal(context.gladeAPI.guardianPose(g,e),'awaken');
+ ticks(g,17);assert.equal(context.gladeAPI.guardianPose(g,e),'step-down');
+ ticks(g,13);assert.equal(s.move.id,'thrust');assert.equal(g.p.hp,100);
+ assert.equal(e.y,y);
+});
+test('Shield bash selects load, strike and recovery frames, and a close guardian stays behind Reina',()=>{
+ const {g,e}=guardianFixture();
+ g.p.x=e.x-67;
+ assert(startGuardianAttack(g,e,'shield'));
+ assert.equal(context.gladeAPI.guardianPose(g,e),'bash-load');
+ ticks(g,14);assert.equal(context.gladeAPI.guardianPose(g,e),'bash-hit');
+ ticks(g,6);assert.equal(context.gladeAPI.guardianPose(g,e),'bash-recover');
+ assert(context.gladeAPI.renderEnemyBehindHero(e,{x:e.x-70,y:e.y},false));
+ assert(!context.gladeAPI.renderEnemyBehindHero(e,{x:e.x-240,y:e.y},false));
+});
+
+test('Guardian body contact stops Reina on the approach side without trapping her there',()=>{
+ const {g,e}=guardianFixture(),{GUARDIAN_BODY}=context.gladeAPI;
+ g.p.x=e.x-230;g.input.x=1;g.input.run=true;
+ ticks(g,50);
+ assert.equal(g.p.x,e.x-GUARDIAN_BODY.gap);
+ g.input.x=-1;ticks(g,6);assert(g.p.x<e.x-GUARDIAN_BODY.gap);
+ g.p.x=e.x+230;g.p.face=-1;
+ ticks(g,50);assert.equal(g.p.x,e.x+GUARDIAN_BODY.gap);
+});
+test('Collision catches a direct combat lunge and permits aerial and bolt crossings',()=>{
+ const {g,e}=guardianFixture(),{guardianLimitReina,GUARDIAN_BODY}=context.gladeAPI;
+ const from=e.x-155,to=e.x+160;
+ assert.equal(guardianLimitReina(g,from,to,e.y),e.x-GUARDIAN_BODY.gap);
+ assert.equal(guardianLimitReina(g,from,to,e.y+GUARDIAN_BODY.top+4),to);
+ assert.equal(guardianLimitReina(g,from,to,e.y,true),to);
+ assert.equal(guardianLimitReina(g,from,e.x+20,e.y,true),e.x-GUARDIAN_BODY.gap);
+});
+test('The guardian thrust cannot pass into Reina, and its sword still connects at contact',()=>{
+ const {g,e}=guardianFixture(),{GUARDIAN_BODY}=context.gladeAPI;
+ g.p.x=e.x-237;
+ assert(startGuardianAttack(g,e,'thrust'));
+ ticks(g,38);
+ assert(e.x-g.p.x>=GUARDIAN_BODY.gap);
+ assert.equal(g.p.hp,86);
+});
+
+test('Fire Spirit lobs arrive quickly and Hollow wisps weave on both sides of their aim',()=>{
+ const fire=spiritFixture('fire');
+ fire.spirit.x=fire.g.p.x+360;fire.spirit.y=85;
+ assert(startSpiritMove(fire.g,fire.spirit,'lob'));
+ const {tell}=fire.spirit.spirit.move;
+ assert(tell<22);ticks(fire.g,tell);
+ assert.equal(fire.g.ruins.shots[0].life,29);
+ const hollow=spiritFixture('hollow');
+ const {g,spirit}=hollow;
+ const q={e:spirit,x:g.p.x+400,y:g.p.y+64,vx:-7.8,vy:0,age:0,life:84,dir:-1};
+ g.ruins.shots.push(q);
+ const heights=[];
+ for(let i=0;i<36;i++){updateSpiritProjectiles(g);heights.push(q.y-g.p.y-64);}
+ assert(Math.min(...heights)<-8);assert(Math.max(...heights)>8);
+ assert(g.ruins.shots.includes(q));assert(q.x<g.p.x+150);
+});
+
+test('Every spirit flashes in its own wind-up before each projectile and stops flashing on the release frame',()=>{
+ const {spiritShotGlow}=context.gladeAPI;
+ for(const type of ['fire','ice','storm','earth','hollow']){
+  const {g,spirit}=spiritFixture(type);
+  assert(startSpiritMove(g,spirit,'lob'));
+  const s=spirit.spirit,m=s.move,fire=m.start+m.tell;
+  assert.equal(spiritShotGlow(s,fire-9),0);
+  assert(spiritShotGlow(s,fire-1)>spiritShotGlow(s,fire-7));
+  // The wisps come every six frames, so the next tell overlaps the previous release.
+  if(type!=='hollow')assert.equal(spiritShotGlow(s,fire),0);
+  assert.equal(spiritShotGlow(s,fire+(m.count-1)*s.spec.gap),0);
+ }
+});
+test('Spirit hits leave brief visible residue and matching forms prevent it',()=>{
+ for(const [type,form] of [['fire','fire'],['ice','ice'],['storm','storm'],['earth','earth'],['hollow','normal']]){
+  const {g,spirit}=spiritFixture(type,'magnetic');
+  assert(spiritPlayerHit(g,spirit,'Projectile',.05,-1,65));
+  const effect=g.p.spiritResidue[type];
+  assert(effect.end-g.frame>=30);assert.equal(effect.dir,-1);
+  assert.equal(heroKey(g),'walk0');
+  const matching=spiritFixture(type,form);
+  spiritPlayerHit(matching.g,matching.spirit,'Projectile',.05,1,65);
+  assert.equal(Boolean(matching.g.p.spiritResidue),type==='hollow');
+ }
+});
+
+test('Earth Spirit stones arrive sooner, with more damage than the other spirit projectiles',()=>{
+ const {g,spirit}=spiritFixture('earth');
+ spirit.x=g.p.x+265;spirit.y=40;
+ assert(startSpiritMove(g,spirit,'lob'));ticks(g,spirit.spirit.move.tell);
+ assert.equal(g.ruins.shots[0].life,36);
+ assert.equal(spirit.spirit.spec.damage,.12);
+ ticks(g,44);assert.equal(g.p.hp,88);
+});
+test('All five spirits can fly in and slap once; matching elements do not block the physical hit',()=>{
+ for(const [type,form] of [['fire','fire'],['ice','ice'],['storm','storm'],['earth','earth'],['hollow','normal']]){
+  const {g,spirit}=spiritFixture(type,form);
+  spirit.spirit.first=false;spirit.x=g.p.x+140;spirit.y=33;
+  assert(startSpiritMove(g,spirit,'slap'));
+  assert.equal(g.guardCombatSlots().active,1);
+  ticks(g,SPIRIT.slap.tell-1);assert.equal(g.p.hp,100);
+  ticks(g,SPIRIT.slap.dash+1);assert(g.p.hp<100);
+  assert.equal(g.p.down,0);assert.equal(g.p.spiritResidue,null);
+  const hp=g.p.hp;ticks(g,SPIRIT.slap.recovery+2);assert.equal(g.p.hp,hp);
+  assert.equal(spirit.spirit.move,null);assert(!startSpiritMove(g,spirit,'slap'));
+ }
+});
+
+test('Courtyard archers wait for a grounded plate press and fire from the statue after the warning',()=>{
+ for(const index of [0,1]){
+  const g=ruinsFixture(11),trap=g.ruins.jobs[index];
+  ruinsPlace(g,555);ticks(g,80);assert.equal(trap.start,-Infinity);assert.equal(g.p.hp,100);
+  ruinsPlace(g,trap.x,35);g.p.vy=30;ticks(g,1);assert.equal(trap.start,-Infinity);
+  ruinsPlace(g,trap.x);ticks(g,1);assert.equal(trap.start,g.frame);
+  ticks(g,trap.delay-1);assert.equal(g.ruins.arrows.length,0);
+  ticks(g,1);const [shot]=g.ruins.arrows;
+  assert.equal(shot.x,trap.from+trap.dir*56);assert.equal(shot.y,trap.pedestal+62);assert.equal(shot.dir,trap.dir);
+  for(let i=0;i<15&&g.p.hp===100;i++)ticks(g,1);
+  assert.equal(g.p.hp,96);assert.equal(g.p.ruinsFlinch.type,'arrow');
+  assert.equal(g.p.ruinsFlinch.dir,trap.dir);assert.equal(heroKey(g),'walk0');assert.equal(g.p.down,0);
+  ruinsPlace(g,trap.x);ticks(g,90);assert.equal(g.p.hp,96);
+  ruinsPlace(g,555);ticks(g,1);ruinsPlace(g,trap.x);ticks(g,34);assert.equal(g.p.hp,92);
+ }
+});
+test('Reina can crouch under both arrows after pressing a Courtyard plate',()=>{
+ const g=ruinsFixture(11),trap=g.ruins.jobs[0];
+ ruinsPlace(g,trap.x);g.input.y=1;ticks(g,60);
+ assert(Number.isFinite(trap.start));assert.equal(g.p.hp,100);assert.equal(g.p.ruinsFlinch,null);
+});
+
+vm.runInNewContext('this.snakeAPI={startSnakeAttack,makeVenomSnake,snakeHeight,tickSnakeVenom,applySnakeVenom};',context);
+const {startSnakeAttack,makeVenomSnake,snakeHeight,tickSnakeVenom,applySnakeVenom}=context.snakeAPI;
+function snakeEncounter(difficulty='normal'){
+ const g=new Glade({start:'ruins-test',ruinsArea:1,ai:'idle',snakeDifficulty:difficulty});
+ g.d.hp=0;g.extraMoths=[];g.ruins.spirits=[];g.ruins.guardians=[];
+ const e=g.ruins.snakes[0];
+ Object.assign(g.p,{x:1859,y:0,face:1});
+ Object.assign(e,{x:1949,y:0,floorY:0,face:-1});
+ e.snake.canAttack=0;
+ return [g,e];
+}
+test('Venom Snake rears below Reina and normal sword attacks miss its low stance',()=>{
+ const [g,e]=snakeEncounter();
+ assert.ok(snakeHeight(e)<40);
+ assert.equal(g.applyDamage(e,10,0,1,'Sword Combo',0,'normal'),false);
+ assert.equal(g.applyDamage(e,10,0,1,'Downward Slash',0,'normal'),true);
+ e.snake.up=true;
+ assert.equal(snakeHeight(e),119);
+ assert.equal(g.applyDamage(e,10,0,1,'Sword Combo',0,'normal'),true);
+ assert.equal(e.hp,e.max-20);
+});
+test('Venom bite gives its full tell and Fire cures venom immediately',()=>{
+ for(const [difficulty,tell] of [['easy',36],['normal',30],['hard',26]]){
+  const [g,e]=snakeEncounter(difficulty);e.snake.up=true;
+  assert.ok(startSnakeAttack(g,e,'venom'));
+  for(let i=0;i<tell-1;i++)g.tick();
+  assert.equal(g.p.hp,100);
+  g.tick();
+  assert.equal(g.p.hp,93);
+  assert.equal(g.p.snakeVenom.stacks,1);
+  g.activate('fire');
+  assert.equal(g.p.snakeVenom,undefined);
+  assert.equal(g.p.snakeCure.source,'fire');
+ }
+});
+test('A bite already in progress still hits Fire but cannot poison it',()=>{
+ const [g,e]=snakeEncounter();e.snake.up=true;
+ assert.ok(startSnakeAttack(g,e,'venom'));
+ for(let i=0;i<20;i++)g.tick();
+ g.activate('fire');
+ for(let i=0;i<10;i++)g.tick();
+ assert.equal(g.p.hp,93);
+ assert.equal(g.p.snakeVenom,undefined);
+});
+test('Venom stacks, slows travel, and cannot drain HP past the ten percent floor',()=>{
+ const [g]=snakeEncounter();
+ applySnakeVenom(g,-1);applySnakeVenom(g,-1);applySnakeVenom(g,-1);
+ assert.equal(g.p.snakeVenom.stacks,2);
+ g.input.x=1;g.tick();
+ assert.equal(g.p.speed,205*.75);
+ g.p.hp=12;
+ g.frame=60;tickSnakeVenom(g);assert.equal(g.p.hp,10.5);
+ g.frame=120;tickSnakeVenom(g);assert.equal(g.p.hp,10);
+ g.frame=180;tickSnakeVenom(g);assert.equal(g.p.hp,10);
+});
+test('Ice hits against a low snake slow it and the third freezes it for ninety frames',()=>{
+ const [g,e]=snakeEncounter();
+ for(let i=0;i<3;i++)assert.equal(g.applyDamage(e,10,0,1,'Ice shockwave',0,'ice'),true);
+ assert.equal(e.hp,e.max-42);
+ assert.equal(e.snake.coldUntil,g.frame+120);
+ assert.equal(e.snake.freezeUntil,g.frame+90);
+ assert.equal(e.snake.state,'frozen');
+});
+test('Ankle strike can be jumped and low snakes never trigger plates',()=>{
+ const [g,e]=snakeEncounter();e.x=1618;g.p.y=80;
+ assert.ok(startSnakeAttack(g,e,'ankle'));
+ for(let i=0;i<18;i++)g.tick();
+ assert.equal(g.p.hp,100);
+ g.ruins.enter(g,9);
+ const snake=makeVenomSnake(g,1120+552,-140);
+ g.ruins.snakes=[snake];g.p.x=1120+71;g.p.y=0;g.ruins.hazards(g);
+ assert.equal(g.ruins.jobs.find(t=>t.x===552).start,-Infinity);
+});
+test('A second snake cannot start a venom lunge while the first has attack tokens',()=>{
+ const [g,e]=snakeEncounter();
+ const second=makeVenomSnake(g,1550,0);
+ g.ruins.snakes.push(second);e.snake.up=second.snake.up=true;second.snake.canAttack=0;
+ assert.ok(startSnakeAttack(g,e,'venom'));
+ assert.equal(startSnakeAttack(g,second,'venom'),false);
+ assert.equal(startSnakeAttack(g,second,'snap'),true);
+});
+
+vm.runInNewContext('Object.assign(this.snakeAPI,{snakeHurtbox,snakeCanAttackReina,knockdownMotion,SNAKE_BODY_GAP});',context);
+const {snakeHurtbox,snakeCanAttackReina,knockdownMotion,SNAKE_BODY_GAP}=context.snakeAPI;
+test('The snake has no hurtbox while hidden or emerging, and swings cannot hit behind Reina',()=>{
+ const [g,e]=snakeEncounter();
+ for(const state of ['hidden','emerge']){
+  e.snake.state=state;
+  assert.equal(snakeHurtbox(e,g),null);
+  assert.equal(g.applyDamage(e,20,0,1,'Shockwave',0,'normal'),false);
+ }
+ e.snake.up=true;e.snake.state='upright';e.x=g.p.x-83;
+ assert.ok(g.playerMove('combo'));
+ for(let i=0;i<24;i++)g.tick();
+ assert.equal(e.hp,e.max);
+ assert.ok(!g.effects.some(event=>event.kind==='number'));
+});
+test('Standing combo misses a low snake and hits the same enemy when upright',()=>{
+ for(const upright of [false,true]){
+  const [g,e]=snakeEncounter();
+  e.snake.up=upright;e.snake.state=upright?'upright':'approach';
+  assert.ok(g.playerMove('combo'));
+  for(let i=0;i<17;i++)g.tick();
+  assert.equal(e.hp<e.max,upright);
+  const number=g.effects.find(event=>event.kind==='number');
+  assert.equal(number?.anchor,upright?e:undefined);
+  if(number)assert.equal(number.vertical,136);
+ }
+});
+test('Repeated snake damage numbers share a moving anchor and use separate slots',()=>{
+ const [g,e]=snakeEncounter();
+ for(let i=0;i<4;i++)assert.ok(g.applyDamage(e,3,14,1,'Shockwave',0,'normal'));
+ const numbers=g.effects.filter(event=>event.kind==='number');
+ assert.equal(numbers.length,4);
+ assert.ok(numbers.every(event=>event.anchor===e));
+ assert.equal(new Set(numbers.map(event=>event.slot)).size,4);
+ assert.equal(new Set(numbers.map(event=>event.side+','+event.rise)).size,4);
+});
+test('The snake stops Reina at contact and recoils out of the ankle lunge',()=>{
+ const [g,e]=snakeEncounter(),initial=e.x;
+ e.x+=42;
+ g.input.x=1;g.input.run=true;
+ for(let i=0;i<40;i++)g.tick();
+ assert.equal(e.x-g.p.x,SNAKE_BODY_GAP);
+ g.input.x=0;g.p.x=initial-67;
+ assert.ok(startSnakeAttack(g,e,'ankle'));
+ const origin=e.x;
+ let closest=origin;
+ for(let i=0;i<42;i++){
+  g.tick();closest=Math.min(closest,e.x);
+  if(Math.abs(g.p.y-e.y)<25)assert.ok(Math.abs(g.p.x-e.x)>=SNAKE_BODY_GAP);
+ }
+ assert.ok(closest<origin);
+ assert.equal(e.x,origin);
+});
+test('A landed Ankle Strike has an airborne fall, grounded pause and recovery, then a thirty-frame grace period',()=>{
+ const [g,e]=snakeEncounter();e.x+=29;
+ assert.ok(startSnakeAttack(g,e,'ankle'));
+ const observed=new Set();
+ for(let i=0;i<90;i++){
+  g.tick();
+  const r=knockdownMotion(g.p,g.frame);
+  if(r)observed.add(r.air?'fall':r.rise?'rise':'ground');
+ }
+ assert.deepEqual([...observed].sort(),['fall','ground','rise']);
+ assert.equal(g.p.hp,96);
+ assert.equal(snakeCanAttackReina(g.p,g.p.down+29),false);
+ assert.equal(snakeCanAttackReina(g.p,g.p.down+30),true);
+});
+
+test('Sakura Tsumuji routes both hits to individual Ruins enemies and respects their defenses',()=>{
+ const cast=g=>{
+  const apply=g.applyDamage.bind(g),hits=new Map();
+  g.applyDamage=(target,...args)=>{
+   const hit=apply(target,...args);
+   if(hit&&args[3]==='Sakura Tsumuji'){
+    const list=hits.get(target)??[];list.push({part:args[6],raw:args[0]});hits.set(target,list);
+   }
+   return hit;
+  };
+  g.actionInput('attack',true);for(let i=0;i<60;i++)g.advance(true);
+  g.actionInput('attack',false);for(let i=0;i<95;i++)g.advance(true);
+  return hits;
+ };
+ const {g,spirit}=spiritFixture('fire');
+ g.p.x=1510;
+ const second=addSecondSpirit(g,spirit);
+ const spiritHP=[spirit.hp,second.hp];
+ const hits=cast(g);
+ for(const [index,target] of [spirit,second].entries()){
+  const landed=hits.get(target);assert.deepEqual(landed.map(hit=>hit.part),[0,1]);
+  const expected=landed.reduce((sum,hit)=>sum+Math.round(hit.raw*50)/100,0);
+  assert(Math.abs(spiritHP[index]-target.hp-expected)<.02);
+ }
+ assert.equal(spirit.sakuraFlight,undefined);
+ for(const front of [true,false]){
+  const {g,e}=guardianFixture(),hp=e.hp;
+  e.face=front?-1:1;const landed=cast(g).get(e)??[];
+  assert.deepEqual(landed.map(hit=>hit.part),front?[]:[0,1]);
+  assert.equal(e.hp<hp,!front);assert.equal(e.down,0);assert.equal(e.sakuraFlight,undefined);
+ }
+ for(const up of [false,true]){
+  const [g,e]=snakeEncounter(),hp=e.hp;e.snake.up=up;
+  assert.deepEqual((cast(g).get(e)??[]).map(hit=>hit.part),up?[0,1]:[]);
+  assert.equal(e.hp<hp,up);
+ }
+ function addSecondSpirit(g,first){
+  first.x=g.p.x+95;first.y=20;
+  const next=makeSpirit(g,g.ruins.spirits[0].spirit.type,g.p.x+99,20);
+  next.spirit.born=g.frame-SPIRIT.spawn;g.ruins.spirits.push(next);return next;
+ }
+});
+
+test('Kazaya, Raishi, Jishin, Michibiki and Tsubute aim down at reared Venom Snakes from either side',()=>{
+ for(const [form,id] of [['storm','shot'],['storm','power'],['magnetic','shot'],['magnetic','power'],['earth','shot']]){
+  for(const dir of [-1,1]){
+   const [g,e]=snakeEncounter();g.activate(form);g.p.face=dir;e.face=-dir;
+   e.x=g.p.x+dir*145;e.snake.up=true;
+   const hp=e.hp;assert(g.playerMove(id,1));ticks(g,95);
+   assert(e.hp<hp,form+' '+id+' facing '+dir);
+  }
+ }
+});
+
+test('Kusabi Otoshi and Tettsui reach an exposed Statue Guardian from its body boundary',()=>{
+ const {GUARDIAN_BODY}=context.gladeAPI;
+ for(const id of ['slash','drop'])for(const dir of [-1,1])for(const exposed of [false,true]){
+  const {g,e}=guardianFixture('magnetic'),hp=e.hp;
+  g.p.x=1650;g.p.y=150;g.p.face=dir;
+  e.x=g.p.x+dir*GUARDIAN_BODY.gap;e.face=exposed?dir:-dir;
+  assert(g.playerMove(id,1));
+  ticks(g,100);
+  assert.equal(hp-e.hp,!exposed?0:20);
+  assert.equal(e.down,0);assert.equal(e.magJumpReaction,undefined);
+ }
+});
+
+vm.runInNewContext('this.marshAPI={W,MARSH_AREAS,marshWaterAt,marshFrozen,freezeMarshWater,colossusHidden,startColossusAttack,canDeathRoll,colossusLimitReina};',context);
+const {W:MARSH_W,MARSH_AREAS,marshWaterAt,marshFrozen,freezeMarshWater,colossusHidden,startColossusAttack,canDeathRoll,colossusLimitReina}=context.marshAPI;
+function marshFight({area=2,face=-1,x=400,enemy=620,hidden=false,difficulty='normal'}={}){
+ const g=new Glade({start:'marsh',marshArea:area,ai:'idle',marshDifficulty:difficulty});
+ const e=g.ruins.colossi[0];
+ if(e){e.x=MARSH_W+enemy;e.face=face;e.croc.state=hidden?'submerged':'stalk';}
+ g.p.x=MARSH_W+x;
+ return [g,e];
+}
+function marshTicks(g,frames){for(let i=0;i<frames;i++)g.tick();}
+test('Mirkmire Marsh has three playable screens with checkpoint progression and the Venom Snake',()=>{
+ const [g]=marshFight({area:0,x:1060});
+ assert.equal(MARSH_AREAS.length,3);
+ assert.ok(g.ruins.snakes[0].snake);
+ g.tick();assert.equal(g.ruins.area,1);assert.equal(g.ruins.snakes.length,2);
+ g.p.x=MARSH_W+1060;g.tick();assert.equal(g.ruins.area,2);
+ g.p.x=MARSH_W+1060;g.tick();assert.equal(g.ruins.done,false);
+ g.ruins.colossi[0].hp=0;g.tick();assert.equal(g.ruins.done,true);
+});
+test('Grounded walk speed drops with depth and jumps clear the water surface',()=>{
+ const [g]=marshFight({area:1,x:111});
+ g.ruins.snakes=[];
+ g.input.x=1;
+ for(const [x,y,ratio] of [[111,0,1],[260,0,.85],[405,0,.65],[465,0,.45],[555,0,.30],[555,164,1]]){
+  for(let i=0;i<8;i++){Object.assign(g.p,{x:MARSH_W+x,y,vy:0});g.tick();}
+  assert.ok(Math.abs(g.p.speed-205*ratio)<.01);
+ }
+});
+test('Colossus is untargetable underwater and surfaces after six seconds away from the bank',()=>{
+ const [g,e]=marshFight({x:42,hidden:true});
+ assert.equal(g.visibleEnemies().includes(e),false);
+ assert.equal(g.applyDamage(e,25,720,1,'Sword Sweep',220,'normal'),false);
+ g.options.ai='live';marshTicks(g,360);
+ assert.equal(e.croc.state,'surface');assert.equal(colossusHidden(e),false);
+});
+test('Ambush gives 30 frames of warning and takes 18 HP on contact',()=>{
+ const [g,e]=marshFight({hidden:true});
+ assert.ok(startColossusAttack(g,e,'ambush'));
+ marshTicks(g,29);assert.equal(g.p.hp,100);assert.equal(colossusHidden(e),true);
+ g.tick();assert.equal(colossusHidden(e),false);assert.equal(g.p.hp,82);
+});
+test('Wet elemental multipliers, armored back, head and frozen water interact correctly',()=>{
+ const [g,e]=marshFight({x:400,enemy:620});
+ for(const [type,loss] of [['normal',10],['fire',7],['ice',14],['storm',14],['earth',7]]){
+  const hp=e.hp;assert.ok(g.applyDamage(e,10,0,1,'Head hit',0,type));assert.equal(hp-e.hp,loss);
+ }
+ assert.equal(e.croc.slow,g.frame+180);
+ g.p.x=MARSH_W+900;
+ const hp=e.hp;assert.ok(g.applyDamage(e,10,500,-1,'Back hit',240,'normal'));assert.equal(hp-e.hp,7);
+ assert.equal(e.vy,0);assert.equal(e.down,0);
+ const water=marshWaterAt(g,e.x);
+ freezeMarshWater(g,water);assert.ok(marshFrozen(g,water));assert.equal(e.croc.state,'frozen');
+ marshTicks(g,120);assert.equal(marshFrozen(g,water),false);
+});
+test('Maul exposes the belly, flips at threshold, and has a 50-frame whiff',()=>{
+ const [g,e]=marshFight();
+ assert.ok(startColossusAttack(g,e,'maul'));
+ assert.ok(g.applyDamage(e,32,750,1,'Belly hit',100,'normal'));
+ assert.equal(e.hp,e.max-48);assert.equal(e.croc.state,'flipped');
+ marshTicks(g,89);assert.equal(e.croc.state,'flipped');g.tick();assert.equal(e.croc.state,'stalk');
+ const [miss,target]=marshFight({x:110});
+ assert.ok(startColossusAttack(miss,target,'maul'));
+ marshTicks(miss,38);assert.equal(target.croc.state,'recover');assert.equal(target.croc.recovery,50);
+});
+test('Maul pin rejects other attackers and ends after two bites when Reina mashes',()=>{
+ const [g,e]=marshFight();
+ assert.ok(startColossusAttack(g,e,'maul'));marshTicks(g,28);
+ assert.equal(g.ruins.crocHold.mode,'pin');
+ assert.equal(g.applyDamage('hero',50,0,1,'Other enemy'),false);
+ for(let n=0;n<20;n++)g.actionInput('attack',true);
+ marshTicks(g,40);assert.equal(g.p.hp,84);assert.equal(g.ruins.crocHold,null);assert.ok(g.p.down>g.frame);
+});
+test('Death Roll requires low health and five seconds, with a 40-frame escape cue',()=>{
+ const [g,e]=marshFight();
+ g.p.hp=49;
+ assert.equal(canDeathRoll(g,e),false);marshTicks(g,300);
+ g.p.hp=50;assert.equal(canDeathRoll(g,e),false);g.p.hp=49;
+ g.p.down=g.frame-1;assert.equal(startColossusAttack(g,e,'roll'),false);g.p.down=0;
+ assert.ok(startColossusAttack(g,e,'roll'));marshTicks(g,35);assert.equal(g.ruins.crocHold,null);
+ g.tick();assert.equal(g.ruins.crocHold.mode,'roll');
+ marshTicks(g,28);g.actionInput('dodge',true);
+ assert.equal(g.ruins.crocHold,null);assert.equal(g.p.hp,24);assert.ok(g.p.down>g.frame);
+ assert.equal(e.croc.ready.roll,1500);
+});
+test('Death Roll can be jumped, interrupted at the head, or tanked in Earth Form',()=>{
+ const [g,e]=marshFight();
+ g.frame=300;g.p.hp=49;assert.ok(startColossusAttack(g,e,'roll'));
+ assert.ok(g.applyDamage(e,22,150,1,'Special',0,'normal',{id:'hyper'}));
+ assert.equal(e.croc.recovery,60);assert.equal(g.ruins.crocHold,null);
+ const [earth,croc]=marshFight();earth.activate('earth');earth.frame=300;earth.p.hp=49;
+ assert.ok(startColossusAttack(earth,croc,'roll'));marshTicks(earth,36);
+ assert.equal(earth.ruins.crocHold,null);assert.ok(earth.p.hp<49&&earth.p.hp>0);
+ const [jump,target]=marshFight();jump.frame=300;jump.p.hp=49;
+ assert.ok(startColossusAttack(jump,target,'roll'));
+ marshTicks(jump,27);jump.actionInput('jump',true);marshTicks(jump,17);
+ assert.equal(jump.p.hp,49);assert.equal(target.croc.recovery,60);
+});
+
+vm.runInNewContext('Object.assign(this.marshAPI,{marshDepthZone,marshPlatformAt,marshPlayerRules,marshDamageNumber,onReinaBleed,startReinaBleed,MosquitoSpawner});',context);
+const {marshDepthZone,marshPlatformAt,marshPlayerRules,marshDamageNumber,onReinaBleed,startReinaBleed,MosquitoSpawner}=context.marshAPI;
+test('Marsh depth follows the feet only after four stable frames and movement eases over eight',()=>{
+ const [g]=marshFight({area:1,x:110});g.ruins.snakes=[];
+ const at=(x,n)=>{for(let i=0;i<n;i++){g.p.x=MARSH_W+x;g.tick();}};
+ at(555,3);
+ assert.equal(g.ruins.depthLabel.value,'dry');
+ assert.ok(g.ruins.motion.speed<1&&g.ruins.motion.speed>.30);
+ at(555,1);assert.equal(g.ruins.depthLabel.value,'deep');
+ at(555,4);assert.equal(g.ruins.motion.speed,.30);
+ at(980,4);assert.equal(g.ruins.depthLabel.value,'dry');
+ at(980,4);assert.equal(g.ruins.motion.speed,1);
+});
+test('Chest-depth movement permits light attacks and denies heavy attacks, jumps, and dodges',()=>{
+ const [g]=marshFight({area:1,x:555});g.ruins.snakes=[];
+ assert.equal(marshPlayerRules(g).jump,0);g.jump();assert.equal(g.p.vy,0);
+ assert.equal(g.playerMove('dodge'),false);assert.equal(g.playerMove('charge'),false);
+ g.actionInput('attack',true);assert.equal(g.p.move.id,'combo');
+ for(const [form,speed] of [['storm',.65],['earth',.255]]){
+  g.activate(form);assert.ok(Math.abs(marshPlayerRules(g).speed-speed)<.00001);
+ }
+});
+test('Knee-depth takeoff reaches the boat bench, which counts as dry',()=>{
+ const [g]=marshFight({area:1,x:437});g.ruins.snakes=[];g.input.x=-1;
+ assert.equal(marshPlayerRules(g).jump,.85);
+ g.jump();
+ let platform;
+ for(let i=0;i<45&&!platform;i++){g.tick();platform=marshPlatformAt(g,g.p);}
+ assert.ok(platform?.kind==='bench'||platform?.kind==='boat');
+ assert.equal(marshDepthZone(g,g.p),'dry');
+ assert.equal(marshPlayerRules(g).speed,1);
+});
+test('Marsh multi-hit numbers aggregate by actor and separate distinct bursts',()=>{
+ const [g,e]=marshFight();
+ marshDamageNumber(g,e,10,'marshColossus');marshTicks(g,8);
+ marshDamageNumber(g,e,12,'marshColossus');
+ const first=g.effects.find(f=>f.marshTarget===e);
+ assert.equal(first.amount,22);assert.equal(first.hits,2);
+ marshTicks(g,13);marshDamageNumber(g,e,9,'marshColossus');
+ const last=g.effects.findLast(f=>f.marshTarget===e);
+ assert.notEqual(first.side,last.side);assert.notEqual(first.lift,last.lift);
+ marshTicks(g,45);assert.ok(!g.effects.some(f=>f.marshTarget===e));
+});
+test('A verified Bite applies eight Bleed ticks and fires both Reina status events',()=>{
+ const [g,e]=marshFight({x:405,enemy:610});const observed=[];
+ onReinaBleed(g,'OnReinaBleedStart',event=>observed.push(event.isBleeding));
+ onReinaBleed(g,'OnReinaBleedEnd',event=>observed.push(event.isBleeding));
+ const listener=new MosquitoSpawner(g,{spawnWhileReinaBleeding:true});
+ assert.ok(startColossusAttack(g,e,'bite'));marshTicks(g,20);
+ assert.equal(g.p.hp,86);assert.equal(listener.active,true);
+ marshTicks(g,480);
+ assert.equal(g.p.hp,78);assert.equal(g.isBleeding,false);assert.equal(listener.active,false);
+ assert.deepEqual(observed,[true,false]);listener.dispose();
+});
+test('Bleed refreshes without stacking, floors at 10 HP and Ice clears it independently of venom',()=>{
+ const [g]=marshFight();
+ startReinaBleed(g,'Bite');const next=g.p.marshBleed.next;marshTicks(g,31);
+ startReinaBleed(g,'Maul Bite');
+ assert.equal(g.p.marshBleed.next,next);assert.equal(g.p.marshBleed.until,g.frame+480);
+ g.p.hp=10.4;marshTicks(g,29);assert.equal(g.p.hp,10);
+ applySnakeVenom(g,1);g.activate('ice');
+ assert.equal(g.isBleeding,false);assert.ok(g.p.snakeVenom);assert.equal(g.p.bleedCure.source,'ice');
+});
+test('A submerged Colossus closes toward Reina when it detects blood in the same channel',()=>{
+ const [safe,normal]=marshFight({x:465,enemy:635,hidden:true});
+ const [hurt,tracking]=marshFight({x:465,enemy:635,hidden:true});
+ safe.options.ai=hurt.options.ai='live';
+ startReinaBleed(hurt,'Bite');
+ marshTicks(safe,9);marshTicks(hurt,9);
+ assert.equal(normal.croc.state,'submerged');
+ assert.equal(tracking.croc.state,'submerged');
+ assert.ok(Math.abs(tracking.x-hurt.p.x)<Math.abs(normal.x-safe.p.x));
+});
+
+vm.runInNewContext('Object.assign(this.marshAPI,{marshIceFooting,tickMarshDepthLabel,paintMarshDamageNumber,marshActorSurface,marshWaterline});',context);
+const {marshIceFooting,tickMarshDepthLabel,paintMarshDamageNumber,marshActorSurface,marshWaterline}=context.marshAPI;
+
+test('Only dry, platform and frozen takeoff can freeze water; wet ice still chills the Colossus',()=>{
+ for(const [x,allowed] of [[191,false],[256,false],[361,false],[550,false],[125,true]]){
+  const [g,e]=marshFight({x,enemy:620});g.activate('ice');
+  const water=marshWaterAt(g,e.x);
+  assert.equal(marshIceFooting(g),allowed);
+  assert(g.applyDamage(e,10,0,1,'Icicle',0,'ice'));
+  assert.equal(e.croc.slow,g.frame+180);
+  assert.equal(Boolean(marshFrozen(g,water)),allowed);
+  assert.equal(g.ruins.marshFX.some(f=>f.kind==='iceMelt'),!allowed);
+ }
+ for(const kind of ['wet','dry','boat','frozen']){
+  const [g]=marshFight({area:1,x:kind==='wet'?400:kind==='dry'?110:kind==='boat'?300:478});g.ruins.snakes=[];g.activate('ice');
+  const water=marshWaterAt(g,MARSH_W+558);
+  if(kind==='boat'){
+   const p=g.ruins.platforms.find(p=>p.kind==='boat');g.p.floorY=g.p.y=p.current;
+  }
+  if(kind==='frozen')g.ruins.frozenWater.push({channel:water.channel,until:g.frame+120});
+  assert.equal(marshIceFooting(g),kind!=='wet');
+  g.jump();assert(g.p.vy>0);
+  g.ruins.frozenWater=[];
+  assert.equal(marshIceFooting(g),kind!=='wet');
+  freezeMarshWater(g,water);assert.equal(Boolean(marshFrozen(g,water)),kind!=='wet');
+ }
+});
+
+test('The depth label holds while airborne and changes once a sinking lily is submerged and water is reached',()=>{
+ const [g]=marshFight({x:501});g.ruins.colossi=[];
+ const lily=g.ruins.platforms.find(p=>p.kind==='lily');
+ g.p.y=g.p.floorY=lily.current;marshTicks(g,4);assert.equal(g.ruins.depthLabel.value,'dry');
+ g.p.y+=47;g.p.vy=30;for(let i=0;i<8;i++)tickMarshDepthLabel(g);
+ assert.equal(g.ruins.depthLabel.value,'dry');
+ g.p.y=g.p.floorY=lily.current;g.p.vy=0;
+ for(let i=0;i<130&&!lily.underwater;i++){
+  g.tick();assert.equal(g.ruins.depthLabel.value,'dry');
+ }
+ assert(lily.underwater);marshTicks(g,60);assert.equal(g.ruins.depthLabel.value,'deep');
+});
+
+test('Marsh damage captions round the accumulated amount without changing damage or the hit count',()=>{
+ const [g,e]=marshFight(),lines=[];
+ marshDamageNumber(g,e,38.5,'marshColossus');marshDamageNumber(g,e,5.75,'marshColossus');
+ const effect=g.effects.find(f=>f.marshTarget===e);assert.equal(effect.amount,44.25);assert.equal(effect.hits,2);
+ const c={save(){},restore(){},strokeText:value=>lines.push(value),fillText:value=>lines.push(value)};
+ paintMarshDamageNumber(c,g,effect,MARSH_W);assert.deepEqual(lines,['−44','−44','×2']);
+});
+
+test('Waist-deep water uses one masking plane for every form and releases the mask on the boat',()=>{
+ const [g]=marshFight({area:1,x:465});
+ for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+  g.activate(form);const water=marshActorSurface(g,g.p);
+  assert.equal(water.depth,'waist');assert.equal(water.y,marshWaterline(g,465));
+ }
+ g.p.x=MARSH_W+300;g.p.y=g.p.floorY=g.ruins.platforms.find(p=>p.kind==='boat').current;
+ assert.equal(marshActorSurface(g,g.p),null);
+});
+
+test('The same Ice charge freezes a channel from the rowboat or bank and hisses in waist-deep water',()=>{
+ for(const [x,kind] of [[116,'bank'],[465,'water'],[300,'boat']]){
+  const [g]=marshFight({area:1,x});g.ruins.snakes=[];g.activate('ice');
+  const water=marshWaterAt(g,MARSH_W+558);
+  if(kind==='boat'){g.p.y=g.p.floorY=g.ruins.platforms.find(p=>p.kind==='boat').current;}
+  assert(g.playerMove('charge',1));marshTicks(g,85);
+  assert.equal(Boolean(marshFrozen(g,water)),kind!=='water');
+ }
+});
+
+test('A descent into deep water changes the label and Ice footing at the surface before the bottom',()=>{
+ const [g]=marshFight({area:1,x:560});
+ g.p.floorY=0;g.p.y=119;g.p.vy=-70;g.ruins.iceTakeoff=true;
+ for(let i=0;i<5;i++)tickMarshDepthLabel(g);
+ assert.equal(g.ruins.depthLabel.value,'dry');assert.equal(marshIceFooting(g),true);
+ g.p.y=109;
+ for(let i=0;i<5;i++)tickMarshDepthLabel(g);
+ assert.equal(g.ruins.depthLabel.value,'deep');assert.equal(marshIceFooting(g),false);
+});
+
+test('Colossus attack water contact follows the shoreward jaw and pin poses share that line',()=>{
+ const [g,e]=marshFight({x:400,enemy:500,hidden:true});
+ const {colossusWaterline,beginColossusHold}=vm.runInNewContext('({colossusWaterline,beginColossusHold})',context);
+ const center=marshWaterline(g,500);
+ assert.equal(colossusWaterline(g,e,500),center);
+ assert(startColossusAttack(g,e,'ambush'));e.croc.attack.emerged=true;
+ assert(colossusWaterline(g,e,500)>center);
+ beginColossusHold(g,e,'pin');e.x=MARSH_W+470;
+ assert(colossusWaterline(g,e,470)>marshWaterline(g,470));
+});
+
+test('Venom Snake keeps the same width when Reina closes in',()=>{
+ const [g,e]=snakeEncounter(),size=vm.runInNewContext('snakeHurtbox',context);
+ for(const up of [false,true]){
+  e.snake.up=up;g.p.x=e.x-325;const far=size(e,g);
+  g.p.x=e.x-83;const near=size(e,g);
+  assert.equal(near.right-near.left,far.right-far.left);
+ }
+});
+
+vm.runInNewContext('this.plantTestAPI={W,startMarshPlantMove,marshPlantHitbox};',context);
+const {W:PLANT_TEST_WIDTH,startMarshPlantMove,marshPlantHitbox}=context.plantTestAPI;
+function plantTestGame(area,distance){
+ const g=new Glade({start:'marsh',marshArea:area,ai:'idle'});
+ const plant=g.ruins.plants[0];
+ plant.x=PLANT_TEST_WIDTH+770;g.ruins.snakes=[];g.ruins.platforms=[];
+ g.p.x=plant.x-distance;g.p.face=1;
+ return [g,plant];
+}
+const plantTestTicks=(g,n)=>{for(let i=0;i<n;i++)g.tick();};
+test('Sedgebank Approach and Drowned Cypress spawn different combat-ready rooted plants',()=>{
+ const [green,c]=plantTestGame(0,75),[purple,p]=plantTestGame(1,75);
+ assert.equal(c.plant.variety,'carnivorous');
+ assert.equal(p.plant.variety,'poisonous');
+ assert.ok(green.encounterEnemies().includes(c));
+ assert.ok(purple.encounterEnemies().includes(p));
+ assert.equal(startMarshPlantMove(green,c,'spew'),false);
+});
+test('Vine Swipes warn first and each of the three active swipes can land once',()=>{
+ const [g,e]=plantTestGame(0,129);
+ assert.ok(startMarshPlantMove(g,e,'swipe'));
+ plantTestTicks(g,22);assert.equal(g.p.hp,100);assert.equal(marshPlantHitbox(g,e),null);
+ g.tick();assert.equal(g.p.hp,93);
+ plantTestTicks(g,12);assert.equal(g.p.hp,86);
+ plantTestTicks(g,12);assert.equal(g.p.hp,79);assert.equal(e.x,PLANT_TEST_WIDTH+770);
+ assert.ok(!g.p.snakeVenom);
+});
+test('Snare pulls Reina toward the plant, then bites and releases her',()=>{
+ const [g,e]=plantTestGame(0,169);
+ assert.ok(startMarshPlantMove(g,e,'snare'));
+ plantTestTicks(g,32);assert.ok(g.ruins.plantHold);assert.equal(g.p.hp,100);
+ plantTestTicks(g,12);assert.ok(g.p.x>e.x-169&&g.p.x<e.x-65);
+ plantTestTicks(g,13);assert.equal(g.ruins.plantHold,null);assert.equal(g.p.hp,81);
+});
+test('Poison Spew grows forward and a hit applies the existing venom status',()=>{
+ const [g,e]=plantTestGame(1,224);
+ assert.ok(startMarshPlantMove(g,e,'spew'));
+ plantTestTicks(g,42);assert.equal(g.p.hp,100);
+ plantTestTicks(g,12);assert.equal(g.p.hp,88);assert.equal(g.p.snakeVenom.stacks,1);
+ g.activate('fire');assert.equal(g.p.snakeVenom,undefined);
+});
+test('Poisonous Swipes, Toxic Snap and Toxic Snare each apply venom on contact',()=>{
+ for(const [move,reach,frames,damage] of [['swipe',129,23,7],['snap',75,17,22],['snare',160,57,23]]){
+  const [g,e]=plantTestGame(1,reach);
+  assert.ok(startMarshPlantMove(g,e,move));
+  plantTestTicks(g,frames);assert.equal(g.p.hp,100-damage,move);assert.equal(g.p.snakeVenom.stacks,1,move);
+ }
+});
+test('A plant releases its hold if struck during the pull and attacks miss above the vine height',()=>{
+ const [g,e]=plantTestGame(0,164);
+ assert.ok(startMarshPlantMove(g,e,'snare'));
+ plantTestTicks(g,32);assert.ok(g.ruins.plantHold);
+ assert.ok(g.applyDamage(e,12,900,1,'Sword',800,'normal'));
+ assert.ok(!g.ruins.plantHold);assert.equal(e.vy,0);assert.equal(e.recoil,0);
+ const [air,target]=plantTestGame(0,138);
+ assert.ok(startMarshPlantMove(air,target,'snare'));
+ plantTestTicks(air,31);air.p.y=155;air.p.vy=30;air.tick();
+ assert.ok(!air.ruins.plantHold);assert.equal(air.p.hp,100);
 });
