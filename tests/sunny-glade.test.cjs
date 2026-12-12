@@ -6258,6 +6258,27 @@ test('Only the Terror-dactyl is weak to ice and storm, and the warrior’s steel
  for(const element of ['ice','storm','fire','earth','magnetic'])assert.equal(mult(rider,element),1);
 });
 
+test('Magnetism steals the Elven Warrior’s sword for good; she clubs with the bow and her steel flies back at her',()=>{
+ const g=new Glade({gem:'magnetic',start:'treetops',treetopsArea:2,ai:'idle'}),[mount]=g.ruins.terrorEnemies;
+ g.applyDamage(mount,250,400,1,'Finisher',120,'normal',0);ticks(g,100);
+ const rider=g.ruins.terrorEnemies[1],plan=vm.runInNewContext('terrorRiderPlan',context),cel=vm.runInNewContext('terrorCel',context);
+ rider.x=g.p.x+150;rider.y=g.p.y;rider.terror.action=null;
+ g.actionInput('unique',true);assert.equal(g.manipulation.candidate.type,'heldAxe');
+ g.actionInput('unique',false);ticks(g,30);
+ assert.equal(rider.hasAxe,false);
+ const sword=g.projectiles.find(q=>q.steel==='sword');assert(sword);assert.equal(sword.target,rider);
+ ticks(g,20);assert(g.timeline.some(h=>h.move==='Magnetic Sword Return'));
+ ticks(g,400);assert.equal(rider.hasAxe,false);
+ rider.x=g.p.x+70;rider.terror.action=null;rider.stagger=rider.down=0;
+ assert.equal(plan(g,rider).id,'bowStrike');assert.match(plan(g,rider).why,/bow/);
+ g.playerMove('combo');assert.notEqual(plan(g,rider).id,'guard');g.p.move=null;
+ rider.x=g.p.x+300;assert.equal(plan(g,rider).id,'arrow');
+ rider.terror.action=null;assert.equal(cel(g,rider),'riderRaiseBare');
+ vm.runInNewContext('startTerrorAction',context)(g,rider,'arrow');ticks(g,33);
+ const arrow=g.projectiles.find(q=>q.style==='terrorArrow');assert(arrow);
+ assert(g.magneticCandidates().some(c=>c.object===arrow));
+});
+
 test('Terror-dactyl’s wing sweep knocks a grounded Reina down and passes under her jump',()=>{
  for(const jump of [false,true]){
   const g=new Glade({start:'treetops',treetopsArea:2,ai:'idle'});

@@ -1,7 +1,9 @@
 const TERROR_ART=Object.fromEntries([
  'mountedAim','mountedRaise','mountedRelease','flight','sweep','dive','mountHit',
  'riderRaise','riderDraw','riderRelease','riderAirRaise','riderAirDraw','riderAirRelease','riderRush','riderSlash','riderGuard','riderSlashUp','riderSlashDown',
- 'fallingMount','fallenMount','dismount','riderHit','riderAirHit','riderDown'
+ 'fallingMount','fallenMount','dismount','riderHit','riderAirHit','riderDown',
+ // Bow cels with the sheathed sword removed, used once magnetism has taken it.
+ 'riderRaiseBare','riderDrawBare','riderReleaseBare','riderAirRaiseBare','riderAirDrawBare','riderAirReleaseBare'
 ].map(key=>[key,{src:'assets/terror-'+key+'.webp'}]));
 
 function terrorHeroDamage(g,damage,force,dir,name,launch,source,type){
@@ -41,11 +43,12 @@ const TERROR_MOVES={
  airShot:{tell:32,active:1,recovery:44,name:'Jump Shot'},
  rush:{tell:20,active:22,recovery:32,name:'Rushing Slash',damage:13,force:430},
  slash:{tell:14,active:24,recovery:21,name:'Sword Slash',damage:9,force:265},
- guard:{tell:0,active:34,recovery:6,name:'Guard'}
+ guard:{tell:0,active:34,recovery:6,name:'Guard'},
+ bowStrike:{tell:12,active:10,recovery:22,name:'Bow Strike',damage:6,force:260}
 };
 // Tuning for the reasoned AI, elements and magnetism.
 const TERROR_AI=Object.freeze({
- cooldown:{dive:330,sweep:240,rush:150,guard:90},camp:80,closing:120,
+ cooldown:{dive:330,sweep:240,rush:150,guard:90,bowStrike:80},camp:80,closing:120,
  weak:1.5,guardCut:.3,spareBlade:150,bodyGap:62
 });
 // The mount is weak to ice and storm; the rider has no elemental traits.
@@ -79,15 +82,16 @@ function terrorMountPlan(g,e){
 function terrorRiderPlan(g,e){
  const r=terrorRead(g,e),f=g.frame,sword=e.hasAxe!==false;
  if(r.dist<85&&r.vertical<82){
-  if(r.attacking&&terrorReady(e,'guard',f))return {id:'guard',why:'Reina is swinging at close range, so it guards'};
-  if(sword)return {id:'slash',why:'Reina is in sword range, so it cuts twice'};
-  return {id:'airShot',why:'Disarmed at close range, so it leaps back and shoots'};
+  if(sword&&r.attacking&&terrorReady(e,'guard',f))return {id:'guard',why:'Reina is swinging at close range, so she guards'};
+  if(sword)return {id:'slash',why:'Reina is in sword range, so she cuts twice'};
+  if(terrorReady(e,'bowStrike',f))return {id:'bowStrike',why:'Her sword is gone and Reina is close, so she clubs her with the bow'};
+  return {id:'airShot',why:'Her sword is gone, so she leaps clear and shoots'};
  }
- if(r.closing&&r.dist<260)return {id:'airShot',why:'Reina is rushing in, so it leaps away and fires down'};
+ if(r.closing&&r.dist<260)return {id:'airShot',why:'Reina is rushing in, so she leaps away and fires down'};
  if(sword&&r.dist<240&&r.vertical<55&&!r.attacking&&terrorReady(e,'rush',f))
-  return {id:'rush',why:r.recovering?'Reina is recovering, so it rushes in with the sword':'Reina left an opening, so it rushes in'};
- if(r.dist>370&&r.vertical<50)return {id:'approach',why:'Reina is far, so it closes to bow range'};
- return {id:'arrow',why:'Reina is at bow range, so it draws and fires'};
+  return {id:'rush',why:r.recovering?'Reina is recovering, so she rushes in with the sword':'Reina left an opening, so she rushes in'};
+ if(r.dist>370&&r.vertical<50)return {id:'approach',why:'Reina is far, so she closes to bow range'};
+ return {id:'arrow',why:sword?'Reina is at bow range, so she draws and fires':'Her sword is gone, so she keeps Reina at bow range'};
 }
 // Magnetic form: the warrior's steel sword and arrows can be seized.
 function terrorMagnetCandidates(g,room){
@@ -187,7 +191,7 @@ function terrorReaction(g,e,dir){
   e.vy=-60;e.recoil=dir*130;
   const spot=terrorLanding(g.ruins,g.p.x+dir*96,g.p.floorY);
   const rider={...freshActor(e.x,108,-dir),kind:'Elven Warrior',floorY:spot.y,y:e.y+83,vy:290,elementRules:true,
-   hasAxe:e.hasAxe,reloadAt:e.reloadAt,weaknesses:[],resistances:[]};
+   hasAxe:e.hasAxe,weaknesses:[],resistances:[]};
   rider.terror={mounted:false,next:f+55,action:null,cycle:0,arrival:spot,dismount:true};
   g.ruins.terrorEnemies.push(rider);
   g.log('The rider leaps clear');
@@ -219,7 +223,7 @@ function moveRider(g,e,speed){
 
 function tickTerrorMount(g,e){
  const a=e.terror,p=g.p,f=g.frame;
- if(!e.hasAxe&&f>=(e.reloadAt??0))e.hasAxe=true;
+ if(e.hasAxe===false&&!a.disarmLogged){a.disarmLogged=true;g.log('Magnetism tears the Elven Warrior’s sword away');}
  if(!e.hp){
   if(!a.grounded){
    e.x+=(a.home.x-e.x)*.095;
@@ -292,7 +296,8 @@ function tickTerrorRider(g,e){
   return;
  }
  terrorGroundPhysics(g,e);
- if(!e.hasAxe&&f>=(e.reloadAt??0)){e.hasAxe=true;g.log('Elven Warrior draws a spare blade');}
+ // A stolen sword stays gone: she fights with the bow for the rest of the battle.
+ if(e.hasAxe===false&&!a.disarmLogged){a.disarmLogged=true;g.log('Elven Warrior loses her sword and turns to the bow');}
  if(e.down>f)a.wasDown=true;
  else if(a.wasDown){a.wasDown=false;a.getupUntil=f+12;}
  if(!e.hp||e.down>f||e.stagger>f||e.frozenUntil>f||a.getupUntil>f)return;
@@ -307,7 +312,7 @@ function tickTerrorRider(g,e){
   if(plan.id==='approach'){
    e.face=Math.sign(gap);const before=e.x;moveRider(g,e,e.face*210);
    a.why=plan.why;if(e.x!==before)return;
-   startTerrorAction(g,e,'arrow','Reina is out of reach, so it fires from here');
+   startTerrorAction(g,e,'arrow','Reina is out of reach, so she fires from here');
   }
   else startTerrorAction(g,e,plan.id,plan.why);
   a.cycle++;return;
@@ -317,6 +322,11 @@ function tickTerrorRider(g,e){
  if(elapsed===-6&&['arrow','airShot'].includes(move.id)){move.aimX=p.x;move.aimY=p.y+68;}
  if(elapsed===0&&['arrow','airShot'].includes(move.id))fireTerrorArrow(g,e,move);
  if(move.id==='guard'||elapsed<0||elapsed>=m.active||m.damage===undefined)return;
+ if(move.id==='bowStrike'){
+  if(elapsed<4)moveRider(g,e,move.dir*Math.max(0,(Math.abs(gap)-TERROR_AI.bodyGap)*30));
+  if(Math.abs(p.x-e.x)<=96&&(p.x-e.x)*move.dir>=-10&&Math.abs(p.y-e.y)<=70)terrorHit(g,e);
+  return;
+ }
  if(move.id==='rush'){
   moveRider(g,e,move.dir*Math.min(485,Math.max(0,(gap*move.dir-TERROR_AI.bodyGap)*60)));
   if(elapsed<11)return;
@@ -343,13 +353,15 @@ function terrorCel(g,e){
  if(a.arrival)return 'dismount';
  if(!e.hp||e.down>f)return e.y>e.floorY+5?'riderAirHit':'riderDown';
  if(e.stagger>f||e.frozenUntil>f||a.getupUntil>f)return e.y>e.floorY+5?'riderAirHit':'riderHit';
- if(!move)return e.speed?'riderRush':'riderGuard';
+ const bare=e.hasAxe===false?'Bare':'';
+ if(!move)return bare?'riderRaiseBare':e.speed?'riderRush':'riderGuard';
  const phase=f-move.at-TERROR_MOVES[move.id].tell;
+ if(move.id==='bowStrike')return phase<0?'riderRaiseBare':phase<14?'riderReleaseBare':'riderRaiseBare';
  if(move.id==='guard')return 'riderGuard';
  if(move.id==='rush')return phase<11?'riderRush':'riderSlash';
  if(move.id==='slash')return phase<0?'riderGuard':phase<16?'riderSlashUp':'riderSlashDown';
- if(move.id==='airShot')return phase<-17?'riderAirRaise':phase<0?'riderAirDraw':phase<13?'riderAirRelease':'riderRaise';
- return phase<-18?'riderRaise':phase<0?'riderDraw':phase<12?'riderRelease':'riderRaise';
+ if(move.id==='airShot')return (phase<-17?'riderAirRaise':phase<0?'riderAirDraw':phase<13?'riderAirRelease':'riderRaise')+bare;
+ return (phase<-18?'riderRaise':phase<0?'riderDraw':phase<12?'riderRelease':'riderRaise')+bare;
 }
 
 function paintTerror(c,g,offset,e){
@@ -359,12 +371,16 @@ function paintTerror(c,g,offset,e){
  const heights={flight:184,mountedRaise:148,mountedRelease:159,mountedAim:151,sweep:103,dive:171,mountHit:173,
   fallingMount:154,fallenMount:66,dismount:122,riderHit:145,riderAirHit:116,riderDown:52,riderRush:126,
   riderSlash:128,riderSlashUp:146,riderSlashDown:140,riderAirRaise:132,riderAirDraw:132,riderAirRelease:132};
- const scale=Math.min((heights[key]??157)/sprite.height,(mounted?330:245)/sprite.width);
+ const scale=Math.min((heights[key.replace('Bare','')]??157)/sprite.height,(mounted?330:245)/sprite.width);
  const height=sprite.height*scale,width=sprite.width*scale;
  const foot={flight:.71,mountHit:.82,fallingMount:.92}[key]??1;
  const x=e.x-offset,y=FLOOR-e.y;
  c.save();c.translate(x,y);
  if(mounted&&a.action?.id==='airArrow')c.rotate(-e.face*clamp((e.y-g.p.y)*.002,0,.21));
+ if(a.action?.id==='bowStrike'){
+  const t=g.frame-a.action.at-TERROR_MOVES.bowStrike.tell;
+  c.rotate(-e.face*(t<0?-.08*clamp((t+12)/12,0,1):.22*Math.max(0,1-t/14)));
+ }
  if(key==='mountHit')c.rotate(e.face*.14*Math.sin(Math.PI*clamp((e.stagger-g.frame)/11,0,1)));
  if(e.face>0)c.scale(-1,1);
  if(e.frozenUntil>g.frame)c.filter='brightness(1.24) saturate(.55) hue-rotate(18deg)';
@@ -376,6 +392,11 @@ function paintTerror(c,g,offset,e){
   c.save();c.strokeStyle=`rgba(232,240,214,${flash})`;c.lineWidth=2;c.beginPath();c.ellipse(x+e.face*24,y-78,20,56,0,-1.4,1.4);c.stroke();c.restore();
  }
  const move=a.action;
+ if(living&&move?.id==='bowStrike'){
+  const t=g.frame-move.at-TERROR_MOVES.bowStrike.tell;
+  if(t>=0&&t<9){c.save();c.strokeStyle=`rgba(244,226,170,${.7*(1-t/9)})`;c.lineWidth=5;c.beginPath();
+   c.arc(x+e.face*20,y-92,62,e.face>0?-1.3:Math.PI+1.3,e.face>0?.5:Math.PI-.5,e.face<0);c.stroke();c.restore();}
+ }
  if(living&&move&&['sweep','dive','rush'].includes(move.id)){
   const age=g.frame-move.at,tell=TERROR_MOVES[move.id].tell;
   if(age<tell){
@@ -383,4 +404,24 @@ function paintTerror(c,g,offset,e){
    ellipse(c,move.targetX-offset,ground-1,39,5,rgb('255,174,93',.35+Math.sin(age*.55)*.19));
   }
  }
+}
+
+// Sword and arrows thrown back by Reina's magnetism.
+function paintTerrorSteel(c,g,q,x,y){
+ c.save();c.translate(x,y);
+ if(q.steel==='arrow'){
+  const t=q.target,tx=t?x+t.x-q.x:x+q.dir*50,ty=t?y-(enemyCenter(t)-q.y):y;
+  c.rotate(Math.atan2(ty-y,tx-x));
+  stroke(c,-28,0,-3,0,'#805a38',2);
+  poly(c,[[0,0],[-8,-2.7],[-6,0],[-8,2.7]],null,1,'#e4ecf6');
+  stroke(c,-21,0,-28,-3,'#e2d6ae',1.5);stroke(c,-21,0,-28,3,'#e2d6ae',1.5);
+ }else{
+  c.rotate(g.frame*q.dir*.55);
+  poly(c,[[0,-4],[54,-2.6],[64,0],[54,2.6],[0,4]],'#dfe6ee',1.2,'#8f9aa6');
+  stroke(c,4,0,52,0,'#ffffff',1);
+  stroke(c,0,-12,0,12,'#c9c3ad',4);
+  stroke(c,-2,0,-22,0,'#4b3324',5);
+  c.fillStyle='#c9c3ad';c.beginPath();c.arc(-24,0,4,0,Math.PI*2);c.fill();
+ }
+ c.restore();
 }
