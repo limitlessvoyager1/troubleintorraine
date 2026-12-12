@@ -102,7 +102,7 @@ summary{cursor:pointer;color:var(--light)}
  </fieldset>
  <fieldset>
   <legend>Practice</legend>
-  <div class="grid"><label class="control">Practice enemy<select data-setting="practiceEnemy"><option value="both">Glade Troll + Axe Dwarf</option><option value="troll">Glade Troll</option><option value="dwarf">Axe Dwarf</option><option value="airborne">Glade Moth + Troll</option><option value="moth">Glade Moth</option><option value="mothGroup">Three Glade Moths</option><option value="machine">Glade Troll + Clockwork Guard</option><option value="guard">Clockwork Guard</option><option value="guardGroup">Three Clockwork Guards</option><option value="guardMixed">Clockwork Guard + Glade Moth</option><option value="heavy">Clockwork Heavy</option><option value="heavyPair">Two Clockwork Heavies</option><option value="heavyMixed">Clockwork Heavy + Guard</option><option value="beetle">Volt Beetle</option><option value="beetleGroup">Three Volt Beetles</option><option value="beetleMixed">Volt Beetle + Glade Moth</option><option value="jacket">Yellow Jacket</option><option value="jacketSwarm">Four Yellow Jackets</option><option value="jacketSix">Six Yellow Jackets</option><option value="ringo">Ringo Oni</option><option value="ringoMixed">Ringo Oni + Yellow Jacket</option></select></label></div>
+  <div class="grid"><label class="control">Practice enemy<select data-setting="practiceEnemy"><option value="both">Glade Troll + Axe Dwarf</option><option value="troll">Glade Troll</option><option value="dwarf">Axe Dwarf</option><option value="airborne">Glade Moth + Troll</option><option value="moth">Glade Moth</option><option value="mothGroup">Three Glade Moths</option><option value="machine">Glade Troll + Clockwork Guard</option><option value="guard">Clockwork Guard</option><option value="guardGroup">Three Clockwork Guards</option><option value="guardMixed">Clockwork Guard + Glade Moth</option><option value="heavy">Clockwork Heavy</option><option value="heavyPair">Two Clockwork Heavies</option><option value="heavyMixed">Clockwork Heavy + Guard</option><option value="beetle">Volt Beetle</option><option value="beetleGroup">Three Volt Beetles</option><option value="beetleMixed">Volt Beetle + Glade Moth</option><option value="jacket">Yellow Jacket</option><option value="jacketSwarm">Four Yellow Jackets</option><option value="jacketSix">Six Yellow Jackets</option><option value="ringo">Ringo Oni</option><option value="ringoMixed">Ringo Oni + Yellow Jacket</option><option value="wild">Glade Insects + Ringo Oni</option></select></label></div>
   <div class="grid"><label class="check"><input type="checkbox" data-setting="heroHP"> Reina unlimited HP</label><label class="check"><input type="checkbox" data-setting="trollHP"> Enemies unlimited HP</label><label class="check"><input type="checkbox" data-setting="boxes"> Show hitboxes</label><button data-action="heal">Heal Reina</button><button data-action="metal">Add metal scrap</button></div>
   <div class="row" aria-label="Cue troll attack"><button data-troll="swing">Cue swing</button><button data-troll="bash">Cue bash</button><button data-troll="belly">Cue belly</button></div>
   <div class="row" aria-label="Cue dwarf attack"><button data-dwarf="throw">Dwarf throw</button><button data-dwarf="combo">Dwarf combo</button><button data-dwarf="chop">Dwarf chop</button></div>
@@ -1854,7 +1854,7 @@ class Glade{
   if(place==='ruins'||place==='ruins-test')this.ruins=new RuinsRun(this,place==='ruins-test');
   if(place==='marsh')this.ruins=new MirkmireRun(this,true);
  }
- hasEnemy(kind){return ['both','machine','airborne'].includes(this.options.practiceEnemy)||['moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed'].includes(this.options.practiceEnemy)&&kind==='dwarf'||this.options.practiceEnemy===kind;}
+ hasEnemy(kind){return ['both','machine','airborne'].includes(this.options.practiceEnemy)||['moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild'].includes(this.options.practiceEnemy)&&kind==='dwarf'||this.options.practiceEnemy===kind;}
  spawnTroll(){this.t={...freshActor(HOME,420,-1),kind:'troll',next:0,rotation:0};}
  spawnDwarf(){
   const x=this.options.practiceEnemy==='dwarf'?HOME:1930;
@@ -1866,6 +1866,13 @@ class Glade{
   if(mode==='ringo'||mode==='ringoMixed'){
    this.d=this.makeRingoOni(1940);
    if(mode==='ringoMixed')this.extraJackets=[this.makeYellowJacket(1680)];
+  }
+  if(mode==='wild'){
+   // Sunny Glade test group: Ringo Oni with one of each insect enemy.
+   this.d=this.makeRingoOni(1940);
+   this.extraMoths=[this.makeMoth(1620,110,MOTH.hover)];
+   this.extraBeetles=[this.makeVoltBeetle(2170)];
+   this.extraJackets=[this.makeYellowJacket(1300,1),this.makeYellowJacket(2035,2)];
   }
   if(mode.startsWith('jacket')){
    this.d=this.makeYellowJacket(1800);
@@ -17559,8 +17566,11 @@ prefs.ruinsMode=ruinsStarts.includes(prefs.start)?prefs.start:
 const levelLink=typeof location==='undefined'?null:new URLSearchParams(location.search).get('level');
 if(ruinsStarts.includes(levelLink))prefs.start=prefs.ruinsMode=levelLink;
 if(levelLink==='marsh')prefs.start='marsh';
+const enemyLink=typeof location==='undefined'?null:
+ new URLSearchParams(location.search).get('enemy')??(location.hash.length>1?location.hash.slice(1):null);
+if(['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild'].includes(enemyLink))prefs.practiceEnemy=enemyLink;
 if(!['live','idle','swing','bash','belly'].includes(prefs.ai))prefs.ai='live';
-if(!['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed'].includes(prefs.practiceEnemy))prefs.practiceEnemy='both';
+if(!['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild'].includes(prefs.practiceEnemy))prefs.practiceEnemy='both';
 const g=new Glade(prefs);
 const developerLevel=$('#developer-level'),gladeStart=$('#glade-start'),ruinsMode=$('#ruins-mode');
 const ruinsCheckpoint=$('#ruins-checkpoint');
@@ -17837,7 +17847,7 @@ for(const el of panel.querySelectorAll('[data-setting]')){
    for(const actor of key==='heroHP'?[g.p]:g.enemies()){actor.hp=actor.max;actor.stagger=actor.down=0;}
   }
   if(key==='practiceEnemy'){
-   if(g.options.practiceEnemy!=='both')$('#inspect').value=['dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed'].includes(g.options.practiceEnemy)?'d':'t';
+   if(g.options.practiceEnemy!=='both')$('#inspect').value=['dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild'].includes(g.options.practiceEnemy)?'d':'t';
    actions.spawn();
   }
   if(key==='gem')g.activate(g.options.gem);
