@@ -10,7 +10,7 @@ const script=externalScripts.join('\n')+'\n'+html.split('<script>')[1].split('</
 const context={Math:Object.create(Math)};
 const flameCanvas={getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})};
 vm.runInNewContext(script.split("const $=q=>")[0]+
- '\nthis.gladeAPI={Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY,RUINS,RUINS_AREAS,ruinsWorld,paint,makeSpirit,startSpiritMove,beginSpiritPossession,spiritPlayerHit,updateSpiritProjectiles,spiritUntouchable,spiritShotGlow,SPIRIT,awakeGuardian,startGuardianAttack,STATUE_GUARDIAN,guardianPose,renderEnemyBehindHero,guardianLimitReina,guardianTravel,GUARDIAN_BODY};',context);
+ '\nthis.gladeAPI={HERO_LAUNCHER_ARMS,Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY,RUINS,RUINS_AREAS,ruinsWorld,paint,makeSpirit,startSpiritMove,beginSpiritPossession,spiritPlayerHit,updateSpiritProjectiles,spiritUntouchable,spiritShotGlow,SPIRIT,awakeGuardian,startGuardianAttack,STATUE_GUARDIAN,guardianPose,renderEnemyBehindHero,guardianLimitReina,guardianTravel,GUARDIAN_BODY};',context);
 const {Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY}=context.gladeAPI;
 
 function practice(gem,gap=116){
@@ -2434,6 +2434,17 @@ test('Backing away plays the walk stride in reverse while forward walking and ru
  assert.deepEqual(keys(1,-165),['walk3','walk2','walk1','walk0']);
  assert.deepEqual(keys(-1,-165),['walk0','walk1','walk2','walk3']);
  g.p.face=1;g.p.speed=-290;g.p.distance=.5;assert.equal(heroKey(g),'run0');
+});
+
+test('Every form carries the wrist launcher through its idle, walk and run poses',()=>{
+ const arms=context.gladeAPI.HERO_LAUNCHER_ARMS;
+ assert(arms,'launcher data is loaded');
+ for(const form of ['normal','fire','ice','storm','magnetic'])
+  for(const pose of ['walk0','walk1','walk2','walk3','run0','run1','run2','run3'])
+   assert(arms[form][pose]?.length===4,form+' '+pose);
+ for(const pose of ['earthIdle','earthWalk0','earthWalk1','earthWalk2','earthRun0','earthRun1','earthRun2'])assert(arms.earth[pose],pose);
+ assert(arms.magnetic.idle&&arms.fire.idle);
+ for(const form of ['normal','ice','storm'])assert(!arms[form].idle,form+' idle art already shows its launcher');
 });
 
 test('Idle, walk, and run use consistent scale and grounded contact across all forms',()=>{

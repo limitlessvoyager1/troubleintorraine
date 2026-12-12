@@ -136,6 +136,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="marsh-platforms.js"></script>
 <script src="marsh-plants.js"></script>
 <script src="mirkmire-marsh.js"></script>
+<script src="hero-launchers.js"></script>
 <script src="assets/playtest-134-art-01.js"></script>
 <script src="assets/playtest-134-art-02.js"></script>
 <script src="assets/playtest-134-art-03.js"></script>
@@ -11139,20 +11140,18 @@ const HERO_GRIPS={
 // Fist borrowed from the normal idle to close over the storm idle handle,
 // which the art draws as if it grew straight out of the bracer.
 const STORM_IDLE_FIST={from:[33,150],reach:11,at:[95,110],turn:Math.PI/4,size:.95};
-// Forearm crossbow for forms whose idle art forgot it: elbow and wrist in
-// sprite pixels and the stock's half-width.
-const HERO_LAUNCHERS={
- magnetic:{elbow:[121,113],wrist:[138,146],half:9.5},
- earth:{elbow:[97,152],wrist:[91,190],half:10.5},
-};
+// Wrist launcher size on screen, so it matches the art's launcher whatever
+// scale a pose's sprite is drawn at. Arms foreshortened below the minimum
+// length point at the camera and keep the launcher hidden.
+const WRIST_LAUNCHER={half:6,minLength:11};
 function paintHeroHandGear(c,g,placement,key,light){
  const {form,pose}=placement,m=g.p.move;
  if(form==='normal'&&pose==='idle')paintFistGrip(c,placement,key,HERO_GRIPS.normalIdle,light);
  const stormGrip=stormArrowGrip(g,placement);
  if(stormGrip)paintFistGrip(c,placement,key,stormGrip,light);
  if(form==='storm'&&pose==='idle')paintBorrowedFist(c,placement,STORM_IDLE_FIST,light);
- const launcher=(form==='magnetic'&&pose==='idle'||form==='earth'&&pose==='earthIdle')&&HERO_LAUNCHERS[form];
- if(launcher)paintWristLauncher(c,placement,launcher);
+ const arm=typeof HERO_LAUNCHER_ARMS!=='undefined'&&HERO_LAUNCHER_ARMS[form]?.[pose];
+ if(arm&&key.image?.width)paintWristLauncher(c,placement,{elbow:[arm[0],arm[1]],wrist:[arm[2],arm[3]]});
 }
 function stormArrowGrip(g,placement){
  const {form,pose,key}=placement,m=g.p.move;
@@ -11202,30 +11201,35 @@ function paintBorrowedFist(c,placement,spec,light){
 }
 function paintWristLauncher(c,placement,spec){
  const a=effectPoint(placement,...spec.elbow),b=effectPoint(placement,...spec.wrist);
- const k=spritePixelSize(placement),L=Math.hypot(b[0]-a[0],b[1]-a[1])/k,w=spec.half;
+ const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+ if(length<WRIST_LAUNCHER.minLength)return;
+ // Drawn in launcher units: the stock is 9.5 units wide each side of the arm.
+ const k=WRIST_LAUNCHER.half/9.5,L=length/k,w=9.5;
  c.save();c.translate(...a);c.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));c.scale(k,placement.mirror?-k:k);
  c.lineJoin='round';c.lineCap='round';
- // Bolts riding the stock, fletching showing at the elbow end.
- for(const [v,len] of [[-w*.32,1.02],[w*.18,.96]]){
-  c.strokeStyle='#8d9398';c.lineWidth=1.6;c.beginPath();c.moveTo(-L*.02,v);c.lineTo(L*len,v);c.stroke();
-  c.fillStyle='#2f66cf';c.beginPath();c.moveTo(-L*.08,v-3.2);c.lineTo(L*.1,v-1);c.lineTo(L*.1,v+1);c.lineTo(-L*.08,v+3.2);c.closePath();c.fill();
-  c.fillStyle='#d7dde2';c.beginPath();c.moveTo(L*len+3.5,v);c.lineTo(L*len-.5,v-2);c.lineTo(L*len-.5,v+2);c.closePath();c.fill();
- }
- // Stock.
+ // Stock strapped along the forearm.
  const wood=c.createLinearGradient(0,-w,0,w);
- wood.addColorStop(0,'#5a412d');wood.addColorStop(.45,'#2f2219');wood.addColorStop(1,'#140e0a');
- c.fillStyle=wood;c.strokeStyle='#0c0806';c.lineWidth=1.3;
- c.beginPath();c.roundRect(L*.12,-w*.62,L*.8,w*1.24,3);c.fill();c.stroke();
- // Gold bands, as on the other forms' gauntlets.
- for(const u of [.2,.53,.86]){
-  const gold=c.createLinearGradient(0,-w,0,w);gold.addColorStop(0,'#f3d27a');gold.addColorStop(.5,'#b98a2e');gold.addColorStop(1,'#6e4c17');
-  c.fillStyle=gold;c.fillRect(L*u-1.4,-w*.68,2.8,w*1.36);
+ wood.addColorStop(0,'#6b4b31');wood.addColorStop(.4,'#34261b');wood.addColorStop(1,'#120c08');
+ c.fillStyle=wood;c.strokeStyle='#0a0604';c.lineWidth=1.6;
+ c.beginPath();c.roundRect(L*.1,-w*.7,L*.86,w*1.4,3.5);c.fill();c.stroke();
+ for(const u of [.22,.58]){
+  const gold=c.createLinearGradient(0,-w,0,w);gold.addColorStop(0,'#ffe08c');gold.addColorStop(.5,'#c4922f');gold.addColorStop(1,'#73501a');
+  c.fillStyle=gold;c.fillRect(L*u-1.8,-w*.78,3.6,w*1.56);
  }
- // Prod and string at the wrist.
- c.strokeStyle='#1f1610';c.lineWidth=2.6;c.beginPath();
- c.moveTo(L*.84,-w*1.15);c.quadraticCurveTo(L*1.02,0,L*.84,w*1.15);c.stroke();
- c.fillStyle='#d6aa45';for(const v of [-1.15,1.15]){c.beginPath();c.arc(L*.84,w*v,1.5,0,Math.PI*2);c.fill();}
- c.strokeStyle='#e9e1c8a8';c.lineWidth=.7;c.beginPath();c.moveTo(L*.84,-w*1.15);c.lineTo(L*.74,0);c.lineTo(L*.84,w*1.15);c.stroke();
+ // Two bolts on the rail, steel heads past the wrist, blue fletching at the elbow.
+ for(const v of [-w*.3,w*.22]){
+  c.strokeStyle='#aab1b8';c.lineWidth=2;c.beginPath();c.moveTo(-L*.04,v);c.lineTo(L*1.08,v);c.stroke();
+  c.fillStyle='#e8edf1';c.beginPath();c.moveTo(L*1.08+5,v);c.lineTo(L*1.08-1,v-2.6);c.lineTo(L*1.08-1,v+2.6);c.closePath();c.fill();
+  c.fillStyle='#3d7cf0';c.strokeStyle='#1b3f8c';c.lineWidth=.8;
+  c.beginPath();c.moveTo(-L*.12,v-4.6);c.lineTo(L*.1,v-1.2);c.lineTo(L*.1,v+1.2);c.lineTo(-L*.12,v+4.6);c.closePath();c.fill();c.stroke();
+ }
+ // Prod across the wrist with gold tips and its string.
+ c.strokeStyle='#1d140d';c.lineWidth=3.4;c.beginPath();
+ c.moveTo(L*.9,-w*1.45);c.quadraticCurveTo(L*1.06,0,L*.9,w*1.45);c.stroke();
+ c.strokeStyle='#e7cf8a';c.lineWidth=1;c.beginPath();
+ c.moveTo(L*.9,-w*1.45);c.quadraticCurveTo(L*1.05,0,L*.9,w*1.45);c.stroke();
+ c.fillStyle='#e0b24d';for(const v of [-1.45,1.45]){c.beginPath();c.arc(L*.9,w*v,2,0,Math.PI*2);c.fill();}
+ c.strokeStyle='#efe6cbb0';c.lineWidth=.8;c.beginPath();c.moveTo(L*.9,-w*1.45);c.lineTo(L*.76,0);c.lineTo(L*.9,w*1.45);c.stroke();
  c.restore();
 }
 function paintGrippedSword(c,placement,hand,angle,scale){
