@@ -2710,6 +2710,15 @@ class Glade{
  // Ground bodies in the Streamside Clearing keep their own footprint: Volt
  // Beetles no longer crawl into Ringo Oni's roots, into each other, or under
  // Reina's sandals. The lighter body (the beetle) is the one that gives way.
+ // A knockdown that spends its timer in the air would otherwise land straight
+ // into the wake-up. Keep Reina on the ground for a beat after she lands.
+ holdKnockdownLanding(){
+  const p=this.p,f=this.frame;
+  if(p.hp<=0||p.down<=f){p.knockAirborne=false;return;}
+  const air=heightAboveFloor(p)>3;
+  if(p.knockAirborne&&!air)p.down=Math.max(p.down,f+REACTION_MIN_GROUND+REACTION_RECOVERY);
+  p.knockAirborne=air;
+ }
  separateGladeCrowd(){
   if(this.ruins||this.room!==1)return;
   const f=this.frame,p=this.p,[low,high]=this.clockworkBounds();
@@ -9440,6 +9449,7 @@ class Glade{
   if(exitX!==this.p.x){this.p.x=exitX;this.p.recoil=0;}
   this.limitRingoBody(previousX);
   this.separateGladeCrowd();
+  this.holdKnockdownLanding();
   if(this.d.tree||this.ringoSeeds.length||this.ringoSap.length)this.ringoSwordContact(this.p.move);
   this.updateRingoSeeds();
   this.interceptHeavyMissiles();
@@ -9874,14 +9884,22 @@ function earthSound(cue,t){
 }
 
 const REACTION_RECOVERY=12;
+// Hit, airborne, grounded, wake-up and defeat poses for each form. Fire, storm
+// and magnetic wear the normal outfit, so they borrow the normal form's drawn
+// reactions instead of tipping an attack frame onto its side. Ice lies back in
+// its own Nadare kip frames; earth's armour drops to a knee.
 const REINA_REACTIONS={
- normal:{hit:'stagger',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle'},
- fire:{hit:'soen1',air:'jump2',ground:'down',groundAngle:-1.42,rise:'charge3',idle:'idle'},
- ice:{hit:'charge3',air:'jump2',ground:'down',groundAngle:.75,rise:'nadareKip1',idle:'idle'},
- storm:{hit:'charge0',air:'jump2',ground:'down',groundAngle:-1.42,rise:'charge3',idle:'idle'},
- magnetic:{hit:'hanpatsuCross',air:'jump2',ground:'down',groundAngle:-1.42,rise:'kusabiChamber',idle:'idle'},
- earth:{hit:'earthBrace',air:'earthJump',ground:'down',groundAngle:1.10,rise:'earthBrace',idle:'earthIdle'}
+ normal:{hit:'stagger',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround'},
+ fire:{hit:'stagger',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
+ ice:{hit:'dodge0',air:'nadare0',ground:'nadareKip0',rise:'nadareKip4',idle:'idle',dead:'nadareKip0'},
+ storm:{hit:'stagger',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
+ magnetic:{hit:'stagger',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
+ earth:{hit:'earthBrace',air:'earthJump',ground:'earthDown',rise:'earthBrace',idle:'earthIdle',dead:'earthDown'}
 };
+const BORROWED_REACTION_POSES=new Set(['stagger','knockAir','knockGround','recover','snakeTripGround']);
+// Frames a knocked-down Reina spends lying still after landing from the air,
+// before the wake-up (REACTION_RECOVERY) may begin.
+const REACTION_MIN_GROUND=16;
 const reactionEase=u=>u*u*(3-2*u);
 function hurtMotion(actor,frame,frames=12){
  const age=frame-(actor.hurtAt??-Infinity);
@@ -9889,7 +9907,9 @@ function hurtMotion(actor,frame,frames=12){
 }
 function knockdownMotion(actor,frame){
  if(actor.hp>0&&actor.down<=frame)return null;
- const dead=actor.hp<=0,air=heightAboveFloor(actor)>3;
+ // Rising off the ground on the hit frame already counts as airborne, so a
+ // launch never flashes the lying pose first.
+ const dead=actor.hp<=0,air=heightAboveFloor(actor)>3||actor.vy>0;
  const latestFall=Math.max(actor.fallAt??-Infinity,actor.downStart??-Infinity);
  const began=dead?actor.defeatAt??latestFall:latestFall;
  const dir=(dead?actor.defeatDir:latestFall===actor.fallAt?actor.fallDir:actor.downDir)||-actor.face;
@@ -9902,7 +9922,8 @@ function reinaReactionPose(form,r){
  const row=REINA_REACTIONS[form];
  if(!r)return row.hit;
  if(r.air)return row.air;
- if(form==='normal')return r.rise>0?row.rise:row.ground;
+ if(r.dead)return r.age>6&&art[row.borrow??form]?.[row.dead]?row.dead:row.ground;
+ if(form==='normal'||row.borrow||form==='ice')return r.rise>0?row.rise:row.ground;
  return r.rise>.85?row.idle:r.rise>.26?row.rise:row.ground;
 }
 // Stuck in Ringo's sap: Reina keeps her feet planted and heaves against
@@ -9944,7 +9965,7 @@ function heroKey(g){
   if(art[form]?.[poses[step]])return poses[step];
  }
  if(reaction){
-  if(form==='normal'&&p.snakeTripAt===p.fallAt&&p.snakeTripAt!==undefined&&!reaction.dead&&
+  if((form==='normal'||REINA_REACTIONS[form].borrow)&&p.snakeTripAt===p.fallAt&&p.snakeTripAt!==undefined&&!reaction.dead&&
    !reaction.air&&reaction.age>4&&reaction.rise===0&&art.normal?.snakeTripGround)return 'snakeTripGround';
   return reinaReactionPose(form,reaction);
  }
@@ -10494,10 +10515,13 @@ function heroPlacement(g,offset){
  const consume=p.snakeCure?.source==='herb'&&g.frame-p.snakeCure.f<24&&!reaction&&!p.move;
  const wade=!reaction&&!sneeze&&!clutch&&!consume&&marshWadePose(g,form);
  const pose=sneeze||clutch||consume?SNEEZE_ART[form]:wade?.pose??heroKey(g);
- const native=Boolean(art[form]?.[pose]);
+ const lender=REINA_REACTIONS[form]?.borrow;
+ const borrowed=Boolean(lender&&!art[form]?.[pose]&&BORROWED_REACTION_POSES.has(pose)&&art[lender]?.[pose]);
+ const native=borrowed||Boolean(art[form]?.[pose]);
  const fallback=pose==='knockAir'||pose==='knockGround'?'down':pose==='recover'?'dodge3':pose;
- const asset=pose==='unarmedKick'?spriteAt('normal','drop2'):spriteAt(form,native?pose:fallback);
- const key=pose.startsWith('earth')?{...asset,scale:asset.renderHeight?asset.renderHeight/asset.image.height:asset.scale}:reinaSprite(form,native||pose==='unarmedKick'?pose:fallback,asset);
+ const asset=pose==='unarmedKick'?spriteAt('normal','drop2'):borrowed?spriteAt(lender,pose):spriteAt(form,native?pose:fallback);
+ const key=pose.startsWith('earth')?{...asset,scale:asset.renderHeight?asset.renderHeight/asset.image.height:asset.scale}:
+  reinaSprite(borrowed?lender:form,native||pose==='unarmedKick'?pose:fallback,asset);
  if(!reaction&&!sneeze&&!clutch&&!consume&&doubleJumpTuck(g)){
   const u=clamp(1-(p.tuck-g.frame)/DOUBLE_JUMP_TUCK,0,1),tuck=Math.sin(Math.PI*clamp(u*1.14,0,1))**.35;
   const size=blendNumber(113,66,tuck),scale=size/key.image.height;
@@ -10552,7 +10576,7 @@ function heroPlacement(g,offset){
  const stormSpin=isOtatsu(p.move)&&airAge>=OTATSU.windup&&airAge<OTATSU.release;
  const heading=stormSpin?(airAge-OTATSU.windup)*Math.PI*2/OTATSU.spin:0;
  const reverseSpin=isTatsumaki(p.move)&&tatsumakiPose(airAge)[2];
- const mirror=pose==='snakeTripGround'?p.fallDir<0:g.ruins?.possession?.rejected?g.ruins.possession.dir<0:pose==='kagero2'||pose==='icicleBurst'||pose.startsWith('denji')?false:stormSpin?(Math.cos(heading)*p.face<0):reverseSpin?p.face>0:p.face<0;
+ const mirror=pose==='snakeTripGround'?(reaction?.dir??p.fallDir)<0:g.ruins?.possession?.rejected?g.ruins.possession.dir<0:pose==='kagero2'||pose==='icicleBurst'||pose.startsWith('denji')?false:stormSpin?(Math.cos(heading)*p.face<0):reverseSpin?p.face>0:p.face<0;
  let kipLift=0,compression=1;
  if(pose==='nadareKip2'||pose==='nadareKip3'){
   const kipAge=g.frame-p.move.landedAt;
@@ -10564,12 +10588,13 @@ function heroPlacement(g,offset){
  }
  if(reaction){
   const r=reaction,row=REINA_REACTIONS[form];
-  if(r.air)tilt=r.dir*(form==='normal'?.14:.18+.56*r.fall);
+  const drawn=form==='normal'||row.borrow||form==='ice';
+  if(r.air)tilt=r.dir*(drawn?.14:.18+.56*r.fall);
   else if(row.groundAngle!==undefined&&pose===row.ground){
    tilt=row.groundAngle*p.face*(.65+.35*r.fall-.45*r.rise);
    compression=.62+.24*r.rise;
   }
-  else if(r.rise>0)tilt=r.dir*(form==='normal'?.15:.34)*(1-r.rise);
+  else if(r.rise>0)tilt=r.dir*(drawn?.15:.34)*(1-r.rise);
   if(p.snakeTripAt===p.fallAt&&p.snakeTripAt!==undefined&&!r.dead){
    if(r.air||r.age<=4)tilt=r.dir*(.19+.44*r.fall);
    else if(r.rise===0&&pose!=='snakeTripGround'){
@@ -10607,7 +10632,7 @@ function heroPlacement(g,offset){
  }
  const support=g.ruins&&onFloor(p)&&/^(idle|walk\d|run\d)$/.test(pose)?ruinsFootSupport(asset.image,key):key;
  const placedY=y-spriteBottom(support,mirror,tilt)*compression-kipLift-(pose.startsWith('denjiCurl')?35:0);
- return {key,pose,form,placedY,x,y,mirror,tilt,compression,sneeze};
+ return {key,pose,form,placedY,x,y,mirror,tilt,compression,sneeze,borrowedReaction:borrowed};
 }
 function paintTeleport(c,g,placement){
  const move=g.p.move,age=g.frame-move.start,{x,y,key,placedY,mirror,tilt}=placement;
@@ -10948,9 +10973,10 @@ function paintHero(c,g,offset){
   const sx=flight.x-offset,sy=FLOOR-flight.y,angle=flight.angle;
   const length=(sword.image.width-sword.px)*sword.scale;
   paintHikiyoseMotion(c,g,offset,placement);
-  if(flight.linked!==false)TorraineElementalEffects.paintMagneticSword(c,
+  const swordInHand=placement.borrowedReaction&&!flight.hiki&&!flight.denji&&!flight.outbound&&!g.kusabi&&!g.kugutsu;
+  if(flight.linked!==false&&!swordInHand)TorraineElementalEffects.paintMagneticSword(c,
    auraState(g,x,y,form,true,placement),{x:sx,y:sy,angle,length,remote:Boolean(flight.hiki||flight.denji||g.kugutsu||g.kusabi&&flight.outbound||boomerangRipping(p.move,g.frame))});
-  if(!flight.comboBlade&&!(g.kusabi&&flight.outbound))sprite(c,sword,sx,sy,false,angle);
+  if(!flight.comboBlade&&!(g.kusabi&&flight.outbound)&&!swordInHand)sprite(c,sword,sx,sy,false,angle);
   paintMagJumpFist(c,g,placement);
   paintHanpatsuShield(c,g,placement);
   paintHanpatsuAura(c,g,offset,placement);

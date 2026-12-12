@@ -4923,15 +4923,36 @@ test('Airborne enemy defeats land, with one moth landing effect and one Guard wr
   if(option==='guard')assert.equal(g.looseObjects.filter(q=>q.droppedBy===t).length,1);
  }
 });
+test('Reactions use drawn hit, fall, lying and wake-up cels in every form, and land before waking',()=>{
+ const expect={normal:['stagger','knockAir','knockGround','recover'],fire:['stagger','knockAir','knockGround','recover'],
+  storm:['stagger','knockAir','knockGround','recover'],magnetic:['stagger','knockAir','knockGround','recover'],
+  ice:['dodge0','nadare0','nadareKip0','nadareKip4']};
+ for(const [form,[hit,air,ground,rise]] of Object.entries(expect)){
+  const g=practice(form);
+  g.applyDamage('hero',2,300,-1,'Flinch',0,'normal');assert.equal(heroKey(g),hit,form+' hit');
+  ticks(g,40);
+  g.applyDamage('hero',2,565,-1,'Launch',147,'normal');
+  assert.equal(heroKey(g),air,form+' launch starts airborne');
+  let landed=null;
+  for(let i=0;i<120&&g.p.down>g.frame;i++){ticks(g,1);if(landed===null&&g.p.y<=0)landed=g.frame;}
+  assert(landed!==null,form);
+  assert(g.p.down-landed>=16||g.frame-landed>=16,form+' lies down before waking');
+ }
+ const g=practice('normal');g.applyDamage('hero',2,300,-1,'Flinch',0,'normal');ticks(g,40);
+ g.applyDamage('hero',2,565,-1,'Launch',147,'normal');
+ const seen=new Set();while(g.p.down>g.frame){ticks(g,1);seen.add(heroKey(g));}
+ for(const cel of ['knockAir','knockGround','recover'])assert(seen.has(cel),cel);
+});
+
 test('Every Reina form uses distinct airborne, grounded and recovery cels before the original unlock',()=>{
  for(const form of ['normal','fire','ice','storm','magnetic','earth']){
   const g=practice(form);g.p.y=72;g.p.vy=-90;
   g.applyDamage('hero',4,900,-1,'Knockdown',0,'normal');
-  const end=g.p.down,air=heroKey(g);
-  assert(end>g.frame,form);
-  ticks(g,20);const ground=heroKey(g);
+  const air=heroKey(g);
+  assert(g.p.down>g.frame,form);
+  ticks(g,20);const ground=heroKey(g),end=g.p.down;
   ticks(g,end-g.frame-6);const rise=heroKey(g);
-  for(const cel of [air,ground,rise])assert(ASSETS[form][cel],form+' '+cel);
+  for(const cel of [air,ground,rise])assert(ASSETS[form][cel]||ASSETS.normal[cel],form+' '+cel);
   assert.equal(new Set([air,ground,rise]).size,3,form);
   assert.equal(g.p.down,end,form);
   assert.equal(g.playerMove('combo'),false,form);
