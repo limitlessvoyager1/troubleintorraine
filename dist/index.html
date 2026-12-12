@@ -1214,7 +1214,9 @@ ASSETS.clockworkHeavy={"idle":{"src":"./clockwork-heavy-idle.webp","px":209.8947
 ASSETS.voltBeetle={idle:{src:"./volt-beetle.webp"}};
 ASSETS.gladeCover={tree:{src:"./glade-perch-tree.webp"},stump:{src:"./glade-cover-stump.webp"}};
 ASSETS.yellowJacket={idle:{src:"./yellow-jacket.webp"}};
-ASSETS.flameBird={idle:{src:"./flame-bird.webp"},wing:{src:"./flame-bird-wing.webp"}};
+ASSETS.flameBird={idle:{src:"./flame-bird.webp"},wing:{src:"./flame-bird-wing.webp"},
+ ignite:{src:"./fx-flame-ignite.webp"},stream:{src:"./fx-flame-stream.webp"},cutoff:{src:"./fx-flame-cutoff.webp"},
+ groundSpread:{src:"./fx-ground-spread.webp"},groundBurn:{src:"./fx-ground-burn.webp"},groundEmbers:{src:"./fx-ground-embers.webp"}};
 ASSETS.ringo={idle:{src:"./ringo-idle.webp"},stride:{src:"./ringo-stride.webp"},dazed:{src:"./ringo-dazed.webp"}};
 const W=1120,H=630,FLOOR=477,HZ=60,DT=1/HZ,GRAVITY=1370;
 const ARENA_END=W*2,WORLD=W*3,HOME=1710;
@@ -3714,7 +3716,7 @@ class Glade{
   if(target.flameBird)flameBirdHurt(this,target,amount,element);
   const lock=which==='hero'?this.options.heroHP:this.options.trollHP;
   if(!lock)target.hp=Math.max(0,Math.round((target.hp-amount)*100)/100);
-  if(amount>0&&!source?.spiritNoFlinch){target.hurtAt=this.frame;target.hurtDir=dir;}
+  if(amount>0&&!source?.spiritNoFlinch){target.hurtAt=this.frame;target.hurtDir=dir;if(which==='hero')target.hurtZone=heroHurtZone(move,source);}
   if(!target.hp){
    target.defeatAt=this.frame;target.defeatDir=dir;
    if(which==='hero')target.defeatForm=form;
@@ -9578,9 +9580,44 @@ class Glade{
 }
 
 ASSETS.statueGuardian=Object.fromEntries(['guard','stride','raise','slash','kneel','rubble','no-shield','no-sword','unarmed','shield','sword','bash-load','bash-hit','bash-recover','bash-load-unarmed','bash-hit-unarmed','bash-recover-unarmed','dormant','awaken','step-down'].map(pose=>[pose,{src:'./statue-guardian-'+pose+'.webp'}]));
-// Hit pose: Reina clutches her stomach with her free hand and grimaces. Built
-// from the idle cel, so it shares idle's pivot and ground contact.
-ASSETS.normal.hurt={src:'./reina-hurt.webp',px:93.90470219435738,py:316.0062695924765,scale:0.4112893081761006,support:[[1,61],[8,44],[10,40],[13,37],[76,4],[78,3],[81,2],[85,1],[92,1],[97,2],[100,3],[102,4],[105,6],[115,16],[117,20],[155,131],[156,134],[158,141],[162,303],[162,308],[160,310],[156,312],[152,313],[34,317],[24,317],[20,316],[18,315],[16,313],[15,309],[1,68]]};
+// Reina's hurt cels (torso and leg hits): impact, clutch, recover in each form.
+// Scale is exact screen pixels per art pixel, matched to her standing height.
+ASSETS.normal.hurtTorso0={"src":"./reina-hurt-torso-normal-0.webp","px":290.7,"py":481,"scale":0.3548,"support":[[168,481],[435,481]],"exact":true};
+ASSETS.normal.hurtTorso1={"src":"./reina-hurt-torso-normal-1.webp","px":296.4,"py":477,"scale":0.3548,"support":[[165,477],[444,477]],"exact":true};
+ASSETS.normal.hurtTorso2={"src":"./reina-hurt-torso-normal-2.webp","px":295.3,"py":480,"scale":0.3548,"support":[[168,480],[446,480]],"exact":true};
+ASSETS.normal.hurtLeg0={"src":"./reina-hurt-leg-normal-0.webp","px":287.1,"py":491,"scale":0.32342,"support":[[159,491],[435,491]],"exact":true};
+ASSETS.normal.hurtLeg1={"src":"./reina-hurt-leg-normal-1.webp","px":261.4,"py":468,"scale":0.32342,"support":[[132,468],[418,468]],"exact":true};
+ASSETS.normal.hurtLeg2={"src":"./reina-hurt-leg-normal-2.webp","px":285.2,"py":491,"scale":0.32342,"support":[[154,491],[435,491]],"exact":true};
+ASSETS.fire.hurtTorso0={"src":"./reina-hurt-torso-fire-0.webp","px":303.3,"py":479,"scale":0.34401,"support":[[180,479],[452,479]],"exact":true};
+ASSETS.fire.hurtTorso1={"src":"./reina-hurt-torso-fire-1.webp","px":305.7,"py":479,"scale":0.34401,"support":[[170,479],[452,479]],"exact":true};
+ASSETS.fire.hurtTorso2={"src":"./reina-hurt-torso-fire-2.webp","px":303.5,"py":479,"scale":0.34401,"support":[[178,479],[461,479]],"exact":true};
+ASSETS.fire.hurtLeg0={"src":"./reina-hurt-leg-fire-0.webp","px":265.8,"py":493,"scale":0.31006,"support":[[138,493],[415,493]],"exact":true};
+ASSETS.fire.hurtLeg1={"src":"./reina-hurt-leg-fire-1.webp","px":262.1,"py":488,"scale":0.31006,"support":[[131,488],[418,488]],"exact":true};
+ASSETS.fire.hurtLeg2={"src":"./reina-hurt-leg-fire-2.webp","px":290.8,"py":493,"scale":0.31006,"support":[[158,493],[440,493]],"exact":true};
+ASSETS.ice.hurtTorso0={"src":"./reina-hurt-torso-ice-0.webp","px":241.5,"py":465,"scale":0.36683,"support":[[70,465],[414,465]],"exact":true};
+ASSETS.ice.hurtTorso1={"src":"./reina-hurt-torso-ice-1.webp","px":282.8,"py":406,"scale":0.36683,"support":[[85,406],[461,406]],"exact":true};
+ASSETS.ice.hurtTorso2={"src":"./reina-hurt-torso-ice-2.webp","px":255.0,"py":428,"scale":0.36683,"support":[[88,428],[427,428]],"exact":true};
+ASSETS.ice.hurtLeg0={"src":"./reina-hurt-leg-ice-0.webp","px":221.2,"py":429,"scale":0.36772,"support":[[61,429],[392,429]],"exact":true};
+ASSETS.ice.hurtLeg1={"src":"./reina-hurt-leg-ice-1.webp","px":215.6,"py":392,"scale":0.36772,"support":[[57,392],[390,392]],"exact":true};
+ASSETS.ice.hurtLeg2={"src":"./reina-hurt-leg-ice-2.webp","px":212.3,"py":435,"scale":0.36772,"support":[[60,435],[390,435]],"exact":true};
+ASSETS.storm.hurtTorso0={"src":"./reina-hurt-torso-storm-0.webp","px":286.3,"py":465,"scale":0.38645,"support":[[141,465],[447,465]],"exact":true};
+ASSETS.storm.hurtTorso1={"src":"./reina-hurt-torso-storm-1.webp","px":282.1,"py":418,"scale":0.38645,"support":[[136,418],[460,418]],"exact":true};
+ASSETS.storm.hurtTorso2={"src":"./reina-hurt-torso-storm-2.webp","px":246.6,"py":431,"scale":0.38645,"support":[[98,431],[413,431]],"exact":true};
+ASSETS.storm.hurtLeg0={"src":"./reina-hurt-leg-storm-0.webp","px":215.9,"py":431,"scale":0.3705,"support":[[64,431],[398,431]],"exact":true};
+ASSETS.storm.hurtLeg1={"src":"./reina-hurt-leg-storm-1.webp","px":219.2,"py":392,"scale":0.3705,"support":[[62,392],[395,392]],"exact":true};
+ASSETS.storm.hurtLeg2={"src":"./reina-hurt-leg-storm-2.webp","px":208.8,"py":434,"scale":0.3705,"support":[[57,434],[389,434]],"exact":true};
+ASSETS.magnetic.hurtTorso0={"src":"./reina-hurt-torso-magnetic-0.webp","px":201.7,"py":485,"scale":0.35687,"support":[[104,485],[330,485]],"exact":true};
+ASSETS.magnetic.hurtTorso1={"src":"./reina-hurt-torso-magnetic-1.webp","px":170.3,"py":485,"scale":0.35687,"support":[[74,485],[288,485]],"exact":true};
+ASSETS.magnetic.hurtTorso2={"src":"./reina-hurt-torso-magnetic-2.webp","px":164.3,"py":485,"scale":0.35687,"support":[[69,485],[288,485]],"exact":true};
+ASSETS.magnetic.hurtLeg0={"src":"./reina-hurt-leg-magnetic-0.webp","px":210.6,"py":491,"scale":0.39444,"support":[[115,491],[327,491]],"exact":true};
+ASSETS.magnetic.hurtLeg1={"src":"./reina-hurt-leg-magnetic-1.webp","px":206.9,"py":491,"scale":0.39444,"support":[[114,491],[326,491]],"exact":true};
+ASSETS.magnetic.hurtLeg2={"src":"./reina-hurt-leg-magnetic-2.webp","px":201.4,"py":491,"scale":0.39444,"support":[[112,491],[323,491]],"exact":true};
+ASSETS.earth.hurtTorso0={"src":"./reina-hurt-torso-earth-0.webp","px":201.1,"py":491,"scale":0.32827,"support":[[96,491],[350,491]],"exact":true};
+ASSETS.earth.hurtTorso1={"src":"./reina-hurt-torso-earth-1.webp","px":163.3,"py":492,"scale":0.32827,"support":[[63,492],[307,492]],"exact":true};
+ASSETS.earth.hurtTorso2={"src":"./reina-hurt-torso-earth-2.webp","px":162.1,"py":491,"scale":0.32827,"support":[[58,491],[308,491]],"exact":true};
+ASSETS.earth.hurtLeg0={"src":"./reina-hurt-leg-earth-0.webp","px":220.9,"py":493,"scale":0.36164,"support":[[120,493],[348,493]],"exact":true};
+ASSETS.earth.hurtLeg1={"src":"./reina-hurt-leg-earth-1.webp","px":211.5,"py":493,"scale":0.36164,"support":[[118,493],[341,493]],"exact":true};
+ASSETS.earth.hurtLeg2={"src":"./reina-hurt-leg-earth-2.webp","px":208.2,"py":494,"scale":0.36164,"support":[[120,494],[332,494]],"exact":true};
 ASSETS.normal.snakeTripGround={src:'./venom-snake-reina-trip.webp',scale:0.226923,px:387,py:151,support:[[387,151]]};
 ASSETS.marshPlants=Object.fromEntries(['carnivorousIdle','carnivorousBite','poisonousIdle','poisonousBite'].map(key=>[key,{src:'./marsh-plant-'+key+'.webp'}]));
 ASSETS.crocodile=Object.fromEntries(['idle','stride','bite','crouch','rear','flip'].map(key=>[key,{src:'./marsh-colossus-'+key+'.webp'}]));
@@ -9895,14 +9932,14 @@ const REACTION_RECOVERY=12;
 // reactions instead of tipping an attack frame onto its side. Ice lies back in
 // its own Nadare kip frames; earth's armour drops to a knee.
 const REINA_REACTIONS={
- normal:{hit:'hurt',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround'},
- fire:{hit:'hurt',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
- ice:{hit:'dodge0',air:'nadare0',ground:'nadareKip0',rise:'nadareKip4',idle:'idle',dead:'nadareKip0'},
- storm:{hit:'hurt',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
- magnetic:{hit:'hurt',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
- earth:{hit:'earthBrace',air:'earthJump',ground:'earthDown',rise:'earthBrace',idle:'earthIdle',dead:'earthDown'}
+ normal:{hit:'hurtTorso1',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround'},
+ fire:{hit:'hurtTorso1',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
+ ice:{hit:'hurtTorso1',air:'nadare0',ground:'nadareKip0',rise:'nadareKip4',idle:'idle',dead:'nadareKip0'},
+ storm:{hit:'hurtTorso1',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
+ magnetic:{hit:'hurtTorso1',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
+ earth:{hit:'hurtTorso1',air:'earthJump',ground:'earthDown',rise:'earthBrace',idle:'earthIdle',dead:'earthDown'}
 };
-const BORROWED_REACTION_POSES=new Set(['hurt','hien10','stagger','knockAir','knockGround','recover','snakeTripGround']);
+const BORROWED_REACTION_POSES=new Set(['hien10','stagger','knockAir','knockGround','recover','snakeTripGround']);
 // Frames a knocked-down Reina spends lying still after landing from the air,
 // before the wake-up (REACTION_RECOVERY) may begin.
 const REACTION_MIN_GROUND=16;
@@ -9923,6 +9960,19 @@ function knockdownMotion(actor,frame){
  const remain=actor.down-frame;
  const rise=!dead&&!air&&remain<=REACTION_RECOVERY?reactionEase(clamp(1-remain/REACTION_RECOVERY,0,1)):0;
  return {dead,air,age,dir,rise,fall:reactionEase(clamp(age/(air?14:7),0,1))};
+}
+// Torso or leg hurt: impact for 4 frames, clutch through the stagger, then the
+// recover cel for its last frames.
+function reinaHurtPose(g,form){
+ const p=g.p,age=g.frame-(p.hurtAt??g.frame),zone=p.hurtZone==='leg'?'Leg':'Torso';
+ const left=(p.stagger??0)-g.frame,i=age<4?0:left>3?1:2;
+ const key='hurt'+zone+i;
+ return art[form]?.[key]||ASSETS[form]?.[key]?key:REINA_REACTIONS[form].hit;
+}
+// Low attacks (bites, snares, sweeps, burning ground) hurt her leg; the rest her torso.
+function heroHurtZone(move,source){
+ if(source?.snake||source?.plant||source?.croc)return 'leg';
+ return /ember|bite|trip|snare|swipe|root|sweep|stomp|sap|thrash|roll/i.test(move||'')?'leg':'torso';
 }
 function reinaReactionPose(form,r){
  const row=REINA_REACTIONS[form];
@@ -9982,7 +10032,7 @@ function heroKey(g){
   return form==='normal'?'stagger':'walk0';
  }
  if(p.ruinsFlinch&&p.spiritResidue?.[p.ruinsFlinch.type]?.end>g.frame&&p.stagger>g.frame)return form==='earth'?'earthBrace':form==='normal'?'stagger':'idle';
- if(p.stagger>g.frame||p.flash>g.frame&&!m&&hurtMotion(p,g.frame)>0)return reinaReactionPose(form,null);
+ if(p.stagger>g.frame||p.flash>g.frame&&!m&&hurtMotion(p,g.frame)>0)return reinaHurtPose(g,form);
  if(!m&&doubleJumpTuck(g))return form==='magnetic'?'denjiCurl0':form==='earth'?'earthJump':p.tuck-g.frame>12?'jump1':'jump2';
  if(p.ringoStuck&&!m)return sapStruggleKey(g,form);
  if(form==='earth')return earthHeroKey(g);
@@ -10503,9 +10553,10 @@ const REINA_ATTACK_HEIGHT={
  magnetic:{combo0:166,comboPoint:195}
 };
 function reinaSprite(form,pose,asset){
+ if(asset.exact)return asset;
  const action=/^(walk|run|shot|power)[0-3]$/.exec(pose)?.[1];
  const height=pose.startsWith('michi')?REINA_STANDING_HEIGHT:action==='run'?158:
-  action||pose==='idle'||pose==='hurt'?REINA_STANDING_HEIGHT:(form==='storm'&&pose.startsWith('hana')?REINA_ATTACK_HEIGHT.normal[pose]:REINA_ATTACK_HEIGHT[form]?.[pose]);
+  action||pose==='idle'?REINA_STANDING_HEIGHT:(form==='storm'&&pose.startsWith('hana')?REINA_ATTACK_HEIGHT.normal[pose]:REINA_ATTACK_HEIGHT[form]?.[pose]);
  return height?{...asset,scale:height/asset.image.height}:{...asset,scale:asset.scale*REINA_SCALE};
 }
 const SNEEZE_ART={normal:'hana0',fire:'soen1',ice:'fubuki0',storm:'charge3',magnetic:'hanpatsuCross',earth:'earthBrace'};
@@ -10607,7 +10658,7 @@ function heroPlacement(g,offset){
     tilt=-p.face*1.28;compression=1;
    }
   }
- }else if(!sneeze&&pose===REINA_REACTIONS[form].hit&&p.stagger>g.frame){
+ }else if(!sneeze&&(pose===REINA_REACTIONS[form].hit||pose.startsWith('hurt'))&&p.stagger>g.frame){
   tilt=0;
  }
  if(pose==='tettsuiDive2')tilt=.075*p.face;
@@ -10952,16 +11003,16 @@ function paintHero(c,g,offset){
   }
   if(form==='storm')paintStormLauncherSword(c,g,placement);
   if(form==='earth'&&isEarthGuard(p.move)&&!p.move.slide&&g.frame-p.move.start>=2&&g.frame-p.move.start<16)c.filter='grayscale(.85) contrast(1.13) brightness(1.12)';
-  if(sneeze)paintGroundedSneeze(c,key,x,placedY,mirror,sneeze.headShift,p.flash>g.frame&&!surge&&pose!==REINA_REACTIONS[form]?.hit);
+  if(sneeze)paintGroundedSneeze(c,key,x,placedY,mirror,sneeze.headShift,p.flash>g.frame&&!surge&&!pose.startsWith('hurt'));
   else {
    if(compression!==1){c.translate(0,placedY);c.scale(1,compression);c.translate(0,-placedY);}
    if(p.snakeVenom){
     c.shadowColor=p.snakeVenom.stacks===2?'#c769f7a3':'#b95cf273';
     c.shadowBlur=10;
-    paintVenomTint(c,p.snakeVenom.stacks,target=>sprite(target,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge&&pose!==REINA_REACTIONS[form]?.hit));
+    paintVenomTint(c,p.snakeVenom.stacks,target=>sprite(target,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge&&!pose.startsWith('hurt')));
    }
-   else sprite(c,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge&&pose!==REINA_REACTIONS[form]?.hit);
-   paintHeroHandGear(c,g,placement,key,p.flash>g.frame&&!surge&&pose!==REINA_REACTIONS[form]?.hit);
+   else sprite(c,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge&&!pose.startsWith('hurt'));
+   paintHeroHandGear(c,g,placement,key,p.flash>g.frame&&!surge&&!pose.startsWith('hurt'));
   }
   c.restore();
   if(form==='earth')paintEarthAura(c,g,placement,true);
@@ -10979,7 +11030,7 @@ function paintHero(c,g,offset){
   const sx=flight.x-offset,sy=FLOOR-flight.y,angle=flight.angle;
   const length=(sword.image.width-sword.px)*sword.scale;
   paintHikiyoseMotion(c,g,offset,placement);
-  const swordInHand=placement.borrowedReaction&&pose!=='hurt'&&!flight.hiki&&!flight.denji&&!flight.outbound&&!g.kusabi&&!g.kugutsu;
+  const swordInHand=(pose.startsWith('hurt')||placement.borrowedReaction)&&!flight.hiki&&!flight.denji&&!flight.outbound&&!g.kusabi&&!g.kugutsu;
   if(flight.linked!==false&&!swordInHand)TorraineElementalEffects.paintMagneticSword(c,
    auraState(g,x,y,form,true,placement),{x:sx,y:sy,angle,length,remote:Boolean(flight.hiki||flight.denji||g.kugutsu||g.kusabi&&flight.outbound||boomerangRipping(p.move,g.frame))});
   if(!flight.comboBlade&&!(g.kusabi&&flight.outbound)&&!swordInHand)sprite(c,sword,sx,sy,false,angle);
@@ -11187,7 +11238,7 @@ const STORM_IDLE_FIST={from:[33,150],reach:11,at:[95,110],turn:Math.PI/4,size:.9
 const WRIST_LAUNCHER={half:6,minLength:11};
 function paintHeroHandGear(c,g,placement,key,light){
  const {form,pose}=placement,m=g.p.move;
- if(form==='normal'&&pose==='idle'||pose==='hurt'&&form!=='magnetic')paintFistGrip(c,placement,key,HERO_GRIPS.normalIdle,light);
+ if(form==='normal'&&pose==='idle')paintFistGrip(c,placement,key,HERO_GRIPS.normalIdle,light);
  const stormGrip=stormArrowGrip(g,placement);
  if(stormGrip)paintFistGrip(c,placement,key,stormGrip,light);
  if(form==='storm'&&pose==='idle')paintBorrowedFist(c,placement,STORM_IDLE_FIST,light);
@@ -18457,7 +18508,7 @@ async function loadSprite(form,key){
 }
 async function loadSprites(){
  for(const form of Object.keys(ASSETS))art[form]={};
- const critical=[...Object.keys(ASSETS.marshPlants).map(k=>['marshPlants',k]),...Object.keys(ASSETS.crocodile).map(k=>['crocodile',k]),...Object.keys(ASSETS.marsh).map(k=>['marsh',k]),['normal','snakeTripGround'],['normal','hurt'],...Object.keys(ASSETS.venomSnake).map(key=>['venomSnake',key]),...Object.keys(ASSETS.statueGuardian).map(key=>['statueGuardian',key]),...Object.keys(ASSETS.spirit).map(key=>['spirit',key]),...Object.keys(ASSETS.ruins).map(key=>['ruins',key]),['ringo','idle'],['ringo','stride'],['ringo','dazed'],['voltBeetle','idle'],['yellowJacket','idle'],['gladeCover','tree'],['gladeCover','stump'],...Object.keys(ASSETS.moth??{}).map(key=>['moth',key])];
+ const critical=[...Object.keys(ASSETS.marshPlants).map(k=>['marshPlants',k]),...Object.keys(ASSETS.crocodile).map(k=>['crocodile',k]),...Object.keys(ASSETS.marsh).map(k=>['marsh',k]),['normal','snakeTripGround'],...['normal','fire','ice','storm','magnetic','earth'].flatMap(form=>['Torso','Leg'].flatMap(zone=>[0,1,2].map(i=>[form,'hurt'+zone+i]))),...Object.keys(ASSETS.venomSnake).map(key=>['venomSnake',key]),...Object.keys(ASSETS.statueGuardian).map(key=>['statueGuardian',key]),...Object.keys(ASSETS.spirit).map(key=>['spirit',key]),...Object.keys(ASSETS.ruins).map(key=>['ruins',key]),['ringo','idle'],['ringo','stride'],['ringo','dazed'],['voltBeetle','idle'],['yellowJacket','idle'],['gladeCover','tree'],['gladeCover','stump'],...Object.keys(ASSETS.moth??{}).map(key=>['moth',key])];
  for(const [form,pose] of Object.entries(SNEEZE_ART))critical.push([form,pose]);
  for(const pose of Object.keys(EARTH_NEW_ART))critical.push(['earth',pose]);
  for(const tile of Object.keys(ASSETS.stoneFX))critical.push(['stoneFX',tile]);

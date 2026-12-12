@@ -4923,10 +4923,21 @@ test('Airborne enemy defeats land, with one moth landing effect and one Guard wr
   if(option==='guard')assert.equal(g.looseObjects.filter(q=>q.droppedBy===t).length,1);
  }
 });
+test('Hits play impact, clutch and recover cels, on the leg for low attacks and the torso otherwise',()=>{
+ for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+  const g=practice(form);
+  g.applyDamage('hero',2,300,-1,'Feather',0,'normal');
+  const seen=[];while(g.p.stagger>g.frame){seen.push(heroKey(g));ticks(g,1);}
+  assert.deepEqual([...new Set(seen)],['hurtTorso0','hurtTorso1','hurtTorso2'],form);
+  ticks(g,30);g.applyDamage('hero',2,300,-1,'Hifuri Embers',0,'fire');
+  assert.equal(heroKey(g),'hurtLeg0',form);
+ }
+});
+
 test('Reactions use drawn hit, fall, lying and wake-up cels in every form, and land before waking',()=>{
- const expect={normal:['hurt','knockAir','knockGround','recover'],fire:['hurt','knockAir','knockGround','recover'],
-  storm:['hurt','knockAir','knockGround','recover'],magnetic:['hurt','knockAir','knockGround','recover'],
-  ice:['dodge0','nadare0','nadareKip0','nadareKip4']};
+ const expect={normal:['hurtTorso0','knockAir','knockGround','recover'],fire:['hurtTorso0','knockAir','knockGround','recover'],
+  storm:['hurtTorso0','knockAir','knockGround','recover'],magnetic:['hurtTorso0','knockAir','knockGround','recover'],
+  ice:['hurtTorso0','nadare0','nadareKip0','nadareKip4']};
  for(const [form,[hit,air,ground,rise]] of Object.entries(expect)){
   const g=practice(form);
   g.applyDamage('hero',2,300,-1,'Flinch',0,'normal');assert.equal(heroKey(g),hit,form+' hit');

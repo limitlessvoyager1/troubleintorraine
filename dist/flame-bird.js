@@ -15,7 +15,9 @@ const FLAME_BIRD=Object.freeze({
  flinch:12,staggerHits:3,staggerWindow:90,staggerLock:50,throwBack:140,
  // Weights: haneya, hiyoku, charged hiyoku, hifuri, reposition.
  weights:{close:[55,10,0,15,20],mid:[25,40,0,20,15],far:[15,20,35,10,20],air:[60,25,0,0,15],guard:[10,15,40,25,10]},
- sprite:{width:202,pivot:[109,223]}
+ sprite:{width:230,pivot:[110,212]},
+ // Flamethrower strips: nozzle point (x, y) in the 900-wide art.
+ jetArt:{ignite:[16,85.5],stream:[15,112],cutoff:[15,59.5]}
 });
 const FLAME_BIRD_ACTIONS=['haneya','hiyoku','charged','hifuri','reposition'];
 
@@ -186,7 +188,7 @@ function updateFlameBirdMove(g,t,m,low,high){
    m.from=t.x;
    return;
   }
-  if(!m.end){m.end=clamp(m.laneX+m.dir*(q.lane/2+120),low+20,high-20);g.sound?.('jacketStrafe');}
+  if(!m.end){m.end=clamp(m.laneX+m.dir*(q.lane/2+120),low+20,high-20);m.passAt=f;g.sound?.('jacketStrafe');}
   const passing=Math.sign(m.end-t.x)===m.dir&&Math.abs(m.end-t.x)>4;
   if(passing){
    ai.state='pass';t.face=m.dir;
@@ -354,18 +356,26 @@ function paintFlameShots(c,g,offset){
  }
  for(const q of g.flameShots??[]){
   if(q.kind==='burn'){
-   const life=Math.min(1,(q.until-f)/FLAME_BIRD.hifuri.burn),grow=Math.min(1,(f-q.born)/6);
-   ellipse(c,(q.x0+q.x1)/2-offset,FLOOR+1,(q.x1-q.x0)/2+10,7,`rgba(255,120,30,${.35*life})`);
-   for(let x=q.x0+6;x<q.x1;x+=17){
-    const seed=Math.sin(x*12.9898)*43758.5453%1,flick=Math.sin(x*.21+f*(.28+.1*Math.abs(seed)));
-    const h=(30+26*Math.abs(seed)+14*flick)*Math.min(1,life*1.5)*grow,sx=x-offset,w=7+4*Math.abs(seed);
-    const grad=c.createLinearGradient(sx,FLOOR+2,sx,FLOOR-h);
-    grad.addColorStop(0,`rgba(205,50,10,${.8*life})`);grad.addColorStop(.4,`rgba(255,120,25,${.7*life})`);
-    grad.addColorStop(.8,`rgba(255,200,70,${.45*life})`);grad.addColorStop(1,'rgba(255,230,120,0)');
-    c.fillStyle=grad;c.beginPath();c.moveTo(sx-w,FLOOR+2);
-    c.bezierCurveTo(sx-w,FLOOR-h*.45,sx+4*flick,FLOOR-h*.7,sx+2*flick,FLOOR-h);
-    c.bezierCurveTo(sx+w*.6,FLOOR-h*.6,sx+w,FLOOR-h*.35,sx+w,FLOOR+2);c.fill();
-   }
+   // Painted ground fire: a spreading trail while the bird passes, steady
+   // flames, then cooling embers for the last quarter.
+   const total=FLAME_BIRD.hifuri.burn,left=q.until-f,age=f-q.born,w=q.x1-q.x0;
+   const spread=art.flameBird?.groundSpread?.image,burn=art.flameBird?.groundBurn?.image,embers=art.flameBird?.groundEmbers?.image;
+   const strip=(img,alpha,h,flip,shift)=>{
+    if(!img||alpha<=0||w<4)return;
+    const scale=h/img.height,srcW=Math.min(img.width,w/scale),sx=Math.max(0,Math.min(img.width-srcW,shift%(img.width-srcW+1)));
+    c.save();c.globalAlpha=alpha;
+    if(flip){c.translate(q.x1-offset,0);c.scale(-1,1);c.drawImage(img,sx,0,srcW,img.height,0,FLOOR+6-h,w,h);}
+    else c.drawImage(img,sx,0,srcW,img.height,q.x0-offset,FLOOR+6-h,w,h);
+    c.restore();
+   };
+   const cool=clamp(1-left/(total*.25),0,1),grow=clamp(age/8,0,1);
+   const dir=q.owner?.flameBird?.move?.dir??1;
+   if(age<14)strip(spread,(1-age/14)*.95,58,dir<0,0);
+   // Two crops of the flame strip cross-fade so the fire flickers in place.
+   const flick=.5+.5*Math.sin(f*.35);
+   strip(burn,grow*(1-cool)*(.55+.45*flick),54,false,40);
+   strip(burn,grow*(1-cool)*(.55+.45*(1-flick)),58,true,260);
+   strip(embers,cool,38,false,0);
    continue;
   }
   if(q.kind==='streak'){
@@ -404,48 +414,24 @@ function paintFlameShots(c,g,offset){
    c.restore();
   }
  }
- // Flamethrower: a pressurised jet from the beak that widens, churns and
- // splashes along the floor, with a white-hot core and smoke at the edges.
+ // Flamethrower from the beak: ignition, then the sustained stream, then the
+ // cut-off as the pass ends, each a painted strip laid along the jet.
  for(const t of flameBirds(g)){
-  const m=t.flameBird.move;
-  if(t.flameBird.state!=='pass'&&!(m?.id==='hifuri'&&t.flameBird.state==='recover'&&f-(m.endAt??f)<6))continue;
-  const j=flameJet(t),x0=j.x0-offset,y0=FLOOR-j.y0,x1=j.x1-offset,y1=FLOOR-j.y1;
-  const dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,nx=-uy,ny=ux;
-  const fade=t.flameBird.state==='recover'?1-(f-(m.endAt??f))/6:1;
-  c.save();
-  // Smoke first, underneath.
-  for(let k=0;k<10;k++){
-   const u=((f*.045+k*.1)%1),r=10+u*30,px=x0+dx*u+nx*Math.sin(k*3.1+f*.2)*r*.6,py=y0+dy*u+ny*Math.sin(k*1.7+f*.2)*r*.6-u*10;
-   c.fillStyle=`rgba(60,40,35,${.22*(1-u)*fade})`;c.beginPath();c.arc(px,py,r,0,Math.PI*2);c.fill();
-  }
-  // Turbulent flame body: puffs racing down the jet, growing and cooling.
-  // Drawn opaque so it reads as fire on a bright sky, not a white beam.
-  for(let k=0;k<34;k++){
-   const u=((f*.08+k/34)%1),spread=5+u*30,wob=Math.sin(k*7.3+f*.55)*spread*.8;
-   const px=x0+dx*u+nx*wob,py=y0+dy*u+ny*wob-u*u*8,r=7+u*24;
-   const outer=u<.25?'255,170,50':u<.6?'240,95,20':'190,45,12';
-   const grad=c.createRadialGradient(px,py,0,px,py,r);
-   grad.addColorStop(0,`rgba(255,${200-u*90},${90-u*60},${(.9-.35*u)*fade})`);
-   grad.addColorStop(.55,`rgba(${outer},${(.75-.4*u)*fade})`);grad.addColorStop(1,`rgba(${outer},0)`);
-   c.fillStyle=grad;c.beginPath();c.arc(px,py,r,0,Math.PI*2);c.fill();
-  }
-  c.globalCompositeOperation='lighter';
-  // Hot core along the first half of the jet.
-  const core=c.createLinearGradient(x0,y0,x0+dx*.55,y0+dy*.55);
-  core.addColorStop(0,`rgba(255,250,200,${.85*fade})`);core.addColorStop(1,'rgba(255,190,70,0)');
-  c.strokeStyle=core;c.lineCap='round';c.lineWidth=9;
-  c.beginPath();c.moveTo(x0,y0);c.lineTo(x0+dx*.55,y0+dy*.55);c.stroke();
-  // Muzzle flare at the beak.
-  const flare=c.createRadialGradient(x0,y0,0,x0,y0,18);
-  flare.addColorStop(0,`rgba(255,250,220,${.9*fade})`);flare.addColorStop(1,'rgba(255,150,40,0)');
-  c.fillStyle=flare;c.beginPath();c.arc(x0,y0,18,0,Math.PI*2);c.fill();
-  // Splash where the jet hits the floor, rolling forward.
-  for(let k=0;k<7;k++){
-   const u=((f*.12+k/7)%1),sx=x1+j.dir*u*46+Math.sin(k*5+f*.3)*6,sy=y1-4-u*16,r=8+u*12;
-   const grad=c.createRadialGradient(sx,sy,0,sx,sy,r);
-   grad.addColorStop(0,`rgba(255,200,80,${.7*(1-u)*fade})`);grad.addColorStop(1,'rgba(240,70,15,0)');
-   c.fillStyle=grad;c.beginPath();c.arc(sx,sy,r,0,Math.PI*2);c.fill();
-  }
+  const ai=t.flameBird,m=ai.move;
+  if(m?.id!=='hifuri')continue;
+  const passing=ai.state==='pass',ending=ai.state==='recover'&&f-(m.endAt??f)<14;
+  if(!passing&&!ending)continue;
+  const sinceStart=f-(m.passAt??f),key=ending?'cutoff':sinceStart<7?'ignite':'stream';
+  const img=art.flameBird?.[key]?.image;if(!img)continue;
+  const j=flameJet(t),x0=j.x0-offset,y0=FLOOR-j.y0,x1=j.x1-offset,y1=FLOOR+10;
+  const len=Math.hypot(x1-x0,y1-y0)*1.12,ang=Math.atan2(y1-y0,x1-x0);
+  const [nx,ny]=FLAME_BIRD.jetArt[key],scale=len/(img.width-nx);
+  const flick=1+.06*Math.sin(f*.9)+.04*Math.sin(f*2.3);
+  c.save();c.translate(x0,y0);c.rotate(ang);
+  if(Math.cos(ang)<0)c.scale(1,-1);
+  c.scale(scale,scale*flick);
+  if(ending)c.globalAlpha=1-(f-(m.endAt??f))/14;
+  c.drawImage(img,-nx,-ny);
   c.restore();
  }
  c.restore();
