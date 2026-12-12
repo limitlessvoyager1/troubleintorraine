@@ -103,7 +103,7 @@ summary{cursor:pointer;color:var(--light)}
  </fieldset>
  <fieldset>
   <legend>Practice</legend>
-  <div class="grid"><label class="control">Practice enemy<select data-setting="practiceEnemy"><option value="both">Glade Troll + Axe Dwarf</option><option value="troll">Glade Troll</option><option value="dwarf">Axe Dwarf</option><option value="airborne">Glade Moth + Troll</option><option value="moth">Glade Moth</option><option value="mothGroup">Three Glade Moths</option><option value="machine">Glade Troll + Clockwork Guard</option><option value="guard">Clockwork Guard</option><option value="guardGroup">Three Clockwork Guards</option><option value="guardMixed">Clockwork Guard + Glade Moth</option><option value="heavy">Clockwork Heavy</option><option value="heavyPair">Two Clockwork Heavies</option><option value="heavyMixed">Clockwork Heavy + Guard</option><option value="beetle">Volt Beetle</option><option value="beetleGroup">Three Volt Beetles</option><option value="beetleMixed">Volt Beetle + Glade Moth</option><option value="jacket">Yellow Jacket</option><option value="jacketSwarm">Four Yellow Jackets</option><option value="jacketSix">Six Yellow Jackets</option><option value="ringo">Ringo Oni</option><option value="ringoMixed">Ringo Oni + Yellow Jacket</option><option value="wild">Glade Insects + Ringo Oni</option><option value="flameBird">Enchō (Flame Bird)</option></select></label></div>
+  <div class="grid"><label class="control">Practice enemy<select data-setting="practiceEnemy"><option value="both">Glade Troll + Axe Dwarf</option><option value="troll">Glade Troll</option><option value="dwarf">Axe Dwarf</option><option value="airborne">Glade Moth + Troll</option><option value="moth">Glade Moth</option><option value="mothGroup">Three Glade Moths</option><option value="machine">Glade Troll + Clockwork Guard</option><option value="guard">Clockwork Guard</option><option value="guardGroup">Three Clockwork Guards</option><option value="guardMixed">Clockwork Guard + Glade Moth</option><option value="heavy">Clockwork Heavy</option><option value="heavyPair">Two Clockwork Heavies</option><option value="heavyMixed">Clockwork Heavy + Guard</option><option value="beetle">Volt Beetle</option><option value="beetleGroup">Three Volt Beetles</option><option value="beetleMixed">Volt Beetle + Glade Moth</option><option value="jacket">Yellow Jacket</option><option value="jacketSwarm">Four Yellow Jackets</option><option value="jacketSix">Six Yellow Jackets</option><option value="ringo">Ringo Oni</option><option value="ringoMixed">Ringo Oni + Yellow Jacket</option><option value="wild">Glade Insects + Ringo Oni</option><option value="mountainRam">Mountain Ram</option><option value="flameBird">Enchō (Flame Bird)</option></select></label></div>
   <div class="grid"><label class="check"><input type="checkbox" data-setting="heroHP"> Reina unlimited HP</label><label class="check"><input type="checkbox" data-setting="trollHP"> Enemies unlimited HP</label><label class="check"><input type="checkbox" data-setting="boxes"> Show hitboxes</label><button data-action="heal">Heal Reina</button><button data-action="metal">Add metal scrap</button></div>
   <div class="row" aria-label="Cue troll attack"><button data-troll="swing">Cue swing</button><button data-troll="bash">Cue bash</button><button data-troll="belly">Cue belly</button></div>
   <div class="row" aria-label="Cue dwarf attack"><button data-dwarf="throw">Dwarf throw</button><button data-dwarf="combo">Dwarf combo</button><button data-dwarf="chop">Dwarf chop</button></div>
@@ -142,6 +142,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="treetops.js"></script>
 <script src="hero-launchers.js"></script>
 <script src="flame-bird.js"></script>
+<script src="mountain-ram.js"></script>
 <script src="assets/playtest-134-art-01.js"></script>
 <script src="assets/playtest-134-art-02.js"></script>
 <script src="assets/playtest-134-art-03.js"></script>
@@ -1503,8 +1504,8 @@ const isJirai=m=>m?.form==='magnetic'&&(m.id==='dragon'||m.id==='jiraiThrow');
 const HANPATSU={startup:2,active:20,activeEnd:22,perfect:6,repel:3,palmAt:10,palmEnd:14,cooldown:20,whiff:14};
 const isHanpatsu=m=>m?.form==='magnetic'&&m.id==='dodge';
 const hanpatsuActive=(m,frame)=>isHanpatsu(m)&&!m.hanpatsu&&frame-m.start>=HANPATSU.startup&&frame-m.start<HANPATSU.activeEnd;
-const enemyHeight=actor=>actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
-const enemyRadius=actor=>actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?VENOM_SNAKE.radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?.heavy?CLOCKWORK_HEAVY.radius:actor.kind==='dwarf'?26:38;
+const enemyHeight=actor=>actor.ram?MOUNTAIN_RAM.height:actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
+const enemyRadius=actor=>actor.ram?MOUNTAIN_RAM.radius:actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?VENOM_SNAKE.radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?.heavy?CLOCKWORK_HEAVY.radius:actor.kind==='dwarf'?26:38;
 const enemyCenter=actor=>actor.y+enemyHeight(actor)*.56;
 const EARTH_NEW_ART={"earthIdle":{"src":"./earth-idle.webp","scale":0.419192,"px":145.82,"py":395,"renderHeight":166,"support":[[145.82,395]]},"earthWalk0":{"src":"./earth-walk0.webp","scale":0.439153,"px":170.0,"py":377,"renderHeight":166,"support":[[170.0,377]]},"earthWalk1":{"src":"./earth-walk1.webp","scale":0.439153,"px":131.0,"py":377,"renderHeight":166,"support":[[131.0,377]]},"earthWalk2":{"src":"./earth-walk2.webp","scale":0.441489,"px":168.48,"py":375,"renderHeight":166,"support":[[168.48,375]]},"earthRun0":{"src":"./earth-run0.webp","scale":0.439776,"px":182.32,"py":356,"renderHeight":158,"support":[[182.32,356]]},"earthRun1":{"src":"./earth-run1.webp","scale":0.475884,"px":174.9,"py":310,"renderHeight":158,"support":[[174.9,310]]},"earthRun2":{"src":"./earth-run2.webp","scale":0.429348,"px":198.45,"py":367,"renderHeight":158,"support":[[198.45,367]]},"earthJump":{"src":"./earth-jump.webp","scale":0.435606,"px":176.0,"py":263},"earthDraw":{"src":"./earth-draw.webp","scale":0.492114,"px":199.92,"py":316},"earthCut":{"src":"./earth-cut.webp","scale":0.492212,"px":146.19,"py":320},"earthShoulder":{"src":"./earth-shoulder.webp","scale":0.478142,"px":136.3,"py":365},"earthDown":{"src":"./earth-down.webp","scale":0.487421,"px":149.85,"py":317},"earthDrag":{"src":"./earth-drag.webp","scale":0.503425,"px":215.8,"py":291},"earthRaise":{"src":"./earth-raise.webp","scale":0.459799,"px":158.4,"py":397},"earthSpin":{"src":"./earth-spin.webp","scale":0.464387,"px":140.35,"py":350},"earthOverhead":{"src":"./earth-overhead.webp","scale":0.472585,"px":178.08,"py":382},"earthThrust":{"src":"./earth-thrust.webp","scale":0.498339,"px":166.25,"py":300},"earthCleave":{"src":"./earth-cleave.webp","scale":0.459075,"px":161.0,"py":280},"earthSideKick":{"src":"./earth-sidekick.webp","scale":0.442379,"px":198.0,"py":268},"earthStomp":{"src":"./earth-stomp.webp","scale":0.425474,"px":168.81,"py":368},"earthBrace":{"src":"./earth-brace.webp","scale":0.47619,"px":169.52,"py":335},"earthLauncher":{"src":"./earth-launcher.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthRecoil":{"src":"./earth-recoil.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthMeteor":{"src":"./earth-meteor.webp","scale":0.389034,"px":248.39,"py":382}};
 Object.assign(ASSETS.earth,EARTH_NEW_ART);
@@ -1861,7 +1862,7 @@ class Glade{
   if(place==='marsh')this.ruins=new MirkmireRun(this,true);
   if(place==='treetops')this.ruins=new TreetopsRun(this,true);
  }
- hasEnemy(kind){return ['both','machine','airborne'].includes(this.options.practiceEnemy)||['moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird'].includes(this.options.practiceEnemy)&&kind==='dwarf'||this.options.practiceEnemy===kind;}
+ hasEnemy(kind){return ['both','machine','airborne'].includes(this.options.practiceEnemy)||['moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam'].includes(this.options.practiceEnemy)&&kind==='dwarf'||this.options.practiceEnemy===kind;}
  spawnTroll(){this.t={...freshActor(HOME,420,-1),kind:'troll',next:0,rotation:0};}
  spawnDwarf(){
   const x=this.options.practiceEnemy==='dwarf'?HOME:1930;
@@ -1882,6 +1883,7 @@ class Glade{
    this.extraJackets=[this.makeYellowJacket(1300,1),makeFlameBird(this,2060,1)];
   }
   if(mode==='flameBird')this.d=makeFlameBird(this,1900,0);
+  if(mode==='mountainRam')this.d=makeMountainRam(this,1875);
   if(mode.startsWith('jacket')){
    this.d=this.makeYellowJacket(1800);
    const spots=[1300,2035,1505,2145,1210],size={jacket:1,jacketSwarm:4,jacketSix:6}[mode];
@@ -3724,6 +3726,7 @@ class Glade{
   if(which==='hero'&&amount>0&&this.ruins?.hang)this.ruins.release(this);
   if(target.jacket){target.jacket.move=null;target.jacket.state='hit';}
   if(target.flameBird)flameBirdHurt(this,target,amount,element);
+  if(target.ram&&amount>0)target.ram.move=null;
   const lock=which==='hero'?this.options.heroHP:this.options.trollHP;
   if(!lock)target.hp=Math.max(0,Math.round((target.hp-amount)*100)/100);
   if(amount>0&&!source?.spiritNoFlinch){target.hurtAt=this.frame;target.hurtDir=dir;if(which==='hero')target.hurtZone=heroHurtZone(move,source);}
@@ -3830,12 +3833,18 @@ class Glade{
    shellOverwhelmed=ai.pressure>=pressure.threshold;
   }
   const beetleFinisher=Boolean(ai&&source?.comboIndex===4&&source.form==='normal');
-  const knocked=!heavyUnit&&!caught&&!sealedPunch&&(which==='hero'&&force>=510&&move!=='Piston Punch'||magneticKnock||reinaKnock||beetleFinisher||shellOverwhelmed||Boolean(target.tree&&(
+  const ramKnock=which==='hero'&&source?.ram&&RAM_KNOCKDOWN_MOVES.has(move)&&!heroArmor&&
+   (!this.input.guard||p.face!==-dir||sneezeActing(p));
+  const knocked=!heavyUnit&&!caught&&!sealedPunch&&(ramKnock||which==='hero'&&force>=510&&move!=='Piston Punch'&&move!=='Horn launcher'||magneticKnock||reinaKnock||beetleFinisher||shellOverwhelmed||Boolean(target.tree&&(
    launch>=145||force>=510||source?.form==='normal'&&source.comboIndex===4)));
   if(!target.tree&&!heavyUnit&&!heroArmor&&!sapPinned&&!caught&&target.frozenUntil<=this.frame&&(knocked||launch>95))target.vy=Math.max(target.vy,launch);
   if(knocked){
    target.fallAt=this.frame;target.fallDir=dir;
    target.down=this.frame+(move==='Hammer Bash'?79:tenkuKnock&&part===2?78:49);target.move=null;
+   if(ramKnock){
+    target.ramFall={at:this.frame,landed:false,grounded:onFloor(target)};target.vy=Math.min(target.vy,-RAM_DOWN.speed);
+    this.chargeGesture=null;this.comboLink=null;
+   }
    if(magneticKnock||reinaKnock){target.downStart=this.frame;target.downDir=dir;target.downLanded=false;target.stormAirTumble=false;}
   }
   if(target.tree){
@@ -3862,7 +3871,7 @@ class Glade{
   else if(target.snake||source?.snake)snakeDamageNumber(this,target,amount,which,snakeDamageTop);
   else this.fx('number',target.x,target.y+(which==='hero'?113:enemyHeight(target)),
    {amount:previous?Math.round((previous.amount+amount)*100)/100:amount,which,life:43});
-  this.log((which==='hero'?'Reina':target.terror?target.kind:target.snake?'Venom Snake':which==='dwarf'?(target.tree?'Ringo Oni':target.beetle?'Volt Beetle':target.jacket?'Yellow Jacket':target.flightHeight?'Glade Moth':target.machine?'Clockwork':'Dwarf'):'Troll')+' −'+amount+' HP'+(lock?' · HP locked':'')+(knocked?' · knockdown':''),{who:which,damage:amount,force,knocked,move});
+  this.log((which==='hero'?'Reina':target.ram?'Mountain Ram':target.terror?target.kind:target.snake?'Venom Snake':which==='dwarf'?(target.tree?'Ringo Oni':target.beetle?'Volt Beetle':target.jacket?'Yellow Jacket':target.flightHeight?'Glade Moth':target.machine?'Clockwork':'Dwarf'):'Troll')+' −'+amount+' HP'+(lock?' · HP locked':'')+(knocked?' · knockdown':''),{who:which,damage:amount,force,knocked,move});
   this.last=this.timeline[0];
   return true;
  }
@@ -9203,7 +9212,7 @@ class Glade{
  updateDwarf(d=this.d){
   const p=this.p;
   if(d.flameBird){updateFlameBird(this,d);return;}
-  if(!d.hp&&!d.tree&&!d.beetle&&!d.jacket&&!d.guardAI?.heavy){
+  if(!d.hp&&!d.ram&&!d.tree&&!d.beetle&&!d.jacket&&!d.guardAI?.heavy){
    this.updateFallenDwarf(d);return;
   }
   if(d.tree){this.updateRingoOni(d);return;}
@@ -9220,6 +9229,7 @@ class Glade{
    if(d.guardAI?.actions.length||d.guardAI?.pattern)this.interruptClockwork(d);
    return;
   }
+  if(d.ram){updateMountainRam(this,d);return;}
   if(d.beetle){this.updateVoltBeetle(d);return;}
   if(d.jacket){this.updateYellowJacket(d);return;}
   if(d.down>this.frame){
@@ -9370,12 +9380,14 @@ class Glade{
   a.x=pillar?clamp(pillar.x-(Math.sign(pillar.x-a.x)||Math.sign(speed))*47,min,max):wanted;
  }
  physics(a,min,max,gravity=GRAVITY){
+  const ramFall=a===this.p&&ramFallActive(a,this.frame)?a.ramFall:null;
+  if(ramFall)gravity*=RAM_DOWN.gravity;
   if(a.recoil){
    const wanted=clamp(a.x+a.recoil*DT,min,max);
    const next=a!==this.p?wanted:this.ruins?this.ruins.travel(this,a,wanted):this.limitEncounterExit(a.x,wanted);
    const pillar=(a===this.t||a===this.d)?this.earthBarrier(a.x,next,a.y+33):null;
    a.x=pillar?clamp(pillar.x+(Math.sign(a.x-pillar.x)||-Math.sign(a.recoil))*47,min,max):next;
-   a.recoil=pillar||next!==wanted?0:a.recoil*.88;
+   a.recoil=pillar||next!==wanted?0:a.recoil*(ramFall?.landed&&this.frame-ramFall.at>=RAM_DOWN.dragAfter?RAM_DOWN.drag:.88);
    if(Math.abs(a.recoil)<1)a.recoil=0;
   }
   const nextY=a.y+a.vy*DT-gravity*.5*DT*DT;
@@ -9389,7 +9401,13 @@ class Glade{
   const floor=a.floorY??0;
   if(a.y>floor||a.vy||a.y!==floor){
    a.y=nextY;a.vy-=gravity*DT;
-   if(a.y<=floor){if(a.vy<-280)this.fx('dust',a.x,floor,{life:19});a.y=floor;a.vy=0;}
+   if(a.y<=floor){
+    if(ramFall&&!ramFall.landed){
+     ramFall.landed=true;this.fx('dust',a.x,floor,{life:25,dir:a.fallDir});
+     this.sound?.('statueFall');
+    }else if(a.vy<-280)this.fx('dust',a.x,floor,{life:19});
+    a.y=floor;a.vy=0;
+   }
   }
  }
  advance(step=false){
@@ -9648,6 +9666,11 @@ ASSETS.ruinsProps={archer:{src:'./courtyard-stone-archer.png'}};
 ASSETS.marshProps=Object.fromEntries(['boat','log','stump','dock','hummock','lily','lily-plain'].map(kind=>[kind,{src:'./marsh-prop-'+kind+'.webp'}]));
 ASSETS.treetops=TREETOPS_ART;
 ASSETS.terror=TERROR_ART;
+ASSETS.mountainRam=MOUNTAIN_RAM_ART;
+for(const [form,py] of [['normal',111],['earth',115]]){
+ ASSETS[form].ramSupine={src:'./reina-ram-supine-'+form+'.webp',exact:true,
+  scale:188/720,px:360,py,support:[[0,py],[720,py]]};
+}
 const art={};
 function advanceShotAim(q,dx){
  if(!q.lowAim)return 0;
@@ -9959,7 +9982,7 @@ const REINA_REACTIONS={
  magnetic:{hit:'hurtTorso1',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
  earth:{hit:'hurtTorso1',air:'earthJump',ground:'earthDown',rise:'earthBrace',idle:'earthIdle',dead:'earthDown'}
 };
-const BORROWED_REACTION_POSES=new Set(['hien10','stagger','knockAir','knockGround','recover','snakeTripGround']);
+const BORROWED_REACTION_POSES=new Set(['hien10','stagger','knockAir','knockGround','recover','snakeTripGround','ramSupine']);
 // Frames a knocked-down Reina spends lying still after landing from the air,
 // before the wake-up (REACTION_RECOVERY) may begin.
 const REACTION_MIN_GROUND=16;
@@ -10041,6 +10064,11 @@ function heroKey(g){
   if(art[form]?.[poses[step]])return poses[step];
  }
  if(reaction){
+  if(ramFallActive(p,g.frame)&&!reaction.air&&reaction.rise===0){
+   if(p.ramFall.grounded&&reaction.age<3)return REINA_REACTIONS[form].air;
+   const supine=form==='ice'?'nadareKip0':'ramSupine';
+   if(art[form]?.[supine]||art[REINA_REACTIONS[form].borrow]?.[supine])return supine;
+  }
   if((form==='normal'||REINA_REACTIONS[form].borrow)&&p.snakeTripAt===p.fallAt&&p.snakeTripAt!==undefined&&!reaction.dead&&
    !reaction.air&&reaction.age>4&&reaction.rise===0&&art.normal?.snakeTripGround)return 'snakeTripGround';
   return reinaReactionPose(form,reaction);
@@ -10659,7 +10687,9 @@ function heroPlacement(g,offset){
  const stormSpin=isOtatsu(p.move)&&airAge>=OTATSU.windup&&airAge<OTATSU.release;
  const heading=stormSpin?(airAge-OTATSU.windup)*Math.PI*2/OTATSU.spin:0;
  const reverseSpin=isTatsumaki(p.move)&&tatsumakiPose(airAge)[2];
- const mirror=pose==='snakeTripGround'?(reaction?.dir??p.fallDir)<0:g.ruins?.possession?.rejected?g.ruins.possession.dir<0:pose==='kagero2'||pose==='icicleBurst'||pose.startsWith('denji')?false:stormSpin?(Math.cos(heading)*p.face<0):reverseSpin?p.face>0:p.face<0;
+ const ramSupine=Boolean(reaction&&ramFallActive(p,g.frame)&&!reaction.air&&reaction.rise===0&&
+  (pose==='ramSupine'||(form==='ice'&&pose==='nadareKip0')));
+ const mirror=ramSupine?reaction.dir>0:pose==='snakeTripGround'?(reaction?.dir??p.fallDir)<0:g.ruins?.possession?.rejected?g.ruins.possession.dir<0:pose==='kagero2'||pose==='icicleBurst'||pose.startsWith('denji')?false:stormSpin?(Math.cos(heading)*p.face<0):reverseSpin?p.face>0:p.face<0;
  let kipLift=0,compression=1;
  if(pose==='nadareKip2'||pose==='nadareKip3'){
   const kipAge=g.frame-p.move.landedAt;
@@ -10672,7 +10702,9 @@ function heroPlacement(g,offset){
  if(reaction){
   const r=reaction,row=REINA_REACTIONS[form];
   const drawn=form==='normal'||row.borrow||form==='ice';
-  if(r.air)tilt=r.dir*(drawn?.14:.18+.56*r.fall);
+  if(ramSupine){tilt=0;compression=1;}
+  else if(ramFallActive(p,g.frame)&&p.ramFall.grounded&&!r.air&&r.age<3)tilt=r.dir*(.25+r.age*.29);
+  else if(r.air)tilt=r.dir*(drawn?.14:.18+.56*r.fall);
   else if(row.groundAngle!==undefined&&pose===row.ground){
    tilt=row.groundAngle*p.face*(.65+.35*r.fall-.45*r.rise);
    compression=.62+.24*r.rise;
@@ -12578,6 +12610,7 @@ function paintSapGrip(c,g,offset){
 function paintEnemyBody(c,g,offset,t,shadow=true){
  if(t.tree){paintRingoOni(c,g,t,t.x-offset,FLOOR-t.y,shadow);return;}
  if(t.flameBird){c.save();paintFlameBird(c,g,t,offset);c.restore();return;}
+ if(t.ram){paintMountainRam(c,g,t,offset,shadow);return;}
  if(t.jacket){c.save();paintYellowJacket(c,g,t,t.x-offset,FLOOR-t.y);c.restore();return;}
  if(t.beetle){paintVoltBeetle(c,g,t,t.x-offset,FLOOR-t.y,shadow);return;}
  const dwarf=t===g.d,x=t.x-offset,y=FLOOR-t.y,m=t.move,info=phase(m,g.frame);
@@ -17540,7 +17573,7 @@ function paint(c,g,settings={}){
  if(g.room===1&&g.hasEnemy('dwarf')){
   const y=g.hasEnemy('troll')?94:17;
   round(c,801,y,296,49,9,'#172a20ed');
-  text(c,g.d.flameBird?'ENCHŌ':g.d.tree?'RINGO ONI':g.d.jacket?(g.extraJackets.length?'YELLOW JACKET SWARM':'YELLOW JACKET'):g.d.beetle?(g.options.practiceEnemy==='beetleGroup'?'VOLT BEETLE GROUP':'VOLT BEETLE'):g.options.practiceEnemy==='mothGroup'?'GLADE MOTH PACK':g.options.practiceEnemy==='guardGroup'?'CLOCKWORK GUARD PATROL':g.d.flightHeight?'GLADE MOTH':g.d.guardAI?.heavy?(g.options.practiceEnemy==='heavyPair'?'CLOCKWORK HEAVY PAIR':'CLOCKWORK HEAVY'):g.d.machine?'CLOCKWORK GUARD':'AXE DWARF',818,y+19,13,'#f7efdc','left',true);
+  text(c,g.d.ram?'MOUNTAIN RAM':g.d.flameBird?'ENCHŌ':g.d.tree?'RINGO ONI':g.d.jacket?(g.extraJackets.length?'YELLOW JACKET SWARM':'YELLOW JACKET'):g.d.beetle?(g.options.practiceEnemy==='beetleGroup'?'VOLT BEETLE GROUP':'VOLT BEETLE'):g.options.practiceEnemy==='mothGroup'?'GLADE MOTH PACK':g.options.practiceEnemy==='guardGroup'?'CLOCKWORK GUARD PATROL':g.d.flightHeight?'GLADE MOTH':g.d.guardAI?.heavy?(g.options.practiceEnemy==='heavyPair'?'CLOCKWORK HEAVY PAIR':'CLOCKWORK HEAVY'):g.d.machine?'CLOCKWORK GUARD':'AXE DWARF',818,y+19,13,'#f7efdc','left',true);
   const group=g.d.jacket?[g.d,...g.extraJackets]:g.options.practiceEnemy==='beetleGroup'?[g.d,...g.extraBeetles]:g.options.practiceEnemy==='mothGroup'?g.moths():['guardGroup','heavyPair'].includes(g.options.practiceEnemy)?[g.d,...g.extraGuards]:[g.d];
   const hp=group.reduce((sum,enemy)=>sum+enemy.hp,0),max=group.reduce((sum,enemy)=>sum+enemy.max,0);
   text(c,g.options.trollHP?'HP LOCKED':Math.ceil(hp)+' / '+max,1081,y+19,12,'#ffd3a2','right',true);
@@ -17947,9 +17980,9 @@ if(levelLink==='treetops'){
 }
 const enemyLink=typeof location==='undefined'?null:
  new URLSearchParams(location.search).get('enemy')??(location.hash.length>1?location.hash.slice(1):null);
-if(['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird'].includes(enemyLink))prefs.practiceEnemy=enemyLink;
+if(['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam'].includes(enemyLink))prefs.practiceEnemy=enemyLink;
 if(!['live','idle','swing','bash','belly'].includes(prefs.ai))prefs.ai='live';
-if(!['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird'].includes(prefs.practiceEnemy))prefs.practiceEnemy='both';
+if(!['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam'].includes(prefs.practiceEnemy))prefs.practiceEnemy='both';
 const g=new Glade(prefs);
 const developerLevel=$('#developer-level'),gladeStart=$('#glade-start'),ruinsMode=$('#ruins-mode');
 const ruinsCheckpoint=$('#ruins-checkpoint'),treetopsCheckpoint=$('#treetops-checkpoint');
@@ -18231,7 +18264,7 @@ for(const el of panel.querySelectorAll('[data-setting]')){
    for(const actor of key==='heroHP'?[g.p]:g.enemies()){actor.hp=actor.max;actor.stagger=actor.down=0;}
   }
   if(key==='practiceEnemy'){
-   if(g.options.practiceEnemy!=='both')$('#inspect').value=['dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird'].includes(g.options.practiceEnemy)?'d':'t';
+   if(g.options.practiceEnemy!=='both')$('#inspect').value=['dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam'].includes(g.options.practiceEnemy)?'d':'t';
    actions.spawn();
   }
   if(key==='gem')g.activate(g.options.gem);
@@ -18566,7 +18599,7 @@ async function loadSprite(form,key){
 }
 async function loadSprites(){
  for(const form of Object.keys(ASSETS))art[form]={};
- const critical=[...Object.keys(TERROR_ART).map(key=>['terror',key]),...Object.keys(TREETOPS_ART).map(key=>['treetops',key]),...Object.keys(ASSETS.marshPlants).map(k=>['marshPlants',k]),...Object.keys(ASSETS.crocodile).map(k=>['crocodile',k]),...Object.keys(ASSETS.marsh).map(k=>['marsh',k]),['normal','snakeTripGround'],...['normal','fire','ice','storm','magnetic','earth'].flatMap(form=>['Torso','Leg'].flatMap(zone=>[0,1,2].map(i=>[form,'hurt'+zone+i]))),...Object.keys(ASSETS.venomSnake).map(key=>['venomSnake',key]),...Object.keys(ASSETS.statueGuardian).map(key=>['statueGuardian',key]),...Object.keys(ASSETS.spirit).map(key=>['spirit',key]),...Object.keys(ASSETS.ruins).map(key=>['ruins',key]),['ringo','idle'],['ringo','stride'],['ringo','dazed'],['voltBeetle','idle'],['yellowJacket','idle'],['gladeCover','tree'],['gladeCover','stump'],...Object.keys(ASSETS.moth??{}).map(key=>['moth',key])];
+ const critical=[['normal','ramSupine'],['earth','ramSupine'],...Object.keys(MOUNTAIN_RAM_ART).map(key=>['mountainRam',key]),...Object.keys(TERROR_ART).map(key=>['terror',key]),...Object.keys(TREETOPS_ART).map(key=>['treetops',key]),...Object.keys(ASSETS.marshPlants).map(k=>['marshPlants',k]),...Object.keys(ASSETS.crocodile).map(k=>['crocodile',k]),...Object.keys(ASSETS.marsh).map(k=>['marsh',k]),['normal','snakeTripGround'],...['normal','fire','ice','storm','magnetic','earth'].flatMap(form=>['Torso','Leg'].flatMap(zone=>[0,1,2].map(i=>[form,'hurt'+zone+i]))),...Object.keys(ASSETS.venomSnake).map(key=>['venomSnake',key]),...Object.keys(ASSETS.statueGuardian).map(key=>['statueGuardian',key]),...Object.keys(ASSETS.spirit).map(key=>['spirit',key]),...Object.keys(ASSETS.ruins).map(key=>['ruins',key]),['ringo','idle'],['ringo','stride'],['ringo','dazed'],['voltBeetle','idle'],['yellowJacket','idle'],['gladeCover','tree'],['gladeCover','stump'],...Object.keys(ASSETS.moth??{}).map(key=>['moth',key])];
  for(const [form,pose] of Object.entries(SNEEZE_ART))critical.push([form,pose]);
  for(const pose of Object.keys(EARTH_NEW_ART))critical.push(['earth',pose]);
  for(const tile of Object.keys(ASSETS.stoneFX))critical.push(['stoneFX',tile]);

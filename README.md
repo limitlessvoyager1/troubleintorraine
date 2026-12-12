@@ -1,12 +1,14 @@
 # Trouble in Torraine
 
-The playtest includes Sunny Glade, Sunmirror Lake, Overgrown Ruins, Mirkmire Marsh, and the four-screen Treetops level. Mirkmire Marsh includes the Carnivorous Plant and Poisonous Plant encounters.
+The playtest includes Sunny Glade, Sunmirror Lake, Overgrown Ruins, Mirkmire Marsh, the four-screen Treetops level, and Duskrise Cliffs. Mirkmire Marsh includes the Carnivorous Plant and Poisonous Plant encounters.
 
 ## Run locally
 
 Open `dist/index.html` in a browser with all of `dist/` available. For localhost playback, run `python3 -m http.server 8000`, then open `http://localhost:8000/dist/`.
 
 Open `dist/?level=treetops&checkpoint=1` from the local server to start Treetops, or choose it from the developer panel. Checkpoint 3 starts the Terror-dactyl encounter in Crown Crossing.
+
+Use the **Duskrise Cliffs** link from the playtest or open `dist/?level=duskrise` from the local server. The Mountain Ram patrols the first shelf in **The Ascent**.
 
 ## Project files
 

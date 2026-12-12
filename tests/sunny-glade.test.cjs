@@ -6369,3 +6369,141 @@ test('The wing sweep uses leg clutch frames around the existing fall and grounde
   assert.equal(heroPlacement(g,0).pose,'hurtLeg2');
  }finally{Object.assign(art,previous);}
 });
+
+test('Mountain Ram telegraphs a charge, knocks Reina down and can send her off a ledge',()=>{
+ const {makeMountainRam,ruinsWorld}=vm.runInNewContext('({makeMountainRam,ruinsWorld})',context);
+ for(const cliff of [false,true]){
+  const g=new Glade({start:cliff?'treetops':'arena',treetopsArea:3,practiceEnemy:'mountainRam',ai:'live'});
+  if(cliff){
+   g.ruins.terrorEnemies=[];
+   const bank=g.ruins.areaInfo.stone[0],x=bank.right-45;
+   g.d=makeMountainRam(g,ruinsWorld(x-72));g.p.x=ruinsWorld(x);
+   g.d.ram.afterLauncher=true;
+   g.p.y=g.p.floorY=g.ruins.ledgeTop(bank,x);
+   g.d.y=g.d.floorY=g.ruins.ledgeTop(bank,x-72);
+  }else g.p.x=g.d.x-235;
+  g.d.ram.ready=0;
+  ticks(g,2);
+  assert.equal(g.d.ram.move?.id,'charge');
+  ticks(g,17);assert.equal(g.p.hp,100);
+  ticks(g,26);
+  assert.equal(g.last?.move,'Ram charge');assert.equal(g.last.damage,14);assert(g.p.down>g.frame);
+  if(cliff){
+   for(let i=0;i<80&&!g.ruins.respawn;i++)g.tick();
+   assert.equal(g.ruins.respawn?.kind,'pit');
+  }
+ }
+});
+
+test('Mountain Ram stomp releases two waves and distinguishes ground, air and evasive jumps',()=>{
+ for(const variant of ['direct','air','jump','wave']){
+  const g=new Glade({start:'arena',practiceEnemy:'mountainRam',ai:'live'});
+  g.p.x=g.d.x-204;
+  g.d.ram.last='charge';g.d.ram.ready=0;
+  g.tick();assert.equal(g.d.ram.move?.id,'stomp');
+  const m=g.d.ram.move;
+  const {stomp}=vm.runInNewContext('MOUNTAIN_RAM',context);
+  while(g.frame-m.start<stomp.tell+stomp.flight-1)g.tick();
+  if(variant==='air'||variant==='jump'){g.p.y=variant==='air'?55:135;g.p.vy=0;}
+  if(variant==='wave')g.p.x-=135;
+  g.tick();
+  assert.equal(g.frame-m.start,46);
+  assert.deepEqual(Array.from(g.d.ram.waves,w=>w.dir),[-1,1]);
+  if(variant==='air'){
+   assert(g.p.vy<=-470);
+   for(let i=0;i<7&&!g.p.ramFall.landed;i++)g.tick();
+   assert(g.p.ramFall.landed);assert.equal(g.p.y,g.p.floorY??0);
+  }
+  if(variant==='wave')ticks(g,18);
+  const expected={direct:['Stomp crush',18],air:['Stomp air clip',7],wave:['Stomp shockwave',7]}[variant];
+  if(expected){
+   assert.deepEqual([g.last?.move,g.last?.damage],expected);
+   assert(g.last.knocked&&g.p.down>g.frame);
+  }
+  else assert.equal(g.p.hp,100);
+ }
+});
+
+test('Mountain Ram launches Reina up and back, follows with a charge, and uses standard affinities',()=>{
+ const g=new Glade({start:'arena',practiceEnemy:'mountainRam',ai:'live'});
+ g.p.x=g.d.x-100;g.d.ram.ready=0;
+ g.tick();assert.equal(g.d.ram.move?.id,'launcher');
+ ticks(g,14);
+ assert.equal(g.last?.move,'Horn launcher');assert(g.p.vy>0&&g.p.recoil<0);
+ for(let i=0;i<48&&g.d.ram.move?.id!=='charge';i++)g.tick();
+ assert.equal(g.d.ram.move?.id,'charge');
+ const {enemyElementMultiplier}=vm.runInNewContext('({enemyElementMultiplier})',context);
+ assert.equal(enemyElementMultiplier(g.d,'fire'),1.5);
+ assert.equal(enemyElementMultiplier(g.d,'earth'),.5);
+ assert.equal(enemyElementMultiplier(g.d,'ice'),1);
+});
+
+
+test('Mountain Ram downed poses settle flat in both directions without launching a grounded Reina',()=>{
+ const original={...art};
+ try{
+  const image={width:720,height:111};
+  const pose=(form,key)=>({...ASSETS[form][key],image});
+  Object.assign(art,{
+   normal:{ramSupine:pose('normal','ramSupine'),knockAir:pose('normal','knockAir')},
+   earth:{ramSupine:pose('earth','ramSupine'),earthJump:pose('earth','earthJump')},
+   ice:{nadareKip0:pose('ice','nadareKip0'),nadare0:pose('ice','nadare0')}
+  });
+  for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+   for(const dir of [-1,1]){
+    const g=new Glade({start:'arena',practiceEnemy:'mountainRam',ai:'idle',gem:form});
+    assert(g.applyDamage('hero',7,215,dir,'Stomp shockwave',0,'normal',0,g.d));
+    assert(g.p.vy<0&&g.p.down>g.frame);
+    ticks(g,3);
+    assert.equal(g.p.y,0);
+    const placement=heroPlacement(g,0);
+    assert.equal(placement.pose,form==='ice'?'nadareKip0':'ramSupine');
+    assert.equal(placement.mirror,dir>0);
+    assert.equal(placement.tilt,0);
+    assert.equal(placement.compression,1);
+   }
+  }
+  const guarded=new Glade({start:'arena',practiceEnemy:'mountainRam',ai:'idle'});
+  guarded.input.guard=true;guarded.p.face=-1;
+  guarded.applyDamage('hero',7,215,1,'Stomp shockwave',0,'normal',0,guarded.d);
+  assert.equal(guarded.p.down,0);assert.equal(guarded.p.ramFall,undefined);
+ }finally{
+  for(const key of ['normal','earth','ice'])if(key in original)art[key]=original[key];else delete art[key];
+ }
+});
+
+test('Duskrise uses the shared Mountain Ram AI and sends Reina into the real pit',()=>{
+ const {DuskriseCliffs,makeDuskriseRamEncounter,W}=vm.runInNewContext('({DuskriseCliffs,makeDuskriseRamEncounter,W})',context);
+ const cliffs=new DuskriseCliffs(makeDuskriseRamEncounter);
+ assert(cliffs.ram?.actor.hp>0);
+ const hero=cliffs.hero,encounter=cliffs.ram;
+ hero.x=370;
+ encounter.actor.x=W+160;
+ encounter.actor.ram.ready=0;
+ for(let i=0;i<100&&cliffs.hero===hero;i++)cliffs.tick(1/60,{});
+ assert.equal(encounter.engine.last?.move,'Ram charge');
+ assert(hero.ramDir===1&&hero.y>cliffs.room.bottom+240);
+ assert.notEqual(cliffs.hero,hero);
+});
+
+test('Duskrise ram uses the quicker stomp and grounded supine reaction, and takes sword damage',()=>{
+ const {DuskriseCliffs,makeDuskriseRamEncounter}=vm.runInNewContext('({DuskriseCliffs,makeDuskriseRamEncounter})',context);
+ const cliffs=new DuskriseCliffs(makeDuskriseRamEncounter),p=cliffs.hero,ram=cliffs.ram;
+ p.x=171;ram.actor.ram.ready=0;
+ cliffs.tick(1/60,{});
+ assert.equal(ram.actor.ram.move.id,'stomp');
+ ticksCliff(cliffs,46);
+ assert.equal(ram.engine.last?.move,'Stomp crush');
+ assert(p.ramDown>0&&p.ground);
+ ticksCliff(cliffs,3);
+ assert(p.ramAge>=3&&p.ground);
+ cliffs.enter(0);
+ const target=cliffs.ram.actor;
+ cliffs.hero.x=210;cliffs.hero.face=1;
+ cliffs.tick(1/60,{attack:true});
+ ticksCliff(cliffs,10);
+ assert.equal(target.hp,target.max-18);
+ function ticksCliff(game,frames){
+  for(let i=0;i<frames;i++)game.tick(1/60,{});
+ }
+});
