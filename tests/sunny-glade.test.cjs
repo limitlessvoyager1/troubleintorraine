@@ -4924,8 +4924,8 @@ test('Airborne enemy defeats land, with one moth landing effect and one Guard wr
  }
 });
 test('Reactions use drawn hit, fall, lying and wake-up cels in every form, and land before waking',()=>{
- const expect={normal:['hien10','knockAir','knockGround','recover'],fire:['hien10','knockAir','knockGround','recover'],
-  storm:['hien10','knockAir','knockGround','recover'],magnetic:['hien10','knockAir','knockGround','recover'],
+ const expect={normal:['hurt','knockAir','knockGround','recover'],fire:['hurt','knockAir','knockGround','recover'],
+  storm:['hurt','knockAir','knockGround','recover'],magnetic:['hurt','knockAir','knockGround','recover'],
   ice:['dodge0','nadare0','nadareKip0','nadareKip4']};
  for(const [form,[hit,air,ground,rise]] of Object.entries(expect)){
   const g=practice(form);

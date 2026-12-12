@@ -6,8 +6,8 @@
 const FLAME_BIRD=Object.freeze({
  hpCombos:1.6,height:90,radius:40,hover:[118,162],keep:360,tooClose:220,cruise:210,climb:3.2,
  decision:50,jitter:10,entryGrace:60,afterHit:40,
- hiyoku:{tell:22,speed:900,recovery:18,damage:.09,force:320,height:90,length:120},
- charged:{tell:40,recovery:26,damage:.13,force:560,height:130,length:170,cooldown:240},
+ hiyoku:{tell:22,speed:900,recovery:18,damage:.09,force:320,height:66,length:90},
+ charged:{tell:40,recovery:26,damage:.13,force:560,height:96,length:125,cooldown:240},
  hifuri:{climb:30,speed:520,lane:360,touch:.04,force:260,touches:2,burn:90,burnDamage:.02,burnForce:200,burnGap:30,recovery:20,cooldown:360,height:205},
  haneya:{tell:14,count:3,gap:6,speed:1100,damage:.025,force:120,recovery:16},
  swoop:{y:44,dive:18,hold:60,climb:30},
@@ -254,6 +254,44 @@ function updateFlameShots(g){
  g.flameShots=g.flameShots.filter(q=>!q.dead);
 }
 
+// The wing cel recoloured as pure flame, cached per size and redrawn every
+// 3 frames so the fire churns as the wing flies.
+const fireWingCache=new Map();
+function fireWingImage(wing,length,height,frame){
+ if(!wing||typeof document==='undefined')return null;
+ const tick=Math.floor(frame/3)%4,key=length+':'+height+':'+tick;
+ let cv=fireWingCache.get(key);
+ if(cv)return cv;
+ const w=Math.round(length),h=Math.round(wing.height*length/wing.width),pad=Math.round(w*.18);
+ // Silhouette filled with flame: white-hot at the leading edge, red at the tips.
+ const body=document.createElement('canvas');body.width=w;body.height=h;
+ const b=body.getContext('2d');
+ b.drawImage(wing,0,0,w,h);b.globalCompositeOperation='source-in';
+ const grad=b.createLinearGradient(w*.95,h*.05,w*.05,h*.95);
+ grad.addColorStop(0,'#fffbe0');grad.addColorStop(.28,'#ffd84e');grad.addColorStop(.6,'#ff8a1c');grad.addColorStop(1,'#e03a0c');
+ b.fillStyle=grad;b.fillRect(0,0,w,h);
+ // A faint trace of the feather lines, so it still reads as a wing of fire.
+ b.globalCompositeOperation='multiply';b.globalAlpha=.32;
+ b.filter='grayscale(1) brightness(1.7) contrast(1.6)';b.drawImage(wing,0,0,w,h);b.filter='none';b.globalAlpha=1;
+ cv=document.createElement('canvas');cv.width=w+pad*2;cv.height=h+pad*2;
+ const c=cv.getContext('2d');
+ // Flame fringe: soft copies licking upward and back, cycling every few frames.
+ for(let i=3;i>=1;i--){
+  c.save();c.globalAlpha=.32/i+.06;c.filter=`blur(${2+i*1.5}px)`;
+  c.drawImage(body,pad-i*3-(tick%2)*2,pad-i*4-((tick>>1)%2)*2);c.restore();
+ }
+ c.drawImage(body,pad,pad);
+ c.globalCompositeOperation='lighter';
+ for(let i=0;i<6;i++){
+  const px=pad+((i*53+tick*23)%w),py=pad+((i*37+tick*31)%h),r=3+((i*7+tick*3)%6);
+  const s=c.createRadialGradient(px,py,0,px,py,r);
+  s.addColorStop(0,'rgba(255,245,200,.55)');s.addColorStop(1,'rgba(255,200,80,0)');
+  c.fillStyle=s;c.beginPath();c.arc(px,py,r,0,Math.PI*2);c.fill();
+ }
+ cv.pad=pad;
+ fireWingCache.set(key,cv);
+ return cv;
+}
 function paintFlameBird(c,g,t,offset){
  const ai=t.flameBird,f=g.frame,image=art.flameBird?.idle?.image;
  const x=t.x-offset,cy=FLOOR-t.y-FLAME_BIRD.height/2;
@@ -335,26 +373,23 @@ function paintFlameShots(c,g,offset){
   }
   const x=q.x-offset,y=FLOOR-q.y;
   if(q.kind==='wing'){
-   const ang=Math.atan2(-q.vy,q.vx),scale=q.length/(wing?.width||300);
-   c.save();c.translate(x,y);c.rotate(ang);
-   if(q.vx<0)c.scale(1,-1);
-   c.globalCompositeOperation='source-over';c.globalAlpha=1;
-   // Heat haze and trailing flame behind the wing, then the wing itself on top.
-   const halo=c.createRadialGradient(-10,0,6,-10,0,q.height*.85);
-   halo.addColorStop(0,'rgba(255,150,40,.55)');halo.addColorStop(.6,'rgba(230,60,10,.25)');halo.addColorStop(1,'rgba(200,40,0,0)');
-   c.fillStyle=halo;c.beginPath();c.ellipse(-20,0,q.length*.75,q.height*.6,0,0,Math.PI*2);c.fill();
-   for(let i=1;i<=4;i++){
-    const tx=-q.length*.35-i*18,r=q.height*(.32-.05*i);
-    const fl=c.createRadialGradient(tx,0,1,tx,0,r);
-    fl.addColorStop(0,`rgba(255,190,70,${.55-.1*i})`);fl.addColorStop(1,'rgba(240,70,10,0)');
-    c.fillStyle=fl;c.beginPath();c.ellipse(tx,Math.sin(f*.6+i)*4,r*1.6,r,0,0,Math.PI*2);c.fill();
-   }
-   if(wing){
-    c.filter='saturate(1.5) brightness(1.15)';
-    c.drawImage(wing,-wing.width*scale*.7,-wing.height*scale*.5,wing.width*scale,wing.height*scale);
-    c.filter='none';
-    c.globalCompositeOperation='lighter';c.globalAlpha=.35+.15*Math.sin(f*.8);
-    c.drawImage(wing,-wing.width*scale*.7,-wing.height*scale*.5,wing.width*scale,wing.height*scale);
+   // A wing made only of fire: the wing silhouette filled with flame colours,
+   // hottest along the leading edge, with flame tongues licking off every
+   // feather tip and a heat glow around it. No feathers or bird colours.
+   const ang=Math.atan2(-q.vy,q.vx);
+   c.save();c.translate(x,y);c.rotate(ang);if(q.vx<0)c.scale(1,-1);
+   const flame=fireWingImage(wing,q.length,q.height,f);
+   const glow=c.createRadialGradient(0,0,4,0,0,q.length*.62);
+   glow.addColorStop(0,'rgba(255,150,40,.32)');glow.addColorStop(1,'rgba(255,80,10,0)');
+   c.fillStyle=glow;c.beginPath();c.ellipse(-q.length*.1,0,q.length*.7,q.height*.62,0,0,Math.PI*2);c.fill();
+   if(flame)c.drawImage(flame,-(flame.width-2*flame.pad)*.7-flame.pad,-flame.height*.5);
+   // Tongues of flame trailing off the feather tips.
+   for(let i=0;i<9;i++){
+    const u=((f*.11+i/9)%1),k=i/8,tx=-q.length*(.25+.55*u)+Math.sin(i*4.1+f*.4)*3,ty=(k-.5)*q.height*.8*(1-u*.4);
+    const r=(5+7*(1-u))*(q.height/66);
+    const fl=c.createRadialGradient(tx,ty,0,tx,ty,r);
+    fl.addColorStop(0,`rgba(255,235,150,${.85*(1-u)})`);fl.addColorStop(.5,`rgba(255,120,25,${.6*(1-u)})`);fl.addColorStop(1,'rgba(220,40,10,0)');
+    c.fillStyle=fl;c.beginPath();c.arc(tx,ty,r,0,Math.PI*2);c.fill();
    }
    c.restore();continue;
   }

@@ -9578,6 +9578,9 @@ class Glade{
 }
 
 ASSETS.statueGuardian=Object.fromEntries(['guard','stride','raise','slash','kneel','rubble','no-shield','no-sword','unarmed','shield','sword','bash-load','bash-hit','bash-recover','bash-load-unarmed','bash-hit-unarmed','bash-recover-unarmed','dormant','awaken','step-down'].map(pose=>[pose,{src:'./statue-guardian-'+pose+'.webp'}]));
+// Hit pose: Reina clutches her stomach with her free hand and grimaces. Built
+// from the idle cel, so it shares idle's pivot and ground contact.
+ASSETS.normal.hurt={src:'./reina-hurt.webp',px:93.90470219435738,py:316.0062695924765,scale:0.4112893081761006,support:[[1,61],[8,44],[10,40],[13,37],[76,4],[78,3],[81,2],[85,1],[92,1],[97,2],[100,3],[102,4],[105,6],[115,16],[117,20],[155,131],[156,134],[158,141],[162,303],[162,308],[160,310],[156,312],[152,313],[34,317],[24,317],[20,316],[18,315],[16,313],[15,309],[1,68]]};
 ASSETS.normal.snakeTripGround={src:'./venom-snake-reina-trip.webp',scale:0.226923,px:387,py:151,support:[[387,151]]};
 ASSETS.marshPlants=Object.fromEntries(['carnivorousIdle','carnivorousBite','poisonousIdle','poisonousBite'].map(key=>[key,{src:'./marsh-plant-'+key+'.webp'}]));
 ASSETS.crocodile=Object.fromEntries(['idle','stride','bite','crouch','rear','flip'].map(key=>[key,{src:'./marsh-colossus-'+key+'.webp'}]));
@@ -9892,14 +9895,14 @@ const REACTION_RECOVERY=12;
 // reactions instead of tipping an attack frame onto its side. Ice lies back in
 // its own Nadare kip frames; earth's armour drops to a knee.
 const REINA_REACTIONS={
- normal:{hit:'hien10',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround'},
- fire:{hit:'hien10',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
+ normal:{hit:'hurt',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround'},
+ fire:{hit:'hurt',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
  ice:{hit:'dodge0',air:'nadare0',ground:'nadareKip0',rise:'nadareKip4',idle:'idle',dead:'nadareKip0'},
- storm:{hit:'hien10',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
- magnetic:{hit:'hien10',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
+ storm:{hit:'hurt',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
+ magnetic:{hit:'hurt',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
  earth:{hit:'earthBrace',air:'earthJump',ground:'earthDown',rise:'earthBrace',idle:'earthIdle',dead:'earthDown'}
 };
-const BORROWED_REACTION_POSES=new Set(['hien10','stagger','knockAir','knockGround','recover','snakeTripGround']);
+const BORROWED_REACTION_POSES=new Set(['hurt','hien10','stagger','knockAir','knockGround','recover','snakeTripGround']);
 // Frames a knocked-down Reina spends lying still after landing from the air,
 // before the wake-up (REACTION_RECOVERY) may begin.
 const REACTION_MIN_GROUND=16;
@@ -10502,7 +10505,7 @@ const REINA_ATTACK_HEIGHT={
 function reinaSprite(form,pose,asset){
  const action=/^(walk|run|shot|power)[0-3]$/.exec(pose)?.[1];
  const height=pose.startsWith('michi')?REINA_STANDING_HEIGHT:action==='run'?158:
-  action||pose==='idle'?REINA_STANDING_HEIGHT:(form==='storm'&&pose.startsWith('hana')?REINA_ATTACK_HEIGHT.normal[pose]:REINA_ATTACK_HEIGHT[form]?.[pose]);
+  action||pose==='idle'||pose==='hurt'?REINA_STANDING_HEIGHT:(form==='storm'&&pose.startsWith('hana')?REINA_ATTACK_HEIGHT.normal[pose]:REINA_ATTACK_HEIGHT[form]?.[pose]);
  return height?{...asset,scale:height/asset.image.height}:{...asset,scale:asset.scale*REINA_SCALE};
 }
 const SNEEZE_ART={normal:'hana0',fire:'soen1',ice:'fubuki0',storm:'charge3',magnetic:'hanpatsuCross',earth:'earthBrace'};
@@ -10605,7 +10608,7 @@ function heroPlacement(g,offset){
    }
   }
  }else if(!sneeze&&pose===REINA_REACTIONS[form].hit&&p.stagger>g.frame){
-  tilt=(p.hurtDir||-p.face)*hurtMotion(p,g.frame,13)*.23;
+  tilt=0;
  }
  if(pose==='tettsuiDive2')tilt=.075*p.face;
  if(isHikiyose(p.move)&&p.move.rebound&&p.move.stage==='drop'){
@@ -10949,16 +10952,16 @@ function paintHero(c,g,offset){
   }
   if(form==='storm')paintStormLauncherSword(c,g,placement);
   if(form==='earth'&&isEarthGuard(p.move)&&!p.move.slide&&g.frame-p.move.start>=2&&g.frame-p.move.start<16)c.filter='grayscale(.85) contrast(1.13) brightness(1.12)';
-  if(sneeze)paintGroundedSneeze(c,key,x,placedY,mirror,sneeze.headShift,p.flash>g.frame&&!surge);
+  if(sneeze)paintGroundedSneeze(c,key,x,placedY,mirror,sneeze.headShift,p.flash>g.frame&&!surge&&pose!==REINA_REACTIONS[form]?.hit);
   else {
    if(compression!==1){c.translate(0,placedY);c.scale(1,compression);c.translate(0,-placedY);}
    if(p.snakeVenom){
     c.shadowColor=p.snakeVenom.stacks===2?'#c769f7a3':'#b95cf273';
     c.shadowBlur=10;
-    paintVenomTint(c,p.snakeVenom.stacks,target=>sprite(target,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge));
+    paintVenomTint(c,p.snakeVenom.stacks,target=>sprite(target,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge&&pose!==REINA_REACTIONS[form]?.hit));
    }
-   else sprite(c,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge);
-   paintHeroHandGear(c,g,placement,key,p.flash>g.frame&&!surge);
+   else sprite(c,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge&&pose!==REINA_REACTIONS[form]?.hit);
+   paintHeroHandGear(c,g,placement,key,p.flash>g.frame&&!surge&&pose!==REINA_REACTIONS[form]?.hit);
   }
   c.restore();
   if(form==='earth')paintEarthAura(c,g,placement,true);
@@ -10976,7 +10979,7 @@ function paintHero(c,g,offset){
   const sx=flight.x-offset,sy=FLOOR-flight.y,angle=flight.angle;
   const length=(sword.image.width-sword.px)*sword.scale;
   paintHikiyoseMotion(c,g,offset,placement);
-  const swordInHand=placement.borrowedReaction&&!flight.hiki&&!flight.denji&&!flight.outbound&&!g.kusabi&&!g.kugutsu;
+  const swordInHand=placement.borrowedReaction&&pose!=='hurt'&&!flight.hiki&&!flight.denji&&!flight.outbound&&!g.kusabi&&!g.kugutsu;
   if(flight.linked!==false&&!swordInHand)TorraineElementalEffects.paintMagneticSword(c,
    auraState(g,x,y,form,true,placement),{x:sx,y:sy,angle,length,remote:Boolean(flight.hiki||flight.denji||g.kugutsu||g.kusabi&&flight.outbound||boomerangRipping(p.move,g.frame))});
   if(!flight.comboBlade&&!(g.kusabi&&flight.outbound)&&!swordInHand)sprite(c,sword,sx,sy,false,angle);
@@ -11184,7 +11187,7 @@ const STORM_IDLE_FIST={from:[33,150],reach:11,at:[95,110],turn:Math.PI/4,size:.9
 const WRIST_LAUNCHER={half:6,minLength:11};
 function paintHeroHandGear(c,g,placement,key,light){
  const {form,pose}=placement,m=g.p.move;
- if(form==='normal'&&pose==='idle')paintFistGrip(c,placement,key,HERO_GRIPS.normalIdle,light);
+ if(form==='normal'&&pose==='idle'||pose==='hurt'&&form!=='magnetic')paintFistGrip(c,placement,key,HERO_GRIPS.normalIdle,light);
  const stormGrip=stormArrowGrip(g,placement);
  if(stormGrip)paintFistGrip(c,placement,key,stormGrip,light);
  if(form==='storm'&&pose==='idle')paintBorrowedFist(c,placement,STORM_IDLE_FIST,light);
@@ -18454,7 +18457,7 @@ async function loadSprite(form,key){
 }
 async function loadSprites(){
  for(const form of Object.keys(ASSETS))art[form]={};
- const critical=[...Object.keys(ASSETS.marshPlants).map(k=>['marshPlants',k]),...Object.keys(ASSETS.crocodile).map(k=>['crocodile',k]),...Object.keys(ASSETS.marsh).map(k=>['marsh',k]),['normal','snakeTripGround'],...Object.keys(ASSETS.venomSnake).map(key=>['venomSnake',key]),...Object.keys(ASSETS.statueGuardian).map(key=>['statueGuardian',key]),...Object.keys(ASSETS.spirit).map(key=>['spirit',key]),...Object.keys(ASSETS.ruins).map(key=>['ruins',key]),['ringo','idle'],['ringo','stride'],['ringo','dazed'],['voltBeetle','idle'],['yellowJacket','idle'],['gladeCover','tree'],['gladeCover','stump'],...Object.keys(ASSETS.moth??{}).map(key=>['moth',key])];
+ const critical=[...Object.keys(ASSETS.marshPlants).map(k=>['marshPlants',k]),...Object.keys(ASSETS.crocodile).map(k=>['crocodile',k]),...Object.keys(ASSETS.marsh).map(k=>['marsh',k]),['normal','snakeTripGround'],['normal','hurt'],...Object.keys(ASSETS.venomSnake).map(key=>['venomSnake',key]),...Object.keys(ASSETS.statueGuardian).map(key=>['statueGuardian',key]),...Object.keys(ASSETS.spirit).map(key=>['spirit',key]),...Object.keys(ASSETS.ruins).map(key=>['ruins',key]),['ringo','idle'],['ringo','stride'],['ringo','dazed'],['voltBeetle','idle'],['yellowJacket','idle'],['gladeCover','tree'],['gladeCover','stump'],...Object.keys(ASSETS.moth??{}).map(key=>['moth',key])];
  for(const [form,pose] of Object.entries(SNEEZE_ART))critical.push([form,pose]);
  for(const pose of Object.keys(EARTH_NEW_ART))critical.push(['earth',pose]);
  for(const tile of Object.keys(ASSETS.stoneFX))critical.push(['stoneFX',tile]);
