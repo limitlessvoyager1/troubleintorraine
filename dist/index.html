@@ -9892,14 +9892,14 @@ const REACTION_RECOVERY=12;
 // reactions instead of tipping an attack frame onto its side. Ice lies back in
 // its own Nadare kip frames; earth's armour drops to a knee.
 const REINA_REACTIONS={
- normal:{hit:'stagger',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround'},
- fire:{hit:'stagger',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
+ normal:{hit:'hien10',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround'},
+ fire:{hit:'hien10',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
  ice:{hit:'dodge0',air:'nadare0',ground:'nadareKip0',rise:'nadareKip4',idle:'idle',dead:'nadareKip0'},
- storm:{hit:'stagger',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
- magnetic:{hit:'stagger',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
+ storm:{hit:'hien10',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
+ magnetic:{hit:'hien10',air:'knockAir',ground:'knockGround',rise:'recover',idle:'idle',dead:'snakeTripGround',borrow:'normal'},
  earth:{hit:'earthBrace',air:'earthJump',ground:'earthDown',rise:'earthBrace',idle:'earthIdle',dead:'earthDown'}
 };
-const BORROWED_REACTION_POSES=new Set(['stagger','knockAir','knockGround','recover','snakeTripGround']);
+const BORROWED_REACTION_POSES=new Set(['hien10','stagger','knockAir','knockGround','recover','snakeTripGround']);
 // Frames a knocked-down Reina spends lying still after landing from the air,
 // before the wake-up (REACTION_RECOVERY) may begin.
 const REACTION_MIN_GROUND=16;
@@ -9931,7 +9931,7 @@ function reinaReactionPose(form,r){
 }
 // Stuck in Ringo's sap: Reina keeps her feet planted and heaves against
 // the glue, rocking between a backward tug and a forward lunge.
-const SAP_STRUGGLE={beat:13,poses:{normal:['stagger','walk1','stagger','walk3'],
+const SAP_STRUGGLE={beat:13,poses:{normal:['hien10','walk1','hien10','walk3'],
  earth:['earthBrace','earthWalk1','earthBrace','earthWalk2'],other:['walk1','walk3','walk1','walk2']}};
 function sapStruggleAge(g){return Math.max(0,g.frame-(g.p.ringoStuck?.since??g.frame));}
 function sapStruggleKey(g,form){

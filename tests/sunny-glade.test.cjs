@@ -4791,10 +4791,10 @@ test('Stuck in sap plays a planted struggle instead of the idle stance',()=>{
  const g=ringoPractice({ai:'idle'});
  g.ringoSap.push({owner:g.d,x:g.p.x,start:g.frame,until:g.frame+360});
  ticks(g,1);assert(g.p.ringoStuck);
- for(const key of ['stagger','walk1','walk3'])art.normal[key]??=art.normal.idle;
+ for(const key of ['hien10','walk1','walk3'])art.normal[key]??=art.normal.idle;
  const poses=new Set();
  for(let i=0;i<60;i++){poses.add(heroKey(g));ticks(g,1);}
- assert(!poses.has('idle'));assert(poses.has('stagger'));assert(poses.size>=2);
+ assert(!poses.has('idle'));assert(poses.has('hien10'));assert(poses.size>=2);
 });
 
 test('Volt Beetles in the clearing give way to Ringo Oni, each other and Reina',()=>{
@@ -4924,8 +4924,8 @@ test('Airborne enemy defeats land, with one moth landing effect and one Guard wr
  }
 });
 test('Reactions use drawn hit, fall, lying and wake-up cels in every form, and land before waking',()=>{
- const expect={normal:['stagger','knockAir','knockGround','recover'],fire:['stagger','knockAir','knockGround','recover'],
-  storm:['stagger','knockAir','knockGround','recover'],magnetic:['stagger','knockAir','knockGround','recover'],
+ const expect={normal:['hien10','knockAir','knockGround','recover'],fire:['hien10','knockAir','knockGround','recover'],
+  storm:['hien10','knockAir','knockGround','recover'],magnetic:['hien10','knockAir','knockGround','recover'],
   ice:['dodge0','nadare0','nadareKip0','nadareKip4']};
  for(const [form,[hit,air,ground,rise]] of Object.entries(expect)){
   const g=practice(form);
