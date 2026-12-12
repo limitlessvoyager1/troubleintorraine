@@ -10,7 +10,7 @@ const script=externalScripts.join('\n')+'\n'+html.split('<script>')[1].split('</
 const context={Math:Object.create(Math)};
 const flameCanvas={getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})};
 vm.runInNewContext(script.split("const $=q=>")[0]+
- '\nthis.gladeAPI={flameBirdPlan,flameBirdReadReina,HERO_LAUNCHER_ARMS,Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY,RUINS,RUINS_AREAS,ruinsWorld,paint,makeSpirit,startSpiritMove,beginSpiritPossession,spiritPlayerHit,updateSpiritProjectiles,spiritUntouchable,spiritShotGlow,SPIRIT,awakeGuardian,startGuardianAttack,STATUE_GUARDIAN,guardianPose,renderEnemyBehindHero,guardianLimitReina,guardianTravel,GUARDIAN_BODY};',context);
+ '\nthis.gladeAPI={terrorPlan,makeTerror,flameBirdPlan,flameBirdReadReina,HERO_LAUNCHER_ARMS,Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY,RUINS,RUINS_AREAS,ruinsWorld,paint,makeSpirit,startSpiritMove,beginSpiritPossession,spiritPlayerHit,updateSpiritProjectiles,spiritUntouchable,spiritShotGlow,SPIRIT,awakeGuardian,startGuardianAttack,STATUE_GUARDIAN,guardianPose,renderEnemyBehindHero,guardianLimitReina,guardianTravel,GUARDIAN_BODY};',context);
 const {Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY}=context.gladeAPI;
 
 function practice(gem,gap=116){
@@ -4831,6 +4831,27 @@ test('Enchō picks its attack from what Reina is doing and keeps changing its ra
  g=make();g.d.flameBird.ready.hifuri=1e9;const ranges=[];
  for(let i=0;i<3;i++){g.d.flameBird.plan=null;g.p.x+=200*(i%2?1:-1);ranges.push(plan(g).range);}
  assert.equal(new Set(ranges).size,3,'cycles through close, mid and far');
+});
+
+test('Terror-dactyl answers what Reina does, crashes into a foot phase, and its steel is magnetic',()=>{
+ const {terrorPlan}=context.gladeAPI;
+ const make=()=>{const g=new Glade({start:'arena',practiceEnemy:'terrordactyl',ai:'live'});g.p.x=1500;g.d.x=1780;g.d.terror.enteredAt=-999;return g;};
+ let g=make();g.p.y=80;g.p.vy=300;g.d.x=1650;assert.equal(terrorPlan(g,g.d).id,'mountedArrow');assert(terrorPlan(g,g.d).high);
+ g=make();g.input.guard=true;assert.equal(terrorPlan(g,g.d).id,'dive');
+ g=make();g.d.x=1650;g.d.terror.ready.dive=1e9;assert.equal(terrorPlan(g,g.d).id,'sweep');
+ g=make();g.d.x=1980;g.d.terror.ready.dive=1e9;const far=terrorPlan(g,g.d);assert.equal(far.id,'mountedArrow');assert(!far.high);
+ assert.equal(context.Math.round(g.d.weaknesses.includes('ice')&&g.d.weaknesses.includes('lightning')?1:0),1);
+ g.applyDamage(g.d,g.d.hp+1,300,1,'Finish',0,'normal');
+ assert.equal(g.d.terror.phase,'crash');assert(g.d.hp>0);assert.equal(g.d.weaknesses.length,0);
+ ticks(g,120);assert.equal(g.d.terror.phase,'foot');
+ g.d.x=g.p.x+300;assert.equal(terrorPlan(g,g.d).id,'rush');
+ g.d.x=g.p.x+100;assert.equal(terrorPlan(g,g.d).id,'slashes');
+ g.d.hasAxe=false;assert.equal(terrorPlan(g,g.d).id,'jumpShot');g.d.hasAxe=true;
+ g.d.x=g.p.x+500;g.p.speed=0;assert.equal(terrorPlan(g,g.d).id,'bowShot');
+ g.options.gem='magnetic';g.activate('magnetic');
+ g.terrorArrows.push({x:g.p.x+200,y:90,vx:-900,vy:0,life:40,owner:g.d,damage:.05,force:200,name:'Bow Shot'});
+ const types=g.magneticCandidates().map(c=>c.label);
+ assert(types.includes('Steel arrow'));assert(types.includes('Elven Warrior’s sword'));
 });
 
 test('Empty sap lasts six seconds, and stepping in near expiry starts a fresh three-second lock',()=>{

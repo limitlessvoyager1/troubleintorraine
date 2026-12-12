@@ -55,7 +55,7 @@ function flameBirdGround(g,t,frames,iced){
  const ai=t.flameBird;
  ai.move=null;ai.iced=iced||ai.iced;ai.groundedUntil=Math.max(ai.groundedUntil??0,g.frame+frames);
  ai.state=iced?'frozen':'downed';t.vy=Math.min(t.vy,0);
- if(iced)g.sound?.('iceCrack');
+ if(iced)g.sound?.('ringoBat');
 }
 function flameBirdHitHero(g,t,share,force,dir,name,element){
  const p=g.p;

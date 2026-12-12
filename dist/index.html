@@ -102,7 +102,7 @@ summary{cursor:pointer;color:var(--light)}
  </fieldset>
  <fieldset>
   <legend>Practice</legend>
-  <div class="grid"><label class="control">Practice enemy<select data-setting="practiceEnemy"><option value="both">Glade Troll + Axe Dwarf</option><option value="troll">Glade Troll</option><option value="dwarf">Axe Dwarf</option><option value="airborne">Glade Moth + Troll</option><option value="moth">Glade Moth</option><option value="mothGroup">Three Glade Moths</option><option value="machine">Glade Troll + Clockwork Guard</option><option value="guard">Clockwork Guard</option><option value="guardGroup">Three Clockwork Guards</option><option value="guardMixed">Clockwork Guard + Glade Moth</option><option value="heavy">Clockwork Heavy</option><option value="heavyPair">Two Clockwork Heavies</option><option value="heavyMixed">Clockwork Heavy + Guard</option><option value="beetle">Volt Beetle</option><option value="beetleGroup">Three Volt Beetles</option><option value="beetleMixed">Volt Beetle + Glade Moth</option><option value="jacket">Yellow Jacket</option><option value="jacketSwarm">Four Yellow Jackets</option><option value="jacketSix">Six Yellow Jackets</option><option value="ringo">Ringo Oni</option><option value="ringoMixed">Ringo Oni + Yellow Jacket</option><option value="wild">Glade Insects + Ringo Oni</option><option value="flameBird">Enchō (Flame Bird)</option></select></label></div>
+  <div class="grid"><label class="control">Practice enemy<select data-setting="practiceEnemy"><option value="both">Glade Troll + Axe Dwarf</option><option value="troll">Glade Troll</option><option value="dwarf">Axe Dwarf</option><option value="airborne">Glade Moth + Troll</option><option value="moth">Glade Moth</option><option value="mothGroup">Three Glade Moths</option><option value="machine">Glade Troll + Clockwork Guard</option><option value="guard">Clockwork Guard</option><option value="guardGroup">Three Clockwork Guards</option><option value="guardMixed">Clockwork Guard + Glade Moth</option><option value="heavy">Clockwork Heavy</option><option value="heavyPair">Two Clockwork Heavies</option><option value="heavyMixed">Clockwork Heavy + Guard</option><option value="beetle">Volt Beetle</option><option value="beetleGroup">Three Volt Beetles</option><option value="beetleMixed">Volt Beetle + Glade Moth</option><option value="jacket">Yellow Jacket</option><option value="jacketSwarm">Four Yellow Jackets</option><option value="jacketSix">Six Yellow Jackets</option><option value="ringo">Ringo Oni</option><option value="ringoMixed">Ringo Oni + Yellow Jacket</option><option value="wild">Glade Insects + Ringo Oni</option><option value="flameBird">Enchō (Flame Bird)</option><option value="terrordactyl">Terror-dactyl + Elven Warrior</option></select></label></div>
   <div class="grid"><label class="check"><input type="checkbox" data-setting="heroHP"> Reina unlimited HP</label><label class="check"><input type="checkbox" data-setting="trollHP"> Enemies unlimited HP</label><label class="check"><input type="checkbox" data-setting="boxes"> Show hitboxes</label><button data-action="heal">Heal Reina</button><button data-action="metal">Add metal scrap</button></div>
   <div class="row" aria-label="Cue troll attack"><button data-troll="swing">Cue swing</button><button data-troll="bash">Cue bash</button><button data-troll="belly">Cue belly</button></div>
   <div class="row" aria-label="Cue dwarf attack"><button data-dwarf="throw">Dwarf throw</button><button data-dwarf="combo">Dwarf combo</button><button data-dwarf="chop">Dwarf chop</button></div>
@@ -138,6 +138,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="mirkmire-marsh.js"></script>
 <script src="hero-launchers.js"></script>
 <script src="flame-bird.js"></script>
+<script src="terror-dactyl.js"></script>
 <script src="assets/playtest-134-art-01.js"></script>
 <script src="assets/playtest-134-art-02.js"></script>
 <script src="assets/playtest-134-art-03.js"></script>
@@ -1214,6 +1215,7 @@ ASSETS.clockworkHeavy={"idle":{"src":"./clockwork-heavy-idle.webp","px":209.8947
 ASSETS.voltBeetle={idle:{src:"./volt-beetle.webp"}};
 ASSETS.gladeCover={tree:{src:"./glade-perch-tree.webp"},stump:{src:"./glade-cover-stump.webp"}};
 ASSETS.yellowJacket={idle:{src:"./yellow-jacket.webp"}};
+ASSETS.terror=Object.fromEntries(Object.entries(TERROR.art).map(([k,v])=>[k,{src:v.src}]));
 ASSETS.flameBird={idle:{src:"./flame-bird.webp"},wing:{src:"./flame-bird-wing.webp"},
  ignite:{src:"./fx-flame-ignite.webp"},stream:{src:"./fx-flame-stream.webp"},cutoff:{src:"./fx-flame-cutoff.webp"},
  groundSpread:{src:"./fx-ground-spread.webp"},groundBurn:{src:"./fx-ground-burn.webp"},groundEmbers:{src:"./fx-ground-embers.webp"}};
@@ -1392,6 +1394,7 @@ function enemyElementMultiplier(enemy,element){
   return element==='fire'?c.fire:element==='lightning'?c.lightning:element==='earth'?c.earth:element==='storm'?(1+c.lightning)/2:1;
  }
  if(enemy.flameBird)return flameBirdElement(element);
+ if(enemy.terror)return terrorElement(enemy,element);
  if(enemy.jacket)return element==='ice'?YELLOW_JACKET.ice:1;
  if(enemy.snake)return element==='ice'?VENOM_SNAKE.iceDamage:1;
  if(enemy.beetle){
@@ -1498,8 +1501,8 @@ const isJirai=m=>m?.form==='magnetic'&&(m.id==='dragon'||m.id==='jiraiThrow');
 const HANPATSU={startup:2,active:20,activeEnd:22,perfect:6,repel:3,palmAt:10,palmEnd:14,cooldown:20,whiff:14};
 const isHanpatsu=m=>m?.form==='magnetic'&&m.id==='dodge';
 const hanpatsuActive=(m,frame)=>isHanpatsu(m)&&!m.hanpatsu&&frame-m.start>=HANPATSU.startup&&frame-m.start<HANPATSU.activeEnd;
-const enemyHeight=actor=>actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
-const enemyRadius=actor=>actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?VENOM_SNAKE.radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?.heavy?CLOCKWORK_HEAVY.radius:actor.kind==='dwarf'?26:38;
+const enemyHeight=actor=>actor.terror?TERROR.height[terrorMounted(actor)?'mounted':'foot']:actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
+const enemyRadius=actor=>actor.terror?TERROR.radius[terrorMounted(actor)?'mounted':'foot']:actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?VENOM_SNAKE.radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?.heavy?CLOCKWORK_HEAVY.radius:actor.kind==='dwarf'?26:38;
 const enemyCenter=actor=>actor.y+enemyHeight(actor)*.56;
 const EARTH_NEW_ART={"earthIdle":{"src":"./earth-idle.webp","scale":0.419192,"px":145.82,"py":395,"renderHeight":166,"support":[[145.82,395]]},"earthWalk0":{"src":"./earth-walk0.webp","scale":0.439153,"px":170.0,"py":377,"renderHeight":166,"support":[[170.0,377]]},"earthWalk1":{"src":"./earth-walk1.webp","scale":0.439153,"px":131.0,"py":377,"renderHeight":166,"support":[[131.0,377]]},"earthWalk2":{"src":"./earth-walk2.webp","scale":0.441489,"px":168.48,"py":375,"renderHeight":166,"support":[[168.48,375]]},"earthRun0":{"src":"./earth-run0.webp","scale":0.439776,"px":182.32,"py":356,"renderHeight":158,"support":[[182.32,356]]},"earthRun1":{"src":"./earth-run1.webp","scale":0.475884,"px":174.9,"py":310,"renderHeight":158,"support":[[174.9,310]]},"earthRun2":{"src":"./earth-run2.webp","scale":0.429348,"px":198.45,"py":367,"renderHeight":158,"support":[[198.45,367]]},"earthJump":{"src":"./earth-jump.webp","scale":0.435606,"px":176.0,"py":263},"earthDraw":{"src":"./earth-draw.webp","scale":0.492114,"px":199.92,"py":316},"earthCut":{"src":"./earth-cut.webp","scale":0.492212,"px":146.19,"py":320},"earthShoulder":{"src":"./earth-shoulder.webp","scale":0.478142,"px":136.3,"py":365},"earthDown":{"src":"./earth-down.webp","scale":0.487421,"px":149.85,"py":317},"earthDrag":{"src":"./earth-drag.webp","scale":0.503425,"px":215.8,"py":291},"earthRaise":{"src":"./earth-raise.webp","scale":0.459799,"px":158.4,"py":397},"earthSpin":{"src":"./earth-spin.webp","scale":0.464387,"px":140.35,"py":350},"earthOverhead":{"src":"./earth-overhead.webp","scale":0.472585,"px":178.08,"py":382},"earthThrust":{"src":"./earth-thrust.webp","scale":0.498339,"px":166.25,"py":300},"earthCleave":{"src":"./earth-cleave.webp","scale":0.459075,"px":161.0,"py":280},"earthSideKick":{"src":"./earth-sidekick.webp","scale":0.442379,"px":198.0,"py":268},"earthStomp":{"src":"./earth-stomp.webp","scale":0.425474,"px":168.81,"py":368},"earthBrace":{"src":"./earth-brace.webp","scale":0.47619,"px":169.52,"py":335},"earthLauncher":{"src":"./earth-launcher.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthRecoil":{"src":"./earth-recoil.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthMeteor":{"src":"./earth-meteor.webp","scale":0.389034,"px":248.39,"py":382}};
 Object.assign(ASSETS.earth,EARTH_NEW_ART);
@@ -1855,7 +1858,7 @@ class Glade{
   if(place==='ruins'||place==='ruins-test')this.ruins=new RuinsRun(this,place==='ruins-test');
   if(place==='marsh')this.ruins=new MirkmireRun(this,true);
  }
- hasEnemy(kind){return ['both','machine','airborne'].includes(this.options.practiceEnemy)||['moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird'].includes(this.options.practiceEnemy)&&kind==='dwarf'||this.options.practiceEnemy===kind;}
+ hasEnemy(kind){return ['both','machine','airborne'].includes(this.options.practiceEnemy)||['moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','terrordactyl'].includes(this.options.practiceEnemy)&&kind==='dwarf'||this.options.practiceEnemy===kind;}
  spawnTroll(){this.t={...freshActor(HOME,420,-1),kind:'troll',next:0,rotation:0};}
  spawnDwarf(){
   const x=this.options.practiceEnemy==='dwarf'?HOME:1930;
@@ -1876,6 +1879,7 @@ class Glade{
    this.extraJackets=[this.makeYellowJacket(1300,1),makeFlameBird(this,2060,1)];
   }
   if(mode==='flameBird')this.d=makeFlameBird(this,1900,0);
+  if(mode==='terrordactyl')this.d=makeTerror(this,1900);
   if(mode.startsWith('jacket')){
    this.d=this.makeYellowJacket(1800);
    const spots=[1300,2035,1505,2145,1210],size={jacket:1,jacketSwarm:4,jacketSix:6}[mode];
@@ -1903,7 +1907,7 @@ class Glade{
  spawnEnemies(place=this.startPlace){
   if(this.ruins){this.ruins.cleared.delete(this.ruins.area);this.ruins.enter(this,this.ruins.area);return;}
   this.mothClouds=[];this.mothFadeAt=-Infinity;this.mothMistTick=0;this.guardSawAt=-Infinity;this.beetleStreamAt=-Infinity;
-  this.yellowPollen=[];this.flameShots=[];this.jacketPlayAt=0;this.jacketStrafeAt=-Infinity;
+  this.yellowPollen=[];this.flameShots=[];this.terrorArrows=[];this.terrorFallen=[];this.jacketPlayAt=0;this.jacketStrafeAt=-Infinity;
   this.ringoSeeds=[];this.ringoSap=[];this.releaseRingoSap();
   this.cancelManipulation();
   this.cancelMetalLift();
@@ -1944,7 +1948,7 @@ class Glade{
   const guards=this.guards(),moths=this.moths().filter(x=>x.hp>0),beetles=this.beetles(),jacket=this.yellowJackets();
   const bees=jacket.filter(e=>e.jacket.move).length;
   const active=guards.filter(x=>x.guardAI.actions.some(a=>a.id!=='hop')||x.guardAI.pattern)
-   .reduce((sum,x)=>sum+(x.guardAI.config.tokens??1),0)+flameBirdTokens(this)+moths.filter(x=>['slam','mist'].includes(x.moth.move?.id)).length+beetles.filter(beetleAttacking).length;
+   .reduce((sum,x)=>sum+(x.guardAI.config.tokens??1),0)+flameBirdTokens(this)+terrorTokens(this)+moths.filter(x=>['slam','mist'].includes(x.moth.move?.id)).length+beetles.filter(beetleAttacking).length;
   const families=Number(guards.length>0)+Number(moths.length>0)+Number(beetles.length>0)+Number(jacket.length>0)+Number(flameBirds(this).some(e=>e.hp>0));
   const melee=beetles.length||jacket.length?[this.t,this.d].filter(e=>e.hp>0&&!e.beetle&&!e.moth&&!e.jacket&&!e.guardAI&&this.hasEnemy(e.kind)):[];
   const tree=this.d.tree&&this.d.hp>0;
@@ -3551,6 +3555,7 @@ class Glade{
   if(target.croc||ringoDazed(target,this.frame))return;
   if(target.tree){target.tree.move=null;target.tree.turn=null;}
   if(target.flameBird){flameBirdFreeze(this,target);return;}
+  if(target.terror){target.terror.move=null;}
   if(target.jacket){target.jacket.move=null;target.jacket.state='frozen';}
   if(target.beetle){
    if(beetleStreaming(target))this.overheatBeetle(target);
@@ -3716,6 +3721,7 @@ class Glade{
   if(which==='hero'&&amount>0&&this.ruins?.hang)this.ruins.release(this);
   if(target.jacket){target.jacket.move=null;target.jacket.state='hit';}
   if(target.flameBird)flameBirdHurt(this,target,amount,element);
+  if(target.terror)amount=terrorGuardCut(this,target,amount,dir);
   const lock=which==='hero'?this.options.heroHP:this.options.trollHP;
   if(!lock)target.hp=Math.max(0,Math.round((target.hp-amount)*100)/100);
   if(amount>0&&!source?.spiritNoFlinch){target.hurtAt=this.frame;target.hurtDir=dir;if(which==='hero')target.hurtZone=heroHurtZone(move,source);}
@@ -3723,6 +3729,7 @@ class Glade{
    target.defeatAt=this.frame;target.defeatDir=dir;
    if(which==='hero')target.defeatForm=form;
   }
+  if(target.terror)terrorAfterHit(this,target,amount,element,force,launch);
   target.flash=this.frame+11;
   const sealedPunch=target.hp>0&&target.guardAI?.actions.some(a=>a.id==='punch'&&this.frame>=a.start+target.guardAI.config.punch.tell&&
    this.frame<a.start+target.guardAI.config.punch.tell+target.guardAI.config.punch.active);
@@ -3853,7 +3860,7 @@ class Glade{
   else if(target.snake||source?.snake)snakeDamageNumber(this,target,amount,which,snakeDamageTop);
   else this.fx('number',target.x,target.y+(which==='hero'?113:enemyHeight(target)),
    {amount:previous?Math.round((previous.amount+amount)*100)/100:amount,which,life:43});
-  this.log((which==='hero'?'Reina':target.snake?'Venom Snake':which==='dwarf'?(target.tree?'Ringo Oni':target.beetle?'Volt Beetle':target.jacket?'Yellow Jacket':target.flightHeight?'Glade Moth':target.machine?'Clockwork':'Dwarf'):'Troll')+' −'+amount+' HP'+(lock?' · HP locked':'')+(knocked?' · knockdown':''),{who:which,damage:amount,force,knocked,move});
+  this.log((which==='hero'?'Reina':target.snake?'Venom Snake':which==='dwarf'?(target.terror?(target.terror.phase==='mounted'?'Terror-dactyl':'Elven Warrior'):target.flameBird?'Enchō':target.tree?'Ringo Oni':target.beetle?'Volt Beetle':target.jacket?'Yellow Jacket':target.flightHeight?'Glade Moth':target.machine?'Clockwork':'Dwarf'):'Troll')+' −'+amount+' HP'+(lock?' · HP locked':'')+(knocked?' · knockdown':''),{who:which,damage:amount,force,knocked,move});
   this.last=this.timeline[0];
   return true;
  }
@@ -8087,10 +8094,12 @@ class Glade{
     }
    }
    else{
+    if(enemy.terror)continue;
     if(enemy===this.d&&enemy.hasAxe)candidates.push({type:'heldAxe',object:enemy,x:enemy.x+enemy.face*35,y:enemy.y+75,label:'Dwarf’s axe'});
     if(enemy.metalArmor)candidates.push({type:'armor',object:enemy,x:enemy.x,y:enemyCenter(enemy),label:'Armored enemy'});
    }
   }
+  candidates.push(...terrorMagnetCandidates(this,room));
   for(const q of this.projectiles)if(q.style==='dwarfAxe'&&q.life>0&&Math.floor(q.x/W)===room)
    candidates.push({type:'airAxe',object:q,x:q.x,y:q.y,label:'Flying axe'});
   for(const q of this.projectiles)if(['clockworkSaw','clockworkMissile'].includes(q.style)&&q.life>0&&Math.floor(q.x/W)===room)
@@ -9188,6 +9197,7 @@ class Glade{
  updateDwarf(d=this.d){
   const p=this.p;
   if(d.flameBird){updateFlameBird(this,d);return;}
+  if(d.terror){updateTerror(this,d);return;}
   if(!d.hp&&!d.tree&&!d.beetle&&!d.jacket&&!d.guardAI?.heavy){
    this.updateFallenDwarf(d);return;
   }
@@ -9458,7 +9468,7 @@ class Glade{
   this.holdKnockdownLanding();
   if(this.d.tree||this.ringoSeeds.length||this.ringoSap.length)this.ringoSwordContact(this.p.move);
   this.updateRingoSeeds();
-  updateFlameShots(this);updateReinaBurn(this);
+  updateFlameShots(this);updateReinaBurn(this);updateTerrorArrows(this);
   this.interceptHeavyMissiles();
   if(this.currentGem()==='earth')this.earthGroundUpdate(previousY,previousX);
   this.updateEarthTerrain();
@@ -12548,6 +12558,7 @@ function paintSapGrip(c,g,offset){
 function paintEnemyBody(c,g,offset,t,shadow=true){
  if(t.tree){paintRingoOni(c,g,t,t.x-offset,FLOOR-t.y,shadow);return;}
  if(t.flameBird){c.save();paintFlameBird(c,g,t,offset);c.restore();return;}
+ if(t.terror){c.save();paintTerror(c,g,t,offset);c.restore();return;}
  if(t.jacket){c.save();paintYellowJacket(c,g,t,t.x-offset,FLOOR-t.y);c.restore();return;}
  if(t.beetle){paintVoltBeetle(c,g,t,t.x-offset,FLOOR-t.y,shadow);return;}
  const dwarf=t===g.d,x=t.x-offset,y=FLOOR-t.y,m=t.move,info=phase(m,g.frame);
@@ -16595,6 +16606,7 @@ function paintRestingProps(c,g,offset){
 }
 function effects(c,g,offset){
  paintFlameShots(c,g,offset);
+ paintTerrorArrows(c,g,offset);
  for(const f of g.effects){
   if(f.kind==='stormGustBurst')paintStormGustBurst(c,g,offset,f);
   if(f.kind==='kuroganeSoil')kuroganeSoil(c,f.x-offset,FLOOR,g.frame-f.start,f.seed);
@@ -17261,6 +17273,7 @@ function paint(c,g,settings={}){
   round(c,892,394,185,29,6,'#2c3b25d6');text(c,'TRAIL TO THE CLEARING  →',985,413,12,'#f8eaca','center',true);
  }else if(g.room===1)for(const enemy of sceneEnemies)if(enemy!==marshHold?.e&&drawBehind(enemy))paintEnemy(c,g,offset,enemy);
  paintRestingProps(c,g,offset);
+ paintTerrorBehind(c,g,offset);
  if(!g.ruins&&g.room===1&&g.p.x>=ARENA_END-210){
   round(c,946,394,154,29,6,'#2c3b25d6');text(c,'SUNMIRROR LAKE  →',1023,413,12,'#f8eaca','center',true);
  }
@@ -17498,7 +17511,7 @@ function paint(c,g,settings={}){
  if(g.room===1&&g.hasEnemy('dwarf')){
   const y=g.hasEnemy('troll')?94:17;
   round(c,801,y,296,49,9,'#172a20ed');
-  text(c,g.d.flameBird?'ENCHŌ':g.d.tree?'RINGO ONI':g.d.jacket?(g.extraJackets.length?'YELLOW JACKET SWARM':'YELLOW JACKET'):g.d.beetle?(g.options.practiceEnemy==='beetleGroup'?'VOLT BEETLE GROUP':'VOLT BEETLE'):g.options.practiceEnemy==='mothGroup'?'GLADE MOTH PACK':g.options.practiceEnemy==='guardGroup'?'CLOCKWORK GUARD PATROL':g.d.flightHeight?'GLADE MOTH':g.d.guardAI?.heavy?(g.options.practiceEnemy==='heavyPair'?'CLOCKWORK HEAVY PAIR':'CLOCKWORK HEAVY'):g.d.machine?'CLOCKWORK GUARD':'AXE DWARF',818,y+19,13,'#f7efdc','left',true);
+  text(c,g.d.terror?(terrorMounted(g.d)?'TERROR-DACTYL':'ELVEN WARRIOR'):g.d.flameBird?'ENCHŌ':g.d.tree?'RINGO ONI':g.d.jacket?(g.extraJackets.length?'YELLOW JACKET SWARM':'YELLOW JACKET'):g.d.beetle?(g.options.practiceEnemy==='beetleGroup'?'VOLT BEETLE GROUP':'VOLT BEETLE'):g.options.practiceEnemy==='mothGroup'?'GLADE MOTH PACK':g.options.practiceEnemy==='guardGroup'?'CLOCKWORK GUARD PATROL':g.d.flightHeight?'GLADE MOTH':g.d.guardAI?.heavy?(g.options.practiceEnemy==='heavyPair'?'CLOCKWORK HEAVY PAIR':'CLOCKWORK HEAVY'):g.d.machine?'CLOCKWORK GUARD':'AXE DWARF',818,y+19,13,'#f7efdc','left',true);
   const group=g.d.jacket?[g.d,...g.extraJackets]:g.options.practiceEnemy==='beetleGroup'?[g.d,...g.extraBeetles]:g.options.practiceEnemy==='mothGroup'?g.moths():['guardGroup','heavyPair'].includes(g.options.practiceEnemy)?[g.d,...g.extraGuards]:[g.d];
   const hp=group.reduce((sum,enemy)=>sum+enemy.hp,0),max=group.reduce((sum,enemy)=>sum+enemy.max,0);
   text(c,g.options.trollHP?'HP LOCKED':Math.ceil(hp)+' / '+max,1081,y+19,12,'#ffd3a2','right',true);
@@ -17901,9 +17914,9 @@ if(ruinsStarts.includes(levelLink))prefs.start=prefs.ruinsMode=levelLink;
 if(levelLink==='marsh')prefs.start='marsh';
 const enemyLink=typeof location==='undefined'?null:
  new URLSearchParams(location.search).get('enemy')??(location.hash.length>1?location.hash.slice(1):null);
-if(['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird'].includes(enemyLink))prefs.practiceEnemy=enemyLink;
+if(['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','terrordactyl'].includes(enemyLink))prefs.practiceEnemy=enemyLink;
 if(!['live','idle','swing','bash','belly'].includes(prefs.ai))prefs.ai='live';
-if(!['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird'].includes(prefs.practiceEnemy))prefs.practiceEnemy='both';
+if(!['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','terrordactyl'].includes(prefs.practiceEnemy))prefs.practiceEnemy='both';
 const g=new Glade(prefs);
 const developerLevel=$('#developer-level'),gladeStart=$('#glade-start'),ruinsMode=$('#ruins-mode');
 const ruinsCheckpoint=$('#ruins-checkpoint');
@@ -18180,7 +18193,7 @@ for(const el of panel.querySelectorAll('[data-setting]')){
    for(const actor of key==='heroHP'?[g.p]:g.enemies()){actor.hp=actor.max;actor.stagger=actor.down=0;}
   }
   if(key==='practiceEnemy'){
-   if(g.options.practiceEnemy!=='both')$('#inspect').value=['dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird'].includes(g.options.practiceEnemy)?'d':'t';
+   if(g.options.practiceEnemy!=='both')$('#inspect').value=['dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','terrordactyl'].includes(g.options.practiceEnemy)?'d':'t';
    actions.spawn();
   }
   if(key==='gem')g.activate(g.options.gem);
