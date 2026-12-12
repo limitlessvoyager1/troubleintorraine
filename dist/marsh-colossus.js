@@ -7,7 +7,7 @@ const COLOSSUS=Object.freeze({
   tail:{tell:18,active:8,recover:26,damage:.12,travel:0,reach:288,force:670},
   maul:{tell:28,active:10,recover:50,damage:.08,cd:360,travel:115,reach:258,force:490},
   roll:{tell:36,active:8,recover:60,damage:1,cd:1200,travel:110,reach:258,force:590},
-  charge:{tell:22,active:20,recover:36,damage:.12,cd:300,travel:655,reach:230,force:530}
+  charge:{tell:22,active:20,recover:36,damage:.12,cd:300,travel:655,reach:250,force:530}
  },
  difficulty:{
   easy:{idle:.20,roll:.10,threshold:.35,rollTell:42,ambushTell:36,escape:10,mult:.8,pin:.06},
@@ -28,7 +28,7 @@ function makeMarshColossus(g,x,hidden){
 function colossusState(g,e,state){
  Object.assign(e.croc,{state,at:g.frame,next:g.frame+COLOSSUS.decision});
 }
-const CROCODILE_BODY_GAP=170;
+const CROCODILE_BODY_GAP=230;
 function colossusSameLane(g,e,p){
  return p.y<=100&&!marshPlatformBelow(g,p)&&Math.abs(p.y-e.y)<101;
 }
@@ -62,7 +62,9 @@ function colossusBodyRenderScale(g,e,cel){
  if(!colossusSameLane(g,e,g.p)||colossusPinned(g)?.e===e)return 1;
  const side=(g.p.x-e.x)*e.face;
  const extent=cel.width*(side>0?1-cel.pivot:cel.pivot);
- return clamp((Math.abs(side)-39)/extent,.43,1);
+ // Keep the snout clear of Reina's drawn body (about 46px from her center)
+ // without squashing the art more than a little.
+ return clamp((Math.abs(side)-46)/extent,.72,1);
 }
 function colossusCanAct(g,e){
  const p=g.p;
@@ -294,9 +296,9 @@ function tickColossus(g,e){
   if(!wet&&gap>465&&pick<.65&&startColossusAttack(g,e,'charge'))return;
   e.face=dir;
  }
- if(gap>165){
+ if(gap>CROCODILE_BODY_GAP-5){
   const rate=q.slow>f?.7:1;
-  crocMove(g,e,dir*Math.min(gap-165,COLOSSUS.land*rate*DT));
+  crocMove(g,e,dir*Math.min(gap-(CROCODILE_BODY_GAP-5),COLOSSUS.land*rate*DT));
   if(age%28===0)g.sound?.(wet?'marshStep':'marshThud',dir*.2);
  }
 }
@@ -452,7 +454,9 @@ function paintMarshColossus(c,g,offset,e){
  }
  ellipse(c,x,y+2,148,5,'#14241c55');
  if(water){c.beginPath();c.rect(x-390,y-355,780,363);c.clip();}
- const hull=water?(state==='flipped'?27:state==='pin'?21:28):0;
+ // Sink the body by water depth so its legs and belly stay under the surface
+ // instead of the crocodile standing on top of waist- or chest-deep water.
+ const hull=water?(state==='flipped'?27:state==='pin'?21:{shallow:10,wading:30,waist:50,deep:58}[water.depth]??28):0;
  c.translate(x,y+sink+hull);c.rotate(tilt);c.scale(e.face*colossusBodyRenderScale(g,e,cel),1);
  if(q.freeze>f)c.filter='brightness(1.24) saturate(.67)';
  const left=-cel.width*cel.pivot;
@@ -490,14 +494,23 @@ function paintColossusHold(c,g,offset,cues){
  const p=g.p,x=p.x-offset,wet=marshWaterAt(g,hold.e.x),y=wet?colossusWaterline(g,hold.e,hold.e.x-offset)+8:FLOOR,age=g.frame-hold.at;
  const asset=art.normal?.snakeTripGround;
  if(!cues&&asset?.image){
-  const image=asset.image;
-  c.save();c.translate(x,y-6);c.rotate(hold.mode==='roll'&&age>40?Math.sin(age*.44)*.24:0);
-  c.scale(hold.e.face,1);c.drawImage(image,-62,-29,124,29);c.restore();
+  // Painted after the crocodile so Reina stays visible: pinned under its
+  // chest (toward the jaws) with the body's shadow across her.
+  const image=asset.image,pin=hold.mode==='pin';
+  const px=pin?hold.e.x-offset+hold.e.face*128:x,w=pin?162:124,h=pin?38:29;
+  c.save();c.translate(px,y-6);c.rotate(hold.mode==='roll'&&age>40?Math.sin(age*.44)*.24:0);
+  c.scale(hold.e.face,1);c.drawImage(image,-w/2,-h,w,h);c.restore();
+  if(pin){
+   const shade=c.createLinearGradient(0,y-h-14,0,y);
+   shade.addColorStop(0,'#0d140fb0');shade.addColorStop(1,'#0d140f00');
+   c.fillStyle=shade;c.fillRect(px-w/2-6,y-h-14,w+12,h+14);
+  }
  }
  if(!cues)return;
  if(hold.mode==='pin'){
-  round(c,x-100,y-138,200,26,6,'#1b2922e8');
-  text(c,'MASH BUTTONS · '+Math.min(hold.presses,20)+' / 20',x,y-121,13,'#f5e3b7','center',true);
+  // Below the action so it never collides with the damage numbers above.
+  round(c,x-100,y+14,200,26,6,'#1b2922e8');
+  text(c,'MASH BUTTONS · '+Math.min(hold.presses,20)+' / 20',x,y+31,13,'#f5e3b7','center',true);
  }else if(colossusRules(g).escape&&age<=40){
   const open=Math.abs(age-28)<=colossusRules(g).escape,ay=y-119;
   c.beginPath();c.arc(x,ay,22+(1-age/40)*16,0,2*Math.PI);

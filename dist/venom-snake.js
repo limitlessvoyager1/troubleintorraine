@@ -53,24 +53,35 @@ function snakeWet(g,e){
 }
 const SNAKE_BODY_GAP=76;
 const SNAKE_HERO_EDGE=36;
+// Minimum spacing from Reina's center. The drawn body reaches much farther on
+// the side facing her when slithering (head) or rearing with its back to her
+// (coils), so the gap follows the current sprite instead of one fixed value.
+function snakeBodyGap(e,x){
+ const s=e.snake;
+ if(!s)return SNAKE_BODY_GAP;
+ const cel=snakeCels[s.up||s.state==='rear'?'rear':'slither'];
+ const toward=Math.sign(x-e.x)||e.face;
+ const extent=cel.width*(toward===e.face?1-cel.pivot:cel.pivot);
+ return Math.max(SNAKE_BODY_GAP,Math.round(extent+14));
+}
 function snakeSharesLane(p,e){
  return p.y<e.y+snakeHeight(e)+5&&p.y+72>e.y;
 }
 function snakeLimitReina(g,from,to,y){
  for(const e of g.ruins.snakes??[]){
   if(!e.hp||snakeHidden(e)||!snakeSharesLane({y},e))continue;
-  const side=Math.sign(from-e.x)||-e.face,edge=e.x+side*SNAKE_BODY_GAP;
+  const side=Math.sign(from-e.x)||-e.face,edge=e.x+side*snakeBodyGap(e,from);
   if((to-from)*side<0&&(to-edge)*side<0)to=(from-edge)*side<0?from:edge;
  }
  return to;
 }
 function separateSnake(g,e){
- const p=g.p,gap=e.x-p.x;
- if(!e.hp||snakeHidden(e)||!snakeSharesLane(p,e)||Math.abs(gap)>=SNAKE_BODY_GAP)return;
+ const p=g.p,gap=e.x-p.x,body=snakeBodyGap(e,p.x);
+ if(!e.hp||snakeHidden(e)||!snakeSharesLane(p,e)||Math.abs(gap)>=body)return;
  const side=Math.sign(gap)||e.snake.side||-p.face;
- const outside=snakeTravel(g,e,side*(SNAKE_BODY_GAP-Math.abs(gap)));
- if(!outside||Math.abs(e.x-p.x)<SNAKE_BODY_GAP){
-  const edge=e.x-side*SNAKE_BODY_GAP;
+ const outside=snakeTravel(g,e,side*(body-Math.abs(gap)));
+ if(!outside||Math.abs(e.x-p.x)<snakeBodyGap(e,p.x)){
+  const edge=e.x-side*snakeBodyGap(e,p.x);
   const x=g.ruins.move(g,p,clamp(edge,W+35,ARENA_END-29));
   if(Math.abs(x-e.x)>Math.abs(p.x-e.x))p.x=x;
  }
@@ -78,7 +89,7 @@ function separateSnake(g,e){
 function snakeTravel(g,e,delta){
  const r=g.ruins,p=g.p,from=ruinsLocal(e.x),fire=r.areaInfo.fire;
  const side=Math.sign(e.x-p.x)||e.snake.side||-p.face;
- if(snakeSharesLane(p,e)&&delta*side<0)delta=side*Math.max(delta*side,SNAKE_BODY_GAP-Math.abs(e.x-p.x));
+ if(snakeSharesLane(p,e)&&delta*side<0)delta=side*Math.max(delta*side,snakeBodyGap(e,p.x)-Math.abs(e.x-p.x));
  const to=clamp(from+delta,42,W-42);
  if(fire&&to>fire[0]-22&&to<fire[1]+22)return false;
  const surfaces=r.solids(g).filter(s=>!['coals','alcove','drop'].includes(s.kind));
@@ -227,7 +238,7 @@ function tickVenomSnake(g,e){
  if(Math.abs(p.y-e.y)>126){if(s.up)snakeState(g,e,'drop');return;}
  const id=snakeChoice(g,e,gap,dx,distracted);
  if(id==='rear'){
-  if(gap>c.moves.snap.reach+12){s.state='approach';return;}
+  if(gap>Math.max(c.moves.snap.reach,snakeBodyGap(e,p.x))+12){s.state='approach';return;}
   e.face=dir;snakeState(g,e,'rear');
  }
  else if(['drop','retreat','circle','approach'].includes(id)){s.state=id;s.at=f;}
@@ -526,6 +537,29 @@ function paintSnakeDebug(c,g,offset){
    FLOOR-(hit?.top??e.y+30)-9,12,'#eaffe6','center',true);
  }
  c.restore();
+}
+// Purple wash over Reina's sprite while poisoned. It keeps her own colors
+// underneath (no hue shift) and only tints the pixels she covers.
+let venomTintLayer=null;
+function paintVenomTint(c,stacks,draw){
+ const canvas=c.canvas;
+ if(!canvas||typeof document==='undefined'||!c.getTransform){draw(c);return;}
+ if(!venomTintLayer)venomTintLayer=document.createElement('canvas');
+ const layer=venomTintLayer;
+ if(layer.width!==canvas.width||layer.height!==canvas.height){layer.width=canvas.width;layer.height=canvas.height;}
+ const t=layer.getContext('2d');
+ t.setTransform(1,0,0,1,0,0);t.clearRect(0,0,layer.width,layer.height);
+ t.setTransform(c.getTransform());
+ draw(t);
+ t.setTransform(1,0,0,1,0,0);
+ t.globalCompositeOperation='source-atop';
+ t.fillStyle=stacks===2?'#9b3fe0':'#a44ee6';
+ t.fillRect(0,0,layer.width,layer.height);
+ t.globalCompositeOperation='source-over';
+ draw(c);
+ c.save();c.setTransform(1,0,0,1,0,0);c.shadowBlur=0;c.filter='none';
+ c.globalAlpha*=stacks===2?.5:.4;
+ c.drawImage(layer,0,0);c.restore();
 }
 function paintSnakeVenom(c,g,offset){
  const p=g.p,f=g.visualFrame,x=p.x-offset,y=FLOOR-p.y;

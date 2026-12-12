@@ -5604,8 +5604,8 @@ test('A second snake cannot start a venom lunge while the first has attack token
  assert.equal(startSnakeAttack(g,second,'snap'),true);
 });
 
-vm.runInNewContext('Object.assign(this.snakeAPI,{snakeHurtbox,snakeCanAttackReina,knockdownMotion,SNAKE_BODY_GAP});',context);
-const {snakeHurtbox,snakeCanAttackReina,knockdownMotion,SNAKE_BODY_GAP}=context.snakeAPI;
+vm.runInNewContext('Object.assign(this.snakeAPI,{snakeHurtbox,snakeCanAttackReina,knockdownMotion,SNAKE_BODY_GAP,snakeBodyGap});',context);
+const {snakeHurtbox,snakeCanAttackReina,knockdownMotion,SNAKE_BODY_GAP,snakeBodyGap}=context.snakeAPI;
 test('The snake has no hurtbox while hidden or emerging, and swings cannot hit behind Reina',()=>{
  const [g,e]=snakeEncounter();
  for(const state of ['hidden','emerge']){
@@ -5645,14 +5645,15 @@ test('The snake stops Reina at contact and recoils out of the ankle lunge',()=>{
  e.x+=42;
  g.input.x=1;g.input.run=true;
  for(let i=0;i<40;i++)g.tick();
- assert.equal(e.x-g.p.x,SNAKE_BODY_GAP);
+ assert.equal(e.x-g.p.x,snakeBodyGap(e,g.p.x));
+ assert.ok(snakeBodyGap(e,g.p.x)>=SNAKE_BODY_GAP);
  g.input.x=0;g.p.x=initial-67;
  assert.ok(startSnakeAttack(g,e,'ankle'));
  const origin=e.x;
  let closest=origin;
  for(let i=0;i<42;i++){
   g.tick();closest=Math.min(closest,e.x);
-  if(Math.abs(g.p.y-e.y)<25)assert.ok(Math.abs(g.p.x-e.x)>=SNAKE_BODY_GAP);
+  if(Math.abs(g.p.y-e.y)<25)assert.ok(Math.abs(g.p.x-e.x)>=snakeBodyGap(e,g.p.x));
  }
  assert.ok(closest<origin);
  assert.equal(e.x,origin);

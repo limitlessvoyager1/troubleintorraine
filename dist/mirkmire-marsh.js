@@ -496,7 +496,9 @@ function paintMarshActor(c,g,actor,draw){
  if(actor.snake&&actor.hp&&!actor.snake.up&&(!actor.snake.attack||actor.snake.attack.id==='ankle')){
   paintMarshSnakeSwim(c,g,actor,x,y);return;
  }
- const lift=actor.snake?FLOOR-y-9:0;
+ // A rearing snake rises out of the water: lift it toward the surface but keep
+ // its coils below the waterline so it never stands on top of deep water.
+ const lift=actor.snake?Math.max(0,FLOOR-y-9-{shallow:0,wading:18,waist:34,deep:44}[depth]):0;
  const render=()=>{if(lift)c.translate(0,-lift);draw();};
  c.save();c.beginPath();c.rect(-W,-H,W*3,H+y);c.clip();render();c.restore();
  const translucency={shallow:.23,wading:.12,waist:0,deep:0}[depth];
@@ -546,7 +548,7 @@ function paintMarshGround(c,g,offset,front=false){
   if(stone){
    ellipse(c,stone,FLOOR+1,16,4,'#1b2c28b0');
    paintElementGem(c,'ice',stone,FLOOR-20+Math.sin(f*.078)*3,28);
-   if(Math.abs(ruinsLocal(g.p.x)-stone)<72)text(c,'UP · ICE STONE',stone,FLOOR-44,12,'#bcf1ff','center',true);
+   if(Math.abs(ruinsLocal(g.p.x)-stone)<72)text(c,'UP · ICE STONE',stone,FLOOR-62,12,'#bcf1ff','center',true);
   }
   paintMarshMoss(c,g);
   paintReinaBleeding(c,g,offset);

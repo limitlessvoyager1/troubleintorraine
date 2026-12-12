@@ -9,6 +9,9 @@ const MARSH_PLANT_MOVES=Object.freeze({
  spew:{label:'Poison Spew',tell:39,active:22,recover:46,reach:334,damage:.12,cooldown:160}
 });
 const MARSH_PLANT_PULL=25;
+// Reina stops at the edge of the plant's stalk and leaves instead of walking
+// into the middle of the sprite.
+const MARSH_PLANT_GAP=72;
 function makeMarshPlant(g,variety,x){
  const spec=MARSH_PLANTS[variety];
  return {...freshActor(x,spec.hp,-1),kind:'marshPlant',floorY:0,
@@ -22,7 +25,7 @@ function marshPlantLimitReina(g,from,to,y){
  if(y>=120||g.ruins?.plantHold)return to;
  for(const e of g.ruins?.plants??[]){
   if(!e.hp)continue;
-  const side=Math.sign(from-e.x)||-e.face,edge=e.x+side*42;
+  const side=Math.sign(from-e.x)||-e.face,edge=e.x+side*MARSH_PLANT_GAP;
   if((to-from)*side<0&&(to-edge)*side<0)to=(from-edge)*side<0?from:edge;
  }
  return to;
@@ -61,7 +64,7 @@ function marshPlantHitbox(g,e){
 }
 function beginMarshPlantHold(g,e,a){
  const p=g.p;
- const hold={owner:e,at:g.frame,from:p.x,to:e.x+a.dir*65,dir:a.dir};
+ const hold={owner:e,at:g.frame,from:p.x,to:e.x+a.dir*MARSH_PLANT_GAP,dir:a.dir};
  e.plant.hold=hold;g.ruins.plantHold=hold;
  Object.assign(p,{move:null,leap:null,recoil:0,vy:0,stagger:0,speed:0});
  g.chargeGesture=null;g.comboLink=null;

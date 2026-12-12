@@ -10855,8 +10855,9 @@ function paintHero(c,g,offset){
    if(p.snakeVenom){
     c.shadowColor=p.snakeVenom.stacks===2?'#c769f7a3':'#b95cf273';
     c.shadowBlur=10;
+    paintVenomTint(c,p.snakeVenom.stacks,target=>sprite(target,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge));
    }
-   sprite(c,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge);
+   else sprite(c,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge);
   }
   c.restore();
   if(form==='earth')paintEarthAura(c,g,placement,true);
@@ -16919,7 +16920,6 @@ function paint(c,g,settings={}){
  const sceneEnemies=g.ruins?.marsh?g.enemies().sort((a,b)=>(b.floorY??0)-(a.floorY??0)):g.enemies();
  const drawBehind=enemy=>g.ruins?.marsh?(enemy.floorY??0)>=(g.p.floorY??0):renderEnemyBehindHero(enemy,g.p,heroInFront);
  const marshHold=g.ruins?.marsh&&colossusPinned(g);
- if(marshHold)paintColossusHold(c,g,offset,false);
  if(g.room===0){
   round(c,892,394,185,29,6,'#2c3b25d6');text(c,'TRAIL TO THE CLEARING  →',985,413,12,'#f8eaca','center',true);
  }else if(g.room===1)for(const enemy of sceneEnemies)if(enemy!==marshHold?.e&&drawBehind(enemy))paintEnemy(c,g,offset,enemy);
@@ -16989,7 +16989,7 @@ function paint(c,g,settings={}){
  }
 
  if(g.room===1)for(const enemy of sceneEnemies)if(enemy!==marshHold?.e&&!drawBehind(enemy))paintEnemy(c,g,offset,enemy);
- if(marshHold)paintMarshColossus(c,g,offset,marshHold.e);
+ if(marshHold){paintMarshColossus(c,g,offset,marshHold.e);paintColossusHold(c,g,offset,false);}
  if(g.ruins?.marsh){paintColossusHold(c,g,offset,true);paintMarshGround(c,g,offset,true);}
  else if(g.ruins){paintRuinsTerrain(c,g,true);paintSpiritFX(c,g,offset,true);paintGuardianExtras(c,g,offset,true);}
  else{paintGladeCover(c,g,offset,true);paintVoltCoverSparks(c,g,offset);}
@@ -17914,6 +17914,7 @@ for(const button of document.querySelectorAll('[data-touch]')){
   for(let i=pending.length-1;i>=0;i--)if(pending[i].source==='touch'&&pending[i].cmd===KEY_COMMANDS[code])pending.splice(i,1);
  });
 }
+let lastLevelName='Sunny Glade';
 function pads(time){
  let list=[];
  try{list=Array.from(navigator.getGamepads?.()??[]).filter(pad=>pad?.connected);}
@@ -17946,6 +17947,12 @@ function pads(time){
  }
  const note=pad?(isDualSense(pad)?'DualSense connected':'Controller connected')+(isPaused()?' · Gameplay paused':''):'Keyboard ready · DualSense optional';
  if(note!==lastPadText){$('#pad-state').textContent=note;lastPadText=note;}
+ const levelName=g.ruins?(g.ruins.marsh?'Mirkmire Marsh':'Overgrown Ruins'):g.room===LAKE.room?'Sunmirror Lake':'Sunny Glade';
+ if(levelName!==lastLevelName){
+  lastLevelName=levelName;
+  const heading=document.querySelector('header h1, h1');if(heading)heading.textContent=levelName;
+  document.title=levelName+' | Trouble in Torraine';
+ }
  const directionalRun=!isPaused()&&controllerRun.sample(info.x,time);
  return devFocus||info.options?readPad(null):{...info,directionalRun};
 }
