@@ -6228,6 +6228,36 @@ test('Crown Crossing uses a mounted Terror-dactyl and one dismounted warrior whe
  assert(rider.stagger>g.frame);assert.equal(rider.terror.action,null);assert(rider.recoil<0);
 });
 
+test('Terror-dactyl and the Elven Warrior pick each attack for a reason',()=>{
+ const g=new Glade({start:'treetops',treetopsArea:2,ai:'idle'}),[mount]=g.ruins.terrorEnemies;
+ const mountPlan=vm.runInNewContext('terrorMountPlan',context),riderPlan=vm.runInNewContext('terrorRiderPlan',context);
+ mount.x=g.p.x+150;
+ assert.equal(mountPlan(g,mount).id,'sweep');
+ g.input.guard=true;assert.equal(mountPlan(g,mount).id,'dive');assert.match(mountPlan(g,mount).why,/guard/);g.input.guard=false;
+ g.p.y+=90;assert.equal(mountPlan(g,mount).id,'airArrow');g.p.y-=90;
+ mount.terror.ready={sweep:g.frame+99,dive:g.frame+99};assert.equal(mountPlan(g,mount).id,'airArrow');
+ g.applyDamage(mount,250,400,1,'Finisher',120,'normal',0);ticks(g,100);
+ const rider=g.ruins.terrorEnemies[1];
+ rider.x=g.p.x+70;rider.y=g.p.y;assert.equal(riderPlan(g,rider).id,'slash');
+ g.playerMove('combo');assert(g.p.move);
+ assert.equal(riderPlan(g,rider).id,'guard');g.p.move=null;
+ rider.hasAxe=false;assert.notEqual(riderPlan(g,rider).id,'slash');rider.hasAxe=true;
+ rider.x=g.p.x+500;assert.equal(riderPlan(g,rider).id,'approach');
+ for(const plan of [mountPlan(g,mount),riderPlan(g,rider)])assert(plan.why.length>10);
+});
+
+test('Only the Terror-dactyl is weak to ice and storm, and the warrior’s steel answers magnetism',()=>{
+ const g=new Glade({start:'treetops',treetopsArea:2,ai:'idle'}),[mount]=g.ruins.terrorEnemies;
+ const mult=vm.runInNewContext('terrorElementMultiplier',context),cands=vm.runInNewContext('terrorMagnetCandidates',context);
+ assert.equal(mult(mount,'ice'),1.5);assert.equal(mult(mount,'storm'),1.5);assert.equal(mult(mount,'fire'),1);
+ assert.equal(cands(g,0).filter(c=>c.type==='heldAxe').length,1);
+ vm.runInNewContext('startTerrorAction',context)(g,mount,'airArrow');ticks(g,30);
+ assert.equal(cands(g,0).filter(c=>c.type==='airAxe').length,1);
+ g.applyDamage(mount,250,400,1,'Finisher',120,'normal',0);ticks(g,100);
+ const rider=g.ruins.terrorEnemies[1];
+ for(const element of ['ice','storm','fire','earth','magnetic'])assert.equal(mult(rider,element),1);
+});
+
 test('Terror-dactyl’s wing sweep knocks a grounded Reina down and passes under her jump',()=>{
  for(const jump of [false,true]){
   const g=new Glade({start:'treetops',treetopsArea:2,ai:'idle'});

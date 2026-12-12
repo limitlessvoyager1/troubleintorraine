@@ -1395,6 +1395,7 @@ function enemyElementMultiplier(enemy,element){
   return element==='fire'?c.fire:element==='lightning'?c.lightning:element==='earth'?c.earth:element==='storm'?(1+c.lightning)/2:1;
  }
  if(enemy.flameBird)return flameBirdElement(element);
+ if(enemy.terror)return terrorElementMultiplier(enemy,element);
  if(enemy.jacket)return element==='ice'?YELLOW_JACKET.ice:1;
  if(enemy.snake)return element==='ice'?VENOM_SNAKE.iceDamage:1;
  if(enemy.beetle){
@@ -3590,6 +3591,7 @@ class Glade{
   if(target.croc)return damageColossus(this,target,raw,force,dir,move,launch,element,source);
   if(target.plant)return hurtMarshPlant(this,target,raw,move,element);
   if(target.terror?.arrival)return false;
+  if(target.terror?.action?.id==='guard'&&Math.sign(this.p.x-target.x)===target.face)raw*=TERROR_AI.guardCut;
   if(which==='hero'&&this.ruins){
    if(this.ruins.crocHold&&source!==this.ruins.crocHold.e||this.ruins.plantHold&&source!==this.ruins.plantHold.owner)return false;
    if(this.ruins.respawn||this.ruins.possession||this.p.spiritFall||this.ruins.protected>this.frame)return false;
@@ -8100,6 +8102,7 @@ class Glade{
     if(enemy.metalArmor)candidates.push({type:'armor',object:enemy,x:enemy.x,y:enemyCenter(enemy),label:'Armored enemy'});
    }
   }
+  if(this.ruins?.terrorEnemies)candidates.push(...terrorMagnetCandidates(this,room));
   for(const q of this.projectiles)if(q.style==='dwarfAxe'&&q.life>0&&Math.floor(q.x/W)===room)
    candidates.push({type:'airAxe',object:q,x:q.x,y:q.y,label:'Flying axe'});
   for(const q of this.projectiles)if(['clockworkSaw','clockworkMissile'].includes(q.style)&&q.life>0&&Math.floor(q.x/W)===room)

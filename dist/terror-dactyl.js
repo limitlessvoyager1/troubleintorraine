@@ -40,8 +40,63 @@ const TERROR_MOVES={
  arrow:{tell:32,active:1,recovery:31,name:'Elven Arrow'},
  airShot:{tell:32,active:1,recovery:44,name:'Jump Shot'},
  rush:{tell:20,active:22,recovery:32,name:'Rushing Slash',damage:13,force:430},
- slash:{tell:14,active:24,recovery:21,name:'Sword Slash',damage:9,force:265}
+ slash:{tell:14,active:24,recovery:21,name:'Sword Slash',damage:9,force:265},
+ guard:{tell:0,active:34,recovery:6,name:'Guard'}
 };
+// Tuning for the reasoned AI, elements and magnetism.
+const TERROR_AI=Object.freeze({
+ cooldown:{dive:330,sweep:240,rush:150,guard:90},camp:80,closing:120,
+ weak:1.5,guardCut:.3,spareBlade:150,bodyGap:62
+});
+// The mount is weak to ice and storm; the rider has no elemental traits.
+function terrorElementMultiplier(e,element){
+ return e.terror?.mounted&&['ice','lightning','storm'].includes(element)?TERROR_AI.weak:1;
+}
+// What Reina is doing right now, read the same way by mount and rider.
+function terrorRead(g,e){
+ const a=e.terror,p=g.p,f=g.frame;
+ if(a.anchorX===undefined||Math.abs(p.x-a.anchorX)>70){a.anchorX=p.x;a.anchorAt=f;}
+ const st=p.move?phase(p.move,f).state:null;
+ return {
+  dist:Math.abs(p.x-e.x),vertical:Math.abs(p.y-e.y),
+  airborne:heightAboveFloor(p)>24,
+  guarding:g.input?.guard&&onFloor(p),
+  recovering:p.stagger>f||st==='Recovery',
+  attacking:Boolean(p.move&&p.move.id!=='dodge'&&st!=='Recovery'),
+  camping:f-a.anchorAt>TERROR_AI.camp&&Math.abs(p.speed)<20,
+  closing:Math.abs(p.speed)>TERROR_AI.closing&&Math.sign(p.speed)===Math.sign(e.x-p.x)
+ };
+}
+const terrorReady=(e,id,f)=>!(e.terror.ready?.[id]>f);
+function terrorMountPlan(g,e){
+ const r=terrorRead(g,e),f=g.frame;
+ if(r.airborne&&r.dist<300)return {id:'airArrow',why:'Reina jumped at it, so it holds height and shoots',high:true};
+ if((r.guarding||r.recovering||r.camping)&&terrorReady(e,'dive',f))
+  return {id:'dive',why:r.guarding?'Reina is guarding, so it dives to launch her through it':r.recovering?'Reina is recovering, so it commits to a dive':'Reina has stood still too long, so it dives'};
+ if(r.dist<200&&!r.airborne&&terrorReady(e,'sweep',f))return {id:'sweep',why:'Reina is close on the ground, so it skims low to sweep her legs'};
+ return {id:'airArrow',why:r.dist>260?'Reina is out of reach, so it shoots':'Reina is near but its sweep is spent, so it shoots'};
+}
+function terrorRiderPlan(g,e){
+ const r=terrorRead(g,e),f=g.frame,sword=e.hasAxe!==false;
+ if(r.dist<85&&r.vertical<82){
+  if(r.attacking&&terrorReady(e,'guard',f))return {id:'guard',why:'Reina is swinging at close range, so it guards'};
+  if(sword)return {id:'slash',why:'Reina is in sword range, so it cuts twice'};
+  return {id:'airShot',why:'Disarmed at close range, so it leaps back and shoots'};
+ }
+ if(r.closing&&r.dist<260)return {id:'airShot',why:'Reina is rushing in, so it leaps away and fires down'};
+ if(sword&&r.dist<240&&r.vertical<55&&!r.attacking&&terrorReady(e,'rush',f))
+  return {id:'rush',why:r.recovering?'Reina is recovering, so it rushes in with the sword':'Reina left an opening, so it rushes in'};
+ if(r.dist>370&&r.vertical<50)return {id:'approach',why:'Reina is far, so it closes to bow range'};
+ return {id:'arrow',why:'Reina is at bow range, so it draws and fires'};
+}
+// Magnetic form: the warrior's steel sword and arrows can be seized.
+function terrorMagnetCandidates(g,room){
+ const out=[],r=g.ruins;
+ for(const e of r?.terrorEnemies??[])if(e.hp>0&&e.hasAxe!==false&&!e.terror.arrival&&!(e.terror.mounted&&!e.hp))
+  out.push({type:'heldAxe',object:e,x:e.x+e.face*(e.terror.mounted?20:30),y:e.y+(e.terror.mounted?60:80),label:'Elven Warrior’s sword'});
+ for(const q of g.projectiles)if(q.style==='terrorArrow'&&q.life>0)out.push({type:'airAxe',object:q,x:q.x,y:q.y,label:'Steel arrow'});
+ return out;
+}
 
 function terrorFloor(g,x,below=Infinity){
  const r=g.ruins,local=ruinsLocal(x);
@@ -61,13 +116,16 @@ function terrorLanding(r,x,nearY){
 
 function makeTerrorDactyl(g,r){
  const home=terrorLanding(r,ruinsWorld(705),0);
- const e={...freshActor(home.x,146,-1),kind:'Terror-dactyl',floorY:home.y,y:home.y+84,elementRules:true};
+ const e={...freshActor(home.x,146,-1),kind:'Terror-dactyl',floorY:home.y,y:home.y+84,elementRules:true,
+  hasAxe:true,weaknesses:['ice','lightning','storm'],resistances:[]};
  e.terror={mounted:true,next:g.frame+55,cycle:0,action:null,home};
  return e;
 }
 
-function startTerrorAction(g,e,id){
+function startTerrorAction(g,e,id,why){
  const ai=e.terror,p=g.p;
+ if(why){ai.why=why;ai.whyAt=g.frame;}
+ ai.ready??={};if(TERROR_AI.cooldown[id])ai.ready[id]=g.frame+TERROR_AI.cooldown[id];
  const dir=Math.sign(p.x-e.x)||e.face;
  e.face=dir;
  ai.action={id,at:g.frame,dir,x:e.x,y:e.y,targetX:p.x,targetY:p.floorY,hit:false};
@@ -97,6 +155,7 @@ function fireTerrorArrow(g,e,a){
 }
 
 function tickTerrorArrow(g,q){
+ if(q.manipulated)return;
  const x=q.x,y=q.y,dx=q.vx*DT,dy=q.vy*DT,p=g.p;
  q.x+=dx;q.y+=dy;q.life--;
  const hit=segmentBoxEntry(x,y,dx,dy,p.x-28,p.x+28,p.y+12,p.y+136);
@@ -120,13 +179,15 @@ function terrorRecoil(g,e){
 
 function terrorReaction(g,e,dir){
  const a=e.terror,f=g.frame;
- a.action=null;a.next=f+27;
+ if(a.action?.id==='guard'&&e.hp>0){a.guardHit=f;e.stagger=0;e.recoil*=.3;g.fx?.('ringoBat',e.x+e.face*24,e.y+80,{dir:-e.face,life:14});return;}
+ a.action=null;a.next=f+27;a.hitAt=f;
  e.stagger=Math.max(e.stagger,f+11);
  if(e.hp<=0&&a.mounted&&a.breakAt===undefined){
   a.breakAt=f;a.home=terrorLanding(g.ruins,e.x,g.p.floorY);
   e.vy=-60;e.recoil=dir*130;
   const spot=terrorLanding(g.ruins,g.p.x+dir*96,g.p.floorY);
-  const rider={...freshActor(e.x,108,-dir),kind:'Elven Warrior',floorY:spot.y,y:e.y+83,vy:290,elementRules:true};
+  const rider={...freshActor(e.x,108,-dir),kind:'Elven Warrior',floorY:spot.y,y:e.y+83,vy:290,elementRules:true,
+   hasAxe:e.hasAxe,reloadAt:e.reloadAt,weaknesses:[],resistances:[]};
   rider.terror={mounted:false,next:f+55,action:null,cycle:0,arrival:spot,dismount:true};
   g.ruins.terrorEnemies.push(rider);
   g.log('The rider leaps clear');
@@ -158,6 +219,7 @@ function moveRider(g,e,speed){
 
 function tickTerrorMount(g,e){
  const a=e.terror,p=g.p,f=g.frame;
+ if(!e.hasAxe&&f>=(e.reloadAt??0))e.hasAxe=true;
  if(!e.hp){
   if(!a.grounded){
    e.x+=(a.home.x-e.x)*.095;
@@ -180,8 +242,8 @@ function tickTerrorMount(g,e){
   e.y+=(clamp(p.y+altitude+Math.sin(f*.11)*11,home.y+24,ceiling)-e.y)*.073;
   e.face=dir;
   if(g.options.ai!=='idle'&&p.hp>0&&p.down<=f&&f>=a.next&&Math.abs(p.x-e.x)<350){
-   const list=['airArrow','sweep','airArrow','dive'];
-   startTerrorAction(g,e,list[a.cycle++%list.length]);
+   const plan=terrorMountPlan(g,e);a.cycle++;
+   startTerrorAction(g,e,plan.id,plan.why);
   }
   return;
  }
@@ -201,16 +263,19 @@ function tickTerrorMount(g,e){
  }
  if(elapsed>=m.active){
   e.y+=(e.floorY+76-e.y)*.11;
+  // Pull clear of Reina after a dive or sweep instead of settling on her.
+  if(Math.abs(p.x-e.x)<140&&Math.abs(p.y-e.y)<130)e.x=clamp(e.x+(Math.sign(e.x-p.x)||-move.dir)*8,W+50,ARENA_END-50);
   return;
  }
  const old=e.x;
  if(move.id==='sweep')e.x+=move.dir*15;
  else{
-  e.x+=(move.targetX-e.x)*.15;
+  // Dive to a point beside Reina: the talons reach her, the body lands next to her.
+  e.x+=(move.targetX-move.dir*100-e.x)*.15;
   e.y=Math.max(move.targetY+3,e.y-(8+elapsed*.48));
  }
  e.x=clamp(e.x,W+50,ARENA_END-50);
- const lead=move.dir*(move.id==='sweep'?44:24),low=move.id==='sweep'?0:5,high=move.id==='sweep'?36:82;
+ const lead=move.dir*(move.id==='sweep'?44:72),low=move.id==='sweep'?0:5,high=move.id==='sweep'?36:82;
  if(Math.min(old,e.x)+lead-50<=p.x&&p.x<=Math.max(old,e.x)+lead+50&&
     p.y+6<=e.y+high&&p.y+110>=e.y+low){
   if(move.id!=='sweep'||p.y<=move.targetY+27)terrorHit(g,e,move.id==='dive'?150:122);
@@ -227,28 +292,33 @@ function tickTerrorRider(g,e){
   return;
  }
  terrorGroundPhysics(g,e);
- if(!e.hp||e.down>f||e.stagger>f||e.frozenUntil>f)return;
+ if(!e.hasAxe&&f>=(e.reloadAt??0)){e.hasAxe=true;g.log('Elven Warrior draws a spare blade');}
+ if(e.down>f)a.wasDown=true;
+ else if(a.wasDown){a.wasDown=false;a.getupUntil=f+12;}
+ if(!e.hp||e.down>f||e.stagger>f||e.frozenUntil>f||a.getupUntil>f)return;
  const move=a.action,gap=p.x-e.x,dist=Math.abs(gap),vertical=Math.abs(p.y-e.y);
+ // Keep a body's width from Reina so the warrior never stands inside her.
+ if(dist<TERROR_AI.bodyGap&&vertical<70&&!move?.id?.match(/airShot/)){
+  const before=e.x;moveRider(g,e,-(Math.sign(gap)||e.face)*240);if(e.x===before)e.speed=0;
+ }
  if(!move){
   if(g.options.ai==='idle'||!p.hp||p.down>f||f<a.next)return;
-  if(dist<85&&vertical<82)startTerrorAction(g,e,'slash');
-  else if(dist<240&&vertical<55&&a.cycle%3===1)startTerrorAction(g,e,'rush');
-  else if(a.cycle%3===2)startTerrorAction(g,e,'airShot');
-  else if(dist>370&&vertical<50){
+  const plan=terrorRiderPlan(g,e);
+  if(plan.id==='approach'){
    e.face=Math.sign(gap);const before=e.x;moveRider(g,e,e.face*210);
-   if(e.x!==before)return;
-   startTerrorAction(g,e,'arrow');
+   a.why=plan.why;if(e.x!==before)return;
+   startTerrorAction(g,e,'arrow','Reina is out of reach, so it fires from here');
   }
-  else startTerrorAction(g,e,'arrow');
+  else startTerrorAction(g,e,plan.id,plan.why);
   a.cycle++;return;
  }
  const m=TERROR_MOVES[move.id],age=f-move.at,elapsed=age-m.tell;
  if(elapsed>=m.active+m.recovery){a.action=null;a.next=f+16;return;}
  if(elapsed===-6&&['arrow','airShot'].includes(move.id)){move.aimX=p.x;move.aimY=p.y+68;}
  if(elapsed===0&&['arrow','airShot'].includes(move.id))fireTerrorArrow(g,e,move);
- if(elapsed<0||elapsed>=m.active||m.damage===undefined)return;
+ if(move.id==='guard'||elapsed<0||elapsed>=m.active||m.damage===undefined)return;
  if(move.id==='rush'){
-  moveRider(g,e,move.dir*Math.min(485,Math.max(0,(gap*move.dir-58)*60)));
+  moveRider(g,e,move.dir*Math.min(485,Math.max(0,(gap*move.dir-TERROR_AI.bodyGap)*60)));
   if(elapsed<11)return;
  }
  if(move.id==='slash'){
@@ -262,7 +332,8 @@ function terrorCel(g,e){
  const a=e.terror,move=a.action,f=g.frame;
  if(a.mounted){
   if(!e.hp)return a.grounded?'fallenMount':'fallingMount';
-  if(e.stagger>f||e.down>f||e.frozenUntil>f)return 'mountHit';
+  if(e.down>f||e.frozenUntil>f)return 'fallingMount';
+  if(e.stagger>f)return 'mountHit';
   if(!move)return Math.floor(f/9)%2?'flight':'mountedRaise';
   const phase=f-move.at-TERROR_MOVES[move.id].tell;
   if(move.id==='sweep')return phase<0?'flight':phase<30?'sweep':'mountedRaise';
@@ -271,9 +342,10 @@ function terrorCel(g,e){
  }
  if(a.arrival)return 'dismount';
  if(!e.hp||e.down>f)return e.y>e.floorY+5?'riderAirHit':'riderDown';
- if(e.stagger>f||e.frozenUntil>f)return 'riderHit';
+ if(e.stagger>f||e.frozenUntil>f||a.getupUntil>f)return e.y>e.floorY+5?'riderAirHit':'riderHit';
  if(!move)return e.speed?'riderRush':'riderGuard';
  const phase=f-move.at-TERROR_MOVES[move.id].tell;
+ if(move.id==='guard')return 'riderGuard';
  if(move.id==='rush')return phase<11?'riderRush':'riderSlash';
  if(move.id==='slash')return phase<0?'riderGuard':phase<16?'riderSlashUp':'riderSlashDown';
  if(move.id==='airShot')return phase<-17?'riderAirRaise':phase<0?'riderAirDraw':phase<13?'riderAirRelease':'riderRaise';
@@ -293,11 +365,16 @@ function paintTerror(c,g,offset,e){
  const x=e.x-offset,y=FLOOR-e.y;
  c.save();c.translate(x,y);
  if(mounted&&a.action?.id==='airArrow')c.rotate(-e.face*clamp((e.y-g.p.y)*.002,0,.21));
+ if(key==='mountHit')c.rotate(e.face*.14*Math.sin(Math.PI*clamp((e.stagger-g.frame)/11,0,1)));
  if(e.face>0)c.scale(-1,1);
  if(e.frozenUntil>g.frame)c.filter='brightness(1.24) saturate(.55) hue-rotate(18deg)';
  else if(e.flash>g.frame)c.filter='brightness(1.30)';
  c.drawImage(sprite,-width/2,-height*foot,width,height);c.restore();
  if(living)paintElementHits(c,e,g.frame,x,y,undefined,g.ragingFlames);
+ if(living&&a.action?.id==='guard'){
+  const flash=g.frame-(a.guardHit??-99)<8?.9:.45;
+  c.save();c.strokeStyle=`rgba(232,240,214,${flash})`;c.lineWidth=2;c.beginPath();c.ellipse(x+e.face*24,y-78,20,56,0,-1.4,1.4);c.stroke();c.restore();
+ }
  const move=a.action;
  if(living&&move&&['sweep','dive','rush'].includes(move.id)){
   const age=g.frame-move.at,tell=TERROR_MOVES[move.id].tell;
