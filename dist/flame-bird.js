@@ -6,6 +6,7 @@
 const FLAME_BIRD=Object.freeze({
  hpCombos:1.6,height:90,radius:40,hover:[118,162],keep:360,tooClose:220,cruise:210,climb:3.2,
  decision:50,jitter:10,entryGrace:60,afterHit:40,
+ ranges:{close:190,mid:330,far:500},rangeSlack:50,underneath:90,campFrames:90,retreatAfterHit:60,
  hiyoku:{tell:22,speed:900,recovery:18,damage:.09,force:320,height:66,length:90},
  charged:{tell:40,recovery:26,damage:.13,force:560,height:96,length:125,cooldown:240},
  hifuri:{climb:30,speed:520,lane:360,touch:.04,force:260,touches:2,burn:90,burnDamage:.02,burnForce:200,burnGap:30,recovery:20,cooldown:360,height:205},
@@ -13,13 +14,10 @@ const FLAME_BIRD=Object.freeze({
  swoop:{y:44,dive:18,hold:60,climb:30},
  fire:.25,ice:1.75,iceGround:150,knockGround:90,iceBurst:18,iceWindow:90,
  flinch:12,staggerHits:3,staggerWindow:90,staggerLock:50,throwBack:140,
- // Weights: haneya, hiyoku, charged hiyoku, hifuri, reposition.
- weights:{close:[55,10,0,15,20],mid:[25,40,0,20,15],far:[15,20,35,10,20],air:[60,25,0,0,15],guard:[10,15,40,25,10]},
  sprite:{width:230,pivot:[110,212]},
  // Flamethrower strips: nozzle point (x, y) in the 900-wide art.
  jetArt:{ignite:[16,85.5],stream:[15,112],cutoff:[15,59.5]}
 });
-const FLAME_BIRD_ACTIONS=['haneya','hiyoku','charged','hifuri','reposition'];
 
 function makeFlameBird(g,x,index=0){
  const c=FLAME_BIRD,hp=Math.round(c.hpCombos*HANAFUBUKI.reduce((sum,hit)=>sum+hit.damage,0));
@@ -40,7 +38,7 @@ function flameBirdElement(element){
 function flameBirdHurt(g,t,amount,element){
  const ai=t.flameBird,c=FLAME_BIRD,f=g.frame;
  if(!ai||amount<=0)return;
- ai.move=null;
+ ai.move=null;ai.hurtAt=g.frame;
  if(element==='fire'){ai.fireHitAt=f;return;}
  if(element==='ice'){
   ai.ice=ai.ice.filter(at=>f-at<c.iceWindow);ai.ice.push(f);
@@ -122,27 +120,52 @@ function updateFlameBird(g,t){
  t.vy=0;
  if(t.stagger>f){ai.move=null;ai.state='hit';return;}
  if(ai.move){updateFlameBirdMove(g,t,ai.move,low,high);return;}
- const gap=Math.abs(p.x-t.x);
- if(f>=ai.decision&&flameBirdCanAttack(g,t)){
-  ai.decision=f+c.decision+Math.round((Math.random()*2-1)*c.jitter);
-  const row=g.input?.guard&&onFloor(p)?c.weights.guard:heightAboveFloor(p)>20?c.weights.air:
-   gap<c.tooClose?c.weights.close:gap<450?c.weights.mid:c.weights.far;
-  const choices=FLAME_BIRD_ACTIONS.map((id,i)=>({id,weight:row[i]*(id===ai.last?.5:1)*(id==='hifuri'&&ai.last==='hifuri'?0:1)}));
-  let roll=Math.random()*choices.reduce((a,b)=>a+b.weight,0);
-  for(const {id,weight} of choices){
-   roll-=weight;if(roll>=0||!weight)continue;
-   if(id!=='reposition'&&startFlameBirdAttack(g,t,id))return;
-   ai.dartUntil=f+30;break;
-  }
+ flameBirdReadReina(g,t);
+ const plan=flameBirdPlan(g,t);
+ const gap=Math.abs(p.x-t.x),inRange=Math.abs(gap-plan.range)<FLAME_BIRD.rangeSlack;
+ // Attack once it has reached the range its tactic needs (feathers fire from anywhere).
+ if(plan.attack&&f>=ai.decision&&(inRange||plan.attack==='haneya')&&flameBirdCanAttack(g,t)&&startFlameBirdAttack(g,t,plan.attack)){
+  ai.plan=null;ai.decision=f+c.decision;return;
  }
  flameBirdCruise(g,t,low,high);
 }
-// Hover at a distance, bobbing, and slide over her head rather than off-screen.
+// What Reina is doing, tracked over time: standing still or closing in.
+function flameBirdReadReina(g,t){
+ const ai=t.flameBird,p=g.p,f=g.frame;
+ if(ai.anchorX===undefined||Math.abs(p.x-ai.anchorX)>70){ai.anchorX=p.x;ai.anchorAt=f;}
+ // Closing in = Reina herself moving toward the bird at a run or walk.
+ ai.closing=Math.abs(p.speed)>120&&Math.sign(p.speed)===Math.sign(t.x-p.x);
+}
+// Pick a tactic from the situation instead of rolling dice. Each tactic names
+// the distance the bird flies to and the attack it uses when it gets there, so
+// the bird keeps changing its range through the fight.
+function flameBirdPlan(g,t){
+ const ai=t.flameBird,c=FLAME_BIRD,p=g.p,f=g.frame,gap=Math.abs(p.x-t.x);
+ const ready=id=>!(ai.ready[id]>f)&&!(id==='hifuri'&&(ai.last==='hifuri'||flameBirds(g).some(e=>e.flameBird.move?.id==='hifuri')));
+ const airborne=heightAboveFloor(p)>24,guarding=g.input?.guard&&onFloor(p);
+ const camping=f-ai.anchorAt>c.campFrames&&Math.abs(p.speed)<20,underneath=gap<c.underneath;
+ const recentlyHit=f-(ai.hurtAt??-999)<c.retreatAfterHit;
+ const set=(id,range,attack,frames)=>{ai.plan={id,range,attack,until:f+frames};return ai.plan;};
+ // Urgent reads override the current plan.
+ if(underneath||airborne)return set(airborne?'airborne':'underneath',c.ranges.close,'haneya',30);
+ if(recentlyHit&&ai.plan?.id!=='retreat')return set('retreat',c.ranges.far,ready('charged')?'charged':'hiyoku',150);
+ if(ai.plan&&f<ai.plan.until)return ai.plan;
+ if(guarding)return ready('hifuri')&&gap<520?set('breakGuard',c.ranges.mid,'hifuri',120):set('breakGuard',c.ranges.far,ready('charged')?'charged':'hiyoku',150);
+ if(camping&&ready('hifuri'))return set('flushOut',c.ranges.mid,'hifuri',120);
+ if(ai.closing&&gap<c.ranges.mid)return set('kite',c.ranges.far,'haneya',90);
+ // Otherwise work through mid, far and close in turn, each with its own attack.
+ const order=['mid','far','close'],next=order[(order.indexOf(ai.band??'close')+1)%order.length];
+ ai.band=next;
+ const attack=next==='close'?'haneya':next==='far'?(ready('charged')?'charged':'hiyoku'):'hiyoku';
+ return set(next,c.ranges[next],attack,next==='close'?150:210);
+}
+// Hover at the plan's distance, and slide over her head rather than off-screen.
 function flameBirdCruise(g,t,low,high,targetY=null){
  const ai=t.flameBird,c=FLAME_BIRD,f=g.frame,p=g.p;
  const side=Math.sign(t.x-p.x)||(ai.index%2?1:-1);
- let wanted=p.x+side*(c.keep+40*Math.sin(f*.021+ai.index*2.1));
- if(wanted<low+60||wanted>high-60)wanted=p.x-side*c.keep;
+ const keep=ai.plan?.range??c.ranges.mid;
+ let wanted=p.x+side*(keep+20*Math.sin(f*.021+ai.index*2.1));
+ if(wanted<low+60||wanted>high-60)wanted=p.x-side*keep;
  const others=flameBirds(g).filter(e=>e!==t&&e.hp>0);
  for(const o of others)if(Math.abs(o.x-wanted)<260)wanted+=Math.sign(wanted-o.x||1)*(260-Math.abs(o.x-wanted));
  const speed=c.cruise*DT*(ai.dartUntil>f?1.35:1);
@@ -294,6 +317,69 @@ function fireWingImage(wing,length,height,frame){
  fireWingCache.set(key,cv);
  return cv;
 }
+// The bird cel split into far wing, body and near wing so the wings can beat
+// about the shoulders. Points are in the 470-wide flame-bird.webp.
+const FLAME_BIRD_RIG=(()=>{
+ const k=470/1347,at=([x,y])=>[(x-146)*k,(y-11)*k];
+ return {
+  near:{pivot:at([650,520]),poly:[[600,480],[560,400],[620,250],[760,90],[1000,0],[1536,0],[1536,330],[1300,520],[1050,640],[860,660],[700,590]].map(at)},
+  far:{pivot:at([540,420]),poly:[[190,40],[600,20],[640,180],[600,330],[560,420],[470,430],[400,392],[300,384],[220,330],[180,200]].map(at)},
+  keep:52*k*3.2
+ };
+})();
+const flameBirdLayers=new WeakMap();
+function flameBirdRig(image){
+ if(typeof document==='undefined')return null;
+ let rig=flameBirdLayers.get(image);
+ if(rig)return rig;
+ const make=()=>{const cv=document.createElement('canvas');cv.width=image.width;cv.height=image.height;return cv;};
+ const path=(c,poly)=>{c.beginPath();poly.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();};
+ const R=FLAME_BIRD_RIG,layer=(part,minus)=>{
+  const cv=make(),c=cv.getContext('2d');
+  c.drawImage(image,0,0);c.globalCompositeOperation='destination-in';c.filter='blur(1.5px)';
+  path(c,part.poly);c.fill();c.filter='none';
+  if(minus){c.globalCompositeOperation='destination-out';path(c,minus.poly);c.fill();}
+  return cv;
+ };
+ const near=layer(R.near),far=layer(R.far,R.near);
+ // Body: everything but the wings, keeping the wing roots around each
+ // shoulder so no gap opens when the wings swing.
+ const body=make(),b=body.getContext('2d');
+ b.drawImage(image,0,0);b.globalCompositeOperation='destination-out';b.filter='blur(1.5px)';
+ for(const part of [R.near,R.far]){
+  b.save();path(b,part.poly);b.clip();
+  b.beginPath();b.rect(0,0,image.width,image.height);b.arc(part.pivot[0],part.pivot[1],R.keep,0,Math.PI*2,true);b.fill('evenodd');
+  b.restore();
+ }
+ b.filter='none';
+ rig={near,far,body};flameBirdLayers.set(image,rig);return rig;
+}
+// Wing angles (radians, art facing left; positive swings the wing down) and
+// body pitch for each state. Hovering copies a kestrel: body pitched head-up,
+// fast deep beats, the body lifting a touch on each downstroke.
+function flameBirdPose(ai,f,t){
+ const m=ai.move,age=m?f-m.start:0;
+ const beat=(period,phase=0)=>Math.sin((f+ai.index*5)*2*Math.PI/period+phase);
+ switch(ai.state){
+  case 'tell':{
+   const u=clamp(age/(m?.charged?FLAME_BIRD.charged.tell:m?.id==='hifuri'?FLAME_BIRD.hifuri.climb:FLAME_BIRD.hiyoku.tell),0,1);
+   return {near:-.25-.35*u,far:-.15-.3*u,pitch:.2+.1*u,bob:0};
+  }
+  case 'flap':case 'shoot':{
+   const u=clamp(age-(m?.charged?FLAME_BIRD.charged.tell:FLAME_BIRD.hiyoku.tell),0,8)/8;
+   const k=ai.state==='shoot'?.5+.5*beat(10):u;
+   return {near:-.5+1.3*k,far:-.4+1.1*k,pitch:.12,bob:-3*k};
+  }
+  case 'pass':return {near:.15+.35*beat(20),far:.1+.3*beat(20,-.3),pitch:-.05,bob:2*beat(20,Math.PI/2)};
+  case 'swoop':return {near:.05+.12*beat(24),far:.05+.1*beat(24),pitch:.02,bob:0};
+  case 'hit':return {near:.6,far:.5,pitch:-.25,bob:0};
+  case 'frozen':case 'downed':return {near:.75,far:.6,pitch:-.45,bob:0};
+  default:{
+   const w=beat(14),s=beat(14,-.35);
+   return {near:.12+.58*w,far:.1+.45*s,pitch:.3,bob:-3*Math.cos((f+ai.index*5)*2*Math.PI/14)};
+  }
+ }
+}
 function paintFlameBird(c,g,t,offset){
  const ai=t.flameBird,f=g.frame,image=art.flameBird?.idle?.image;
  const x=t.x-offset,cy=FLOOR-t.y-FLAME_BIRD.height/2;
@@ -303,18 +389,13 @@ function paintFlameBird(c,g,t,offset){
  const grounded=ai.state==='frozen'||ai.state==='downed';
  ellipse(c,x,FLOOR+4,Math.max(26,64-t.y*.18),5,`rgba(30,20,15,${.35*fade})`);
  const s=FLAME_BIRD.sprite,scale=image?s.width/image.width:1;
- const flap=ai.state==='tell'?0:Math.sin(f*.42+ai.index);
- let tilt=0,squash=grounded?.9:1-.1*Math.max(0,flap);
- if(ai.state==='tell')tilt=-.22;
- if(ai.state==='flap'||ai.state==='shoot')tilt=.16;
- if(ai.state==='swoop')tilt=.12;
- if(ai.state==='pass')tilt=.08;
- if(ai.state==='hit')tilt=-.3*Math.sin(Math.PI*clamp((t.stagger-f)/FLAME_BIRD.flinch,0,1));
- if(grounded)tilt=-.5;
+ const pose=flameBirdPose(ai,f,t);
+ let tilt=pose.pitch;
+ if(ai.state==='hit')tilt=pose.pitch*Math.sin(Math.PI*clamp((t.stagger-f)/FLAME_BIRD.flinch,0,1));
  if(dead)tilt=deathAge*.18;
  c.save();
  c.globalAlpha*=fade;
- c.translate(x,grounded?FLOOR-26:cy);c.scale(t.face>0?-1:1,1);c.rotate(tilt);c.scale(1,squash);
+ c.translate(x,(grounded?FLOOR-26:cy)+pose.bob);c.scale(t.face>0?-1:1,1);c.rotate(tilt);
  // Wing glow while winding up Hiyoku, brighter for the charged wing.
  const m=ai.move;
  if(ai.state==='tell'&&m){
@@ -328,7 +409,15 @@ function paintFlameBird(c,g,t,offset){
  if(image){
   if(ai.iced)c.filter='saturate(.25) hue-rotate(170deg) brightness(1.35)';
   else if(t.flash>f||ai.state==='hit')c.filter='brightness(1.6)';
-  c.drawImage(image,-s.pivot[0]*scale,-s.pivot[1]*scale,image.width*scale,image.height*scale);
+  const rig=flameBirdRig(image);
+  c.save();c.scale(scale,scale);c.translate(-s.pivot[0],-s.pivot[1]);
+  if(rig){
+   const swing=(layer,part,a)=>{c.save();c.translate(...part.pivot);c.rotate(a);c.translate(-part.pivot[0],-part.pivot[1]);c.drawImage(layer,0,0);c.restore();};
+   swing(rig.far,FLAME_BIRD_RIG.far,dead?0:pose.far);
+   c.drawImage(rig.body,0,0);
+   swing(rig.near,FLAME_BIRD_RIG.near,dead?0:pose.near);
+  }else c.drawImage(image,0,0);
+  c.restore();
   c.filter='none';
  }else{
   c.fillStyle='#e0561d';c.beginPath();c.ellipse(0,0,60,26,0,0,Math.PI*2);c.fill();
@@ -437,3 +526,66 @@ function paintFlameShots(c,g,offset){
  c.restore();
 }
 if(typeof module!=='undefined')module.exports={FLAME_BIRD};
+
+// Reina catches fire from fire hits unless she is in fire or ice form. The
+// burn ticks small damage, shows flames on her body, and goes out early if she
+// rolls (dodge), steps into water, or switches to fire or ice form.
+const REINA_BURN=Object.freeze({duration:180,interval:30,rate:.01,floor:.10});
+function startReinaBurn(g){
+ const p=g.p,form=g.currentGem();
+ if(!p.hp||form==='fire'||form==='ice')return false;
+ const fresh=!p.burning;
+ p.burning={until:g.frame+REINA_BURN.duration,next:p.burning?.next??g.frame+REINA_BURN.interval,start:p.burning?.start??g.frame};
+ if(fresh)g.log('Reina is burning');
+ return true;
+}
+function stopReinaBurn(g,why){
+ const p=g.p;if(!p.burning)return false;
+ p.burning=null;
+ if(why&&why!=='timer'&&why!=='defeat'){g.log(why);g.fx?.('dust',p.x,p.floorY??0,{life:16});}
+ return true;
+}
+function updateReinaBurn(g){
+ const p=g.p,b=p.burning,f=g.frame;
+ if(!b)return;
+ if(p.hp<=0){stopReinaBurn(g,'defeat');return;}
+ const form=g.currentGem();
+ if(form==='fire'||form==='ice'){stopReinaBurn(g,form==='ice'?'Ice smothered the flames':'Fire form shrugs off the flames');return;}
+ if(p.move?.id==='dodge'){stopReinaBurn(g,'Rolled out the flames');return;}
+ if(g.ruins?.marsh&&typeof marshWaterAt==='function'&&marshWaterAt(g,p.x)&&heightAboveFloor(p)<10){stopReinaBurn(g,'Water put out the flames');return;}
+ if(f>=b.next){
+  const floor=p.max*REINA_BURN.floor;
+  if(!g.options.heroHP&&p.hp>floor)p.hp=Math.max(floor,Math.round((p.hp-p.max*REINA_BURN.rate)*100)/100);
+  b.next+=REINA_BURN.interval;
+ }
+ if(f>=b.until)stopReinaBurn(g,'timer');
+}
+// Flames from the ground-fire art licking up her legs, waist and shoulder,
+// with embers and a little smoke. Drawn over her sprite.
+function paintReinaBurn(c,g,offset){
+ const p=g.p,b=p.burning;if(!b)return;
+ const img=art.flameBird?.groundBurn?.image;if(!img)return;
+ const f=g.frame,left=b.until-f,fade=clamp(left/30,0,1)*clamp((f-b.start)/6,0,1);
+ const x=p.x-offset,base=FLOOR-p.y;
+ const spots=[[-12,6,52,46],[14,10,48,42],[-6,58,58,50],[10,98,46,40],[-4,128,34,30]];
+ c.save();
+ spots.forEach(([dx,up,w,h],i)=>{
+  const flick=.5+.5*Math.sin(f*.37+i*1.9),sx=(i*271+Math.floor(f/4)%3*90)%(img.width-260);
+  c.globalAlpha=fade*(.55+.45*flick);
+  c.drawImage(img,sx,0,260,img.height,x+dx*p.face-w/2,base-up-h*(1+.15*flick),w,h*(1+.15*flick));
+ });
+ c.globalAlpha=fade;
+ for(let i=0;i<6;i++){
+  const u=((f*.025+i/6)%1),ex=x+Math.sin(i*2.7+f*.05)*18,ey=base-30-u*130;
+  ellipse(c,ex,ey,1.8,1.8,`rgba(255,${170+i*12},70,${.85*(1-u)})`);
+ }
+ for(let i=0;i<3;i++){
+  const u=((f*.012+i/3)%1);
+  c.fillStyle=`rgba(70,55,50,${.18*(1-u)*fade})`;c.beginPath();c.arc(x+Math.sin(i*3+f*.03)*10,base-140-u*60,8+u*14,0,Math.PI*2);c.fill();
+ }
+ c.restore();
+ // Label sits above the sap label if both apply.
+ const lift=p.ringoStuck?24:0;
+ bar(c,x-26,base-REINA_STANDING_HEIGHT-30-lift,52,clamp(left/REINA_BURN.duration,0,1),'#ff7a1a');
+ text(c,'BURNING',x,base-REINA_STANDING_HEIGHT-39-lift,11,'#ffd9a8','center',true);
+}

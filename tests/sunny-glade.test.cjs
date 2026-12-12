@@ -10,7 +10,7 @@ const script=externalScripts.join('\n')+'\n'+html.split('<script>')[1].split('</
 const context={Math:Object.create(Math)};
 const flameCanvas={getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})};
 vm.runInNewContext(script.split("const $=q=>")[0]+
- '\nthis.gladeAPI={HERO_LAUNCHER_ARMS,Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY,RUINS,RUINS_AREAS,ruinsWorld,paint,makeSpirit,startSpiritMove,beginSpiritPossession,spiritPlayerHit,updateSpiritProjectiles,spiritUntouchable,spiritShotGlow,SPIRIT,awakeGuardian,startGuardianAttack,STATUE_GUARDIAN,guardianPose,renderEnemyBehindHero,guardianLimitReina,guardianTravel,GUARDIAN_BODY};',context);
+ '\nthis.gladeAPI={flameBirdPlan,flameBirdReadReina,HERO_LAUNCHER_ARMS,Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY,RUINS,RUINS_AREAS,ruinsWorld,paint,makeSpirit,startSpiritMove,beginSpiritPossession,spiritPlayerHit,updateSpiritProjectiles,spiritUntouchable,spiritShotGlow,SPIRIT,awakeGuardian,startGuardianAttack,STATUE_GUARDIAN,guardianPose,renderEnemyBehindHero,guardianLimitReina,guardianTravel,GUARDIAN_BODY};',context);
 const {Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY}=context.gladeAPI;
 
 function practice(gem,gap=116){
@@ -4816,6 +4816,21 @@ test('Ringo Oni stops beside a knocked-down Reina instead of standing on her',()
  assert(Math.abs(g.d.x-px)>=90,'Ringo keeps a lying-body gap');
  g.p.down=0;g.p.hp=0;g.d.x=px-10;g.limitRingoBody(px);
  assert.equal(g.p.x,px);assert(g.d.x<px);
+});
+
+test('Enchō picks its attack from what Reina is doing and keeps changing its range',()=>{
+ const make=()=>{const g=new Glade({start:'arena',practiceEnemy:'flameBird',ai:'live'});g.p.x=1500;g.d.x=1830;g.d.flameBird.enteredAt=-999;return g;};
+ const plan=g=>{context.gladeAPI.flameBirdReadReina(g,g.d);return context.gladeAPI.flameBirdPlan(g,g.d);};
+ let g=make();g.p.y=80;g.p.vy=200;assert.equal(plan(g).attack,'haneya','airborne Reina gets feathers');
+ g=make();g.d.x=g.p.x+40;assert.equal(plan(g).attack,'haneya','directly underneath gets feathers');
+ g=make();g.input.guard=true;assert.equal(plan(g).attack,'hifuri','guarding gets the flyover');
+ g=make();g.input.guard=true;g.d.flameBird.ready.hifuri=g.frame+999;assert.equal(plan(g).attack,'charged','guarding with Hifuri cooling gets the charged wing');
+ g=make();g.d.flameBird.hurtAt=g.frame;const r=plan(g);assert.equal(r.id,'retreat');assert.equal(r.range,500);
+ g=make();g.p.speed=300;g.d.x=g.p.x+250;assert.equal(plan(g).id,'kite');
+ g=make();plan(g);g.frame+=120;g.d.flameBird.plan.until=g.frame;assert.equal(plan(g).attack,'hifuri','standing still too long gets flushed out');
+ g=make();g.d.flameBird.ready.hifuri=1e9;const ranges=[];
+ for(let i=0;i<3;i++){g.d.flameBird.plan=null;g.p.x+=200*(i%2?1:-1);ranges.push(plan(g).range);}
+ assert.equal(new Set(ranges).size,3,'cycles through close, mid and far');
 });
 
 test('Empty sap lasts six seconds, and stepping in near expiry starts a fresh three-second lock',()=>{

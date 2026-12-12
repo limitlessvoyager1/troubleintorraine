@@ -2783,6 +2783,7 @@ class Glade{
  activate(type){
   if(type==='ice')stopReinaBleed(this,'ice');
   if(type==='fire')cureSnakeVenom(this,'fire');
+  if(type==='fire'||type==='ice')stopReinaBurn(this,type==='ice'?'Ice smothered the flames':'Fire form shrugs off the flames');
   this.cancelMetalLift();this.cancelManipulation();this.chargeGesture=null;this.comboLink=null;
   if(type!=='magnetic'){
    this.clearJiraiOrbs(true);this.clearHikiyose();
@@ -3711,6 +3712,7 @@ class Glade{
   amount=Math.round(amount*100)/100;
   if(which==='hero'&&amount>0&&!source?.tree&&source?.owner!==this.d)p.ringoOtherHit=this.frame+RINGO_ONI.flinchGap;
   if(which==='hero'&&amount>0&&sneezeActing(p))this.endSneezeBeat(p.sneeze);
+  if(which==='hero'&&amount>0&&element==='fire')startReinaBurn(this);
   if(which==='hero'&&amount>0&&this.ruins?.hang)this.ruins.release(this);
   if(target.jacket){target.jacket.move=null;target.jacket.state='hit';}
   if(target.flameBird)flameBirdHurt(this,target,amount,element);
@@ -9456,7 +9458,7 @@ class Glade{
   this.holdKnockdownLanding();
   if(this.d.tree||this.ringoSeeds.length||this.ringoSap.length)this.ringoSwordContact(this.p.move);
   this.updateRingoSeeds();
-  updateFlameShots(this);
+  updateFlameShots(this);updateReinaBurn(this);
   this.interceptHeavyMissiles();
   if(this.currentGem()==='earth')this.earthGroundUpdate(previousY,previousX);
   this.updateEarthTerrain();
@@ -17308,6 +17310,7 @@ function paint(c,g,settings={}){
  }
  if(!colossusPinned(g))paintMarshActor(c,g,g.p,()=>paintHero(c,g,offset));
  if(g.p.ringoStuck)paintSapGrip(c,g,offset);
+ if(g.p.burning)paintReinaBurn(c,g,offset);
  c.restore();
  paintSpiritPossession(c,g,offset,true);
  if(g.ruins)paintSnakeVenom(c,g,offset);
