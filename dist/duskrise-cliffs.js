@@ -8,7 +8,7 @@ const CLIFF_ROOMS = [
       cliffShelf(180,380,890),cliffShelf(360,620,750),cliffShelf(600,760,600),cliffShelf(745,1120,455)],
     exit:[1040,455,1]},
   {name:'Windcut Traverse', hint:'Head left along the shelf. Jump the gap or take the lower route.',
-    start:[1040,405], bottom:540,
+    start:[1040,405], bottom:540, kestrel:[811,405],
     shelves:[cliffShelf(650,1120,405),cliffShelf(0,540,405),cliffShelf(480,702,520)],
     back:[1092,405,0,950,455], exit:[70,405,2]},
   {name:'Twilight Cavern', hint:'Descend, cross the cavern, then climb toward the light. Watch for falling stone.',
@@ -24,7 +24,7 @@ const cliffClamp = (value, lo, hi) => Math.min(hi,Math.max(lo,value));
 const cliffMix = (a,b,t) => a + (b-a)*t;
 
 class DuskriseCliffs {
-  constructor(makeEncounter=null) { this.makeEncounter=makeEncounter;this.ramDefeated=false;this.enter(0); }
+  constructor(makeEncounter=null,index=0) { this.makeEncounter=makeEncounter;this.ramDefeated=false;this.kestrelDefeated=false;this.enter(index); }
   enter(index,x,y) {
     this.index=index;
     this.room=CLIFF_ROOMS[index];
@@ -38,6 +38,7 @@ class DuskriseCliffs {
     this.cleared=false;
     this.camera=this.viewY();
     this.ram=!this.ramDefeated&&this.room.ram&&this.makeEncounter?this.makeEncounter(this):null;
+    this.kestrel=!this.kestrelDefeated&&this.room.kestrel&&this.makeEncounter?this.makeEncounter(this,'kestrel'):null;
     this.boss=index===3?{x:810,hp:100,face:-1,phase:'approach',timer:0,flash:0}:null;
   }
   viewY() {
@@ -58,7 +59,7 @@ class DuskriseCliffs {
   tick(dt,input) {
     const p=this.hero;
     this.time+=dt;
-    if(input.restart){this.ramDefeated=false;this.enter(this.cleared?0:this.index);return;}
+    if(input.restart){this.ramDefeated=this.kestrelDefeated=false;this.enter(this.cleared?0:this.index);return;}
     if(this.cleared)return;
     for(const key of ['swing','dodge','hurt','guard','ramDown'])p[key]=Math.max(0,p[key]-dt);
     for(const [shelf,left] of this.floorState)this.floorState.set(shelf,left-dt);
@@ -117,6 +118,7 @@ class DuskriseCliffs {
     if(this.boss)this.tickBoss(dt);
     if(this.hero!==p)return;
     this.ram?.tick();
+    this.kestrel?.tick();
     if(this.hero!==p)return;
     this.camera=cliffMix(this.camera,this.viewY(),Math.min(1,dt*8));
     const portal=[this.room.exit,this.room.back].find(link=>link&&Math.abs(p.x-link[0])<44&&p.ground?.y===link[1]);
@@ -160,9 +162,10 @@ if(typeof module!=='undefined')module.exports={DuskriseCliffs,CLIFF_ROOMS};
 
 
 // Cliff rooms use screen-down coordinates and their own hero controller.
-// This adapter lets the same ram AI run on their shelves and report hits to that controller.
-function makeDuskriseRamEncounter(game){
-  const [spawnX,base]=game.room.ram,hero=game.hero;
+// This adapter lets the shared cliff enemy AI run on the same shelves.
+function makeDuskriseRamEncounter(game,kind='ram'){
+  const flying=kind==='kestrel';
+  const [spawnX,base]=game.room[kind],hero=game.hero;
   const worldX=x=>W+x;
   const localY=y=>base-y;
   const ground=game.room.shelves.map(s=>({left:s.left,right:s.right,top:localY(s.y),shelf:s}));
@@ -173,6 +176,13 @@ function makeDuskriseRamEncounter(game){
     ruins:{solids:()=>ground.filter(s=>(game.floorState.get(s.shelf)??1)>0),
       ledgeTop:s=>s.top},
     earthBarrier:()=>null,
+    // The bird can rise through the foreground outside either side of the combat lane.
+    kestrelLowerEntry:p=>cliffClamp(p.x+(p.x<W*1.5?145:-145),W+60,2*W-60),
+    kestrelFloor(x,y){
+      const local=x-W;
+      const floors=ground.filter(s=>local>=s.left&&local<=s.right&&s.top<=y+8);
+      return Math.max(-170,...floors.map(s=>s.top));
+    },
     travel(t,speed,low,high){t.speed=speed;t.x=cliffClamp(t.x+speed/60,low,high);},
     physics(t,low,high){t.x=cliffClamp(t.x+t.recoil/60,low,high);t.recoil*=.82;},
     fx(kind,x,y){if(kind==='dust')effects.push({x:x-W,y:base-y,at:this.frame});},
@@ -193,25 +203,27 @@ function makeDuskriseRamEncounter(game){
       if(!hero.hp)game.enter(game.index);
     }
   };
-  const actor=makeMountainRam(engine,worldX(spawnX));
+  const actor=(flying?makeKestrel:makeMountainRam)(engine,worldX(spawnX));
   return {actor,engine,
     tick(){
       engine.frame++;
       hero.ramAge++;
-      Object.assign(engine.p,{x:worldX(hero.x),y:localY(hero.y),vy:-hero.vy,face:hero.face,
+      Object.assign(engine.p,{x:worldX(hero.x),y:localY(hero.y),vy:-hero.vy,face:hero.face,speed:hero.vx,
         hp:hero.hp,down:hero.ramDown?Infinity:0,floorY:hero.ground?localY(hero.ground.y):-Infinity});
       const ahead=(actor.x-engine.p.x)*hero.face;
-      if(actor.hp>0&&!hero.ramSwingHit&&hero.swing>.13&&hero.swing<.23&&
-         ahead>=0&&ahead<MOUNTAIN_RAM.radius+65&&Math.abs(engine.p.y-actor.y)<85){
+      if(actor.hp>0&&!kestrelHidden(actor)&&!hero.ramSwingHit&&hero.swing>.13&&hero.swing<.23&&
+         ahead>=0&&ahead<(flying?KESTREL:MOUNTAIN_RAM).radius+65&&Math.abs(engine.p.y-actor.y)<85){
         hero.ramSwingHit=true;actor.hp=Math.max(0,actor.hp-18);
         actor.stagger=actor.flash=engine.frame+12;actor.recoil=hero.face*138;hitAt=engine.frame;
-        if(!actor.hp){actor.defeatAt=engine.frame;game.ramDefeated=true;}
+        if(!actor.hp){actor.defeatAt=engine.frame;game[kind+'Defeated']=true;}
       }
-      updateMountainRam(engine,actor);
+      if(flying)updateKestrel(engine,actor);else updateMountainRam(engine,actor);
       while(effects.length&&engine.frame-effects[0].at>=21)effects.shift();
     },
     paint(c){
-      c.save();c.translate(0,base-FLOOR);paintMountainRam(c,engine,actor,W,true);c.restore();
+      c.save();c.translate(0,base-FLOOR);
+      if(flying)paintKestrel(c,engine,actor,W,.68);else paintMountainRam(c,engine,actor,W,true);
+      c.restore();
       for(const e of effects){
         const age=engine.frame-e.at,u=age/21;
         ellipse(c,e.x,e.y-3-u*9,9+u*20,3+u*6,'rgba(215,190,175,'+(.45*(1-u))+')');
@@ -221,8 +233,8 @@ function makeDuskriseRamEncounter(game){
   };
 }
 
-function startDuskrise(canvas, assets, renderSprite) {
-  const game=new DuskriseCliffs(makeDuskriseRamEncounter), c=canvas.getContext('2d');
+function startDuskrise(canvas, assets, renderSprite,index=0) {
+  const game=new DuskriseCliffs(makeDuskriseRamEncounter,index), c=canvas.getContext('2d');
   const backgrounds=CLIFF_ROOMS.map((_,index)=>{
     const image=new Image();
     image.src='duskrise-'+(index+1)+'.png';
@@ -361,6 +373,7 @@ function startDuskrise(canvas, assets, renderSprite) {
       }
     }
     game.ram?.paint(c);
+    game.kestrel?.paint(c);
     if(p.ledge)ledgePose(p);
     else{
       const supine=p.ramDown&&p.ground&&p.ramAge>=3;
@@ -385,10 +398,11 @@ function startDuskrise(canvas, assets, renderSprite) {
       c.font='bold 17px system-ui';c.fillStyle='#ffdfbb';c.fillText('Summit Guardian',816,44);
       c.fillStyle='#684253';c.fillRect(816,55,256,7);c.fillStyle='#e29367';c.fillRect(816,55,2.56*game.boss.hp,7);
     }
-    if(game.ram?.actor.hp>0){
-      const {actor}=game.ram;
+    const encounter=game.kestrel??game.ram;
+    if(encounter?.actor.hp>0){
+      const {actor}=encounter;
       c.textAlign='left';c.fillStyle='#211829e8';c.fillRect(800,18,296,60);
-      c.font='bold 17px system-ui';c.fillStyle='#ffdfbb';c.fillText('Mountain Ram',816,44);
+      c.font='bold 17px system-ui';c.fillStyle='#ffdfbb';c.fillText(actor.kestrel?'Duskrise Kestrel':'Mountain Ram',816,44);
       c.fillStyle='#684253';c.fillRect(816,55,256,7);c.fillStyle='#e29367';c.fillRect(816,55,256*actor.hp/actor.max,7);
     }
     c.fillStyle='#211829e8';c.fillRect(20,580,1080,36);c.fillStyle='#ffdfbb';c.textAlign='center';

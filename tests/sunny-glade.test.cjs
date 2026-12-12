@@ -6507,3 +6507,79 @@ test('Duskrise ram uses the quicker stomp and grounded supine reaction, and take
   for(let i=0;i<frames;i++)game.tick(1/60,{});
  }
 });
+
+test('Duskrise Kestrel fires up to three gusts on separate downbeats and can hit with a tracked talon pass',()=>{
+ const {kestrelStart}=vm.runInNewContext('({kestrelStart})',context);
+ const arena=new Glade({start:'arena',practiceEnemy:'kestrel',ai:'idle'}),bird=arena.d;
+ arena.p.x=bird.x-354;
+ const m=kestrelStart(arena,bird,'gust');
+ assert.equal(m.shots,3);
+ const launch=[];
+ let previous;
+ for(let i=0;i<75;i++){
+  arena.tick();
+  if(bird.kestrel.flapAt!==previous){previous=bird.kestrel.flapAt;if(previous!==undefined)launch.push(previous);}
+ }
+ assert.equal(launch.length,3);
+ assert(launch[2]-launch[0]<180);
+ assert(arena.timeline.some(h=>h.move==='Kestrel · Wind Gust'));
+ arena.p.x=bird.x-158;arena.p.hp=100;
+ bird.y=163;
+ kestrelStart(arena,bird,'talons');
+ ticks(arena,42);
+ assert(arena.timeline.some(h=>h.move==='Kestrel · Talon Swipe'));
+});
+
+test('Kestrel burns off Fire and Earth holds it in a hover; Storm deals half damage',()=>{
+ const g=new Glade({start:'arena',practiceEnemy:'kestrel',ai:'idle'}),bird=g.d;
+ g.applyDamage(bird,10,0,1,'Test Storm',0,'storm');
+ assert.equal(bird.hp,bird.max-5);
+ g.applyDamage(bird,10,0,1,'Test Fire',0,'fire');
+ assert.equal(bird.hp,bird.max-20);
+ const x=bird.x;
+ ticks(g,20);assert.equal(bird.kestrel.phase,'burning');assert.notEqual(bird.x,x);
+ g.applyDamage(bird,10,0,1,'Test Earth',0,'earth',0,{earthMove:true});
+ assert.equal(bird.hp,bird.max-35);
+ const weightedX=bird.x;
+ ticks(g,70);assert.equal(bird.x,weightedX);assert.equal(bird.kestrel.phase,'weighted');assert(bird.y>=24&&bird.y<37);
+ ticks(g,75);assert.equal(bird.kestrel.phase,'cruise');
+});
+
+test('Kestrel leaves the room, then returns from distinct high and low approach lanes',()=>{
+ const {kestrelStart}=vm.runInNewContext('({kestrelStart})',context);
+ const g=new Glade({start:'arena',practiceEnemy:'kestrel',ai:'idle'}),bird=g.d;
+ const lanes=['top','lowLeft','right'];
+ for(const edge of lanes){
+  const move=kestrelStart(g,bird,'reentry');move.edge=edge;
+  for(let i=0;i<150&&bird.kestrel.phase!=='offscreen';i++)g.tick();
+  assert.equal(bird.kestrel.phase,'offscreen');
+  assert(!g.visibleEnemies().includes(bird));
+  assert.equal(g.applyDamage(bird,8,0,1,'Test Fire',0,'fire'),false);
+  for(let i=0;i<50&&bird.kestrel.phase!=='reentry';i++)g.tick();
+  assert.equal(bird.kestrel.phase,'reentry');
+  if(edge==='top')assert(bird.y>600);
+  if(edge==='lowLeft')assert(bird.x<1120&&bird.y<65);
+  if(edge==='right')assert(bird.x>2240);
+  ticks(g,72);
+ }
+});
+
+test('Windcut Traverse starts the shared Kestrel encounter',()=>{
+ const {DuskriseCliffs,makeDuskriseRamEncounter}=vm.runInNewContext('({DuskriseCliffs,makeDuskriseRamEncounter})',context);
+ const game=new DuskriseCliffs(makeDuskriseRamEncounter,1);
+ assert.equal(game.room.name,'Windcut Traverse');
+ assert(game.kestrel.actor.hp>0);
+ for(let i=0;i<130;i++)game.tick(1/60,{});
+ assert(game.kestrel.actor.kestrel.ready>=0);
+});
+
+test('The cliff Kestrel can approach from below the viewport and climb into the fight',()=>{
+ const {DuskriseCliffs,makeDuskriseRamEncounter,kestrelStart}=vm.runInNewContext('({DuskriseCliffs,makeDuskriseRamEncounter,kestrelStart})',context);
+ const g=new DuskriseCliffs(makeDuskriseRamEncounter,1),{actor,engine}=g.kestrel;
+ const action=kestrelStart(engine,actor,'reentry');
+ action.edge='bottom';action.entryX=engine.kestrelLowerEntry(engine.p);
+ for(let i=0;i<190&&actor.kestrel.phase!=='reentry';i++)g.tick(1/60,{});
+ assert.equal(actor.kestrel.phase,'reentry');assert(actor.y<-300);
+ for(let i=0;i<40&&actor.kestrel.phase==='reentry';i++)g.tick(1/60,{});
+ assert(actor.y>0);
+});
