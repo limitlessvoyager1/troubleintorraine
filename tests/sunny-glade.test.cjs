@@ -6033,9 +6033,9 @@ test('Vine Swipes warn first and each of the three active swipes can land once',
  const [g,e]=plantTestGame(0,129);
  assert.ok(startMarshPlantMove(g,e,'swipe'));
  plantTestTicks(g,22);assert.equal(g.p.hp,100);assert.equal(marshPlantHitbox(g,e),null);
- g.tick();assert.equal(g.p.hp,93);
- plantTestTicks(g,12);assert.equal(g.p.hp,86);
- plantTestTicks(g,12);assert.equal(g.p.hp,79);assert.equal(e.x,PLANT_TEST_WIDTH+770);
+ g.tick();assert.equal(g.p.hp,97);
+ plantTestTicks(g,12);assert.equal(g.p.hp,94);
+ plantTestTicks(g,12);assert.equal(g.p.hp,91);assert.equal(e.x,PLANT_TEST_WIDTH+770);
  assert.ok(!g.p.snakeVenom);
 });
 test('Snare pulls Reina toward the plant, then bites and releases her',()=>{
@@ -6043,17 +6043,17 @@ test('Snare pulls Reina toward the plant, then bites and releases her',()=>{
  assert.ok(startMarshPlantMove(g,e,'snare'));
  plantTestTicks(g,32);assert.ok(g.ruins.plantHold);assert.equal(g.p.hp,100);
  plantTestTicks(g,12);assert.ok(g.p.x>e.x-169&&g.p.x<e.x-65);
- plantTestTicks(g,13);assert.equal(g.ruins.plantHold,null);assert.equal(g.p.hp,81);
+ plantTestTicks(g,13);assert.equal(g.ruins.plantHold,null);assert.equal(g.p.hp,86);
 });
 test('Poison Spew grows forward and a hit applies the existing venom status',()=>{
  const [g,e]=plantTestGame(1,224);
  assert.ok(startMarshPlantMove(g,e,'spew'));
  plantTestTicks(g,42);assert.equal(g.p.hp,100);
- plantTestTicks(g,12);assert.equal(g.p.hp,88);assert.equal(g.p.snakeVenom.stacks,1);
+ plantTestTicks(g,12);assert.equal(g.p.hp,92);assert.equal(g.p.snakeVenom.stacks,1);
  g.activate('fire');assert.equal(g.p.snakeVenom,undefined);
 });
 test('Poisonous Swipes, Toxic Snap and Toxic Snare each apply venom on contact',()=>{
- for(const [move,reach,frames,damage] of [['swipe',129,23,7],['snap',75,17,22],['snare',160,57,23]]){
+ for(const [move,reach,frames,damage] of [['swipe',129,23,3],['snap',75,17,14],['snare',160,57,18]]){
   const [g,e]=plantTestGame(1,reach);
   assert.ok(startMarshPlantMove(g,e,move));
   plantTestTicks(g,frames);assert.equal(g.p.hp,100-damage,move);assert.equal(g.p.snakeVenom.stacks,1,move);

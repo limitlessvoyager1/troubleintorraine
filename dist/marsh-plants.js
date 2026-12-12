@@ -3,10 +3,10 @@ const MARSH_PLANTS=Object.freeze({
  poisonous:{name:'Poisonous Plant',hp:115,color:'172,225,96',toxic:true}
 });
 const MARSH_PLANT_MOVES=Object.freeze({
- swipe:{label:'Vine Swipe',tell:23,active:5,recover:36,reach:188,damage:.07,cooldown:97},
- snare:{label:'Vine Snare',tell:32,active:6,recover:47,reach:226,damage:.19,cooldown:157},
- snap:{label:'Snap',tell:17,active:6,recover:31,reach:102,damage:.13,cooldown:73},
- spew:{label:'Poison Spew',tell:39,active:22,recover:46,reach:334,damage:.12,cooldown:160}
+ swipe:{label:'Vine Swipe',tell:23,active:5,recover:36,reach:188,damage:.03,cooldown:97},
+ snare:{label:'Vine Snare',tell:32,active:6,recover:47,reach:226,damage:.14,cooldown:157},
+ snap:{label:'Snap',tell:17,active:6,recover:31,reach:102,damage:.10,cooldown:73},
+ spew:{label:'Poison Spew',tell:39,active:22,recover:46,reach:334,damage:.08,cooldown:160}
 });
 const MARSH_PLANT_PULL=25;
 // Reina stops at the edge of the plant's stalk and leaves instead of walking
@@ -108,7 +108,8 @@ function tickMarshPlant(g,e){
  }
  const m=MARSH_PLANT_MOVES[a.id],age=f-a.at-m.tell;
  const active=a.id==='swipe'?24+m.active:m.active;
- if(age>=active+m.recover){q.attack=null;q.decision=f+12;return;}
+ // A short rest after every attack gives Reina a window to answer back.
+ if(age>=active+m.recover){q.attack=null;q.decision=f+45;return;}
  if(age===0||a.id==='swipe'&&age>0&&age<=24&&age%12===0)
   g.sound?.(a.id==='snap'?'marshSnap':a.id==='spew'?'marshBubbles':'snakeRattle',a.dir*.25);
  const box=marshPlantHitbox(g,e);
@@ -123,7 +124,7 @@ function tickMarshPlant(g,e){
   return;
  }
  const toxic=MARSH_PLANTS[q.variety].toxic;
- const damage=m.damage+(toxic&&a.id==='snap'?.09:0);
+ const damage=m.damage+(toxic&&a.id==='snap'?.04:0);
  marshPlantContact(g,e,a,damage,plantMoveName(e,a.id),toxic,a.id==='snap'?270:56);
 }
 function hurtMarshPlant(g,e,raw,move,element){
