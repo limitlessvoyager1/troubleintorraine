@@ -1,10 +1,12 @@
 # Trouble in Torraine
 
-Playtest build 134 includes Sunny Glade, Sunmirror Lake, Overgrown Ruins, and Mirkmire Marsh. Mirkmire Marsh includes the Carnivorous Plant and Poisonous Plant encounters.
+The playtest includes Sunny Glade, Sunmirror Lake, Overgrown Ruins, Mirkmire Marsh, and the four-screen Treetops level. Mirkmire Marsh includes the Carnivorous Plant and Poisonous Plant encounters.
 
 ## Run locally
 
 Open `dist/index.html` in a browser with all of `dist/` available. For localhost playback, run `python3 -m http.server 8000`, then open `http://localhost:8000/dist/`.
+
+Open `dist/?level=treetops&checkpoint=1` from the local server to start Treetops, or choose it from the developer panel. Checkpoint 3 starts the Terror-dactyl encounter in Crown Crossing.
 
 ## Project files
 
@@ -15,4 +17,4 @@ Open `dist/index.html` in a browser with all of `dist/` available. For localhost
 - `tests/sunny-glade.test.cjs` covers gameplay. Run `node --test tests/*.test.cjs`.
 - `ELEMENTAL-EFFECTS.md` documents the current visual requirements.
 
-Synced with playtest build 134, source revision `7953b4a64ec5b931e21670460960e5ff6aecd9c3`.
+Treetops and the Terror-dactyl encounter were synced from playtest build 141.

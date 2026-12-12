@@ -79,13 +79,14 @@ summary{cursor:pointer;color:var(--light)}
  <fieldset>
   <legend>Starting setup</legend>
   <div class="grid">
-   <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option></select></label>
+   <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option><option value="treetops">Treetops</option></select></label>
    <label class="control">Starting gem<select data-setting="gem"><option value="normal">Regular</option><option value="fire">Fire</option><option value="ice">Ice</option><option value="storm">Storm</option><option value="magnetic">Magnetic</option><option value="earth">Earth</option></select></label>
    <label class="control">Gem duration<select data-setting="gemTime"><option value="standard">Standard</option><option value="unlimited">Unlimited</option></select></label>
    <label class="control">Starting screen<select id="glade-start" data-setting="start"><option value="entry">Woodland Entrance</option><option value="arena">Streamside Clearing</option><option value="lake">Sunmirror Lake</option></select></label>
    <label class="control">Ruins rules<select id="ruins-mode" data-setting="ruinsMode" disabled><option value="ruins-test">Playtest</option><option value="ruins">Story rules</option></select></label>
    <label class="control">Ruins playtest checkpoint<select id="ruins-checkpoint" data-setting="ruinsArea" disabled></select></label>
    <label class="control">Marsh checkpoint<select id="marsh-checkpoint" data-setting="marshArea" disabled><option value="0">Sedgebank Approach</option><option value="1">Drowned Cypress</option><option value="2">Colossus Basin</option></select></label>
+   <label class="control">Treetops checkpoint<select id="treetops-checkpoint" data-setting="treetopsArea" disabled></select></label>
    <label class="check"><input id="marsh-debug" type="checkbox" data-setting="marshDebug" disabled> Marsh debug overlay (F3)</label>
    <label class="control">Marsh difficulty<select id="marsh-difficulty" data-setting="marshDifficulty" disabled><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
    <label class="control">Venom Snake difficulty<select id="snake-difficulty" data-setting="snakeDifficulty" disabled><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
@@ -136,6 +137,8 @@ summary{cursor:pointer;color:var(--light)}
 <script src="marsh-platforms.js"></script>
 <script src="marsh-plants.js"></script>
 <script src="mirkmire-marsh.js"></script>
+<script src="terror-dactyl.js"></script>
+<script src="treetops.js"></script>
 <script src="hero-launchers.js"></script>
 <script src="flame-bird.js"></script>
 <script src="assets/playtest-134-art-01.js"></script>
@@ -1498,8 +1501,8 @@ const isJirai=m=>m?.form==='magnetic'&&(m.id==='dragon'||m.id==='jiraiThrow');
 const HANPATSU={startup:2,active:20,activeEnd:22,perfect:6,repel:3,palmAt:10,palmEnd:14,cooldown:20,whiff:14};
 const isHanpatsu=m=>m?.form==='magnetic'&&m.id==='dodge';
 const hanpatsuActive=(m,frame)=>isHanpatsu(m)&&!m.hanpatsu&&frame-m.start>=HANPATSU.startup&&frame-m.start<HANPATSU.activeEnd;
-const enemyHeight=actor=>actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
-const enemyRadius=actor=>actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?VENOM_SNAKE.radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?.heavy?CLOCKWORK_HEAVY.radius:actor.kind==='dwarf'?26:38;
+const enemyHeight=actor=>actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
+const enemyRadius=actor=>actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?VENOM_SNAKE.radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?.heavy?CLOCKWORK_HEAVY.radius:actor.kind==='dwarf'?26:38;
 const enemyCenter=actor=>actor.y+enemyHeight(actor)*.56;
 const EARTH_NEW_ART={"earthIdle":{"src":"./earth-idle.webp","scale":0.419192,"px":145.82,"py":395,"renderHeight":166,"support":[[145.82,395]]},"earthWalk0":{"src":"./earth-walk0.webp","scale":0.439153,"px":170.0,"py":377,"renderHeight":166,"support":[[170.0,377]]},"earthWalk1":{"src":"./earth-walk1.webp","scale":0.439153,"px":131.0,"py":377,"renderHeight":166,"support":[[131.0,377]]},"earthWalk2":{"src":"./earth-walk2.webp","scale":0.441489,"px":168.48,"py":375,"renderHeight":166,"support":[[168.48,375]]},"earthRun0":{"src":"./earth-run0.webp","scale":0.439776,"px":182.32,"py":356,"renderHeight":158,"support":[[182.32,356]]},"earthRun1":{"src":"./earth-run1.webp","scale":0.475884,"px":174.9,"py":310,"renderHeight":158,"support":[[174.9,310]]},"earthRun2":{"src":"./earth-run2.webp","scale":0.429348,"px":198.45,"py":367,"renderHeight":158,"support":[[198.45,367]]},"earthJump":{"src":"./earth-jump.webp","scale":0.435606,"px":176.0,"py":263},"earthDraw":{"src":"./earth-draw.webp","scale":0.492114,"px":199.92,"py":316},"earthCut":{"src":"./earth-cut.webp","scale":0.492212,"px":146.19,"py":320},"earthShoulder":{"src":"./earth-shoulder.webp","scale":0.478142,"px":136.3,"py":365},"earthDown":{"src":"./earth-down.webp","scale":0.487421,"px":149.85,"py":317},"earthDrag":{"src":"./earth-drag.webp","scale":0.503425,"px":215.8,"py":291},"earthRaise":{"src":"./earth-raise.webp","scale":0.459799,"px":158.4,"py":397},"earthSpin":{"src":"./earth-spin.webp","scale":0.464387,"px":140.35,"py":350},"earthOverhead":{"src":"./earth-overhead.webp","scale":0.472585,"px":178.08,"py":382},"earthThrust":{"src":"./earth-thrust.webp","scale":0.498339,"px":166.25,"py":300},"earthCleave":{"src":"./earth-cleave.webp","scale":0.459075,"px":161.0,"py":280},"earthSideKick":{"src":"./earth-sidekick.webp","scale":0.442379,"px":198.0,"py":268},"earthStomp":{"src":"./earth-stomp.webp","scale":0.425474,"px":168.81,"py":368},"earthBrace":{"src":"./earth-brace.webp","scale":0.47619,"px":169.52,"py":335},"earthLauncher":{"src":"./earth-launcher.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthRecoil":{"src":"./earth-recoil.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthMeteor":{"src":"./earth-meteor.webp","scale":0.389034,"px":248.39,"py":382}};
 Object.assign(ASSETS.earth,EARTH_NEW_ART);
@@ -1854,6 +1857,7 @@ class Glade{
   this.input={x:0,y:0,run:false,guard:false,jumpHeld:false};
   if(place==='ruins'||place==='ruins-test')this.ruins=new RuinsRun(this,place==='ruins-test');
   if(place==='marsh')this.ruins=new MirkmireRun(this,true);
+  if(place==='treetops')this.ruins=new TreetopsRun(this,true);
  }
  hasEnemy(kind){return ['both','machine','airborne'].includes(this.options.practiceEnemy)||['moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird'].includes(this.options.practiceEnemy)&&kind==='dwarf'||this.options.practiceEnemy===kind;}
  spawnTroll(){this.t={...freshActor(HOME,420,-1),kind:'troll',next:0,rotation:0};}
@@ -2702,7 +2706,7 @@ class Glade{
  moths(){return [this.d,...this.extraMoths].filter(actor=>actor.moth);}
  encounterEnemies(){
   return [this.t,this.d,...this.extraMoths,...this.extraGuards,...this.extraBeetles,...this.extraJackets]
-   .filter(actor=>this.ruins?!actor.ruinsHidden:this.hasEnemy(actor.kind)).concat(this.ruins?.spirits??[],this.ruins?.guardians.filter(e=>!e.guardian.decoy)??[],this.ruins?.snakes??[],this.ruins?.colossi??[],this.ruins?.plants??[]);
+   .filter(actor=>this.ruins?!actor.ruinsHidden:this.hasEnemy(actor.kind)).concat(this.ruins?.spirits??[],this.ruins?.guardians.filter(e=>!e.guardian.decoy)??[],this.ruins?.snakes??[],this.ruins?.colossi??[],this.ruins?.plants??[],this.ruins?.terrorEnemies??[]);
  }
  enemies(){return this.encounterEnemies().filter(actor=>actor.moth?.phase!=='hidden'&&!snakeHidden(actor)&&!colossusHidden(actor));}
  encounterLocked(){return this.encounterEnemies().some(actor=>actor.hp>0);}
@@ -3585,6 +3589,7 @@ class Glade{
   if(target.snake&&!snakeCanBeHit(this,target,move,source))return false;
   if(target.croc)return damageColossus(this,target,raw,force,dir,move,launch,element,source);
   if(target.plant)return hurtMarshPlant(this,target,raw,move,element);
+  if(target.terror?.arrival)return false;
   if(which==='hero'&&this.ruins){
    if(this.ruins.crocHold&&source!==this.ruins.crocHold.e||this.ruins.plantHold&&source!==this.ruins.plantHold.owner)return false;
    if(this.ruins.respawn||this.ruins.possession||this.p.spiritFall||this.ruins.protected>this.frame)return false;
@@ -3845,6 +3850,7 @@ class Glade{
   }
   if(which==='hero'&&this.metalLift&&(p.move!==this.metalLift.move||p.hp<=0))this.cancelMetalLift();
   if(target.snake&&amount>0)snakeTookHit(this,target,dir,element);
+  if(target.terror&&amount>0)terrorReaction(this,target,dir);
   if(target.hp<=0&&target.denjiBerserk)this.endDenjiBerserk(target,true);
   const previous=fireMove?this.effects.findLast(f=>f.kind==='number'&&f.which===which&&f.start===this.frame):null;
   const chainNumbers=this.ruins?.marsh||!this.ruins&&!target.snake&&!source?.snake;
@@ -3853,7 +3859,7 @@ class Glade{
   else if(target.snake||source?.snake)snakeDamageNumber(this,target,amount,which,snakeDamageTop);
   else this.fx('number',target.x,target.y+(which==='hero'?113:enemyHeight(target)),
    {amount:previous?Math.round((previous.amount+amount)*100)/100:amount,which,life:43});
-  this.log((which==='hero'?'Reina':target.snake?'Venom Snake':which==='dwarf'?(target.tree?'Ringo Oni':target.beetle?'Volt Beetle':target.jacket?'Yellow Jacket':target.flightHeight?'Glade Moth':target.machine?'Clockwork':'Dwarf'):'Troll')+' −'+amount+' HP'+(lock?' · HP locked':'')+(knocked?' · knockdown':''),{who:which,damage:amount,force,knocked,move});
+  this.log((which==='hero'?'Reina':target.terror?target.kind:target.snake?'Venom Snake':which==='dwarf'?(target.tree?'Ringo Oni':target.beetle?'Volt Beetle':target.jacket?'Yellow Jacket':target.flightHeight?'Glade Moth':target.machine?'Clockwork':'Dwarf'):'Troll')+' −'+amount+' HP'+(lock?' · HP locked':'')+(knocked?' · knockdown':''),{who:which,damage:amount,force,knocked,move});
   this.last=this.timeline[0];
   return true;
  }
@@ -7920,7 +7926,10 @@ class Glade{
     const speed=this.manipulation||lockedCharge?0:
      this.input.run&&!p.shield&&!(form==='normal'&&p.hienRunSpent)?352:205;
     if(this.input.x&&!(p.denkoSettleUntil>this.frame)&&!p.shield?.held&&!leap&&!this.manipulation&&(!lockedCharge||isIceArrowCharge(this.chargeGesture)||isStormArrowCharge(this.chargeGesture)))p.face=Math.sign(this.input.x);
-    this.travel(p,leap?leap.dir*(leap.form==='fire'?258:232):(form==='earth'&&!onFloor(p)?p.earthJumpDir??0:this.input.x)*speed*rate*(p.shield?HYOHEKI.walk:1)*(this.input.guard?.45:1));
+    const fixedJumpDirection=!this.ruins?.treetops;
+    const direction=form==='earth'&&!onFloor(p)&&fixedJumpDirection?p.earthJumpDir??0:this.input.x;
+    const jumpDirection=fixedJumpDirection?leap?.dir:this.input.x;
+    this.travel(p,leap?jumpDirection*(leap.form==='fire'?258:232):direction*speed*rate*(p.shield?HYOHEKI.walk:1)*(this.input.guard?.45:1));
     if(form==='normal'&&onFloor(p)&&Math.abs(p.speed)>250&&this.frame%7===0){
      this.fx('hienRun',p.x-p.face*19,0,{dir:p.face,life:13});
      this.sound?.('hienStep');
@@ -9501,6 +9510,7 @@ class Glade{
     if(Math.min(q.y,nextY)-height<=43)
      this.meltRingoSap(Math.min(q.x,nextX)-radius,Math.max(q.x,nextX)+radius);
    }
+   if(q.style==='terrorArrow'){tickTerrorArrow(this,q);continue;}
    if(q.style==='voltBolt'){this.updateVoltBolt(q);continue;}
    if(q.tag==='earth'){this.updateEarthShot(q);continue;}
    if(q.style==='jishin'||q.style==='michibiki'){this.updateMagLauncherShot(q);continue;}
@@ -9559,7 +9569,7 @@ class Glade{
   }
   this.projectiles=this.projectiles.filter(q=>q.life>0&&(q.style==='tornado'||q.kurogane&&q.actor||q.x>=0&&q.x<=WORLD&&q.y>=(this.ruins?-240:0)&&q.y<H+80));
   this.updateRingoSap();
-  if(this.ruins){
+  if(this.ruins&&!this.ruins.treetops){
    const ready=!this.ruins.respawn&&this.ruins.protected<=this.frame;
    if(!this.ruins.marsh){
     tickSpiritLanterns(this);
@@ -9630,6 +9640,8 @@ ASSETS.ruins=Object.fromEntries([1,2,3,4].map(number=>[number,{src:'./ruins-temp
 ASSETS.gems={atlas:{src:'./elemental-gems.png'}};
 ASSETS.ruinsProps={archer:{src:'./courtyard-stone-archer.png'}};
 ASSETS.marshProps=Object.fromEntries(['boat','log','stump','dock','hummock','lily','lily-plain'].map(kind=>[kind,{src:'./marsh-prop-'+kind+'.webp'}]));
+ASSETS.treetops=TREETOPS_ART;
+ASSETS.terror=TERROR_ART;
 const art={};
 function advanceShotAim(q,dx){
  if(!q.lowAim)return 0;
@@ -10569,6 +10581,11 @@ function doubleJumpTuck(g){
 function heroPlacement(g,offset){
  const p=g.p,x=p.x-offset,y=FLOOR-p.y;
  const form=p.defeatForm??g.ruins?.possession?.form??p.spiritFall?.form??p.move?.form??g.currentGem(),reaction=knockdownMotion(p,g.frame);
+ const terrorHurt=terrorHurtPose(g,form,reaction);
+ if(terrorHurt){
+  const key=art[form][terrorHurt],mirror=p.face<0;
+  return {key,pose:terrorHurt,form,placedY:y-spriteBottom(key,mirror),x,y,mirror,tilt:0,terrorHurt:true};
+ }
  const sneeze=!reaction&&sneezePose(g);
  const clutch=p.snakeBite&&g.frame-p.snakeBite.f<16&&!reaction&&!p.move;
  const consume=p.snakeCure?.source==='herb'&&g.frame-p.snakeCure.f<24&&!reaction&&!p.move;
@@ -10583,8 +10600,9 @@ function heroPlacement(g,offset){
   reinaSprite(borrowed?lender:form,native||pose==='unarmedKick'?pose:fallback,asset);
  if(!reaction&&!sneeze&&!clutch&&!consume&&doubleJumpTuck(g)){
   const u=clamp(1-(p.tuck-g.frame)/DOUBLE_JUMP_TUCK,0,1),tuck=Math.sin(Math.PI*clamp(u*1.14,0,1))**.35;
-  const size=blendNumber(113,66,tuck),scale=size/key.image.height;
-  return {key:{...key,px:key.image.width*.5,py:key.image.height*.5,scale,widthScale:Math.min(1.45,key.image.height/key.image.width*.89)},
+  // The drawn tuck supplies the more compact silhouette. Rotate the calibrated
+  // sprite around its center without scaling or squeezing the body.
+  return {key:{...key,px:key.image.width*.5,py:key.image.height*.5},
    pose,form,placedY:y-67,x,y,mirror:p.face<0,tilt:p.face*Math.PI*2*reactionEase(u),tuck};
  }
  if((sneeze||clutch||consume||wade?.heavy&&pose===wade.brace)&&pose===SNEEZE_ART[form]){
@@ -10967,15 +10985,20 @@ function paintHero(c,g,offset){
  const inBolt=isDenko(p.move)&&denkoBolt(g.frame-p.move.start);
  if(placement.tuck!==undefined){
   const u=placement.tuck,cy=placedY;
+  const radius=key.scale*Math.min(key.image.width,key.image.height)*.39;
   c.save();c.translate(x,cy);c.rotate(-.27*p.face);
   for(let i=0;i<2;i++){
-   c.beginPath();c.ellipse(0,0,28+i*8,21+i*6,0,g.visualFrame*.22+i*1.85,g.visualFrame*.22+i*1.85+1.82);
+   c.beginPath();c.ellipse(0,0,radius+i*8,radius*.75+i*6,0,g.visualFrame*.22+i*1.85,g.visualFrame*.22+i*1.85+1.82);
    c.strokeStyle=i?'#cedec486':'#eff4cfda';c.lineWidth=(i?1.3:2.6)*Math.max(.4,u);c.stroke();
   }
   c.restore();sprite(c,key,x,cy,mirror,tilt);return;
  }
  const repelling=g.ruins?.possession?.rejected||g.ruins&&g.effects.some(e=>e.kind==='spirit-repel'&&g.frame-e.start<e.life);
  ellipse(c,x,FLOOR-(p.floorY??0)+2,Math.max(18,30-heightAboveFloor(p)*.08),4,'#29352764');
+ if(placement.terrorHurt){
+  // These cels already contain their sword and form effects.
+  sprite(c,key,x,placedY,mirror,tilt);return;
+ }
  if(placement.wheel){
   c.save();c.beginPath();c.rect(0,0,W,FLOOR+1);c.clip();
   paintKashaWheel(c,g,placement,false);
@@ -11851,6 +11874,7 @@ function paintWingedEnemy(c,g,t,x,y){
  }
 }
 function paintEnemy(c,g,offset,t){
+ if(t.terror){paintTerror(c,g,offset,t);return;}
  if(t.plant){paintMarshActor(c,g,t,()=>paintMarshPlant(c,g,offset,t));return;}
  if(t.croc){paintMarshActor(c,g,t,()=>paintMarshColossus(c,g,offset,t));return;}
  if(t.snake){paintMarshActor(c,g,t,()=>paintVenomSnake(c,g,offset,t));return;}
@@ -16628,6 +16652,13 @@ function effects(c,g,offset){
   else if(q.style==='jishin'||q.style==='michibiki')paintMagLauncherProjectile(c,q,offset,g.visualFrame);
   else if(q.style==='stormArrow')paintStormArrow(c,x,y,q,g.visualFrame);
   else if(q.style==='voltBolt')paintVoltBolt(c,q,x,y,g.visualFrame);
+  else if(q.style==='terrorArrow'){
+   c.save();c.translate(x,y);c.rotate(Math.atan2(-q.vy,q.vx));
+   stroke(c,-28,0,-3,0,'#805a38',2);
+   poly(c,[[0,0],[-8,-2.7],[-6,0],[-8,2.7]],null,1,'#d8dcbb');
+   stroke(c,-21,0,-28,-3,'#e2d6ae',1.5);stroke(c,-21,0,-28,3,'#e2d6ae',1.5);
+   c.restore();
+  }
   else if(q.hostile&&q.energy){
    c.save();c.translate(x,y);
    const trail=c.createLinearGradient(-63*q.dir,0,12*q.dir,0);
@@ -17172,6 +17203,7 @@ function paintMothEffects(c,g,offset){
  }
 }
 function renderEnemyBehindHero(enemy,hero,heroInFront){
+ if(enemy.terror)return true;
  if(enemy.snake)return (enemy.floorY??0)>=(hero.floorY??0);
  return heroInFront||enemy.x<hero.x||
   Boolean(enemy.guardian)&&Math.abs(enemy.x-hero.x)<148&&Math.abs(enemy.y-hero.y)<168;
@@ -17224,7 +17256,9 @@ function paint(c,g,settings={}){
  c.save();
  if(shake){c.translate(W/2+shake,H/2+shake*.36);c.scale(1.012,1.012);c.translate(-W/2,-H/2);}
  const time=g.visualFrame/60;
- if(g.ruins?.marsh){
+ if(g.ruins?.treetops){
+  paintTreetops(c,g);
+ }else if(g.ruins?.marsh){
   paintMarshBackground(c,g);paintMarshGround(c,g,offset);
   for(const e of g.ruins.colossi)if(colossusHidden(e))paintMarshColossus(c,g,offset,e);
   paintSnakeTerrain(c,g,offset);
@@ -17331,8 +17365,8 @@ function paint(c,g,settings={}){
  if(g.room===1)for(const enemy of sceneEnemies)if(enemy!==marshHold?.e&&!drawBehind(enemy))paintEnemy(c,g,offset,enemy);
  if(marshHold){paintMarshColossus(c,g,offset,marshHold.e);paintColossusHold(c,g,offset,false);}
  if(g.ruins?.marsh){paintColossusHold(c,g,offset,true);paintMarshGround(c,g,offset,true);}
- else if(g.ruins){paintRuinsTerrain(c,g,true);paintSpiritFX(c,g,offset,true);paintGuardianExtras(c,g,offset,true);}
- else{paintGladeCover(c,g,offset,true);paintVoltCoverSparks(c,g,offset);}
+ else if(g.ruins&&!g.ruins.treetops){paintRuinsTerrain(c,g,true);paintSpiritFX(c,g,offset,true);paintGuardianExtras(c,g,offset,true);}
+ else if(!g.ruins){paintGladeCover(c,g,offset,true);paintVoltCoverSparks(c,g,offset);}
  paintYellowPollen(c,g,offset,true);paintYellowEffects(c,g,offset);paintRingoHazards(c,g,offset,true);
  paintSneezeEffects(c,g,offset);paintSneezingCue(c,g,offset);
  c.save();clipMarshCombat(c,g);
@@ -17431,6 +17465,7 @@ function paint(c,g,settings={}){
  if(g.ruins?.marsh&&g.options.marshDebug)paintMarshDebug(c,g,offset);
  else if(g.ruins?.test&&g.options.snakeDebug)paintSnakeDebug(c,g,offset);
  c.restore();
+ if(g.ruins?.treetops){paintTreetopsAir(c,g);paintTreetopsHUD(c,g);return;}
  if(g.ruins){if(g.ruins.marsh)paintMarshHUD(c,g);else paintRuinsHUD(c,g);return;}
  paintDenjiGlitch(c,g);
  if(g.magLauncherImpact?.impact&&magLauncherAge<2){
@@ -17882,7 +17917,7 @@ class DoubleTapRun{
 const $=q=>document.querySelector(q);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 const panel=$('#developer'),panelButton=$('#panel-button');
-const initial={marshArea:0,marshDifficulty:'normal',marshDebug:false,snakeDifficulty:'normal',snakeDebug:false,guardianPractice:'story',guardianDifficulty:'normal',guardianDebug:false,spiritPractice:'story',spiritDifficulty:'normal',spiritDebug:false,gem:'normal',gemTime:'standard',start:'entry',heroHP:false,trollHP:false,practiceEnemy:'both',ai:'live',boxes:false};
+const initial={treetopsArea:0,marshArea:0,marshDifficulty:'normal',marshDebug:false,snakeDifficulty:'normal',snakeDebug:false,guardianPractice:'story',guardianDifficulty:'normal',guardianDebug:false,spiritPractice:'story',spiritDifficulty:'normal',spiritDebug:false,gem:'normal',gemTime:'standard',start:'entry',heroHP:false,trollHP:false,practiceEnemy:'both',ai:'live',boxes:false};
 function restore(){
  try{const values=JSON.parse(localStorage.getItem('torraine-sunny-glade-settings')??'{}');return {...initial,...values};}
  catch{return {...initial};}
@@ -17891,14 +17926,18 @@ const prefs=restore();
 if(!GEM[prefs.gem])prefs.gem='normal';
 if(!['standard','unlimited'].includes(prefs.gemTime))prefs.gemTime='standard';
 const gladeStarts=['entry','arena','lake'],ruinsStarts=['ruins-test','ruins'];
-if(![...gladeStarts,...ruinsStarts,'marsh'].includes(prefs.start))prefs.start='entry';
+if(![...gladeStarts,...ruinsStarts,'marsh','treetops'].includes(prefs.start))prefs.start='entry';
 prefs.gladeStart=gladeStarts.includes(prefs.start)?prefs.start:
  gladeStarts.includes(prefs.gladeStart)?prefs.gladeStart:'entry';
 prefs.ruinsMode=ruinsStarts.includes(prefs.start)?prefs.start:
  ruinsStarts.includes(prefs.ruinsMode)?prefs.ruinsMode:'ruins-test';
 const levelLink=typeof location==='undefined'?null:new URLSearchParams(location.search).get('level');
 if(ruinsStarts.includes(levelLink))prefs.start=prefs.ruinsMode=levelLink;
-if(levelLink==='marsh')prefs.start='marsh';
+if(levelLink==='marsh'||levelLink==='treetops')prefs.start=levelLink;
+if(levelLink==='treetops'){
+ const checkpoint=Number(new URLSearchParams(location.search).get('checkpoint'));
+ if(Number.isInteger(checkpoint)&&checkpoint>=1&&checkpoint<=TREETOPS_AREAS.length)prefs.treetopsArea=checkpoint-1;
+}
 const enemyLink=typeof location==='undefined'?null:
  new URLSearchParams(location.search).get('enemy')??(location.hash.length>1?location.hash.slice(1):null);
 if(['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird'].includes(enemyLink))prefs.practiceEnemy=enemyLink;
@@ -17906,7 +17945,12 @@ if(!['live','idle','swing','bash','belly'].includes(prefs.ai))prefs.ai='live';
 if(!['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird'].includes(prefs.practiceEnemy))prefs.practiceEnemy='both';
 const g=new Glade(prefs);
 const developerLevel=$('#developer-level'),gladeStart=$('#glade-start'),ruinsMode=$('#ruins-mode');
-const ruinsCheckpoint=$('#ruins-checkpoint');
+const ruinsCheckpoint=$('#ruins-checkpoint'),treetopsCheckpoint=$('#treetops-checkpoint');
+if(treetopsCheckpoint?.append)for(const [index,area] of TREETOPS_AREAS.entries()){
+ const option=document.createElement('option');
+ option.value=String(index);option.textContent=area.screen+' · '+area.name;
+ treetopsCheckpoint.append(option);
+}
 if(ruinsCheckpoint?.append){
  for(const [index,area] of RUINS_AREAS.entries()){
   const option=document.createElement('option');
@@ -18168,7 +18212,7 @@ for(const el of panel.querySelectorAll('[data-setting]')){
  else if(value!==undefined)el.value=value;
  el.addEventListener('change',()=>{
   if(key==='level'){
-   g.options.start=el.value==='marsh'?'marsh':el.value==='ruins'?g.options.ruinsMode:g.options.gladeStart;
+   g.options.start=['marsh','treetops'].includes(el.value)?el.value:el.value==='ruins'?g.options.ruinsMode:g.options.gladeStart;
   }else if(key==='start'){
    g.options.start=g.options.gladeStart=el.value;
   }else if(key==='ruinsMode'){
@@ -18190,7 +18234,7 @@ for(const el of panel.querySelectorAll('[data-setting]')){
   if(key==='spiritPractice'&&el.value!=='story'){
    g.options.guardianPractice='story';const guardian=$('#guardian-practice');if(guardian)guardian.value='story';
   }
-  if(['level','start','ruinsMode','ruinsArea','spiritPractice','guardianPractice','guardianDifficulty','marshArea','marshDifficulty'].includes(key)){
+  if(['level','start','ruinsMode','ruinsArea','spiritPractice','guardianPractice','guardianDifficulty','marshArea','marshDifficulty','treetopsArea'].includes(key)){
    pending.length=0;resetTapRuns();g.reset(g.options.start);
   }
   if(key==='gemTime'&&g.currentGem()!=='normal')g.activate(g.currentGem());
@@ -18290,11 +18334,12 @@ function pads(time){
  }
  const note=pad?(isDualSense(pad)?'DualSense connected':'Controller connected')+(isPaused()?' · Gameplay paused':''):'Keyboard ready · DualSense optional';
  if(note!==lastPadText){$('#pad-state').textContent=note;lastPadText=note;}
- const levelName=g.ruins?(g.ruins.marsh?'Mirkmire Marsh':'Overgrown Ruins'):g.room===LAKE.room?'Sunmirror Lake':'Sunny Glade';
+ const levelName=g.ruins?(g.ruins.treetops?'Treetops':g.ruins.marsh?'Mirkmire Marsh':'Overgrown Ruins'):g.room===LAKE.room?'Sunmirror Lake':'Sunny Glade';
  if(levelName!==lastLevelName){
   lastLevelName=levelName;
   const heading=document.querySelector('header h1, h1');if(heading)heading.textContent=levelName;
   document.title=levelName+' | Trouble in Torraine';
+  canvas.setAttribute?.('aria-label',g.ruins?.treetops?'Treetops, a four-screen side-scrolling level':levelName+' game');
  }
  const directionalRun=!isPaused()&&controllerRun.sample(info.x,time);
  return devFocus||info.options?readPad(null):{...info,directionalRun};
@@ -18438,15 +18483,16 @@ function jacketFrameData(actor,frame){
  return {...idle,startup:q.tell,active:q.active,recovery:q.recovery??'—',total:q.tell+q.active+(q.recovery??0)};
 }
 function refresh(){
+ const treetops=Boolean(g.ruins?.treetops);
  const inRuins=Boolean(g.ruins);
  const snakeDifficulty=$('#snake-difficulty');
- if(snakeDifficulty)snakeDifficulty.disabled=!g.ruins?.test;
+ if(snakeDifficulty)snakeDifficulty.disabled=!g.ruins?.test||treetops;
  const snakeDebug=$('#snake-debug');
- if(snakeDebug)snakeDebug.disabled=!g.ruins?.test;
+ if(snakeDebug)snakeDebug.disabled=!g.ruins?.test||treetops;
  const spiritPractice=$('#spirit-practice');
- if(spiritPractice)spiritPractice.disabled=!g.ruins?.test;
+ if(spiritPractice)spiritPractice.disabled=!g.ruins?.test||treetops;
  const guardianPractice=$('#guardian-practice');
- if(guardianPractice)guardianPractice.disabled=!g.ruins?.test;
+ if(guardianPractice)guardianPractice.disabled=!g.ruins?.test||treetops;
  const guardianDiagnostics=$('#guardian-diagnostics');
  if(guardianDiagnostics){
   const guardians=g.options.guardianDebug?g.ruins?.guardians.filter(e=>!e.guardian.decoy&&e.hp>0)??[]:[];
@@ -18458,18 +18504,19 @@ function refresh(){
  }
 
  const marsh=Boolean(g.ruins?.marsh);
- if(developerLevel)developerLevel.value=marsh?'marsh':inRuins?'ruins':'glade';
+ if(developerLevel)developerLevel.value=treetops?'treetops':marsh?'marsh':inRuins?'ruins':'glade';
+ if(treetopsCheckpoint){treetopsCheckpoint.disabled=!treetops;if(treetops)treetopsCheckpoint.value=String(g.ruins.area);}
  const marshCheckpoint=$('#marsh-checkpoint'),marshDifficulty=$('#marsh-difficulty');
  if(marshCheckpoint){marshCheckpoint.disabled=!marsh;if(marsh)marshCheckpoint.value=String(g.ruins.area);}
  if(marshDifficulty)marshDifficulty.disabled=!marsh;
  const marshDebug=$('#marsh-debug');if(marshDebug)marshDebug.disabled=!marsh;
  if(gladeStart){gladeStart.disabled=inRuins;gladeStart.value=g.options.gladeStart;}
  if(ruinsMode){
-  ruinsMode.disabled=!inRuins||marsh;
+  ruinsMode.disabled=!inRuins||marsh||treetops;
   ruinsMode.value=inRuins?(g.ruins.test?'ruins-test':'ruins'):g.options.ruinsMode;
  }
  if(ruinsCheckpoint){
-  ruinsCheckpoint.disabled=!g.ruins?.test||marsh;
+  ruinsCheckpoint.disabled=!g.ruins?.test||marsh||treetops;
   if(g.ruins?.test)ruinsCheckpoint.value=String(g.ruins.area);
  }
  const inspector=$('#inspect');
@@ -18511,7 +18558,7 @@ async function loadSprite(form,key){
 }
 async function loadSprites(){
  for(const form of Object.keys(ASSETS))art[form]={};
- const critical=[...Object.keys(ASSETS.marshPlants).map(k=>['marshPlants',k]),...Object.keys(ASSETS.crocodile).map(k=>['crocodile',k]),...Object.keys(ASSETS.marsh).map(k=>['marsh',k]),['normal','snakeTripGround'],...['normal','fire','ice','storm','magnetic','earth'].flatMap(form=>['Torso','Leg'].flatMap(zone=>[0,1,2].map(i=>[form,'hurt'+zone+i]))),...Object.keys(ASSETS.venomSnake).map(key=>['venomSnake',key]),...Object.keys(ASSETS.statueGuardian).map(key=>['statueGuardian',key]),...Object.keys(ASSETS.spirit).map(key=>['spirit',key]),...Object.keys(ASSETS.ruins).map(key=>['ruins',key]),['ringo','idle'],['ringo','stride'],['ringo','dazed'],['voltBeetle','idle'],['yellowJacket','idle'],['gladeCover','tree'],['gladeCover','stump'],...Object.keys(ASSETS.moth??{}).map(key=>['moth',key])];
+ const critical=[...Object.keys(TERROR_ART).map(key=>['terror',key]),...Object.keys(TREETOPS_ART).map(key=>['treetops',key]),...Object.keys(ASSETS.marshPlants).map(k=>['marshPlants',k]),...Object.keys(ASSETS.crocodile).map(k=>['crocodile',k]),...Object.keys(ASSETS.marsh).map(k=>['marsh',k]),['normal','snakeTripGround'],...['normal','fire','ice','storm','magnetic','earth'].flatMap(form=>['Torso','Leg'].flatMap(zone=>[0,1,2].map(i=>[form,'hurt'+zone+i]))),...Object.keys(ASSETS.venomSnake).map(key=>['venomSnake',key]),...Object.keys(ASSETS.statueGuardian).map(key=>['statueGuardian',key]),...Object.keys(ASSETS.spirit).map(key=>['spirit',key]),...Object.keys(ASSETS.ruins).map(key=>['ruins',key]),['ringo','idle'],['ringo','stride'],['ringo','dazed'],['voltBeetle','idle'],['yellowJacket','idle'],['gladeCover','tree'],['gladeCover','stump'],...Object.keys(ASSETS.moth??{}).map(key=>['moth',key])];
  for(const [form,pose] of Object.entries(SNEEZE_ART))critical.push([form,pose]);
  for(const pose of Object.keys(EARTH_NEW_ART))critical.push(['earth',pose]);
  for(const tile of Object.keys(ASSETS.stoneFX))critical.push(['stoneFX',tile]);

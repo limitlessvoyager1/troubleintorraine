@@ -69,7 +69,7 @@ const ruinsStanding=(a,x,y,radius=24)=>Math.abs(ruinsLocal(a.x)-x)<=radius&&Math
 const ruinsElement={fire:['fire'],ice:['ice'],storm:['storm','wind','lightning'],magnetic:['magnetic'],earth:['earth']};
 
 class RuinsRun {
- constructor(g,test){Object.assign(this,ruinsStage(test));this.enter(g,test?clamp(Number(g.options[this.marsh?'marshArea':'ruinsArea'])||0,0,this.areas.length-1):0);}
+ constructor(g,test){Object.assign(this,ruinsStage(test));this.enter(g,test?clamp(Number(g.options[this.treetops?'treetopsArea':this.marsh?'marshArea':'ruinsArea'])||0,0,this.areas.length-1):0);}
  get areas(){return RUINS_AREAS;}
  get areaInfo(){return this.areas[this.area];}
  enter(g,index,entryX=72){
@@ -96,7 +96,7 @@ class RuinsRun {
   g.chargeGesture=null;g.comboLink=null;
   Object.assign(g.p,{x:ruinsWorld(entryX),y:0,floorY:0,vx:0,vy:0,recoil:0,speed:0,stagger:0,down:0,leap:null,
    move:null,coverFloor:null,face:1,double:false,gust:false,ringoStuck:null,spiritChill:0,spiritFrozen:0,spiritIceCast:null,spiritIceBuild:0,spiritFall:null,spiritResidue:null,ruinsFlinch:null,defeatAt:undefined,defeatForm:undefined,shield:null});
-  if(this.marsh){
+  if(this.marsh||this.treetops){
    this.spirits=[];this.lanterns=[];this.guardians=[];
    this.crocHold=null;
    setupRuinsSnakes(g,this,index,false);
@@ -168,6 +168,7 @@ class RuinsRun {
   const top=Math.max(-340,...hits.map(s=>s.top));
   actor.floorY=top;
  }
+ ledgeTop(surface){return surface.top;}
  catchLedge(g){
   const p=g.p,f=g.frame,form=g.currentGem();
   if(p.hp<=0||p.move||p.down>f||p.stagger>f||this.hang||this.respawn||f<this.regrab||onFloor(p)||!g.input.x||
@@ -175,12 +176,12 @@ class RuinsRun {
   const dir=Math.sign(g.input.x),x=ruinsLocal(p.x),hand=p.y+REINA_STANDING_HEIGHT*RUINS.hands;
   const s=this.solids(g).filter(s=>s.kind!=='coals'&&(s.kind!=='alcove'||['normal','storm'].includes(form))).find(surface=>{
    const at=dir>0?surface.left:surface.right;
-   return Math.abs(x-at)<=RUINS.reach&&Math.abs(hand-surface.top)<=RUINS.reach;
+   return Math.abs(x-at)<=RUINS.reach&&Math.abs(hand-this.ledgeTop(surface,at))<=RUINS.reach;
   });
   if(!s)return;
   const [grab,pull,stand,shimmy]=RUINS.climb[form],edge=dir>0?s.left:s.right;
   this.hang={s,dir,grip:edge,started:f,grab,pull,stand,shimmy,begin:null,form};
-  p.x=ruinsWorld(edge)-dir*13;p.y=s.top-REINA_STANDING_HEIGHT*RUINS.hands;p.vy=p.recoil=p.speed=0;p.leap=null;
+  p.x=ruinsWorld(edge)-dir*13;p.y=this.ledgeTop(s,edge)-REINA_STANDING_HEIGHT*RUINS.hands;p.vy=p.recoil=p.speed=0;p.leap=null;
   g.sound?.(form==='earth'?'earthChip':'ruinsGrip');
  }
  release(g,wall=false){
@@ -203,14 +204,17 @@ class RuinsRun {
    else if(Math.abs(g.input.x)>.5&&f-h.started>=h.grab){
     h.grip=clamp(h.grip+Math.sign(g.input.x)*h.shimmy*1.35,h.s.left,h.s.right);
     p.x=ruinsWorld(h.grip)-h.dir*13;
+    p.y=this.ledgeTop(h.s,h.grip)-REINA_STANDING_HEIGHT*RUINS.hands;
    }
    return true;
   }
   const elapsed=f-h.begin,u=clamp(elapsed/h.pull,0,1);
-  p.y=h.s.top-(1-u)*REINA_STANDING_HEIGHT*RUINS.hands;
-  p.x=ruinsWorld(clamp(h.grip+h.dir*(-13+34*u*u),h.s.left-(1-u)*13,h.s.right+(1-u)*13));
+  const local=clamp(h.grip+h.dir*(-13+34*u*u),h.s.left-(1-u)*13,h.s.right+(1-u)*13);
+  const height=this.ledgeTop(h.s,local);
+  p.y=height-(1-u)*REINA_STANDING_HEIGHT*RUINS.hands;
+  p.x=ruinsWorld(local);
   if(elapsed>=h.pull+h.stand){
-   p.floorY=p.y=h.s.top;this.hang=null;this.regrab=f+8;
+   p.floorY=p.y=height;this.hang=null;this.regrab=f+8;
    if(h.form==='earth'){g.sound?.('earthCrash');g.fx('dust',p.x,p.y,{life:24});}
   }
   return true;
@@ -349,10 +353,10 @@ class RuinsRun {
   }
   if(p.y< -254){this.startFall(g,'pit');return;}
   if(onFloor(p)){
-   const safe=this.solids(g).find(s=>!['coals','weak','drop','slab'].includes(s.kind)&&x>=s.left+28&&x<=s.right-28&&Math.abs(p.y-s.top)<4);
+   const safe=this.solids(g).find(s=>!['coals','weak','drop','slab'].includes(s.kind)&&x>=s.left+28&&x<=s.right-28&&Math.abs(p.y-this.ledgeTop(s,x))<4);
    if(safe&&!this.jobs.some(t=>Math.abs(t.x-x)<34&&Math.abs(t.y-p.y)<15)){
     const pos=clamp(x-Math.sign(p.speed||p.face)*RUINS.setback,safe.left+20,safe.right-20);
-    if(Math.abs(x-pos)>=RUINS.setback-1||x<135)this.safe={x:ruinsWorld(pos),y:safe.top};
+    if(Math.abs(x-pos)>=RUINS.setback-1||x<135)this.safe={x:ruinsWorld(pos),y:this.ledgeTop(safe,pos)};
    }
   }
   const up=g.input.y<-.5;

@@ -1,0 +1,309 @@
+const TERROR_ART=Object.fromEntries([
+ 'mountedAim','mountedRaise','mountedRelease','flight','sweep','dive','mountHit',
+ 'riderRaise','riderDraw','riderRelease','riderAirRaise','riderAirDraw','riderAirRelease','riderRush','riderSlash','riderGuard','riderSlashUp','riderSlashDown',
+ 'fallingMount','fallenMount','dismount','riderHit','riderAirHit','riderDown'
+].map(key=>[key,{src:'assets/terror-'+key+'.webp'}]));
+
+function terrorHeroDamage(g,damage,force,dir,name,launch,source,type){
+ const p=g.p,previous=p.hurtAt;
+ const guard=g.input.guard&&p.face===-dir;
+ const hit=g.applyDamage('hero',damage,force,dir,name,launch,'normal',0,source);
+ if(hit&&!guard&&p.hp>0&&!p.move&&p.hurtAt===g.frame&&p.hurtAt!==previous){
+  p.terrorHurt={type,at:g.frame,dir};
+ }
+ return hit;
+}
+
+function terrorHurtPose(g,form,reaction){
+ const p=g.p,hit=p.terrorHurt;
+ if(!hit||p.hp<=0||p.move||g.ruins?.respawn||hit.at!==p.hurtAt)return null;
+ const age=g.frame-hit.at;
+ let cel;
+ if(reaction){
+  if(p.fallAt!==hit.at)return null;
+  if(age<4)cel=0;
+  else if(age<8)cel=1;
+  else if(reaction.rise>0)cel=2;
+  else return null;
+ }else{
+  if(age>=13||p.stagger<=g.frame)return null;
+  cel=age<4?0:age<9?1:2;
+ }
+ const pose='hurt'+(hit.type==='leg'?'Leg':'Torso')+cel;
+ return art[form]?.[pose]?pose:null;
+}
+
+const TERROR_MOVES={
+ airArrow:{tell:29,active:1,recovery:31,name:'Mounted Arrow'},
+ sweep:{tell:26,active:30,recovery:38,name:'Low Wing Sweep',damage:10,force:575},
+ dive:{tell:37,active:22,recovery:43,name:'Divebomb',damage:18,force:580},
+ arrow:{tell:32,active:1,recovery:31,name:'Elven Arrow'},
+ airShot:{tell:32,active:1,recovery:44,name:'Jump Shot'},
+ rush:{tell:20,active:22,recovery:32,name:'Rushing Slash',damage:13,force:430},
+ slash:{tell:14,active:24,recovery:21,name:'Sword Slash',damage:9,force:265}
+};
+
+function terrorFloor(g,x,below=Infinity){
+ const r=g.ruins,local=ruinsLocal(x);
+ const landings=r.areaInfo.stone.filter(s=>local>=s.left&&local<=s.right)
+  .map(s=>r.ledgeTop(s,local)).filter(y=>y<=below+.7);
+ return landings.length?Math.max(...landings):null;
+}
+
+function terrorLanding(r,x,nearY){
+ const local=ruinsLocal(x);
+ return r.areaInfo.stone.map(s=>{
+  const at=clamp(local,s.left+26,s.right-26);
+  const y=r.ledgeTop(s,at);
+  return {x:ruinsWorld(at),y,score:Math.abs(at-local)+Math.abs(y-nearY)*.5};
+ }).sort((a,b)=>a.score-b.score)[0];
+}
+
+function makeTerrorDactyl(g,r){
+ const home=terrorLanding(r,ruinsWorld(705),0);
+ const e={...freshActor(home.x,146,-1),kind:'Terror-dactyl',floorY:home.y,y:home.y+84,elementRules:true};
+ e.terror={mounted:true,next:g.frame+55,cycle:0,action:null,home};
+ return e;
+}
+
+function startTerrorAction(g,e,id){
+ const ai=e.terror,p=g.p;
+ const dir=Math.sign(p.x-e.x)||e.face;
+ e.face=dir;
+ ai.action={id,at:g.frame,dir,x:e.x,y:e.y,targetX:p.x,targetY:p.floorY,hit:false};
+ if(id==='airShot')e.vy=470;
+ g.sound?.(id==='dive'||id==='sweep'?'sakuraWind':id.includes('Arrow')||id==='arrow'||id==='airShot'?'ruinsGrip':'snakeRattle',dir*.17);
+}
+
+function terrorHit(g,e,launch=0){
+ const a=e.terror.action,m=TERROR_MOVES[a.id],p=g.p;
+ if(a.hit||p.down>g.frame||!p.hp)return;
+ const type=a.id==='sweep'?'leg':'torso';
+ if(!terrorHeroDamage(g,m.damage,m.force,a.dir,m.name,launch,e,type))return;
+ a.hit=true;
+ if(type==='leg'&&p.terrorHurt?.at===g.frame&&p.recoil){
+  p.fallAt=g.frame;p.fallDir=a.dir;p.down=Math.max(p.down,g.frame+52);
+  p.vy=Math.max(p.vy,135);p.move=null;p.leap=null;
+ }
+}
+
+function fireTerrorArrow(g,e,a){
+ const p=g.p,x=e.x+a.dir*(e.terror.mounted?52:31),y=e.y+(e.terror.mounted?115:a.id==='airShot'?92:120);
+ const vx=(a.aimX??p.x)-x,vy=(a.aimY??p.y+68)-y,d=Math.hypot(vx,vy)||1;
+ g.projectiles.push({style:'terrorArrow',name:TERROR_MOVES[a.id].name,x,y,
+  vx:645*vx/d,vy:645*vy/d,dir:Math.sign(vx)||a.dir,life:75,fired:g.frame,hostile:true,
+  projectileType:'physical',owner:e,damage:a.id==='airShot'?10:8,force:180});
+ g.sound?.('ruinsArrow',a.dir*.2);
+}
+
+function tickTerrorArrow(g,q){
+ const x=q.x,y=q.y,dx=q.vx*DT,dy=q.vy*DT,p=g.p;
+ q.x+=dx;q.y+=dy;q.life--;
+ const hit=segmentBoxEntry(x,y,dx,dy,p.x-28,p.x+28,p.y+12,p.y+136);
+ const floor=terrorFloor(g,q.x,y);
+ if(g.earthBarrier(x,q.x,q.y)||floor!==null&&y>=floor&&q.y<floor){q.life=0;return;}
+ if(hit!==null){
+  terrorHeroDamage(g,q.damage,q.force,q.dir,q.name,0,q,'torso');
+  q.life=0;
+ }
+}
+
+function terrorRecoil(g,e){
+ const a=e.terror;
+ if(e.stagger<=g.frame&&e.down<=g.frame&&e.frozenUntil<=g.frame)return false;
+ if(a.mounted&&e.down<=g.frame){
+  if(e.frozenUntil<=g.frame){e.x+=e.recoil*DT;e.recoil*=.82;e.y+=e.vy*DT;e.vy*=.8;}
+  return true;
+ }
+ return false;
+}
+
+function terrorReaction(g,e,dir){
+ const a=e.terror,f=g.frame;
+ a.action=null;a.next=f+27;
+ e.stagger=Math.max(e.stagger,f+11);
+ if(e.hp<=0&&a.mounted&&a.breakAt===undefined){
+  a.breakAt=f;a.home=terrorLanding(g.ruins,e.x,g.p.floorY);
+  e.vy=-60;e.recoil=dir*130;
+  const spot=terrorLanding(g.ruins,g.p.x+dir*96,g.p.floorY);
+  const rider={...freshActor(e.x,108,-dir),kind:'Elven Warrior',floorY:spot.y,y:e.y+83,vy:290,elementRules:true};
+  rider.terror={mounted:false,next:f+55,action:null,cycle:0,arrival:spot,dismount:true};
+  g.ruins.terrorEnemies.push(rider);
+  g.log('The rider leaps clear');
+ }
+}
+
+function terrorGroundPhysics(g,e){
+ const a=e.terror;
+ if(e.recoil){
+  const x=clamp(e.x+e.recoil*DT,W+45,ARENA_END-45),floor=terrorFloor(g,x,e.y);
+  if(floor===null&&e.y<=e.floorY+2)e.recoil=0;
+  else{e.x=x;e.recoil*=.80;}
+ }
+ const floor=terrorFloor(g,e.x,e.y);
+ if(floor!==null)e.floorY=floor;
+ if(e.y>e.floorY||e.vy>0){e.y+=e.vy*DT;e.vy-=GRAVITY*DT;}
+ if(e.y<=e.floorY){e.vy=0;e.y=e.floorY;}
+ if(!e.vy&&e.down>g.frame&&a.airFall){e.down=Math.max(e.down,g.frame+21);a.airFall=false;}
+ if(e.y>e.floorY+3&&e.down>g.frame)a.airFall=true;
+}
+
+function moveRider(g,e,speed){
+ const x=clamp(e.x+speed*DT,W+45,ARENA_END-45);
+ const floor=terrorFloor(g,x,e.y+6);
+ if(floor===null||floor<e.floorY-19)return;
+ e.x=x;e.speed=speed;
+ if(!e.vy&&e.y<=e.floorY+.7)e.y=e.floorY=floor;
+}
+
+function tickTerrorMount(g,e){
+ const a=e.terror,p=g.p,f=g.frame;
+ if(!e.hp){
+  if(!a.grounded){
+   e.x+=(a.home.x-e.x)*.095;
+   e.y+=e.vy*DT;e.vy-=GRAVITY*DT;
+   if(e.y<=a.home.y){e.x=a.home.x;e.y=e.floorY=a.home.y;e.vy=0;a.grounded=true;g.fx('dust',e.x,e.y,{life:24});}
+  }
+  return;
+ }
+ if(terrorRecoil(g,e)){e.x=clamp(e.x,W+55,ARENA_END-55);e.y=clamp(e.y,e.floorY+14,e.floorY+245);return;}
+ if(e.down>f){terrorGroundPhysics(g,e);return;}
+ const move=a.action;
+ if(!move){
+  const dir=Math.sign(p.x-e.x)||1;
+  const targetX=clamp(p.x-dir*218,W+85,ARENA_END-84);
+  const altitude=[36,75,155,89][a.cycle%4];
+  const home=terrorLanding(g.ruins,e.x,p.floorY);
+  e.floorY=home.y;
+  e.x+=(targetX-e.x)*.037;
+  const ceiling=g.ruins.areaInfo.plateBase-152;
+  e.y+=(clamp(p.y+altitude+Math.sin(f*.11)*11,home.y+24,ceiling)-e.y)*.073;
+  e.face=dir;
+  if(g.options.ai!=='idle'&&p.hp>0&&p.down<=f&&f>=a.next&&Math.abs(p.x-e.x)<350){
+   const list=['airArrow','sweep','airArrow','dive'];
+   startTerrorAction(g,e,list[a.cycle++%list.length]);
+  }
+  return;
+ }
+ const m=TERROR_MOVES[move.id],age=f-move.at,elapsed=age-m.tell;
+ if(elapsed>=m.active+m.recovery){a.action=null;a.next=f+20;return;}
+ if(move.id==='airArrow'){
+  if(elapsed===-7){move.aimX=p.x;move.aimY=p.y+68;}
+  if(elapsed===0)fireTerrorArrow(g,e,move);
+  e.y+=Math.sin(f*.20)*.36;
+  return;
+ }
+ if(elapsed<0){
+  const target=move.id==='dive'?move.targetY+192:move.targetY+20;
+  e.y+=(target-e.y)*.105;
+  if(move.id==='dive')e.x+=(clamp(move.targetX-move.dir*130,W+72,ARENA_END-70)-e.x)*.085;
+  return;
+ }
+ if(elapsed>=m.active){
+  e.y+=(e.floorY+76-e.y)*.11;
+  return;
+ }
+ const old=e.x;
+ if(move.id==='sweep')e.x+=move.dir*15;
+ else{
+  e.x+=(move.targetX-e.x)*.15;
+  e.y=Math.max(move.targetY+3,e.y-(8+elapsed*.48));
+ }
+ e.x=clamp(e.x,W+50,ARENA_END-50);
+ const lead=move.dir*(move.id==='sweep'?44:24),low=move.id==='sweep'?0:5,high=move.id==='sweep'?36:82;
+ if(Math.min(old,e.x)+lead-50<=p.x&&p.x<=Math.max(old,e.x)+lead+50&&
+    p.y+6<=e.y+high&&p.y+110>=e.y+low){
+  if(move.id!=='sweep'||p.y<=move.targetY+27)terrorHit(g,e,move.id==='dive'?150:122);
+ }
+}
+
+function tickTerrorRider(g,e){
+ const a=e.terror,p=g.p,f=g.frame;
+ if(a.arrival){
+  const landing=a.arrival;
+  e.x+=(landing.x-e.x)*.15;
+  e.y+=e.vy*DT;e.vy-=GRAVITY*DT;
+  if(e.y<=landing.y&&e.vy<0){e.x=landing.x;e.y=e.floorY=landing.y;e.vy=0;a.arrival=null;a.next=f+17;}
+  return;
+ }
+ terrorGroundPhysics(g,e);
+ if(!e.hp||e.down>f||e.stagger>f||e.frozenUntil>f)return;
+ const move=a.action,gap=p.x-e.x,dist=Math.abs(gap),vertical=Math.abs(p.y-e.y);
+ if(!move){
+  if(g.options.ai==='idle'||!p.hp||p.down>f||f<a.next)return;
+  if(dist<85&&vertical<82)startTerrorAction(g,e,'slash');
+  else if(dist<240&&vertical<55&&a.cycle%3===1)startTerrorAction(g,e,'rush');
+  else if(a.cycle%3===2)startTerrorAction(g,e,'airShot');
+  else if(dist>370&&vertical<50){
+   e.face=Math.sign(gap);const before=e.x;moveRider(g,e,e.face*210);
+   if(e.x!==before)return;
+   startTerrorAction(g,e,'arrow');
+  }
+  else startTerrorAction(g,e,'arrow');
+  a.cycle++;return;
+ }
+ const m=TERROR_MOVES[move.id],age=f-move.at,elapsed=age-m.tell;
+ if(elapsed>=m.active+m.recovery){a.action=null;a.next=f+16;return;}
+ if(elapsed===-6&&['arrow','airShot'].includes(move.id)){move.aimX=p.x;move.aimY=p.y+68;}
+ if(elapsed===0&&['arrow','airShot'].includes(move.id))fireTerrorArrow(g,e,move);
+ if(elapsed<0||elapsed>=m.active||m.damage===undefined)return;
+ if(move.id==='rush'){
+  moveRider(g,e,move.dir*Math.min(485,Math.max(0,(gap*move.dir-58)*60)));
+  if(elapsed<11)return;
+ }
+ if(move.id==='slash'){
+  if(elapsed===16)move.hit=false;
+  if(elapsed>=5&&elapsed<16||elapsed>=21)return;
+ }
+ if(Math.abs(p.x-e.x)<=104&&(p.x-e.x)*move.dir>=-10&&Math.abs(p.y-e.y)<=76)terrorHit(g,e);
+}
+
+function terrorCel(g,e){
+ const a=e.terror,move=a.action,f=g.frame;
+ if(a.mounted){
+  if(!e.hp)return a.grounded?'fallenMount':'fallingMount';
+  if(e.stagger>f||e.down>f||e.frozenUntil>f)return 'mountHit';
+  if(!move)return Math.floor(f/9)%2?'flight':'mountedRaise';
+  const phase=f-move.at-TERROR_MOVES[move.id].tell;
+  if(move.id==='sweep')return phase<0?'flight':phase<30?'sweep':'mountedRaise';
+  if(move.id==='dive')return phase<0?'mountedRaise':phase<22?'dive':'flight';
+  return phase<-15?'mountedRaise':phase<0?'mountedAim':phase<12?'mountedRelease':'flight';
+ }
+ if(a.arrival)return 'dismount';
+ if(!e.hp||e.down>f)return e.y>e.floorY+5?'riderAirHit':'riderDown';
+ if(e.stagger>f||e.frozenUntil>f)return 'riderHit';
+ if(!move)return e.speed?'riderRush':'riderGuard';
+ const phase=f-move.at-TERROR_MOVES[move.id].tell;
+ if(move.id==='rush')return phase<11?'riderRush':'riderSlash';
+ if(move.id==='slash')return phase<0?'riderGuard':phase<16?'riderSlashUp':'riderSlashDown';
+ if(move.id==='airShot')return phase<-17?'riderAirRaise':phase<0?'riderAirDraw':phase<13?'riderAirRelease':'riderRaise';
+ return phase<-18?'riderRaise':phase<0?'riderDraw':phase<12?'riderRelease':'riderRaise';
+}
+
+function paintTerror(c,g,offset,e){
+ const a=e.terror,key=terrorCel(g,e),sprite=art.terror?.[key]?.image;
+ if(!sprite)return;
+ const mounted=a.mounted,living=e.hp>0;
+ const heights={flight:184,mountedRaise:148,mountedRelease:159,mountedAim:151,sweep:103,dive:171,mountHit:173,
+  fallingMount:154,fallenMount:66,dismount:122,riderHit:145,riderAirHit:116,riderDown:52,riderRush:126,
+  riderSlash:128,riderSlashUp:146,riderSlashDown:140,riderAirRaise:132,riderAirDraw:132,riderAirRelease:132};
+ const scale=Math.min((heights[key]??157)/sprite.height,(mounted?330:245)/sprite.width);
+ const height=sprite.height*scale,width=sprite.width*scale;
+ const foot={flight:.71,mountHit:.82,fallingMount:.92}[key]??1;
+ const x=e.x-offset,y=FLOOR-e.y;
+ c.save();c.translate(x,y);
+ if(mounted&&a.action?.id==='airArrow')c.rotate(-e.face*clamp((e.y-g.p.y)*.002,0,.21));
+ if(e.face>0)c.scale(-1,1);
+ if(e.frozenUntil>g.frame)c.filter='brightness(1.24) saturate(.55) hue-rotate(18deg)';
+ else if(e.flash>g.frame)c.filter='brightness(1.30)';
+ c.drawImage(sprite,-width/2,-height*foot,width,height);c.restore();
+ if(living)paintElementHits(c,e,g.frame,x,y,undefined,g.ragingFlames);
+ const move=a.action;
+ if(living&&move&&['sweep','dive','rush'].includes(move.id)){
+  const age=g.frame-move.at,tell=TERROR_MOVES[move.id].tell;
+  if(age<tell){
+   const ground=FLOOR-move.targetY;
+   ellipse(c,move.targetX-offset,ground-1,39,5,rgb('255,174,93',.35+Math.sin(age*.55)*.19));
+  }
+ }
+}

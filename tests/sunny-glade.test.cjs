@@ -2789,6 +2789,36 @@ test('A double jump gains height and uses the tucked spin in every form',()=>{
  }
 });
 
+test('The double-jump spin retains each form’s calibrated sprite proportions for every frame',()=>{
+ const forms=['normal','fire','ice','storm','magnetic','earth'],saved={...art};
+ const spriteAtScale=vm.runInNewContext('reinaSprite',context);
+ try{
+  for(const form of forms){
+   art[form]={};
+   for(const pose of ['jump1','jump2','earthJump','denjiCurl0']){
+    let source=ASSETS[form][pose];
+    if(!source)continue;
+    while(source.alias)source=ASSETS[form][source.alias];
+    art[form][pose]={...source,image:{width:240,height:300}};
+   }
+   for(const face of [-1,1]){
+    const g=practice(form,650);
+    g.input.x=face;g.command('jump');ticks(g,20);g.command('jump');
+    g.p.face=face;
+    for(let frame=0;frame<24;frame++){
+     const placed=heroPlacement(g,0),asset=art[form][placed.pose];
+     assert.notEqual(placed.tuck,undefined,form+' frame '+frame);
+     const native=placed.pose==='earthJump'?asset.scale:spriteAtScale(form,placed.pose,asset).scale;
+     assert.equal(placed.key.scale,native,form+' frame '+frame);
+     assert.equal(placed.key.widthScale,asset.widthScale,form+' frame '+frame);
+     assert.equal(placed.mirror,face<0);
+     g.tick();
+    }
+   }
+  }
+ }finally{Object.assign(art,saved);}
+});
+
 test('Hien Zan starts on a run press and cannot repeat until a fresh run',()=>{
  const g=practice('normal',580);
  assert.equal(g.playerMove('flying'),false);
@@ -6180,4 +6210,111 @@ test('A plant releases its hold if struck during the pull and attacks miss above
  assert.ok(startMarshPlantMove(air,target,'snare'));
  plantTestTicks(air,31);air.p.y=155;air.p.vy=30;air.tick();
  assert.ok(!air.ruins.plantHold);assert.equal(air.p.hp,100);
+});
+
+
+test('Crown Crossing uses a mounted Terror-dactyl and one dismounted warrior when its mount is defeated',()=>{
+ const g=new Glade({start:'treetops',treetopsArea:2,ai:'idle'});
+ const [mount]=g.ruins.terrorEnemies;
+ assert(g.enemies().includes(mount));assert(mount.terror.mounted);
+ assert(g.applyDamage(mount,200,480,1,'Finisher',125,'normal',0));
+ const [,rider]=g.ruins.terrorEnemies;
+ assert.equal(mount.hp,0);assert(rider.terror.arrival);assert(!rider.terror.mounted);
+ assert.equal(g.applyDamage(mount,200,0,1,'Late hit',0,'normal',0),false);
+ assert.equal(g.ruins.terrorEnemies.length,2);
+ ticks(g,95);
+ assert(mount.terror.grounded);assert.equal(rider.terror.arrival,null);assert.equal(rider.y,rider.floorY);
+ assert(g.applyDamage(rider,12,180,-1,'Sword strike',0,'normal',0));
+ assert(rider.stagger>g.frame);assert.equal(rider.terror.action,null);assert(rider.recoil<0);
+});
+
+test('Terror-dactyl’s wing sweep knocks a grounded Reina down and passes under her jump',()=>{
+ for(const jump of [false,true]){
+  const g=new Glade({start:'treetops',treetopsArea:2,ai:'idle'});
+  const [mount]=g.ruins.terrorEnemies,launch=vm.runInNewContext('startTerrorAction',context);
+  mount.x=g.p.x+158;mount.y=g.p.y+75;launch(g,mount,'sweep');
+  ticks(g,27);
+  if(jump){g.p.y+=85;g.p.vy=110;}
+  ticks(g,10);
+  if(jump)assert.equal(g.p.hp,100);
+  else{assert(g.p.hp<100);assert(g.p.down>g.frame);assert(g.p.hurtAt>0);}
+ }
+});
+
+test('Terror-dactyl and the dismounted archer shoot only on release and airborne arrows point down',()=>{
+ const g=new Glade({start:'treetops',treetopsArea:2,ai:'idle'}),[mount]=g.ruins.terrorEnemies;
+ const launch=vm.runInNewContext('startTerrorAction',context),cel=vm.runInNewContext('terrorCel',context);
+ mount.x=g.p.x+260;mount.y=g.p.y+98;launch(g,mount,'airArrow');
+ ticks(g,28);assert.equal(cel(g,mount),'mountedAim');assert.equal(g.projectiles.length,0);
+ ticks(g,1);assert.equal(cel(g,mount),'mountedRelease');assert.equal(g.projectiles.length,1);assert(g.projectiles[0].vy<0);
+ g.applyDamage(mount,250,400,1,'Finisher',120,'fire',0);
+ ticks(g,100);
+ const rider=g.ruins.terrorEnemies[1];g.projectiles.length=0;
+ launch(g,rider,'airShot');ticks(g,31);
+ assert.equal(cel(g,rider),'riderAirDraw');assert.equal(g.projectiles.length,0);assert(rider.y>rider.floorY);
+ ticks(g,1);
+ assert.equal(cel(g,rider),'riderAirRelease');assert.equal(g.projectiles.length,1);assert(g.projectiles[0].vy<0);
+});
+
+test('Terror-dactyl torso hits use the three form-specific clutch cels, while blocked hits keep guard',()=>{
+ const previous={...art};
+ for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+  art[form]={...art[form]};
+  for(const zone of ['Torso','Leg'])for(const frame of [0,1,2]){
+   const key='hurt'+zone+frame;
+   art[form][key]={...ASSETS[form][key],image:{width:512,height:512}};
+  }
+ }
+ const strike=vm.runInNewContext('terrorHeroDamage',context);
+ try{
+  for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+   const g=new Glade({start:'treetops',treetopsArea:2,ai:'idle',gem:form});
+   ticks(g,1);
+   const source={style:'terrorArrow',projectileType:'physical'};
+   assert(strike(g,8,180,-1,'Elven Arrow',0,source,'torso'));
+   const first=heroPlacement(g,0);
+   assert.equal(first.pose,'hurtTorso0');
+   for(const [step,frame] of [[4,1],[5,2]]){
+    ticks(g,step);
+    const placement=heroPlacement(g,0);
+    assert.equal(placement.pose,'hurtTorso'+frame);
+    assert.equal(placement.key.scale,first.key.scale);
+    assert.equal(placement.placedY,FLOOR-g.p.y);
+   }
+   const blocked=new Glade({start:'treetops',treetopsArea:2,ai:'idle',gem:form});
+   ticks(blocked,1);
+   blocked.input.guard=true;blocked.p.face=1;
+   strike(blocked,8,180,-1,'Elven Arrow',0,source,'torso');
+   assert.equal(blocked.p.terrorHurt,null);
+  }
+ }finally{Object.assign(art,previous);}
+});
+
+test('The wing sweep uses leg clutch frames around the existing fall and grounded recovery',()=>{
+ const previous={...art};
+ for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+  art[form]={...art[form]};
+  for(const zone of ['Torso','Leg'])for(const frame of [0,1,2]){
+   const key='hurt'+zone+frame;
+   art[form][key]={...ASSETS[form][key],image:{width:512,height:512}};
+  }
+ }
+ try{
+  const g=new Glade({start:'treetops',treetopsArea:2,ai:'idle'});
+  const [mount]=g.ruins.terrorEnemies;
+  g.p.x=1380;
+  g.p.y=g.p.floorY=g.ruins.ledgeTop(g.ruins.areaInfo.stone[0],260);
+  mount.x=g.p.x+158;mount.y=g.p.y+75;
+  vm.runInNewContext('startTerrorAction',context)(g,mount,'sweep');
+  for(let f=0;f<60&&!g.p.terrorHurt;f++)ticks(g,1);
+  assert.equal(g.p.terrorHurt?.type,'leg');
+  assert.equal(heroPlacement(g,0).pose,'hurtLeg0');
+  ticks(g,4);
+  assert.equal(heroPlacement(g,0).pose,'hurtLeg1');
+  ticks(g,8);
+  assert(g.p.down>g.frame);
+  assert.equal(vm.runInNewContext('terrorHurtPose',context)(g,'normal',vm.runInNewContext('knockdownMotion',context)(g.p,g.frame)),null);
+  while(g.frame<g.p.down-8)ticks(g,1);
+  assert.equal(heroPlacement(g,0).pose,'hurtLeg2');
+ }finally{Object.assign(art,previous);}
 });
