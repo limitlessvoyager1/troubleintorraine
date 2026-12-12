@@ -130,7 +130,7 @@ function startTerrorAction(g,e,id,why){
  e.face=dir;
  ai.action={id,at:g.frame,dir,x:e.x,y:e.y,targetX:p.x,targetY:p.floorY,hit:false};
  if(id==='airShot')e.vy=470;
- g.sound?.(id==='dive'||id==='sweep'?'sakuraWind':id.includes('Arrow')||id==='arrow'||id==='airShot'?'ruinsGrip':'snakeRattle',dir*.17);
+ g.sound?.(id==='dive'||id==='sweep'?'jacketStrafe':id.includes('Arrow')||id==='arrow'||id==='airShot'?'ruinsGrip':'snakeRattle',dir*.17);
 }
 
 function terrorHit(g,e,launch=0){
