@@ -11232,10 +11232,39 @@ function paintWristLauncher(c,placement,spec){
  c.strokeStyle='#efe6cbb0';c.lineWidth=.8;c.beginPath();c.moveTo(L*.9,-w*1.45);c.lineTo(L*.76,0);c.lineTo(L*.9,w*1.45);c.stroke();
  c.restore();
 }
+// Reina's straight sword, lifted from the storm idle art so every drawn-in
+// blade matches the one in her other forms' sprites. Laid along +x from the
+// pommel, with a thin dark outline so the steel reads on bright backgrounds.
+const STRAIGHT_SWORD={pommel:[104,101],tip:[2,208],skip:7,hiltWidth:9,bladeWidth:6,hiltLength:40,grip:20,pad:3};
+let straightSwordArt=null;
+function straightSword(){
+ if(straightSwordArt)return straightSwordArt;
+ const source=art.storm?.idle?.image;
+ if(!source||typeof document==='undefined')return null;
+ const S=STRAIGHT_SWORD,[x0,y0]=S.pommel,dx=S.tip[0]-x0,dy=S.tip[1]-y0,length=Math.hypot(dx,dy);
+ const pad=S.pad,w=Math.ceil(length-S.skip)+pad*2,h=S.hiltWidth*2+pad*2;
+ const blade=document.createElement('canvas');blade.width=w;blade.height=h;
+ const b=blade.getContext('2d');
+ b.save();
+ b.beginPath();b.moveTo(pad,pad);b.lineTo(pad+S.hiltLength,pad);b.lineTo(pad+S.hiltLength,h/2-S.bladeWidth);
+ b.lineTo(w,h/2-S.bladeWidth);b.lineTo(w,h/2+S.bladeWidth);b.lineTo(pad+S.hiltLength,h/2+S.bladeWidth);
+ b.lineTo(pad+S.hiltLength,h-pad);b.lineTo(pad,h-pad);b.closePath();b.clip();
+ b.translate(pad-S.skip,h/2);b.rotate(-Math.atan2(dy,dx));b.drawImage(source,-x0,-y0);
+ b.restore();
+ // Outline: the silhouette stamped dark one pixel around, then the sword on top.
+ const out=document.createElement('canvas');out.width=w;out.height=h;
+ const o=out.getContext('2d'),shade=document.createElement('canvas');shade.width=w;shade.height=h;
+ const sh=shade.getContext('2d');sh.drawImage(blade,0,0);sh.globalCompositeOperation='source-in';
+ sh.fillStyle='rgba(18,13,9,.85)';sh.fillRect(0,0,w,h);
+ for(const [ox,oy] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,1],[-1,1],[1,-1]])o.drawImage(shade,ox,oy);
+ o.drawImage(blade,0,0);
+ return straightSwordArt={image:out,px:pad+S.grip,py:h/2,scale:1};
+}
 function paintGrippedSword(c,placement,hand,angle,scale){
  const [x,y]=effectPoint(placement,...hand),dir=placement.mirror?-1:1;
  const heading=placement.tilt+dir*angle;
- const sword={...magneticWeapon(),px:46,py:22,scale};
+ const straight=straightSword();
+ const sword=straight?{...straight,scale:scale*2.15}:{...magneticWeapon(),px:46,py:22,scale};
  sprite(c,sword,x,y,placement.mirror,heading);
  return {x,y,dx:Math.cos(heading)*dir,dy:Math.sin(heading)*dir};
 }
