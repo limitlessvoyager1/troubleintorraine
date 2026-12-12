@@ -615,22 +615,17 @@
   const ux=Math.cos(angle),uy=Math.sin(angle);
   const distance=Math.hypot(sx-x,sy-y+body*.62);
   const strength=clamp(1.03-distance*.001,.50,.96);
+  // One beam holds the sword: from her hand (or her middle anchor) to the
+  // blade's balance point, with a pulse travelling along it.
   c.save();c.lineJoin='round';c.lineCap='round';
-  for(const [i,from] of anchors.entries()){
-   const point=sword.remote?[-8,2,10][i]:length*[.11,.41,.69][i];
-   const to=[sx+ux*point,sy+uy*point];
-   const bend=((i-1)*19+6*Math.sin(t*5+i))*scale;
-   const pts=magneticArc(from,to,t,3+i*7.7,bend,30);
-   const pulse=.79+.21*Math.sin(t*7.1+i*.7)**2;
-   magneticGlow(c,pts,strength*pulse*(i===1?1:.86),i===1?1.63:1.16);
-   const transit=(t*(1.9+i*.24)+i*.32)%1;
-   const idx=Math.floor(transit*30);
-   const streak=pts.slice(Math.max(0,idx-3),Math.min(31,idx+2));
-   if(streak.length>1)magneticGlow(c,streak,.82,1.45);
-   if(i!==1)continue;
-   const root=pts[18],branchEnd=[to[0]-uy*11,to[1]+ux*11];
-   magneticGlow(c,magneticArc(root,branchEnd,t,19,-12,12),.47,.82);
-  }
+  const from=hand??anchors[1],point=sword.remote?2:length*.41;
+  const to=[sx+ux*point,sy+uy*point];
+  const pts=magneticArc(from,to,t,10.7,6*Math.sin(t*5)*scale,30);
+  const pulse=.79+.21*Math.sin(t*7.1)**2;
+  magneticGlow(c,pts,strength*pulse,1.63);
+  const transit=(t*2.1)%1,idx=Math.floor(transit*30);
+  const streak=pts.slice(Math.max(0,idx-3),Math.min(31,idx+2));
+  if(streak.length>1)magneticGlow(c,streak,.82,1.45);
   c.restore();
  }
  function earth(c,s){
