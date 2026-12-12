@@ -2427,6 +2427,15 @@ test('A six-block ice obstacle catches projectiles at its full height',()=>{
  assert.equal(g.wall.hp,2);assert.equal(g.projectiles.length,1);
 });
 
+test('Backing away plays the walk stride in reverse while forward walking and running stay forward',()=>{
+ const g=practice('normal');
+ const keys=(face,speed)=>[0,1,2,3].map(i=>{g.p.face=face;g.p.speed=speed;g.p.distance=i*27+.5;return heroKey(g);});
+ assert.deepEqual(keys(1,165),['walk0','walk1','walk2','walk3']);
+ assert.deepEqual(keys(1,-165),['walk3','walk2','walk1','walk0']);
+ assert.deepEqual(keys(-1,-165),['walk0','walk1','walk2','walk3']);
+ g.p.face=1;g.p.speed=-290;g.p.distance=.5;assert.equal(heroKey(g),'run0');
+});
+
 test('Idle, walk, and run use consistent scale and grounded contact across all forms',()=>{
  const forms=['normal','earth','ice','fire','storm','magnetic'];
  const old={...art};
@@ -2449,7 +2458,8 @@ test('Idle, walk, and run use consistent scale and grounded contact across all f
     for(let i=0;i<(form==='earth'?3:4);i++){
      g.p.distance=i*(form==='earth'?(speed>250?22:14):(speed>250?33:27))+.5;
      const pose=heroPlacement(g,0);
-     assert.equal(pose.pose,(form==='earth'?(speed>250?'earthRun':'earthWalk'):(speed>250?'run':'walk'))+i);
+     const backing=form!=='earth'&&speed<=250&&face<0;
+     assert.equal(pose.pose,(form==='earth'?(speed>250?'earthRun':'earthWalk'):(speed>250?'run':'walk'))+(backing?3-i:i));
      assert.ok(Math.abs(effectPoint(pose,0,Math.max(...pose.key.support.map(([,y])=>y)))[1]-FLOOR)<1e-8);
      heights.push(pose.key.scale*pose.key.image.height);
     }
@@ -4752,6 +4762,39 @@ test('Sap pins Reina for three full seconds, including through the follow-up bom
  ticks(g,1);
  assert.equal(g.p.ringoStuck,null);assert.equal(g.ringoSap.length,0);
  assert.equal(g.timeline.filter(e=>e.text?.includes('Sap and Bomb')).length,1);
+});
+
+test('Sap only grips Reina on the ground, never on a branch above the puddle',()=>{
+ const g=ringoPractice({ai:'idle'});
+ const branch={left:g.p.x-60,right:g.p.x+60,top:97,bottom:81};
+ g.playerCoverFloor=p=>p.x>=branch.left&&p.x<=branch.right&&p.y>=branch.top-1?branch:null;
+ g.p.coverFloor=branch;g.p.floorY=97;g.p.y=97;g.p.vy=0;
+ g.ringoSap.push({owner:g.d,x:g.p.x,start:g.frame,until:g.frame+360});
+ ticks(g,30);assert(!g.p.ringoStuck);assert.equal(g.p.y,97);
+ assert.equal(g.startRingoAttack(g.d,'sap'),false,'no sap spit at a perched Reina');
+ g.playerCoverFloor=()=>null;g.p.coverFloor=null;g.p.floorY=0;g.p.y=0;ticks(g,1);
+ assert(g.p.ringoStuck);assert.equal(g.p.y,0);
+});
+
+test('Stuck in sap plays a planted struggle instead of the idle stance',()=>{
+ const g=ringoPractice({ai:'idle'});
+ g.ringoSap.push({owner:g.d,x:g.p.x,start:g.frame,until:g.frame+360});
+ ticks(g,1);assert(g.p.ringoStuck);
+ for(const key of ['stagger','walk1','walk3'])art.normal[key]??=art.normal.idle;
+ const poses=new Set();
+ for(let i=0;i<60;i++){poses.add(heroKey(g));ticks(g,1);}
+ assert(!poses.has('idle'));assert(poses.has('stagger'));assert(poses.size>=2);
+});
+
+test('Volt Beetles in the clearing give way to Ringo Oni, each other and Reina',()=>{
+ const g=new Glade({start:'arena',practiceEnemy:'wild',ai:'idle'});
+ const ringo=g.enemies().find(e=>e.tree),beetle=g.enemies().find(e=>e.beetle);
+ assert(ringo&&beetle);
+ beetle.x=ringo.x+5;beetle.y=0;g.separateGladeCrowd();
+ assert(Math.abs(beetle.x-ringo.x)>=100);
+ g.p.x=1500;g.p.y=0;beetle.x=1504;g.separateGladeCrowd();
+ assert(Math.abs(beetle.x-g.p.x)>=63);
+ beetle.y=120;beetle.x=1504;g.separateGladeCrowd();assert.equal(beetle.x,1504,'airborne beetles are left alone');
 });
 
 test('Empty sap lasts six seconds, and stepping in near expiry starts a fresh three-second lock',()=>{

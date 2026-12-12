@@ -1978,7 +1978,7 @@ class Glade{
    ai.staggerEnd>f||t.frozenUntil>f||t.thawUntil>f||(!options.follow&&ai.ready[id]>f))return false;
   if(p.down>f&&id!=='sap'||id==='fruit'&&ai.fruit<1||
    id==='thrash'&&Math.abs(p.x-t.x)>c.close||
-   id==='sap'&&this.ringoSap.length+this.ringoSeeds.filter(x=>x.kind==='sap').length>=c.sap.limit)return false;
+   id==='sap'&&(this.ringoSap.length+this.ringoSeeds.filter(x=>x.kind==='sap').length>=c.sap.limit||p.coverFloor))return false;
   const slots=this.guardCombatSlots();
   if(slots.active+c.tokens>slots.limit)return false;
   const dir=id==='thrash'?t.face:(Math.sign(p.x-t.x)||t.face);
@@ -2131,11 +2131,14 @@ class Glade{
   if(this.room!==1){this.ringoSap=[];this.releaseRingoSap();return;}
   this.ringoSap=this.ringoSap.filter(q=>q.until>f);
   if(p.ringoStuck&&(p.ringoStuck.puddle.until<=f||!p.hp))this.releaseRingoSap();
-  if(p.ringoStuck||p.ringoImmune>f||p.sneeze?.phase==='sneeze'||!p.hp||p.down>f||!onFloor(p)||p.y>18)return;
+  // Sap only grips feet planted on the ground. A branch, the stump or any
+  // other raised perch keeps Reina clear of the puddle underneath it.
+  if(p.ringoStuck||p.ringoImmune>f||p.sneeze?.phase==='sneeze'||!p.hp||p.down>f||!onFloor(p)||
+   p.coverFloor||(p.floorY??0)>0||p.y>4||p.leap||p.vy)return;
   const q=this.ringoSap.find(q=>Math.abs(p.x-q.x)<c.halfWidth);
   if(q){
    q.until=f+c.stick;
-   p.ringoStuck={puddle:q,owner:q.owner,x:p.x,sent:false};
+   p.ringoStuck={puddle:q,owner:q.owner,x:p.x,sent:false,since:f};
    p.speed=p.recoil=p.vy=0;p.leap=null;
    this.log('Reina · Stuck in sap');
    this.sound?.('ringoStick');
@@ -2703,6 +2706,27 @@ class Glade{
  encounterLocked(){return this.encounterEnemies().some(actor=>actor.hp>0);}
  // Ringo Oni is rooted and solid: Reina stops at its trunk instead of
  // walking into the sprite. Jumps over it and teleports through it still work.
+ // Ground bodies in the Streamside Clearing keep their own footprint: Volt
+ // Beetles no longer crawl into Ringo Oni's roots, into each other, or under
+ // Reina's sandals. The lighter body (the beetle) is the one that gives way.
+ separateGladeCrowd(){
+  if(this.ruins||this.room!==1)return;
+  const f=this.frame,p=this.p,[low,high]=this.clockworkBounds();
+  const grounded=e=>e.hp>0&&(e.y-(e.floorY??0))<10&&!e.tornadoCarry&&!e.tatsumakiCarry&&!e.manipulated&&!(e.frozenUntil>f);
+  const beetles=this.enemies().filter(e=>e.beetle&&grounded(e)&&e.beetle.death===undefined&&e.beetle.state!=='flight');
+  if(!beetles.length)return;
+  const trees=this.enemies().filter(e=>e.tree&&grounded(e));
+  const shove=(b,from,gap)=>{
+   const dx=b.x-from;if(Math.abs(dx)>=gap)return;
+   const side=Math.sign(dx)||(b.face?-b.face:1);
+   b.x=clamp(from+side*gap,low,high);
+  };
+  for(const b of beetles){
+   for(const t of trees)shove(b,t.x,RINGO_ONI.radius+VOLT_BEETLE.radius-12);
+   for(const o of beetles)if(o!==b)shove(b,o.x,VOLT_BEETLE.radius*1.6);
+   if(p.hp>0&&heightAboveFloor(p)<24&&(p.floorY??0)<=0)shove(b,p.x,VOLT_BEETLE.radius+20);
+  }
+ }
  limitRingoBody(previousX){
   const e=this.d,p=this.p;
   if(this.ruins||!e?.tree||e.hp<=0||p.y>=RINGO_ONI.height*.62||p.ringoStuck)return;
@@ -9398,13 +9422,14 @@ class Glade{
   if(this.ruins)this.ruins.tick(this,()=>this.ruins.marsh?moveReinaInMarsh(this):this.updatePlayer());
   else this.updatePlayer();
   if(this.p.ringoStuck){
-   this.p.x=this.p.ringoStuck.x;this.p.y=this.p.floorY??0;
+   this.p.x=this.p.ringoStuck.x;this.p.coverFloor=null;this.p.floorY=0;this.p.y=0;
    this.p.recoil=this.p.vy=this.p.speed=0;
   }
   // Moves that set Reina's position directly must also stop at the encounter exit.
   const exitX=this.limitEncounterExit(previousX,this.p.x);
   if(exitX!==this.p.x){this.p.x=exitX;this.p.recoil=0;}
   this.limitRingoBody(previousX);
+  this.separateGladeCrowd();
   if(this.d.tree||this.ringoSeeds.length||this.ringoSap.length)this.ringoSwordContact(this.p.move);
   this.updateRingoSeeds();
   this.interceptHeavyMissiles();
@@ -9870,6 +9895,22 @@ function reinaReactionPose(form,r){
  if(form==='normal')return r.rise>0?row.rise:row.ground;
  return r.rise>.85?row.idle:r.rise>.26?row.rise:row.ground;
 }
+// Stuck in Ringo's sap: Reina keeps her feet planted and heaves against
+// the glue, rocking between a backward tug and a forward lunge.
+const SAP_STRUGGLE={beat:13,poses:{normal:['stagger','walk1','stagger','walk3'],
+ earth:['earthBrace','earthWalk1','earthBrace','earthWalk2'],other:['walk1','walk3','walk1','walk2']}};
+function sapStruggleAge(g){return Math.max(0,g.frame-(g.p.ringoStuck?.since??g.frame));}
+function sapStruggleKey(g,form){
+ const list=SAP_STRUGGLE.poses[form]??SAP_STRUGGLE.poses.other,age=sapStruggleAge(g);
+ const key=list[Math.floor(age/SAP_STRUGGLE.beat)%list.length];
+ return art[form]?.[key]?key:'idle';
+}
+// Lean in radians (before facing): back on the tug beats, forward on the lunges.
+function sapStruggleTilt(g){
+ const age=sapStruggleAge(g),beat=SAP_STRUGGLE.beat,u=(age%beat)/beat,tug=Math.floor(age/beat)%2===0;
+ const pulse=Math.sin(Math.PI*u);
+ return (tug?-.09:.07)*pulse+.015*Math.sin(age*1.7);
+}
 function heroKey(g){
  const p=g.p,m=p.move,s=p.shield,form=p.defeatForm??g.ruins?.possession?.form??p.spiritFall?.form??g.currentGem();
  const reaction=knockdownMotion(p,g.frame);
@@ -9906,6 +9947,7 @@ function heroKey(g){
  if(p.ruinsFlinch&&p.spiritResidue?.[p.ruinsFlinch.type]?.end>g.frame&&p.stagger>g.frame)return form==='earth'?'earthBrace':form==='normal'?'stagger':'idle';
  if(p.stagger>g.frame||p.flash>g.frame&&!m&&hurtMotion(p,g.frame)>0)return reinaReactionPose(form,null);
  if(!m&&doubleJumpTuck(g))return form==='magnetic'?'denjiCurl0':form==='earth'?'earthJump':p.tuck-g.frame>12?'jump1':'jump2';
+ if(p.ringoStuck&&!m)return sapStruggleKey(g,form);
  if(form==='earth')return earthHeroKey(g);
  if(g.kugutsu)return kugutsuHeroKey(g);
  if(isDenjiArashi(m)){
@@ -10226,7 +10268,11 @@ function heroKey(g){
  }
  if(p.leap&&!p.leap.launched)return p.leap.form==='fire'?(p.leap.dir?'fireAir5':'fireAir2'):p.leap.dir?'aerial8':'aerial6';
  if(g.frame-p.normalLandAt<3&&Math.abs(p.speed)<20)return 'aerial10';
- if(Math.abs(p.speed)>20)return (Math.abs(p.speed)>250?'run':'walk')+(Math.floor(p.distance/(Math.abs(p.speed)>250?33:27))%4);
+ if(Math.abs(p.speed)>20){
+  const running=Math.abs(p.speed)>250,step=Math.floor(p.distance/(running?33:27))%4;
+  // Backing away while facing a foe plays the stride in reverse instead of moonwalking.
+  return (running?'run':'walk')+(!running&&Math.sign(p.speed)===-p.face?3-step:step);
+ }
  return 'idle';
 }
 function trollKey(g){
@@ -10491,6 +10537,7 @@ function heroPlacement(g,offset){
  let tilt=stormDive|| (fireTilt?fireTilt*p.face:(form==='ice'&&!p.move&&pose==='charge3')?.017*p.face:
   !native&&pose==='knockAir'?-.62*p.face:!native&&pose==='knockGround'?-1.35*p.face:
   !native&&pose==='stagger'?-.12*p.face:0);
+ if(p.ringoStuck&&!p.move)tilt=sapStruggleTilt(g)*p.face;
  // Project the visible silhouette about the character pivot before placing it on the ground.
  const stormSpin=isOtatsu(p.move)&&airAge>=OTATSU.windup&&airAge<OTATSU.release;
  const heading=stormSpin?(airAge-OTATSU.windup)*Math.PI*2/OTATSU.spin:0;
@@ -12237,13 +12284,44 @@ function paintRingoHazards(c,g,offset,front){
  }
  if(g.p.ringoStuck){
   const x=g.p.x-offset,y=FLOOR-5,remaining=clamp((g.p.ringoStuck.puddle.until-f)/RINGO_ONI.sap.stick,0,1);
-  for(const side of [-1,1]){
-   ellipse(c,x+side*18,y+3,19,4,'#d88718be');
-   stroke(c,x+side*7,y+4,x+side*25,y-7,'#fab449',2.3);
-  }
   bar(c,x-26,y-REINA_STANDING_HEIGHT-30,52,remaining,'#ffc953');
   text(c,'STUCK IN SAP',x,y-REINA_STANDING_HEIGHT-39,11,'#fff0b6','center',true);
  }
+}
+// Amber glue welded over Reina's sandals. Strands stretch up her shins on
+// every tug and snap back as she lunges, so the struggle reads at a glance.
+function paintSapGrip(c,g,offset){
+ const p=g.p,stuck=p.ringoStuck;if(!stuck)return;
+ const age=sapStruggleAge(g),beat=SAP_STRUGGLE.beat,u=(age%beat)/beat;
+ const tug=Math.floor(age/beat)%2===0,stretch=tug?Math.sin(Math.PI*u):0;
+ const fade=clamp((stuck.puddle.until-g.frame)/30,0,1);
+ const x=p.x-offset,y=FLOOR-1;
+ c.save();c.globalAlpha*=.35+.65*fade;
+ // Pooled mound around both feet.
+ const mound=c.createLinearGradient(0,y-24,0,y+4);
+ mound.addColorStop(0,'#ffc65ae8');mound.addColorStop(.55,'#d98a1ce8');mound.addColorStop(1,'#9c5a0fe0');
+ c.fillStyle=mound;
+ c.beginPath();c.moveTo(x-40,y+3);
+ c.bezierCurveTo(x-38,y-10,x-28,y-17-stretch*3,x-15,y-15);
+ c.bezierCurveTo(x-9,y-23-stretch*4,x+4,y-23-stretch*4,x+10,y-15);
+ c.bezierCurveTo(x+26,y-18-stretch*3,x+38,y-9,x+41,y+3);
+ c.closePath();c.fill();
+ // Strands drawn up toward the shins as she pulls.
+ for(const [dx,len,w] of [[-18,26,3.2],[-6,34,2.4],[7,30,2.8],[19,22,2.2]]){
+  const top=y-14-len*(.35+.65*stretch),sway=Math.sin(age*.3+dx)*1.5;
+  const g2=c.createLinearGradient(0,top,0,y-12);g2.addColorStop(0,'#ffd27a40');g2.addColorStop(1,'#e8972ccc');
+  c.strokeStyle=g2;c.lineWidth=w*(1-.35*stretch);c.lineCap='round';
+  c.beginPath();c.moveTo(x+dx,y-12);c.quadraticCurveTo(x+dx+sway,(top+y-12)/2,x+dx*.8+sway,top);c.stroke();
+  if(stretch<.25&&!tug)ellipse(c,x+dx*.8,y-15,w*.9,w*.7,'#ffcf6cbb');
+ }
+ // Glossy highlight and slow bubbles.
+ c.strokeStyle='#fff1c299';c.lineWidth=2;c.beginPath();
+ c.ellipse(x-12,y-11,12,3,-.08,Math.PI*1.05,Math.PI*1.75);c.stroke();
+ for(let i=0;i<3;i++){
+  const t=((age+i*23)%69)/69,bx=x-24+i*22+Math.sin(i*2.1)*4,by=y-8-t*7;
+  if(t<.85){c.strokeStyle=`rgba(255,236,170,${.7*(1-t)})`;c.lineWidth=1.2;c.beginPath();c.arc(bx,by,1.6+t*2.2,0,Math.PI*2);c.stroke();}
+ }
+ c.restore();
 }
 function paintEnemyBody(c,g,offset,t,shadow=true){
  if(t.tree){paintRingoOni(c,g,t,t.x-offset,FLOOR-t.y,shadow);return;}
@@ -16278,6 +16356,15 @@ function paintStormGustBurst(c,g,offset,f){
  }
  c.restore();
 }
+// Props sitting still on the path belong to the scenery: draw them before
+// the fighters so a crate never paints over Reina's legs. Thrown, lifted or
+// tumbling props stay in the front effects pass.
+function looseObjectResting(object){
+ return !object.carry&&!object.manipulated&&!object.vx&&!object.vy&&!object.spin&&(object.y??0)<=1;
+}
+function paintRestingProps(c,g,offset){
+ for(const object of g.looseObjects)if(looseObjectResting(object))paintLooseObject(c,object,offset);
+}
 function effects(c,g,offset){
  for(const f of g.effects){
   if(f.kind==='stormGustBurst')paintStormGustBurst(c,g,offset,f);
@@ -16286,7 +16373,7 @@ function effects(c,g,offset){
  paintTatsumakiFunnel(c,g,offset);
 
  if(g.wall)paintIceWallColumn(c,g.wall.x-offset,FLOOR);
- for(const object of g.looseObjects)if(!object.manipulated&&(!g.metalLift||object.carry!==g.metalLift.move))paintLooseObject(c,object,offset);
+ for(const object of g.looseObjects)if(!object.manipulated&&!looseObjectResting(object)&&(!g.metalLift||object.carry!==g.metalLift.move))paintLooseObject(c,object,offset);
  if(g.metalLift){
   const p=g.p,age=g.frame-g.metalLift.start;
   for(const [i,entry] of g.metalLift.entries.entries()){
@@ -16944,6 +17031,7 @@ function paint(c,g,settings={}){
  if(g.room===0){
   round(c,892,394,185,29,6,'#2c3b25d6');text(c,'TRAIL TO THE CLEARING  →',985,413,12,'#f8eaca','center',true);
  }else if(g.room===1)for(const enemy of sceneEnemies)if(enemy!==marshHold?.e&&drawBehind(enemy))paintEnemy(c,g,offset,enemy);
+ paintRestingProps(c,g,offset);
  if(!g.ruins&&g.room===1&&g.p.x>=ARENA_END-210){
   round(c,946,394,154,29,6,'#2c3b25d6');text(c,'SUNMIRROR LAKE  →',1023,413,12,'#f8eaca','center',true);
  }
@@ -16992,6 +17080,7 @@ function paint(c,g,settings={}){
   c.globalAlpha=.7+Math.sin(g.frame*1.12)*.19;c.filter='grayscale(.9)';
  }
  if(!colossusPinned(g))paintMarshActor(c,g,g.p,()=>paintHero(c,g,offset));
+ if(g.p.ringoStuck)paintSapGrip(c,g,offset);
  c.restore();
  paintSpiritPossession(c,g,offset,true);
  if(g.ruins)paintSnakeVenom(c,g,offset);
