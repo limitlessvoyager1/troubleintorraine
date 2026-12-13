@@ -53,7 +53,7 @@ summary{cursor:pointer;color:var(--light)}
 <main>
 <header>
 <div><p>Trouble in Torraine</p><h1>Sunny Glade</h1></div>
-<div class="tools"><span id="pad-state">Controller ready</span><a style="color:var(--light)" id="duskrise-link" href="?level=duskrise">Duskrise Cliffs</a><button class="primary" id="panel-button" aria-controls="developer" aria-expanded="false">Developer panel</button></div>
+<div class="tools"><span id="pad-state">Controller ready</span><a style="color:var(--light)" id="duskrise-link" href="?level=duskrise">Duskrise Cliffs</a><a style="color:var(--light)" href="?level=volcano">Volcano</a><button class="primary" id="panel-button" aria-controls="developer" aria-expanded="false">Developer panel</button></div>
 </header>
 <div class="layout">
 <section class="game" aria-label="Sunny Glade game">
@@ -79,7 +79,7 @@ summary{cursor:pointer;color:var(--light)}
  <fieldset>
   <legend>Starting setup</legend>
   <div class="grid">
-   <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option><option value="treetops">Treetops</option></select></label>
+   <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option><option value="treetops">Treetops</option><option value="volcano">Volcano</option></select></label>
    <label class="control">Starting gem<select data-setting="gem"><option value="normal">Regular</option><option value="fire">Fire</option><option value="ice">Ice</option><option value="storm">Storm</option><option value="magnetic">Magnetic</option><option value="earth">Earth</option></select></label>
    <label class="control">Gem duration<select data-setting="gemTime"><option value="standard">Standard</option><option value="unlimited">Unlimited</option></select></label>
    <label class="control">Starting screen<select id="glade-start" data-setting="start"><option value="entry">Woodland Entrance</option><option value="arena">Streamside Clearing</option><option value="lake">Sunmirror Lake</option></select></label>
@@ -87,6 +87,7 @@ summary{cursor:pointer;color:var(--light)}
    <label class="control">Ruins playtest checkpoint<select id="ruins-checkpoint" data-setting="ruinsArea" disabled></select></label>
    <label class="control">Marsh checkpoint<select id="marsh-checkpoint" data-setting="marshArea" disabled><option value="0">Sedgebank Approach</option><option value="1">Drowned Cypress</option><option value="2">Colossus Basin</option></select></label>
    <label class="control">Treetops checkpoint<select id="treetops-checkpoint" data-setting="treetopsArea" disabled></select></label>
+   <label class="control">Volcano checkpoint<select id="volcano-checkpoint" data-setting="volcanoArea" disabled></select></label>
    <label class="check"><input id="marsh-debug" type="checkbox" data-setting="marshDebug" disabled> Marsh debug overlay (F3)</label>
    <label class="control">Marsh difficulty<select id="marsh-difficulty" data-setting="marshDifficulty" disabled><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
    <label class="control">Venom Snake difficulty<select id="snake-difficulty" data-setting="snakeDifficulty" disabled><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
@@ -103,7 +104,7 @@ summary{cursor:pointer;color:var(--light)}
  </fieldset>
  <fieldset>
   <legend>Practice</legend>
-  <div class="grid"><label class="control">Practice enemy<select data-setting="practiceEnemy"><option value="both">Glade Troll + Axe Dwarf</option><option value="troll">Glade Troll</option><option value="dwarf">Axe Dwarf</option><option value="airborne">Glade Moth + Troll</option><option value="moth">Glade Moth</option><option value="mothGroup">Three Glade Moths</option><option value="machine">Glade Troll + Clockwork Guard</option><option value="guard">Clockwork Guard</option><option value="guardGroup">Three Clockwork Guards</option><option value="guardMixed">Clockwork Guard + Glade Moth</option><option value="heavy">Clockwork Heavy</option><option value="heavyPair">Two Clockwork Heavies</option><option value="heavyMixed">Clockwork Heavy + Guard</option><option value="beetle">Volt Beetle</option><option value="beetleGroup">Three Volt Beetles</option><option value="beetleMixed">Volt Beetle + Glade Moth</option><option value="jacket">Yellow Jacket</option><option value="jacketSwarm">Four Yellow Jackets</option><option value="jacketSix">Six Yellow Jackets</option><option value="ringo">Ringo Oni</option><option value="ringoMixed">Ringo Oni + Yellow Jacket</option><option value="wild">Glade Insects + Ringo Oni</option><option value="kestrel">Duskrise Kestrel</option><option value="mountainRam">Mountain Ram</option><option value="flameBird">Enchō (Flame Bird)</option></select></label></div>
+  <div class="grid"><label class="control">Practice enemy<select data-setting="practiceEnemy"><option value="both">Glade Troll + Axe Dwarf</option><option value="troll">Glade Troll</option><option value="dwarf">Axe Dwarf</option><option value="airborne">Glade Moth + Troll</option><option value="moth">Glade Moth</option><option value="mothGroup">Three Glade Moths</option><option value="machine">Glade Troll + Clockwork Guard</option><option value="guard">Clockwork Guard</option><option value="guardGroup">Three Clockwork Guards</option><option value="guardMixed">Clockwork Guard + Glade Moth</option><option value="heavy">Clockwork Heavy</option><option value="heavyPair">Two Clockwork Heavies</option><option value="heavyMixed">Clockwork Heavy + Guard</option><option value="beetle">Volt Beetle</option><option value="beetleGroup">Three Volt Beetles</option><option value="beetleMixed">Volt Beetle + Glade Moth</option><option value="jacket">Yellow Jacket</option><option value="jacketSwarm">Four Yellow Jackets</option><option value="jacketSix">Six Yellow Jackets</option><option value="ringo">Ringo Oni</option><option value="ringoMixed">Ringo Oni + Yellow Jacket</option><option value="wild">Glade Insects + Ringo Oni</option><option value="kestrel">Duskrise Kestrel</option><option value="mountainRam">Mountain Ram</option><option value="flameBird">Enchō (Firebird)</option><option value="caldera">Caldera Brute</option><option value="oreman">Oreman</option></select></label></div>
   <div class="grid"><label class="check"><input type="checkbox" data-setting="heroHP"> Reina unlimited HP</label><label class="check"><input type="checkbox" data-setting="trollHP"> Enemies unlimited HP</label><label class="check"><input type="checkbox" data-setting="boxes"> Show hitboxes</label><button data-action="heal">Heal Reina</button><button data-action="metal">Add metal scrap</button></div>
   <div class="row" aria-label="Cue troll attack"><button data-troll="swing">Cue swing</button><button data-troll="bash">Cue bash</button><button data-troll="belly">Cue belly</button></div>
   <div class="row" aria-label="Cue dwarf attack"><button data-dwarf="throw">Dwarf throw</button><button data-dwarf="combo">Dwarf combo</button><button data-dwarf="chop">Dwarf chop</button></div>
@@ -137,9 +138,12 @@ summary{cursor:pointer;color:var(--light)}
 <script src="marsh-platforms.js"></script>
 <script src="marsh-plants.js"></script>
 <script src="mirkmire-marsh.js"></script>
+<script src="oreman.js"></script>
 <script src="duskrise-cliffs.js"></script>
 <script src="terror-dactyl.js"></script>
 <script src="treetops.js"></script>
+<script src="caldera-brute.js"></script>
+<script src="volcano.js"></script>
 <script src="hero-launchers.js"></script>
 <script src="flame-bird.js"></script>
 <script src="mountain-ram.js"></script>
@@ -1505,8 +1509,8 @@ const isJirai=m=>m?.form==='magnetic'&&(m.id==='dragon'||m.id==='jiraiThrow');
 const HANPATSU={startup:2,active:20,activeEnd:22,perfect:6,repel:3,palmAt:10,palmEnd:14,cooldown:20,whiff:14};
 const isHanpatsu=m=>m?.form==='magnetic'&&m.id==='dodge';
 const hanpatsuActive=(m,frame)=>isHanpatsu(m)&&!m.hanpatsu&&frame-m.start>=HANPATSU.startup&&frame-m.start<HANPATSU.activeEnd;
-const enemyHeight=actor=>actor.kestrel?KESTREL.height:actor.ram?MOUNTAIN_RAM.height:actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
-const enemyRadius=actor=>actor.kestrel?KESTREL.radius:actor.ram?MOUNTAIN_RAM.radius:actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?VENOM_SNAKE.radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?.heavy?CLOCKWORK_HEAVY.radius:actor.kind==='dwarf'?26:38;
+const enemyHeight=actor=>actor.oreman?OREMAN.height:actor.caldera?CALDERA_BRUTE.height:actor.kestrel?KESTREL.height:actor.ram?MOUNTAIN_RAM.height:actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
+const enemyRadius=actor=>actor.oreman?OREMAN.radius:actor.caldera?CALDERA_BRUTE.radius:actor.kestrel?KESTREL.radius:actor.ram?MOUNTAIN_RAM.radius:actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?VENOM_SNAKE.radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?.heavy?CLOCKWORK_HEAVY.radius:actor.kind==='dwarf'?26:38;
 const enemyCenter=actor=>actor.y+enemyHeight(actor)*.56;
 const EARTH_NEW_ART={"earthIdle":{"src":"./earth-idle.webp","scale":0.419192,"px":145.82,"py":395,"renderHeight":166,"support":[[145.82,395]]},"earthWalk0":{"src":"./earth-walk0.webp","scale":0.439153,"px":170.0,"py":377,"renderHeight":166,"support":[[170.0,377]]},"earthWalk1":{"src":"./earth-walk1.webp","scale":0.439153,"px":131.0,"py":377,"renderHeight":166,"support":[[131.0,377]]},"earthWalk2":{"src":"./earth-walk2.webp","scale":0.441489,"px":168.48,"py":375,"renderHeight":166,"support":[[168.48,375]]},"earthRun0":{"src":"./earth-run0.webp","scale":0.439776,"px":182.32,"py":356,"renderHeight":158,"support":[[182.32,356]]},"earthRun1":{"src":"./earth-run1.webp","scale":0.475884,"px":174.9,"py":310,"renderHeight":158,"support":[[174.9,310]]},"earthRun2":{"src":"./earth-run2.webp","scale":0.429348,"px":198.45,"py":367,"renderHeight":158,"support":[[198.45,367]]},"earthJump":{"src":"./earth-jump.webp","scale":0.435606,"px":176.0,"py":263},"earthDraw":{"src":"./earth-draw.webp","scale":0.492114,"px":199.92,"py":316},"earthCut":{"src":"./earth-cut.webp","scale":0.492212,"px":146.19,"py":320},"earthShoulder":{"src":"./earth-shoulder.webp","scale":0.478142,"px":136.3,"py":365},"earthDown":{"src":"./earth-down.webp","scale":0.487421,"px":149.85,"py":317},"earthDrag":{"src":"./earth-drag.webp","scale":0.503425,"px":215.8,"py":291},"earthRaise":{"src":"./earth-raise.webp","scale":0.459799,"px":158.4,"py":397},"earthSpin":{"src":"./earth-spin.webp","scale":0.464387,"px":140.35,"py":350},"earthOverhead":{"src":"./earth-overhead.webp","scale":0.472585,"px":178.08,"py":382},"earthThrust":{"src":"./earth-thrust.webp","scale":0.498339,"px":166.25,"py":300},"earthCleave":{"src":"./earth-cleave.webp","scale":0.459075,"px":161.0,"py":280},"earthSideKick":{"src":"./earth-sidekick.webp","scale":0.442379,"px":198.0,"py":268},"earthStomp":{"src":"./earth-stomp.webp","scale":0.425474,"px":168.81,"py":368},"earthBrace":{"src":"./earth-brace.webp","scale":0.47619,"px":169.52,"py":335},"earthLauncher":{"src":"./earth-launcher.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthRecoil":{"src":"./earth-recoil.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthMeteor":{"src":"./earth-meteor.webp","scale":0.389034,"px":248.39,"py":382}};
 Object.assign(ASSETS.earth,EARTH_NEW_ART);
@@ -1862,8 +1866,9 @@ class Glade{
   if(place==='ruins'||place==='ruins-test')this.ruins=new RuinsRun(this,place==='ruins-test');
   if(place==='marsh')this.ruins=new MirkmireRun(this,true);
   if(place==='treetops')this.ruins=new TreetopsRun(this,true);
+  if(place==='volcano')this.ruins=new VolcanoRun(this,true);
  }
- hasEnemy(kind){return ['both','machine','airborne'].includes(this.options.practiceEnemy)||['moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel'].includes(this.options.practiceEnemy)&&kind==='dwarf'||this.options.practiceEnemy===kind;}
+ hasEnemy(kind){return ['both','machine','airborne'].includes(this.options.practiceEnemy)||['moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel','caldera','oreman'].includes(this.options.practiceEnemy)&&kind==='dwarf'||this.options.practiceEnemy===kind;}
  spawnTroll(){this.t={...freshActor(HOME,420,-1),kind:'troll',next:0,rotation:0};}
  spawnDwarf(){
   const x=this.options.practiceEnemy==='dwarf'?HOME:1930;
@@ -1884,6 +1889,8 @@ class Glade{
    this.extraJackets=[this.makeYellowJacket(1300,1),makeFlameBird(this,2060,1)];
   }
   if(mode==='flameBird')this.d=makeFlameBird(this,1900,0);
+  if(mode==='caldera')this.d=makeCalderaBrute(this,1880,0);
+  if(mode==='oreman')this.d=makeOreman(this,1840);
   if(mode==='mountainRam')this.d=makeMountainRam(this,1875);
   if(mode==='kestrel')this.d=makeKestrel(this,1880);
   if(mode.startsWith('jacket')){
@@ -2987,7 +2994,7 @@ class Glade{
   }
   if(isUsugori(p.move)||isFubuki(p.move)||p.shield?.held&&kind!=='unique')return;
   if(kind==='unique'){
-   if(pressed&&!this.useLakeAction()&&!throwGuardianWeapon(this))this.startManipulation(source);
+   if(pressed&&!this.ruins?.iceAction?.(this)&&!this.useLakeAction()&&!throwGuardianWeapon(this))this.startManipulation(source);
    else if(this.manipulation?.source===source)this.manipulation.release=this.frame;
    return;
   }
@@ -3722,6 +3729,10 @@ class Glade{
   }
   if(target.guardAI?.heavy)amount*=target.guardAI.config.defense;
   amount=Math.round(amount*100)/100;
+  if(target.oreman&&amount>0){
+   oremanHurt(this,target,amount,element,move,source);
+   if(oremanArmored(this,target)){force=0;launch=0;}
+  }
   if(which==='hero'&&amount>0&&!source?.tree&&source?.owner!==this.d)p.ringoOtherHit=this.frame+RINGO_ONI.flinchGap;
   if(which==='hero'&&amount>0&&sneezeActing(p))this.endSneezeBeat(p.sneeze);
   if(which==='hero'&&amount>0&&element==='fire')startReinaBurn(this);
@@ -7941,7 +7952,7 @@ class Glade{
     const speed=this.manipulation||lockedCharge?0:
      this.input.run&&!p.shield&&!(form==='normal'&&p.hienRunSpent)?352:205;
     if(this.input.x&&!(p.denkoSettleUntil>this.frame)&&!p.shield?.held&&!leap&&!this.manipulation&&(!lockedCharge||isIceArrowCharge(this.chargeGesture)||isStormArrowCharge(this.chargeGesture)))p.face=Math.sign(this.input.x);
-    const fixedJumpDirection=!this.ruins?.treetops;
+    const fixedJumpDirection=!this.ruins?.treetops&&!this.ruins?.volcano;
     const direction=form==='earth'&&!onFloor(p)&&fixedJumpDirection?p.earthJumpDir??0:this.input.x;
     const jumpDirection=fixedJumpDirection?leap?.dir:this.input.x;
     this.travel(p,leap?jumpDirection*(leap.form==='fire'?258:232):direction*speed*rate*(p.shield?HYOHEKI.walk:1)*(this.input.guard?.45:1));
@@ -8102,6 +8113,10 @@ class Glade{
   const candidates=[],room=this.room;
   for(const enemy of this.visibleEnemies()){
    if(enemy.guardian){candidates.push(...guardianCandidates(this,enemy));continue;}
+   if(enemy.oreman?.ore&&Math.abs(enemy.x-this.p.x)<475){
+    candidates.push({type:'oremanOre',object:enemy,x:enemy.x,y:enemy.y+115,label:'Oreman ore'});
+    continue;
+   }
    if(enemy.spirit||enemy.croc||enemy.tornadoCarry||enemy.tatsumakiCarry||enemy.magneticCarry||enemy.frozenUntil>this.frame)continue;
    if(enemy.machine){
     candidates.push({type:'robot',object:enemy,x:enemy.x,y:enemyCenter(enemy),label:enemy.guardAI?.heavy?'Clockwork Heavy':'Clockwork Guard'});
@@ -8170,10 +8185,15 @@ class Glade{
  }
  disarmStruggling(){
   const lock=this.manipulation;
-  return lock?.candidate.type==='heldAxe'&&this.frame-lock.start<MAGNETIC_DISARM_WINDUP;
+  return lock?.candidate.type==='oremanOre'?this.frame-lock.start<35:
+   lock?.candidate.type==='heldAxe'&&this.frame-lock.start<MAGNETIC_DISARM_WINDUP;
  }
  manipulationPosition(){
   const lock=this.manipulation,{candidate,saved,start}=lock;
+  if(candidate.type==='oremanOre'){
+   const e=candidate.object,p=this.p,age=this.frame-start,u=clamp((age-19)/16,0,1);
+   return {x:e.x+(p.x+p.face*70-e.x)*u+Math.sin(age*1.45)*3*(1-u),y:e.y+115+(p.y+101-e.y-115)*u+Math.sin(Math.PI*u)*18};
+  }
   if(guardianWeaponType(candidate.type)){
    const duration=STATUE_GUARDIAN.disarm.hold,u=clamp((this.frame-start)/duration,0,1),owner=candidate.object;
    const shield=candidate.type==='guardianShield';
@@ -8207,13 +8227,20 @@ class Glade{
    return;
   }
   const at=this.manipulationPosition();
-  const drawTime=type==='heldAxe'?MAGNETIC_DISARM_WINDUP+12:10;
+  const drawTime=type==='oremanOre'?48:type==='heldAxe'?MAGNETIC_DISARM_WINDUP+12:10;
   if(type==='heldAxe'&&this.frame===lock.start+MAGNETIC_DISARM_WINDUP)
    this.log('The dwarf loses his grip on the axe');
   if(lock.release===undefined||this.frame-lock.start<drawTime)return;
   this.unlockManipulation(false);
   this.manipulation=null;
   p.manipulationPoseUntil=this.frame+12;
+  if(type==='oremanOre'){
+   object.oreman.ore=false;object.oreman.move=null;object.oreman.next=this.frame+60;
+   this.projectiles.push({style:'magMetal',...at,dir:p.face,target:object,ore:true,buried:true,
+    speed:32,form:'magnetic',name:'Oreman Ore Return',damage:38,force:340,life:30,fired:this.frame});
+   this.fx('magPalm',p.x+p.face*50,p.y+96,{form:'magnetic',dir:p.face,life:21});
+   this.sound?.('hikiFling');return;
+  }
   if(type==='clockLauncher'){
    object.guardAI.jammedUntil=this.frame+object.guardAI.config.jam;
    this.fx('guardSpark',candidate.x,candidate.y,{dir:p.face,life:27});
@@ -9214,6 +9241,8 @@ class Glade{
  }
  updateDwarf(d=this.d){
   const p=this.p;
+  if(d.caldera){updateCalderaBrute(this,d);return;}
+  if(d.oreman){updateOreman(this,d);return;}
   if(d.flameBird){updateFlameBird(this,d);return;}
   if(d.kestrel){updateKestrel(this,d);return;}
   if(!d.hp&&!d.ram&&!d.tree&&!d.beetle&&!d.jacket&&!d.guardAI?.heavy){
@@ -9603,8 +9632,10 @@ class Glade{
     tickSpiritLanterns(this);
     if(ready)for(const e of this.ruins.spirits)updateSpirit(this,e);
     updateSpiritProjectiles(this);
-    if(ready&&!this.ruins.possession)for(const statue of this.ruins.guardians)tickGuardian(this,statue);
-    tickGuardianExtras(this);
+    if(!this.ruins.volcano){
+     if(ready&&!this.ruins.possession)for(const statue of this.ruins.guardians)tickGuardian(this,statue);
+     tickGuardianExtras(this);
+    }
    }
    if(ready&&!this.ruins.possession){
     tickRuinsSnakes(this);
@@ -9669,6 +9700,10 @@ ASSETS.gems={atlas:{src:'./elemental-gems.png'}};
 ASSETS.ruinsProps={archer:{src:'./courtyard-stone-archer.png'}};
 ASSETS.marshProps=Object.fromEntries(['boat','log','stump','dock','hummock','lily','lily-plain'].map(kind=>[kind,{src:'./marsh-prop-'+kind+'.webp'}]));
 ASSETS.treetops=TREETOPS_ART;
+ASSETS.oreman=OREMAN_ART;
+ASSETS.caldera=CALDERA_ART;
+ASSETS.volcano=VOLCANO_ART;
+ASSETS.volcanoBasalt={shelf:{src:'assets/volcano-basalt.webp'},debris:{src:'assets/volcano-debris.webp'}};
 ASSETS.terror=TERROR_ART;
 ASSETS.mountainRam=MOUNTAIN_RAM_ART;
 ASSETS.kestrel=KESTREL_ART;
@@ -11917,6 +11952,8 @@ function paintWingedEnemy(c,g,t,x,y){
  }
 }
 function paintEnemy(c,g,offset,t){
+ if(t.caldera){paintCalderaBrute(c,g,offset,t);return;}
+ if(t.oreman){paintOreman(c,g,offset,t);return;}
  if(t.terror){paintTerror(c,g,offset,t);return;}
  if(t.plant){paintMarshActor(c,g,t,()=>paintMarshPlant(c,g,offset,t));return;}
  if(t.croc){paintMarshActor(c,g,t,()=>paintMarshColossus(c,g,offset,t));return;}
@@ -15006,7 +15043,8 @@ function paintMagneticControl(c,g,offset){
  for(let i=0;i<3;i++)magneticRay(c,from,fy+(axe?0:i*6),x,y+(i-1)*8,frame*.24+i*.8,.68);
  const struggling=g.disarmStruggling();
  if(!body&&!struggling){
-  if(candidate.type==='metal')paintLooseObject(c,{...candidate.object,...at,angle:frame*.11},offset);
+  if(candidate.type==='oremanOre')paintOremanOre(c,x,y,36,g.frame*.09);
+  else if(candidate.type==='metal')paintLooseObject(c,{...candidate.object,...at,angle:frame*.11},offset);
   else if(candidate.type==='clockSaw'){
    if(candidate.object.style==='clockworkMissile')paintHeavyProjectile(c,candidate.object,x,y,g.visualFrame);
    else paintClockworkSaw(c,x,y,frame*.23);
@@ -16731,7 +16769,8 @@ function effects(c,g,offset){
    const trailY=q.bodyHurl?y-enemyHeight(q.actor)*.52:y;
    if(q.kurogane)kuroganeFilament(c,x-q.dir*42,y-1,x,y-12,g.frame*.24,.42);
    else magneticRay(c,x-q.dir*(q.bodyHurl?93:47),trailY-6,x,trailY,g.frame*.24,.94);
-   if(q.steel)paintTerrorSteel(c,g,q,x,y);
+   if(q.ore)paintOremanOre(c,x,y,43,g.frame*.15);
+   else if(q.steel)paintTerrorSteel(c,g,q,x,y);
    else if(q.axe)paintFlyingAxe(c,x,y,g.frame*q.dir*.59);
    else if(!q.actor){
     const age=g.frame-q.fired;
@@ -17302,7 +17341,9 @@ function paint(c,g,settings={}){
  c.save();
  if(shake){c.translate(W/2+shake,H/2+shake*.36);c.scale(1.012,1.012);c.translate(-W/2,-H/2);}
  const time=g.visualFrame/60;
- if(g.ruins?.treetops){
+ if(g.ruins?.volcano){
+  paintVolcano(c,g);
+ }else if(g.ruins?.treetops){
   paintTreetops(c,g);
  }else if(g.ruins?.marsh){
   paintMarshBackground(c,g);paintMarshGround(c,g,offset);
@@ -17411,6 +17452,7 @@ function paint(c,g,settings={}){
  if(g.room===1)for(const enemy of sceneEnemies)if(enemy!==marshHold?.e&&!drawBehind(enemy))paintEnemy(c,g,offset,enemy);
  if(marshHold){paintMarshColossus(c,g,offset,marshHold.e);paintColossusHold(c,g,offset,false);}
  if(g.ruins?.marsh){paintColossusHold(c,g,offset,true);paintMarshGround(c,g,offset,true);}
+ else if(g.ruins?.volcano)paintSpiritFX(c,g,offset,true);
  else if(g.ruins&&!g.ruins.treetops){paintRuinsTerrain(c,g,true);paintSpiritFX(c,g,offset,true);paintGuardianExtras(c,g,offset,true);}
  else if(!g.ruins){paintGladeCover(c,g,offset,true);paintVoltCoverSparks(c,g,offset);}
  paintYellowPollen(c,g,offset,true);paintYellowEffects(c,g,offset);paintRingoHazards(c,g,offset,true);
@@ -17511,6 +17553,7 @@ function paint(c,g,settings={}){
  if(g.ruins?.marsh&&g.options.marshDebug)paintMarshDebug(c,g,offset);
  else if(g.ruins?.test&&g.options.snakeDebug)paintSnakeDebug(c,g,offset);
  c.restore();
+ if(g.ruins?.volcano){paintVolcanoHUD(c,g);return;}
  if(g.ruins?.treetops){paintTreetopsAir(c,g);paintTreetopsHUD(c,g);return;}
  if(g.ruins){if(g.ruins.marsh)paintMarshHUD(c,g);else paintRuinsHUD(c,g);return;}
  paintDenjiGlitch(c,g);
@@ -17579,7 +17622,7 @@ function paint(c,g,settings={}){
  if(g.room===1&&g.hasEnemy('dwarf')){
   const y=g.hasEnemy('troll')?94:17;
   round(c,801,y,296,49,9,'#172a20ed');
-  text(c,g.d.kestrel?'DUSKRISE KESTREL':g.d.ram?'MOUNTAIN RAM':g.d.flameBird?'ENCHŌ':g.d.tree?'RINGO ONI':g.d.jacket?(g.extraJackets.length?'YELLOW JACKET SWARM':'YELLOW JACKET'):g.d.beetle?(g.options.practiceEnemy==='beetleGroup'?'VOLT BEETLE GROUP':'VOLT BEETLE'):g.options.practiceEnemy==='mothGroup'?'GLADE MOTH PACK':g.options.practiceEnemy==='guardGroup'?'CLOCKWORK GUARD PATROL':g.d.flightHeight?'GLADE MOTH':g.d.guardAI?.heavy?(g.options.practiceEnemy==='heavyPair'?'CLOCKWORK HEAVY PAIR':'CLOCKWORK HEAVY'):g.d.machine?'CLOCKWORK GUARD':'AXE DWARF',818,y+19,13,'#f7efdc','left',true);
+  text(c,g.d.oreman?'OREMAN':g.d.caldera?'CALDERA BRUTE':g.d.kestrel?'DUSKRISE KESTREL':g.d.ram?'MOUNTAIN RAM':g.d.flameBird?'ENCHŌ':g.d.tree?'RINGO ONI':g.d.jacket?(g.extraJackets.length?'YELLOW JACKET SWARM':'YELLOW JACKET'):g.d.beetle?(g.options.practiceEnemy==='beetleGroup'?'VOLT BEETLE GROUP':'VOLT BEETLE'):g.options.practiceEnemy==='mothGroup'?'GLADE MOTH PACK':g.options.practiceEnemy==='guardGroup'?'CLOCKWORK GUARD PATROL':g.d.flightHeight?'GLADE MOTH':g.d.guardAI?.heavy?(g.options.practiceEnemy==='heavyPair'?'CLOCKWORK HEAVY PAIR':'CLOCKWORK HEAVY'):g.d.machine?'CLOCKWORK GUARD':'AXE DWARF',818,y+19,13,'#f7efdc','left',true);
   const group=g.d.jacket?[g.d,...g.extraJackets]:g.options.practiceEnemy==='beetleGroup'?[g.d,...g.extraBeetles]:g.options.practiceEnemy==='mothGroup'?g.moths():['guardGroup','heavyPair'].includes(g.options.practiceEnemy)?[g.d,...g.extraGuards]:[g.d];
   const hp=group.reduce((sum,enemy)=>sum+enemy.hp,0),max=group.reduce((sum,enemy)=>sum+enemy.max,0);
   text(c,g.options.trollHP?'HP LOCKED':Math.ceil(hp)+' / '+max,1081,y+19,12,'#ffd3a2','right',true);
@@ -17963,7 +18006,7 @@ class DoubleTapRun{
 const $=q=>document.querySelector(q);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 const panel=$('#developer'),panelButton=$('#panel-button');
-const initial={treetopsArea:0,marshArea:0,marshDifficulty:'normal',marshDebug:false,snakeDifficulty:'normal',snakeDebug:false,guardianPractice:'story',guardianDifficulty:'normal',guardianDebug:false,spiritPractice:'story',spiritDifficulty:'normal',spiritDebug:false,gem:'normal',gemTime:'standard',start:'entry',heroHP:false,trollHP:false,practiceEnemy:'both',ai:'live',boxes:false};
+const initial={volcanoArea:0,treetopsArea:0,marshArea:0,marshDifficulty:'normal',marshDebug:false,snakeDifficulty:'normal',snakeDebug:false,guardianPractice:'story',guardianDifficulty:'normal',guardianDebug:false,spiritPractice:'story',spiritDifficulty:'normal',spiritDebug:false,gem:'normal',gemTime:'standard',start:'entry',heroHP:false,trollHP:false,practiceEnemy:'both',ai:'live',boxes:false};
 function restore(){
  try{const values=JSON.parse(localStorage.getItem('torraine-sunny-glade-settings')??'{}');return {...initial,...values};}
  catch{return {...initial};}
@@ -17972,26 +18015,36 @@ const prefs=restore();
 if(!GEM[prefs.gem])prefs.gem='normal';
 if(!['standard','unlimited'].includes(prefs.gemTime))prefs.gemTime='standard';
 const gladeStarts=['entry','arena','lake'],ruinsStarts=['ruins-test','ruins'];
-if(![...gladeStarts,...ruinsStarts,'marsh','treetops'].includes(prefs.start))prefs.start='entry';
+if(![...gladeStarts,...ruinsStarts,'marsh','treetops','volcano'].includes(prefs.start))prefs.start='entry';
 prefs.gladeStart=gladeStarts.includes(prefs.start)?prefs.start:
  gladeStarts.includes(prefs.gladeStart)?prefs.gladeStart:'entry';
 prefs.ruinsMode=ruinsStarts.includes(prefs.start)?prefs.start:
  ruinsStarts.includes(prefs.ruinsMode)?prefs.ruinsMode:'ruins-test';
 const levelLink=typeof location==='undefined'?null:new URLSearchParams(location.search).get('level');
 if(ruinsStarts.includes(levelLink))prefs.start=prefs.ruinsMode=levelLink;
-if(levelLink==='marsh'||levelLink==='treetops')prefs.start=levelLink;
+if(['marsh','treetops','volcano'].includes(levelLink))prefs.start=levelLink;
+if(levelLink==='volcano'){
+ const checkpoint=Number(new URLSearchParams(location.search).get('checkpoint')??1);
+ if(Number.isInteger(checkpoint)&&checkpoint>=1&&checkpoint<=VOLCANO_AREAS.length)prefs.volcanoArea=checkpoint-1;
+}
 if(levelLink==='treetops'){
  const checkpoint=Number(new URLSearchParams(location.search).get('checkpoint'));
  if(Number.isInteger(checkpoint)&&checkpoint>=1&&checkpoint<=TREETOPS_AREAS.length)prefs.treetopsArea=checkpoint-1;
 }
 const enemyLink=typeof location==='undefined'?null:
  new URLSearchParams(location.search).get('enemy')??(location.hash.length>1?location.hash.slice(1):null);
-if(['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel'].includes(enemyLink))prefs.practiceEnemy=enemyLink;
+if(['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel','caldera','oreman'].includes(enemyLink))prefs.practiceEnemy=enemyLink;
 if(!['live','idle','swing','bash','belly'].includes(prefs.ai))prefs.ai='live';
-if(!['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel'].includes(prefs.practiceEnemy))prefs.practiceEnemy='both';
+if(!['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel','caldera','oreman'].includes(prefs.practiceEnemy))prefs.practiceEnemy='both';
 const g=new Glade(prefs);
 const developerLevel=$('#developer-level'),gladeStart=$('#glade-start'),ruinsMode=$('#ruins-mode');
 const ruinsCheckpoint=$('#ruins-checkpoint'),treetopsCheckpoint=$('#treetops-checkpoint');
+const volcanoCheckpoint=$('#volcano-checkpoint');
+if(volcanoCheckpoint?.append)for(const [index,area] of VOLCANO_AREAS.entries()){
+ const option=document.createElement('option');
+ option.value=String(index);option.textContent=area.screen+' · '+area.name;
+ volcanoCheckpoint.append(option);
+}
 if(treetopsCheckpoint?.append)for(const [index,area] of TREETOPS_AREAS.entries()){
  const option=document.createElement('option');
  option.value=String(index);option.textContent=area.screen+' · '+area.name;
@@ -18258,7 +18311,7 @@ for(const el of panel.querySelectorAll('[data-setting]')){
  else if(value!==undefined)el.value=value;
  el.addEventListener('change',()=>{
   if(key==='level'){
-   g.options.start=['marsh','treetops'].includes(el.value)?el.value:el.value==='ruins'?g.options.ruinsMode:g.options.gladeStart;
+   g.options.start=['marsh','treetops','volcano'].includes(el.value)?el.value:el.value==='ruins'?g.options.ruinsMode:g.options.gladeStart;
   }else if(key==='start'){
    g.options.start=g.options.gladeStart=el.value;
   }else if(key==='ruinsMode'){
@@ -18270,7 +18323,7 @@ for(const el of panel.querySelectorAll('[data-setting]')){
    for(const actor of key==='heroHP'?[g.p]:g.enemies()){actor.hp=actor.max;actor.stagger=actor.down=0;}
   }
   if(key==='practiceEnemy'){
-   if(g.options.practiceEnemy!=='both')$('#inspect').value=['dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel'].includes(g.options.practiceEnemy)?'d':'t';
+   if(g.options.practiceEnemy!=='both')$('#inspect').value=['dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel','caldera','oreman'].includes(g.options.practiceEnemy)?'d':'t';
    actions.spawn();
   }
   if(key==='gem')g.activate(g.options.gem);
@@ -18280,7 +18333,7 @@ for(const el of panel.querySelectorAll('[data-setting]')){
   if(key==='spiritPractice'&&el.value!=='story'){
    g.options.guardianPractice='story';const guardian=$('#guardian-practice');if(guardian)guardian.value='story';
   }
-  if(['level','start','ruinsMode','ruinsArea','spiritPractice','guardianPractice','guardianDifficulty','marshArea','marshDifficulty','treetopsArea'].includes(key)){
+  if(['level','start','ruinsMode','ruinsArea','spiritPractice','guardianPractice','guardianDifficulty','marshArea','marshDifficulty','treetopsArea','volcanoArea'].includes(key)){
    pending.length=0;resetTapRuns();g.reset(g.options.start);
   }
   if(key==='gemTime'&&g.currentGem()!=='normal')g.activate(g.currentGem());
@@ -18381,7 +18434,7 @@ function pads(time){
  }
  const note=pad?(isDualSense(pad)?'DualSense connected':'Controller connected')+(isPaused()?' · Gameplay paused':''):'Keyboard ready · DualSense optional';
  if(note!==lastPadText){$('#pad-state').textContent=note;lastPadText=note;}
- const levelName=g.ruins?(g.ruins.treetops?'Treetops':g.ruins.marsh?'Mirkmire Marsh':'Overgrown Ruins'):g.room===LAKE.room?'Sunmirror Lake':'Sunny Glade';
+ const levelName=g.ruins?(g.ruins.volcano?'Volcano':g.ruins.treetops?'Treetops':g.ruins.marsh?'Mirkmire Marsh':'Overgrown Ruins'):g.room===LAKE.room?'Sunmirror Lake':'Sunny Glade';
  if(levelName!==lastLevelName){
   lastLevelName=levelName;
   const heading=document.querySelector('header h1, h1');if(heading)heading.textContent=levelName;
@@ -18531,15 +18584,16 @@ function jacketFrameData(actor,frame){
 }
 function refresh(){
  const treetops=Boolean(g.ruins?.treetops);
+ const volcano=Boolean(g.ruins?.volcano);
  const inRuins=Boolean(g.ruins);
  const snakeDifficulty=$('#snake-difficulty');
- if(snakeDifficulty)snakeDifficulty.disabled=!g.ruins?.test||treetops;
+ if(snakeDifficulty)snakeDifficulty.disabled=!g.ruins?.test||treetops||volcano;
  const snakeDebug=$('#snake-debug');
- if(snakeDebug)snakeDebug.disabled=!g.ruins?.test||treetops;
+ if(snakeDebug)snakeDebug.disabled=!g.ruins?.test||treetops||volcano;
  const spiritPractice=$('#spirit-practice');
- if(spiritPractice)spiritPractice.disabled=!g.ruins?.test||treetops;
+ if(spiritPractice)spiritPractice.disabled=!g.ruins?.test||treetops||volcano;
  const guardianPractice=$('#guardian-practice');
- if(guardianPractice)guardianPractice.disabled=!g.ruins?.test||treetops;
+ if(guardianPractice)guardianPractice.disabled=!g.ruins?.test||treetops||volcano;
  const guardianDiagnostics=$('#guardian-diagnostics');
  if(guardianDiagnostics){
   const guardians=g.options.guardianDebug?g.ruins?.guardians.filter(e=>!e.guardian.decoy&&e.hp>0)??[]:[];
@@ -18551,7 +18605,8 @@ function refresh(){
  }
 
  const marsh=Boolean(g.ruins?.marsh);
- if(developerLevel)developerLevel.value=treetops?'treetops':marsh?'marsh':inRuins?'ruins':'glade';
+ if(volcanoCheckpoint){volcanoCheckpoint.disabled=!volcano;if(volcano)volcanoCheckpoint.value=String(g.ruins.area);}
+ if(developerLevel)developerLevel.value=volcano?'volcano':treetops?'treetops':marsh?'marsh':inRuins?'ruins':'glade';
  if(treetopsCheckpoint){treetopsCheckpoint.disabled=!treetops;if(treetops)treetopsCheckpoint.value=String(g.ruins.area);}
  const marshCheckpoint=$('#marsh-checkpoint'),marshDifficulty=$('#marsh-difficulty');
  if(marshCheckpoint){marshCheckpoint.disabled=!marsh;if(marsh)marshCheckpoint.value=String(g.ruins.area);}
@@ -18559,16 +18614,16 @@ function refresh(){
  const marshDebug=$('#marsh-debug');if(marshDebug)marshDebug.disabled=!marsh;
  if(gladeStart){gladeStart.disabled=inRuins;gladeStart.value=g.options.gladeStart;}
  if(ruinsMode){
-  ruinsMode.disabled=!inRuins||marsh||treetops;
+  ruinsMode.disabled=!inRuins||marsh||treetops||volcano;
   ruinsMode.value=inRuins?(g.ruins.test?'ruins-test':'ruins'):g.options.ruinsMode;
  }
  if(ruinsCheckpoint){
-  ruinsCheckpoint.disabled=!g.ruins?.test||marsh||treetops;
+  ruinsCheckpoint.disabled=!g.ruins?.test||marsh||treetops||volcano;
   if(g.ruins?.test)ruinsCheckpoint.value=String(g.ruins.area);
  }
  const inspector=$('#inspect');
  const dwarfOption=Array.from(inspector.options??[]).find(option=>option.value==='d');
- if(dwarfOption)dwarfOption.textContent=g.d.kestrel?'Duskrise Kestrel':g.d.tree?'Ringo Oni':g.d.jacket?'Yellow Jacket':g.d.beetle?'Volt Beetle':g.d.flightHeight?'Glade Moth':g.d.machine?'Clockwork Guard':'Axe Dwarf';
+ if(dwarfOption)dwarfOption.textContent=g.d.oreman?'Oreman':g.d.caldera?'Caldera Brute':g.d.kestrel?'Duskrise Kestrel':g.d.tree?'Ringo Oni':g.d.jacket?'Yellow Jacket':g.d.beetle?'Volt Beetle':g.d.flightHeight?'Glade Moth':g.d.machine?'Clockwork Guard':'Axe Dwarf';
  const id=inspector.value,actor={t:g.t,d:g.d,p:g.p}[id];
  const data=actor.jacket?jacketFrameData(actor,g.frame):actor.beetle?beetleFrameData(actor,g.frame):labelData(actor,g.lastMove[id]);
  for(const button of panel.querySelectorAll('[data-troll]'))button.disabled=!g.hasEnemy('troll');
@@ -18605,7 +18660,7 @@ async function loadSprite(form,key){
 }
 async function loadSprites(){
  for(const form of Object.keys(ASSETS))art[form]={};
- const critical=[...Object.keys(KESTREL_ART).map(key=>['kestrel',key]),['normal','ramSupine'],['earth','ramSupine'],...Object.keys(MOUNTAIN_RAM_ART).map(key=>['mountainRam',key]),...Object.keys(TERROR_ART).map(key=>['terror',key]),...Object.keys(TREETOPS_ART).map(key=>['treetops',key]),...Object.keys(ASSETS.marshPlants).map(k=>['marshPlants',k]),...Object.keys(ASSETS.crocodile).map(k=>['crocodile',k]),...Object.keys(ASSETS.marsh).map(k=>['marsh',k]),['normal','snakeTripGround'],...['normal','fire','ice','storm','magnetic','earth'].flatMap(form=>['Torso','Leg'].flatMap(zone=>[0,1,2].map(i=>[form,'hurt'+zone+i]))),...Object.keys(ASSETS.venomSnake).map(key=>['venomSnake',key]),...Object.keys(ASSETS.statueGuardian).map(key=>['statueGuardian',key]),...Object.keys(ASSETS.spirit).map(key=>['spirit',key]),...Object.keys(ASSETS.ruins).map(key=>['ruins',key]),['ringo','idle'],['ringo','stride'],['ringo','dazed'],['voltBeetle','idle'],['yellowJacket','idle'],['gladeCover','tree'],['gladeCover','stump'],...Object.keys(ASSETS.moth??{}).map(key=>['moth',key])];
+ const critical=[...Object.keys(OREMAN_ART).map(key=>['oreman',key]),...Object.keys(CALDERA_ART).map(key=>['caldera',key]),...Object.keys(VOLCANO_ART).map(key=>['volcano',key]),['volcanoBasalt','shelf'],['volcanoBasalt','debris'],...Object.keys(ASSETS.flameBird).map(key=>['flameBird',key]),...Object.keys(KESTREL_ART).map(key=>['kestrel',key]),['normal','ramSupine'],['earth','ramSupine'],...Object.keys(MOUNTAIN_RAM_ART).map(key=>['mountainRam',key]),...Object.keys(TERROR_ART).map(key=>['terror',key]),...Object.keys(TREETOPS_ART).map(key=>['treetops',key]),...Object.keys(ASSETS.marshPlants).map(k=>['marshPlants',k]),...Object.keys(ASSETS.crocodile).map(k=>['crocodile',k]),...Object.keys(ASSETS.marsh).map(k=>['marsh',k]),['normal','snakeTripGround'],...['normal','fire','ice','storm','magnetic','earth'].flatMap(form=>['Torso','Leg'].flatMap(zone=>[0,1,2].map(i=>[form,'hurt'+zone+i]))),...Object.keys(ASSETS.venomSnake).map(key=>['venomSnake',key]),...Object.keys(ASSETS.statueGuardian).map(key=>['statueGuardian',key]),...Object.keys(ASSETS.spirit).map(key=>['spirit',key]),...Object.keys(ASSETS.ruins).map(key=>['ruins',key]),['ringo','idle'],['ringo','stride'],['ringo','dazed'],['voltBeetle','idle'],['yellowJacket','idle'],['gladeCover','tree'],['gladeCover','stump'],...Object.keys(ASSETS.moth??{}).map(key=>['moth',key])];
  for(const [form,pose] of Object.entries(SNEEZE_ART))critical.push([form,pose]);
  for(const pose of Object.keys(EARTH_NEW_ART))critical.push(['earth',pose]);
  for(const tile of Object.keys(ASSETS.stoneFX))critical.push(['stoneFX',tile]);

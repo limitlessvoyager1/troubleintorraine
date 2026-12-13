@@ -6583,3 +6583,91 @@ test('The cliff Kestrel can approach from below the viewport and climb into the 
  for(let i=0;i<40&&actor.kestrel.phase==='reentry';i++)g.tick(1/60,{});
  assert(actor.y>0);
 });
+
+const {startCalderaMove,CALDERA_BRUTE,startOremanMove,oremanArmored,DuskriseCliffs:EnemyCliffs,
+ makeDuskriseRamEncounter:makeCliffEnemy,W:STAGE_WIDTH}=vm.runInNewContext(
+ '({startCalderaMove,CALDERA_BRUTE,startOremanMove,oremanArmored,DuskriseCliffs,makeDuskriseRamEncounter,W})',context);
+
+function enemyPractice(enemy,gem='normal'){
+ return new Glade({start:'arena',practiceEnemy:enemy,gem,gemTime:'unlimited',ai:'idle'});
+}
+test('Caldera Brute spawns on the volcano ridge and its lava is harmless in Fire Form',()=>{
+ const volcano=new Glade({start:'volcano',volcanoArea:0,gem:'normal',ai:'idle'});
+ assert(volcano.d.caldera);
+ assert.equal(volcano.d.floorY,volcano.ruins.ledgeTop(volcano.ruins.areaInfo.stone[0],volcano.d.x-STAGE_WIDTH));
+ const mock=(form,move)=>{
+  const g=enemyPractice('caldera',form);
+  g.p.x=g.d.x-405;
+  startCalderaMove(g,g.d,move);
+  ticks(g,move==='beam'?65:120);
+  return g;
+ };
+ for(const move of ['pools','beam']){
+  const normal=mock('normal',move),fire=mock('fire',move);
+  assert(normal.p.hp<normal.p.max,move);
+  assert.equal(fire.p.hp,fire.p.max,move);
+  assert.equal(Boolean(fire.p.burning),false);
+  if(move==='pools'){
+   assert.equal(normal.d.caldera.pools.length,3);
+   ticks(normal,CALDERA_BRUTE.poolLife);
+   assert.equal(normal.d.caldera.pools.length,0);
+  }
+ }
+ const high=enemyPractice('caldera');
+ high.p.x=high.d.x-330;high.p.y=185;high.p.floorY=185;
+ startCalderaMove(high,high.d,'beam');
+ high.updatePlayer=()=>{};
+ ticks(high,80);
+ assert.equal(high.p.hp,high.p.max);
+});
+
+test('Caldera Brute leaps into a roll, reverses once, and uses physical arm attacks',()=>{
+ const g=enemyPractice('caldera','fire');
+ g.p.x=g.d.x-247;
+ const m=startCalderaMove(g,g.d,'roll');
+ ticks(g,39);assert(g.d.y>0);
+ for(let i=0;i<240&&!m.reversed;i++)g.tick();
+ assert(m.reversed);assert.equal(m.dir,1);
+ for(let i=0;i<155&&g.d.caldera.move;i++)g.tick();
+ assert(!g.d.caldera.move);
+ for(const id of ['bound','slap']){
+  const fight=enemyPractice('caldera','fire');
+  fight.p.x=fight.d.x-105;
+  startCalderaMove(fight,fight.d,id);
+  ticks(fight,61);
+  assert(fight.p.hp<fight.p.max,id);
+ }
+});
+
+test('Oreman armor shrugs off knockback, Storm opens it, and Magnetic returns ore',()=>{
+ const g=enemyPractice('oreman','magnetic'),e=g.d;
+ g.p.x=e.x-255;
+ const hp=e.hp;
+ g.applyDamage(e,12,620,1,'Test sword',230,'normal');
+ assert(e.hp<hp);assert.equal(e.recoil,0);assert.equal(e.vy,0);
+ g.applyDamage(e,30,0,1,'Tenrai',0,'storm');
+ assert(!oremanArmored(g,e));
+ tap(g,'unique');assert.equal(g.manipulation?.candidate.type,'oremanOre');
+ ticks(g,78);
+ assert.equal(e.oreman.ore,false);
+ assert(g.timeline.some(event=>event.move==='Oreman Ore Return'));
+ assert(!g.magneticCandidates().some(c=>c.type==='oremanOre'));
+});
+
+test('Oreman is the Summit encounter and ground bash produces a wave in both directions',()=>{
+ const game=new EnemyCliffs(makeCliffEnemy,3),encounter=game.oreman;
+ assert(encounter?.actor.oreman);
+ startOremanMove(encounter.engine,encounter.actor,'bash');
+ for(let i=0;i<35;i++)game.tick(1/60,{});
+ assert.equal(encounter.actor.oreman.shots.length,2);
+ assert.equal(encounter.actor.oreman.shots[0].dir,-1);
+ assert.equal(encounter.actor.oreman.shots[1].dir,1);
+});
+
+test('Caldera Brute takes half damage from fire and 50 percent extra from ice',()=>{
+ for(const [element,damage] of [['normal',10],['fire',5],['ice',15]]){
+  const g=enemyPractice('caldera'),e=g.d;
+  g.applyDamage(e,10,0,1,'Affinity check',0,element);
+  assert.equal(e.max-e.hp,damage,element);
+ }
+});

@@ -16,8 +16,8 @@ const CLIFF_ROOMS = [
     shelves:[cliffShelf(0,200,390),cliffShelf(195,370,480),cliffShelf(350,650,570),
       cliffShelf(665,816,485,'loose'),cliffShelf(810,935,405),cliffShelf(925,1120,340)],
     back:[26,390,1,145,405], exit:[1055,340,3]},
-  {name:'The Summit', hint:'Defeat the guardian. Dodge its wind-up and strike while it recovers.',
-    start:[105,404], bottom:404, shelves:[cliffShelf(0,990,404)],
+  {name:'The Summit', hint:'Defeat Oreman. Dodge the falling rock and strike between attacks.',
+    start:[105,404], bottom:404, oreman:[810,404], shelves:[cliffShelf(0,990,404)],
     back:[22,404,2,1008,340]}
 ];
 const cliffClamp = (value, lo, hi) => Math.min(hi,Math.max(lo,value));
@@ -39,7 +39,8 @@ class DuskriseCliffs {
     this.camera=this.viewY();
     this.ram=!this.ramDefeated&&this.room.ram&&this.makeEncounter?this.makeEncounter(this):null;
     this.kestrel=!this.kestrelDefeated&&this.room.kestrel&&this.makeEncounter?this.makeEncounter(this,'kestrel'):null;
-    this.boss=index===3?{x:810,hp:100,face:-1,phase:'approach',timer:0,flash:0}:null;
+    this.oreman=this.room.oreman&&this.makeEncounter?this.makeEncounter(this,'oreman'):null;
+    this.boss=index===3&&!this.oreman?{x:810,hp:100,face:-1,phase:'approach',timer:0,flash:0}:null;
   }
   viewY() {
     return this.index===0?cliffClamp(this.hero.y-455,0,920):0;
@@ -119,6 +120,8 @@ class DuskriseCliffs {
     if(this.hero!==p)return;
     this.ram?.tick();
     this.kestrel?.tick();
+    this.oreman?.tick();
+    if(this.oreman&&!this.oreman.actor.hp)this.cleared=true;
     if(this.hero!==p)return;
     this.camera=cliffMix(this.camera,this.viewY(),Math.min(1,dt*8));
     const portal=[this.room.exit,this.room.back].find(link=>link&&Math.abs(p.x-link[0])<44&&p.ground?.y===link[1]);
@@ -164,7 +167,7 @@ if(typeof module!=='undefined')module.exports={DuskriseCliffs,CLIFF_ROOMS};
 // Cliff rooms use screen-down coordinates and their own hero controller.
 // This adapter lets the shared cliff enemy AI run on the same shelves.
 function makeDuskriseRamEncounter(game,kind='ram'){
-  const flying=kind==='kestrel';
+  const flying=kind==='kestrel',oreman=kind==='oreman';
   const [spawnX,base]=game.room[kind],hero=game.hero;
   const worldX=x=>W+x;
   const localY=y=>base-y;
@@ -176,6 +179,7 @@ function makeDuskriseRamEncounter(game,kind='ram'){
     ruins:{solids:()=>ground.filter(s=>(game.floorState.get(s.shelf)??1)>0),
       ledgeTop:s=>s.top},
     earthBarrier:()=>null,
+    oremanBounds:()=>[W+80,W+910],
     // The bird can rise through the foreground outside either side of the combat lane.
     kestrelLowerEntry:p=>cliffClamp(p.x+(p.x<W*1.5?145:-145),W+60,2*W-60),
     kestrelFloor(x,y){
@@ -187,7 +191,7 @@ function makeDuskriseRamEncounter(game,kind='ram'){
     physics(t,low,high){t.x=cliffClamp(t.x+t.recoil/60,low,high);t.recoil*=.82;},
     fx(kind,x,y){if(kind==='dust')effects.push({x:x-W,y:base-y,at:this.frame});},
     applyDamage(who,amount,force,dir,move,launch){
-      if(hero.dodge||hero.ledge||hero.ramDown)return;
+      if(hero.dodge||hero.ledge||hero.ramDown||oreman&&hero.hurt)return false;
       const knocked=RAM_KNOCKDOWN_MOVES.has(move);
       hero.hp=Math.max(0,hero.hp-amount);
       hero.ramDown=knocked?RAM_DOWN.frames/60:0;
@@ -201,9 +205,10 @@ function makeDuskriseRamEncounter(game,kind='ram'){
       hero.swing=0;
       this.last={who,damage:amount,knocked,move};
       if(!hero.hp)game.enter(game.index);
+      return true;
     }
   };
-  const actor=(flying?makeKestrel:makeMountainRam)(engine,worldX(spawnX));
+  const actor=(oreman?makeOreman:flying?makeKestrel:makeMountainRam)(engine,worldX(spawnX));
   return {actor,engine,
     tick(){
       engine.frame++;
@@ -212,17 +217,17 @@ function makeDuskriseRamEncounter(game,kind='ram'){
         hp:hero.hp,down:hero.ramDown?Infinity:0,floorY:hero.ground?localY(hero.ground.y):-Infinity});
       const ahead=(actor.x-engine.p.x)*hero.face;
       if(actor.hp>0&&!kestrelHidden(actor)&&!hero.ramSwingHit&&hero.swing>.13&&hero.swing<.23&&
-         ahead>=0&&ahead<(flying?KESTREL:MOUNTAIN_RAM).radius+65&&Math.abs(engine.p.y-actor.y)<85){
+         ahead>=0&&ahead<(oreman?OREMAN:flying?KESTREL:MOUNTAIN_RAM).radius+65&&Math.abs(engine.p.y-actor.y)<85){
         hero.ramSwingHit=true;actor.hp=Math.max(0,actor.hp-18);
         actor.stagger=actor.flash=engine.frame+12;actor.recoil=hero.face*138;hitAt=engine.frame;
         if(!actor.hp){actor.defeatAt=engine.frame;game[kind+'Defeated']=true;}
       }
-      if(flying)updateKestrel(engine,actor);else updateMountainRam(engine,actor);
+      if(oreman)updateOreman(engine,actor);else if(flying)updateKestrel(engine,actor);else updateMountainRam(engine,actor);
       while(effects.length&&engine.frame-effects[0].at>=21)effects.shift();
     },
     paint(c){
       c.save();c.translate(0,base-FLOOR);
-      if(flying)paintKestrel(c,engine,actor,W,.68);else paintMountainRam(c,engine,actor,W,true);
+      if(oreman)paintOreman(c,engine,W,actor,.69);else if(flying)paintKestrel(c,engine,actor,W,.68);else paintMountainRam(c,engine,actor,W,true);
       c.restore();
       for(const e of effects){
         const age=engine.frame-e.at,u=age/21;
@@ -374,6 +379,7 @@ function startDuskrise(canvas, assets, renderSprite,index=0) {
     }
     game.ram?.paint(c);
     game.kestrel?.paint(c);
+    game.oreman?.paint(c);
     if(p.ledge)ledgePose(p);
     else{
       const supine=p.ramDown&&p.ground&&p.ramAge>=3;
@@ -398,11 +404,11 @@ function startDuskrise(canvas, assets, renderSprite,index=0) {
       c.font='bold 17px system-ui';c.fillStyle='#ffdfbb';c.fillText('Summit Guardian',816,44);
       c.fillStyle='#684253';c.fillRect(816,55,256,7);c.fillStyle='#e29367';c.fillRect(816,55,2.56*game.boss.hp,7);
     }
-    const encounter=game.kestrel??game.ram;
+    const encounter=game.oreman??game.kestrel??game.ram;
     if(encounter?.actor.hp>0){
       const {actor}=encounter;
       c.textAlign='left';c.fillStyle='#211829e8';c.fillRect(800,18,296,60);
-      c.font='bold 17px system-ui';c.fillStyle='#ffdfbb';c.fillText(actor.kestrel?'Duskrise Kestrel':'Mountain Ram',816,44);
+      c.font='bold 17px system-ui';c.fillStyle='#ffdfbb';c.fillText(actor.oreman?'Oreman':actor.kestrel?'Duskrise Kestrel':'Mountain Ram',816,44);
       c.fillStyle='#684253';c.fillRect(816,55,256,7);c.fillStyle='#e29367';c.fillRect(816,55,256*actor.hp/actor.max,7);
     }
     c.fillStyle='#211829e8';c.fillRect(20,580,1080,36);c.fillStyle='#ffdfbb';c.textAlign='center';
