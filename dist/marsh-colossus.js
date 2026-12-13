@@ -458,7 +458,8 @@ function paintMarshColossus(c,g,offset,e){
  // instead of the crocodile standing on top of waist- or chest-deep water.
  const hull=water?(state==='flipped'?27:state==='pin'?21:{shallow:10,wading:30,waist:50,deep:58}[water.depth]??28):0;
  c.translate(x,y+sink+hull);c.rotate(tilt);c.scale(e.face*colossusBodyRenderScale(g,e,cel),1);
- if(q.freeze>f)c.filter='brightness(1.24) saturate(.67)';
+ if(q.shock>f)c.filter=g.visualFrame%6<3?'brightness(1.9) saturate(.4)':'brightness(1.1)';
+ else if(q.freeze>f)c.filter='brightness(1.24) saturate(.67)';
  const left=-cel.width*cel.pivot;
  if(state==='flipped'&&e.hp){
   const joint=.44,rows=12;
@@ -480,7 +481,7 @@ function paintMarshColossus(c,g,offset,e){
   poly(c,fracture,'#342b19bd',2);
  }
  c.restore();
- if(q.freeze>f){
+ if(q.freeze>f&&!(q.shock>f)){
   const gy=surface;
   for(let i=0;i<11;i++){
    const cx=x-138+i*26,h=7+ruinsNumber(i,5)*23;

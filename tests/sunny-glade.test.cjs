@@ -6132,15 +6132,31 @@ test('A descent into deep water changes the label and Ice footing at the surface
  assert.equal(g.ruins.depthLabel.value,'deep');assert.equal(marshIceFooting(g),false);
 });
 
-test('Colossus attack water contact follows the shoreward jaw and pin poses share that line',()=>{
+test('Colossus and Reina share one flat water surface, attacking or pinning',()=>{
  const [g,e]=marshFight({x:400,enemy:500,hidden:true});
  const {colossusWaterline,beginColossusHold}=vm.runInNewContext('({colossusWaterline,beginColossusHold})',context);
+ const near=(a,b)=>Math.abs(a-b)<=5;
  const center=marshWaterline(g,500);
  assert.equal(colossusWaterline(g,e,500),center);
+ assert(near(center,vm.runInNewContext("FLOOR",context)));
  assert(startColossusAttack(g,e,'ambush'));e.croc.attack.emerged=true;
- assert(colossusWaterline(g,e,500)>center);
+ assert(near(colossusWaterline(g,e,500),marshWaterline(g,400)));
  beginColossusHold(g,e,'pin');e.x=MARSH_W+470;
- assert(colossusWaterline(g,e,470)>marshWaterline(g,470));
+ assert(near(colossusWaterline(g,e,470),marshWaterline(g,470)));
+});
+
+test('Wading sinks Reina by the water depth and R2 spots freeze or shock the croc',()=>{
+ const [g,e]=marshFight({x:560,enemy:640,hidden:false});
+ const depthAt=vm.runInNewContext('marshDepthAt',context);
+ assert(depthAt(g,560)>100);
+ const r=g.ruins;g.options.gemTime='unlimited';
+ g.p.x=MARSH_W+280;g.p.y=r.platforms[0].current;g.p.floorY=g.p.y;e.x=MARSH_W+470;
+ g.activate('ice');g.p.iceEnergy=999;
+ assert(r.iceAction(g));assert(e.croc.freeze>g.frame+200);
+ assert(!r.iceAction(g)||r.r2Ready>g.frame);
+ r.r2Ready=0;e.croc.freeze=0;r.frozenWater=[];
+ g.activate('storm');g.p.stormEnergy=100;const hp=e.hp;
+ assert(r.iceAction(g));assert(e.hp<hp);assert(e.croc.shock>g.frame);assert.equal(g.p.stormEnergy,80);
 });
 
 test('Venom Snake keeps the same width when Reina closes in',()=>{
@@ -6693,6 +6709,20 @@ for(const [start,count] of [['factory',5],['jungle',6]]){
   }
  });
 }
+test('jungle canopy routes branch to other areas and the rapids are waded',()=>{
+ for(const [from,to] of [[0,2],[1,3],[3,5]]){
+  const g=new Glade({start:'jungle',jungleArea:from,ai:'idle'}),r=g.ruins;
+  for(const e of [g.d,g.t,...g.extraJackets,...r.snakes])e.hp=0;
+  const top=r.areaInfo.stone.at(-1).top;
+  g.p.x=STAGE_WIDTH+1068;g.p.y=g.p.floorY=top;g.p.vy=0;r.tick(g,()=>{});
+  assert.equal(r.area,to);
+ }
+ const g=new Glade({start:'jungle',jungleArea:2,ai:'idle'}),r=g.ruins;
+ assert(r.wadeDepth(600)>100);assert.equal(r.wadeDepth(80),0);
+ g.options.gemTime='unlimited';g.activate('ice');g.p.iceEnergy=999;g.p.x=STAGE_WIDTH+400;
+ assert(r.iceAction(g));assert.equal(r.wadeDepth(600),0);
+});
+
 test('both freight lifts require Storm and carry Reina to the upper platform',()=>{
  for(const factoryArea of [2,4]){
   const g=new Glade({start:'factory',factoryArea});

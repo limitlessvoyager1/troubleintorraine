@@ -8,20 +8,23 @@ const newRoutes={
   ['Maintenance Shop','Cross the live wires in Storm Form or take the catwalk.',2,[[152,418,132],[493,870,195]]],
   ['Reactor Approach','Power the lift with Storm Form and enter the upper door.',3]
  ],
+ // Jungle: platforms only where a canopy route exists. A route that reaches the
+ // right edge up high leads somewhere else (the area index in `high`).
  jungle:[
-  ['Stormbreak Trail','Climb the roots and cross the canopy before lightning strikes.',0,[[180,375,115],[403,630,172],[670,886,143],[930,1115,108]]],
-  ['Snare Hollow','Stay above the thorns. Watch for Yellow Jackets in the shadows.',1,[[168,355,105],[395,570,150],[627,810,162],[860,1118,119]]],
-  ['Thunder Rapids','Jump across the logs. Ice Form protects against the current.',2,[[151,352,83],[372,610,130],[649,895,139],[924,1115,87]]],
-  ['Sporefall Grove','Avoid the drifting spores and the venom snake.',1,[[184,358,98],[410,626,156],[662,899,140]]],
-  ['Mudslide Run','Run against the mudslide and jump the spiked logs.',2,[[321,508,98],[604,815,145],[859,1068,177]]],
-  ['Storm Crown','Evade lightning and defeat the swarm and snake.',0,[[211,409,103],[452,691,163],[715,928,155]]]
+  ['Stormbreak Trail','Stay low for Snare Hollow, or climb the roots to take the canopy to the rapids.',0,[[520,700,105],[735,905,150],[940,1120,160]],{high:2}],
+  ['Snare Hollow','Stay above the thorns. The canopy leads on to Sporefall Grove.',1,[[168,355,105],[395,570,150],[627,810,162],[860,1120,119]],{high:3}],
+  ['Thunder Rapids','Wade the river. Rest on the rocks. Ice Form R2 freezes the water.',2,[],{river:true,rocks:[[300,352,30],[575,630,36],[790,842,30]]}],
+  ['Sporefall Grove','Avoid the drifting spores and the venom snake. The high branches skip the mudslide.',1,[[184,358,98],[410,626,156],[662,899,140],[930,1120,150]],{high:5}],
+  ['Mudslide Run','Run against the mudslide and jump the spiked logs.',2,[]],
+  ['Storm Crown','Evade lightning and defeat the swarm and snake.',0,[[452,691,163]]]
  ]
 };
 for(const [route,rooms] of Object.entries(newRoutes)){
- newRoutes[route]=rooms.map(([name,hint,bg,steps=[]],i)=>{
+ newRoutes[route]=rooms.map(([name,hint,bg,steps=[],extra={}],i)=>{
   const lift=route==='factory'&&(i===2||i===4);
-  return {name,hint,bg,screen:i+1,start:75,exit:Infinity,lift,
-   stone:[ruinsStone(0,1120),...steps.map(s=>trailShelf(...s)),...(lift?[trailShelf(802,1120,197)]:[])],
+  return {name,hint,bg,screen:i+1,start:75,exit:Infinity,lift,...extra,
+   stone:[ruinsStone(0,1120),...steps.map(s=>trailShelf(...s)),...(lift?[trailShelf(802,1120,197)]:[]),
+    ...(extra.rocks??[]).map(([l,r,h])=>({...ruinsStone(l,r,h,'rock',h-26),rock:true}))],
    gems:lift||route==='factory'&&i===3?[[149,'storm']]:route==='jungle'&&i===2?[[118,'ice']]:[],
    ice:[],pools:[],jets:[],debris:[]};
  });
@@ -30,13 +33,27 @@ const routeArt={};
 for(const [stem,count] of Object.entries({plant:4,gear:2,rain:3,canopy:6})){
  for(let i=0;i<count;i++)routeArt[stem+i]={src:'assets/'+stem+i+'.webp'};
 }
+// Thunder Rapids: a murky river on Reina's plane. Depth is how far she sinks.
+const JUNGLE_RIVER=Object.freeze({left:170,right:945,freeze:300,cooldown:360,undertow:34,
+ bands:[[170,250,'shallow'],[250,360,'wading'],[360,520,'waist'],[520,700,'deep'],[700,820,'waist'],[820,945,'wading']]});
+function jungleRiverDepth(x){
+ const R=JUNGLE_RIVER;
+ if(x<R.left||x>R.right)return 0;
+ let sum=0,weight=0;
+ for(let i=-3;i<=3;i++){
+  const at=x+i*10,band=R.bands.find(([l,r])=>at>=l&&at<r);
+  const w=4-Math.abs(i);weight+=w;if(band)sum+=MARSH_DEPTH[band[2]].height*w;
+ }
+ return sum/weight;
+}
+function jungleRiverZone(x){return JUNGLE_RIVER.bands.find(([l,r])=>x>=l&&x<r)?.[2]??null;}
 // Reuse the platform physics and combat setup from VolcanoRun.
 class RouteRun extends VolcanoRun {
  get areas(){return newRoutes[this.route];}
  enter(g,i){
   super.enter(g,i);
   this.frameAge=0;this.powered=false;this.lift=trailShelf(602,796,0);this.cooldown=0;
-  this.target=565;this.upHeld=false;
+  this.target=565;this.upHeld=false;this.riverFrozen=0;this.riverReady=0;
   if(this.route==='factory'&&i===0){
    g.d=g.makeClockworkGuard(ruinsWorld(555));
    g.spawnTroll();g.t.x=ruinsWorld(905);
@@ -47,6 +64,21 @@ class RouteRun extends VolcanoRun {
   }
  }
  solids(){return this.areaInfo.lift?[...this.areaInfo.stone,this.lift]:this.areaInfo.stone;}
+ // depth Reina is standing in (0 when dry, on a rock, or on frozen water)
+ wadeDepth(x){
+  if(!this.areaInfo.river||this.riverFrozen>(this.frameNow??0))return 0;
+  return jungleRiverDepth(x);
+ }
+ // R2 by the river in Ice Form freezes it for a few seconds
+ iceAction(g){
+  const p=g.p,f=g.frame,x=ruinsLocal(p.x);
+  if(!this.areaInfo.river||x<JUNGLE_RIVER.left-80||x>JUNGLE_RIVER.right+40||p.move||p.hp<=0)return false;
+  if(g.currentGem()!=='ice'||this.riverReady>f||p.iceEnergy<USUGORI.capacity*.15)return false;
+  p.iceEnergy-=USUGORI.capacity*.15;
+  this.riverFrozen=f+JUNGLE_RIVER.freeze;this.riverReady=f+JUNGLE_RIVER.cooldown;
+  g.sound?.('hyochuCreak');g.log('Ice Form freezes the rapids');
+  return true;
+ }
  get age(){return this.frameAge||0;}
  get obstacle(){return 1190-(this.age*3.4)%1320;}
  locked(g){
@@ -65,7 +97,6 @@ class RouteRun extends VolcanoRun {
    if(i===3&&x>331&&x<814&&p.y<23&&!storm&&this.age%150<98)hit('Live wire','storm');
   }else{
    if(i===1&&p.y<42&&x>223&&x<901)hit('Thorns','earth');
-   if(i===2&&p.y<15&&x>181&&x<932&&g.currentGem()!=='ice')hit('Rapids','ice');
    if(i===3&&Math.abs(x-511-198*Math.sin(this.age/70))<54&&p.y<88)hit('Spore cloud','earth');
    if(i===4&&onFloor(p)&&p.y===0){
     p.x=Math.max(W+35,p.x-1.25);
@@ -79,8 +110,9 @@ class RouteRun extends VolcanoRun {
  }
  tick(g,update){
   if(this.done)return;
-  this.frameAge=g.frame-this.started;
+  this.frameAge=g.frame-this.started;this.frameNow=g.frame;
   const p=g.p,a=this.areaInfo,s=this.lift;
+  const wadeFrom=p.x,wading=a.river&&p.y<8?this.wadeDepth(ruinsLocal(p.x)):0;
   if(this.powered&&!this.respawn){
    const carry=onFloor(p)&&p.y===s.top&&ruinsLocal(p.x)>=s.left&&ruinsLocal(p.x)<=s.right;
    s.top=Math.round(197*(1-Math.cos((g.frame-this.powered)*Math.PI/125))/2);
@@ -89,6 +121,13 @@ class RouteRun extends VolcanoRun {
   }
   RuinsRun.prototype.tick.call(this,g,update);
   if(this.respawn||p.hp<=0)return;
+  if(wading&&!p.move?.id?.includes('dodge')){
+   // water drags her stride, and the deep channel pulls her back upstream
+   const zone=jungleRiverZone(ruinsLocal(p.x)),spec=MARSH_DEPTH[zone]??MARSH_DEPTH.shallow;
+   let speed=spec.speed;if(g.currentGem()==='storm')speed=1-(1-speed)*.5;
+   p.x=wadeFrom+(p.x-wadeFrom)*speed;
+   if(zone==='deep'||zone==='waist')p.x-=JUNGLE_RIVER.undertow*(zone==='deep'?1:.4)*DT;
+  }
   const up=g.input.y<-.5,x=ruinsLocal(p.x);
   if(up&&!this.upHeld&&onFloor(p)){
    const gem=volcanoGemAt(g);
@@ -100,7 +139,8 @@ class RouteRun extends VolcanoRun {
   this.upHeld=up;
   if(x<1050||!onFloor(p)||this.locked(g)||a.lift&&(!this.powered||p.y<196))return;
   this.cleared.add(this.area);g.sound?.('ruinsGate');
-  if(this.area+1<this.areas.length)this.enter(g,this.area+1);
+  const next=a.high!==undefined&&p.y>=60?a.high:this.area+1;
+  if(next<this.areas.length)this.enter(g,next);
   else{this.done=true;g.log(a.name+' cleared');}
  }
 }
@@ -125,11 +165,13 @@ function paintRoute(c,g){
    for(let j=0;j<53;j++)ellipse(c,511+198*Math.sin(f/70)+Math.cos(j*13+f/34)*49,474-(f+j*17)%110,3,3,'#d3fc85b0');
   }
   if(i===4)sprite('canopy2',r.obstacle-69,405,138,84);
-  if(i===2)for(let j=0;j<105;j++){
-   const x=181+(j*127+f*4)%732,y=471+Math.sin(f*.08+j)*6+j%32;
-   stroke(c,x,y,x+19,y-2,'#c0f6ff88',2);
+  if(a.river)paintJungleRiver(c,g,false);
+  for(const s of a.stone.slice(1)){
+   if(s.rock){paintJungleRock(c,s);continue;}
+   sprite('canopy1',s.left-7,FLOOR-s.top-12,s.right-s.left+14,56);
   }
-  for(const s of a.stone.slice(1))sprite('canopy1',s.left-7,FLOOR-s.top-12,s.right-s.left+14,56);
+  // a high route that leads elsewhere is marked at its far end
+  if(a.high!==undefined)text(c,'➜ '+newRoutes.jungle[a.high].name,1050,FLOOR-a.stone.at(-1).top-26,12,'#d8ffd0','center',true);
   if(i===0||i===5){
    const t=f%210;
    if(t>=150)ellipse(c,r.target,474,46,8,'#ffe95eaa');
@@ -170,6 +212,54 @@ function paintRoute(c,g){
  }
  if(!r.done&&!r.locked(g))text(c,'➜',1072,a.lift?249:445,27,'#ffefb8','center',true);
  c.restore();
+}
+function paintJungleRock(c,s){
+ // a wet river boulder: dark base, mossy cap, a wet highlight on top
+ const x=s.left,w=s.right-s.left,y=FLOOR-s.top,cx=x+w/2;
+ c.save();
+ ellipse(c,cx,FLOOR,w*.7,6,'rgba(10,30,30,.55)');
+ const body=c.createLinearGradient(0,y,0,FLOOR+8);
+ body.addColorStop(0,'#5c6a62');body.addColorStop(.45,'#3b4842');body.addColorStop(1,'#1b2421');
+ c.fillStyle=body;c.beginPath();
+ c.moveTo(x-6,FLOOR+6);c.quadraticCurveTo(x-4,y+10,x+w*.25,y+1);c.quadraticCurveTo(cx,y-5,x+w*.78,y+1);
+ c.quadraticCurveTo(x+w+4,y+8,x+w+6,FLOOR+6);c.closePath();c.fill();
+ c.strokeStyle='rgba(15,22,20,.8)';c.lineWidth=1.2;c.stroke();
+ c.fillStyle='rgba(98,128,72,.75)';c.beginPath();c.ellipse(cx-w*.08,y+3,w*.33,4,0,0,Math.PI*2);c.fill();
+ stroke(c,x+w*.3,y+1,x+w*.62,y-1,'rgba(220,235,230,.55)',1.6);
+ c.restore();
+}
+function paintJungleRiver(c,g,front){
+ const r=g.ruins,R=JUNGLE_RIVER,f=g.visualFrame,frozen=r.riverFrozen>g.frame;
+ const a=R.left-20,b=R.right+20;
+ for(let x=a;x<b;x+=5){
+  const edge=clamp(Math.min((x-a)/50,(b-x)/50),0,1),deep=clamp(jungleRiverDepth(x+2)/111,0,1);
+  const top=FLOOR-6,gr=c.createLinearGradient(0,top,0,H);
+  // teal, churning water that lets the painted rapids show through
+  gr.addColorStop(0,rgb(frozen?'215,240,245':'170,214,205',edge*.55));
+  gr.addColorStop(.05,rgb(frozen?'160,205,214':'40,96,92',edge*(frozen?.55:.42+deep*.18)));
+  gr.addColorStop(.45,rgb(frozen?'120,170,182':'24,66,66',edge*(frozen?.5:.48+deep*.2)));
+  gr.addColorStop(1,rgb('14,40,40',edge*.35));
+  c.fillStyle=gr;c.fillRect(x,top,5.25,H-top);
+ }
+ if(front)return;
+ // surface: flowing streaks, foam around the rocks, rain rings
+ for(let j=0;j<70;j++){
+  const x=a+((j*97.3+(frozen?0:f*1.6))%(b-a)),y=FLOOR-5+(j%5)*7+Math.sin(f*.07+j)*1.2;
+  stroke(c,x,y,x+12+j%3*8,y-.6,frozen?'#e8fbff90':'#c9dcc055',1.1);
+ }
+ for(const s of r.areaInfo.stone)if(s.rock&&!frozen){
+  const t=(f%40)/40;
+  c.beginPath();c.ellipse((s.left+s.right)/2,FLOOR-2,(s.right-s.left)*.6+t*14,4+t*3,0,0,Math.PI*2);
+  c.strokeStyle=rgb('230,240,225',(1-t)*.5);c.lineWidth=1.2;c.stroke();
+ }
+ if(!frozen)for(let j=0;j<14;j++){
+  const u=((f+j*17)%50)/50,x=a+ruinsNumber(j,9)*(b-a);
+  c.beginPath();c.ellipse(x,FLOOR-3+ruinsNumber(j,4)*14,1+u*8,.6+u*2,0,0,Math.PI*2);
+  c.strokeStyle=rgb('210,225,205',(1-u)*.45);c.lineWidth=1;c.stroke();
+ }
+ const p=g.p,x=ruinsLocal(p.x);
+ if(g.currentGem()==='ice'&&x>R.left-80&&x<R.right+40&&!frozen)
+  text(c,r.riverReady>g.frame?'R2 · RECHARGING':'R2 · FREEZE THE RIVER',x,FLOOR-Math.max(0,p.y)-200,12,'#c8f2ff','center',true);
 }
 function paintRouteEnemy(c,g,offset,enemy){
  const r=g.ruins;
