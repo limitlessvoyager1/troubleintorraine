@@ -31,7 +31,9 @@ const VOLCANO_AREAS=[
   ice:[volcanoRock(370,446,408,'crust'),volcanoRock(794,850,299,'crust'),
    volcanoRock(859,916,252,'crust'),volcanoRock(917,969,207,'crust')],
   jets:[[412,409,124,30],[872,418,132,127]],debris:[576,741]},
- {name:'Escape Vent',hint:'Climb toward daylight. Watch the falling rock and the Firebird overhead.',
+ {name:'Embervein Passage',hint:'Follow the glowing seams to the escape vent.',veins:true,
+  start:64,goal:[1050,485],gems:[],stone:[volcanicRidge([0,485],[1120,485])],jets:[]},
+ {name:'Escape Vent',plate:5,hint:'Climb toward daylight. Watch the falling rock and the Firebird overhead.',
   start:67,goal:[1070,109],bird:[360,324],gems:[[97,'ice']],
   stone:[volcanicRidge([0,459],[153,459],[246,423]),
    volcanoRock(246,437,376),volcanoRock(429,664,304),volcanoRock(659,856,216),
@@ -41,7 +43,7 @@ const VOLCANO_AREAS=[
   jets:[[551,556,185,18],[802,556,203,139]],debris:[303,530,721,955]}
 ].map((area,index)=>({...area,screen:index+1,exit:Infinity,pools:area.pools??[],ice:area.ice??[],debris:area.debris??[]}));
 
-const VOLCANO_ART=Object.fromEntries(VOLCANO_AREAS.map((_,i)=>[i,{src:'assets/volcano-'+(i+1)+'.webp'}]));
+const VOLCANO_ART=Object.fromEntries(VOLCANO_AREAS.map((a,i)=>[i,{src:'assets/volcano-'+(a.veins?'veins':a.plate??(i+1))+'.webp'}]));
 const VOLCANO_TELL=48,VOLCANO_BURST=32,VOLCANO_FROST=150,VOLCANO_CRUMBLE=39;
 
 class VolcanoRun extends RuinsRun {
@@ -302,11 +304,13 @@ function paintVolcanoJet(c,g,jet){
 
 // Plate-space vents [x,y,scale,wind], currents [top y, horizontal drift],
 // and bubbling basins [left,right,y,depth]. All effects use the simulation clock.
+const MAGMA_RATE=.85;
 const CALDERA_WEATHER=[
  {vents:[[268,121,.86,1],[578,334,.43,1],[163,312,.21,1]],current:[316,1],basins:[[45,576,345,43],[174,427,401,27]]},
  {vents:[[298,362,.33,-1],[885,365,.24,-1]],current:[372,-1],basins:[[170,903,440,72],[77,701,534,78]]},
  {vents:[[833,530,.68,-1],[270,204,.24,1]],current:[537,1],basins:[[347,1001,549,60]]},
  {vents:[[294,219,.73,1],[700,271,.34,-1]],current:[379,-1],basins:[[338,474,399,32],[821,928,409,26]]},
+ {vents:[],current:[631,0],basins:[]},
  {vents:[[208,266,.94,1],[437,237,.29,1]],current:[463,-1],basins:[[549,877,480,39],[513,733,543,64]]}
 ];
 let calderaCache;
@@ -357,6 +361,12 @@ function makeCalderaMap(plate,index){
    hot=Math.max(hot-.012,mask);
    if(hot>.08)heat[j]=hot*255;
    if(mask<.025)continue;
+   if(VOLCANO_AREAS[index].veins){
+    // Travel down and left along the slant of the glowing seams.
+    const grain=noise[((y>>2)&255)*256+((x>>2)&255)];
+    list.push(j,mask,(x+y)*.73+grain*14,(y-x)*.55+grain*17,.86);
+    continue;
+   }
    const pool=y>=line;
    const rise=!pool&&CALDERA_WEATHER[index].vents.some(([cx,cy,z])=>Math.abs(x-cx)<z*93&&y<cy);
    const curl=noise[((y>>1)&255)*256+((x>>1)&255)];
@@ -388,7 +398,7 @@ function paintMagma(c,plate,index,f){
   for(let j=row;j<row+W;j++)if(heat[j])pixels[j]=original[j+Math.round(sway*heat[j]/255)];
  }
  for(let i=0;i<flow.length;i+=5){
-  const k=flow[i]*4,a=flow[i+1],u=flow[i+2],v=flow[i+3]-f*flow[i+4];
+  const k=flow[i]*4,a=flow[i+1],u=flow[i+2],v=flow[i+3]-f*MAGMA_RATE*flow[i+4];
   const base=Math.floor(v),t=v-base,lane=u&255;
   const n=noise[(base&255)*256+lane]*(1-t)+noise[((base+1)&255)*256+lane]*t;
   const molten=clamp(.54+n*1.4+noise[((v*.6&255)<<8)+(u*1.6&255)]*.46+.13*pulse,0,1);
@@ -411,7 +421,7 @@ function paintVolcanicAir(c,index,f){
  const {clouds}=calderaMaterials;
  c.save();
  // Far ash banks cross the open sky more slowly than the vent plumes.
- if(index===0||index===4){
+ if(index===0||index===5){
   for(let j=0;j<14;j++){
    const x=(j*231+f*.41)%1590-235,y=25+Math.sin(j*17+f*.009)*34;
    c.globalAlpha=.36;
@@ -458,7 +468,7 @@ function paintVolcanicAir(c,index,f){
  for(const [l,r,y,depth] of weather.basins){
   // Dark rafts separate into fragments as they drift across the hot current.
   for(let j=0;j<9;j++){
-   const t=(f/263+j*.381)%1,px=l+(r-l)*(weather.current[1]>0?t:1-t);
+   const t=(f*MAGMA_RATE/263+j*.381)%1,px=l+(r-l)*(weather.current[1]>0?t:1-t);
    const py=y+depth*(.15+.68*ruinsNumber(j,52))+Math.sin(j+f*.055)*3;
    const size=(9+ruinsNumber(8,j)*23)*Math.sin(t*Math.PI);
    c.save();c.translate(px,py);c.scale(size,size*.29);c.rotate(t+j);
@@ -490,7 +500,7 @@ function paintVolcanicAir(c,index,f){
 function paintVolcano(c,g){
  const r=g.ruins,a=r.areaInfo,plate=art.volcano?.[r.area]?.image,f=g.visualFrame;
  c.fillStyle='#241511';c.fillRect(0,0,W,H);
- const headroom=r.area===4?42:r.area===2||r.area===3?24:0;
+ const headroom=r.area===5?42:r.area===2||r.area===3?24:0;
  c.translate(0,headroom);
  paintMagma(c,plate,r.area,f);
  paintVolcanicAir(c,r.area,f);

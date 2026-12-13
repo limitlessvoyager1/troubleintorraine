@@ -6706,3 +6706,24 @@ test('both freight lifts require Storm and carry Reina to the upper platform',()
   assert.equal(g.p.y,197);
  }
 });
+
+test('Embervein Passage links Obsidian Hollow to Escape Vent with a flat walk',()=>{
+ const g=new Glade({start:'volcano',volcanoArea:3,ai:'idle'});
+ const r=g.ruins;
+ r.advance(g);
+ assert.equal(r.areaInfo.name,'Embervein Passage');
+ const height=g.p.y;
+ g.input.x=1;
+ let frames=0;
+ while(r.area===4&&frames<600){
+  assert.equal(g.p.y,height);
+  assert.equal(g.p.floorY,height);
+  g.tick();frames++;
+ }
+ assert.equal(r.areaInfo.name,'Escape Vent');
+ assert.equal(r.area,5);
+ assert.equal(g.p.hp,g.p.max);
+ assert.equal(r.done,false);
+ r.advance(g);
+ assert.equal(r.done,true);
+});
