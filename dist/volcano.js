@@ -210,25 +210,36 @@ function volcanoGemAt(g){
  });
 }
 
+// Crumbling shelves and frozen lava footholds use a basalt block cut from the
+// Molten Crossing painting, so they match the stone around them.
+let volcanoShelfLayer=null;
 function paintVolcanoShelf(c,s,ice,crumbling,f){
- const x=s.left,y=FLOOR-s.top,w=s.right-x;
- const depth=s.kind==='crumble'?25:16;
- c.save();
- if(crumbling)c.translate(Math.sin(f*1.9)*1.4,0);
- c.beginPath();c.moveTo(x,y+2);c.lineTo(x+w*.14,y-1);c.lineTo(x+w*.88,y);
- c.lineTo(x+w,y+4);c.lineTo(x+w*.88,y+depth*.64);
- c.lineTo(x+w*.64,y+depth);c.lineTo(x+w*.29,y+depth*.87);
- c.lineTo(x+w*.09,y+depth*.52);c.closePath();c.clip();
- const texture=art.volcanoBasalt?.shelf?.image;
- c.fillStyle='#32211e';c.fillRect(x,y-2,w,depth+5);
- if(texture)c.drawImage(texture,x,y-2,w,depth+6);
- const shade=c.createLinearGradient(0,y,0,y+depth);
- shade.addColorStop(0,ice?'#a6ecffd9':'#e09e6869');shade.addColorStop(.45,ice?'#4086a67c':'#34221e00');
- shade.addColorStop(1,'#1c1214de');c.fillStyle=shade;c.fillRect(x,y-2,w,depth+5);
- for(let i=0;i<5;i++){
-  const sx=x+w*(.13+i*.18);
-  stroke(c,sx,y,sx+Math.sin(i*9)*8,y+depth*.84,crumbling?'#ff8437':ice?'#dff6fcaf':'#21141995',crumbling?1.7:1);
+ const x=s.left,y=FLOOR-s.top,w=s.right-x,img=art.volcanoBasalt?.shelf?.image;
+ if(!img?.naturalWidth){
+  c.fillStyle=ice?'#6a9fb4':'#32211e';c.fillRect(x,y-2,w,18);return;
  }
+ const dw=w+12,dh=dw*img.height/img.width*(s.kind==='crumble'?.78:.6),dx=x-6,dy=y-dh*.13;
+ c.save();
+ if(crumbling)c.translate(Math.sin(f*1.9)*1.6,Math.sin(f*2.7)*.6);
+ if(!ice&&!crumbling){c.drawImage(img,dx,dy,dw,dh);c.restore();return;}
+ // tint a copy so the colour stays on the rock, not on the lava behind it
+ const L=volcanoShelfLayer??=document.createElement('canvas');
+ L.width=Math.ceil(dw);L.height=Math.ceil(dh);const l=L.getContext('2d');
+ l.clearRect(0,0,L.width,L.height);l.drawImage(img,0,0,dw,dh);
+ l.globalCompositeOperation='source-atop';
+ if(ice){
+  const fr=l.createLinearGradient(0,0,0,dh);fr.addColorStop(0,'rgba(200,245,255,.78)');fr.addColorStop(1,'rgba(70,140,175,.5)');
+  l.fillStyle=fr;l.fillRect(0,0,dw,dh);
+ }
+ if(crumbling){
+  l.globalCompositeOperation='source-atop';l.strokeStyle='#ffb35a';l.lineWidth=2;l.shadowColor='#ff6a1a';l.shadowBlur=6;
+  l.lineWidth=1.4;
+  for(let i=0;i<3;i++){let cx=dw*(.22+i*.28),cy=dh*.08;l.beginPath();l.moveTo(cx,cy);
+   for(let k=1;k<=5;k++){cx+=(ruinsNumber(i,k)-.5)*dw*.12;cy+=dh*.16;l.lineTo(cx,cy);}
+   l.stroke();}
+ }
+ l.globalCompositeOperation='source-over';l.shadowBlur=0;
+ c.drawImage(L,dx,dy);
  c.restore();
 }
 
@@ -397,11 +408,14 @@ function paintVolcano(c,g){
   if(g.frame<active)paintVolcanoShelf(c,s,false,active!==Infinity,f);
   else if(g.frame-active<40){
    const age=g.frame-active;
-   for(let i=0;i<12;i++){
-    const width=2+ruinsNumber(i,s.left)*10;
-    c.fillStyle=i%3===0?'#e18149':'#4f3128';
-    c.fillRect(s.left+ruinsNumber(i,27)*(s.right-s.left)+Math.sin(i*12)*age*.42,
-      FLOOR-s.top+age*age*.057+i%3*4,width,width*.67);
+   const img=art.volcanoBasalt?.shelf?.image,pieces=7;
+   for(let i=0;i<pieces;i++){
+    const u=i/pieces,px=s.left+u*(s.right-s.left)+Math.sin(i*12)*age*.5,py=FLOOR-s.top+age*age*.06+i%3*3;
+    const size=(s.right-s.left)/pieces*1.25;
+    c.save();c.globalAlpha=Math.max(0,1-age/40);c.translate(px+size/2,py);c.rotate((i%2?1:-1)*age*.05*(1+i%3));
+    if(img?.naturalWidth)c.drawImage(img,u*img.width,0,img.width/pieces,img.height*.6,-size/2,-size*.3,size,size*.62);
+    else{c.fillStyle='#4f3128';c.fillRect(-size/2,-size*.3,size,size*.5);}
+    c.restore();
    }
   }
  }
