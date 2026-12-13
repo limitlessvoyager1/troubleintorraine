@@ -22,3 +22,12 @@ The five-screen **Volcano** playtest starts at `dist/?level=volcano`. Select a s
 - `ELEMENTAL-EFFECTS.md` documents the current visual requirements.
 
 Treetops and the Terror-dactyl encounter were synced from playtest build 141.
+
+## Factory and Stormwild Jungle playtests
+
+Choose a level and checkpoint in the developer panel or use these local URLs.
+
+- `dist/?level=factory&checkpoint=1` through `5` cover Factory Assembly Floor, Sorting Bay, Freight Lift Shaft, Maintenance Shop and Reactor Approach. Press Up near a stone to transform. Press Up again beside a terminal in Storm Form to start its lift. Ride up and leave via the upper right.
+- `dist/?level=jungle&checkpoint=1` through `6` cover Stormbreak Trail, Snare Hollow, Thunder Rapids, Sporefall Grove, Mudslide Run and Storm Crown. In Snare Hollow, nearby enemies, lightning flashes and Fire Form reveal threats under the canopy.
+
+These are reconstructed test screens based on the Factory build 153 and Stormwild Jungle recordings and original artwork. They use the existing combat engine and shared scenery. Layouts, hazards and encounters approximate the previews. See `dist/factory-jungle.js` for the route definitions.

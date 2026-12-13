@@ -6671,3 +6671,38 @@ test('Caldera Brute takes half damage from fire and 50 percent extra from ice',(
   assert.equal(e.max-e.hp,damage,element);
  }
 });
+
+for(const [start,count] of [['factory',5],['jungle',6]]){
+ test(start+' checkpoints load, simulate and advance in order',()=>{
+  for(let i=0;i<count;i++){
+   const g=new Glade({start,[start+'Area']:i,ai:'idle'});
+   const r=g.ruins;
+   assert.equal(r.area,i);
+   assert.equal(r.route,start);
+   ticks(g,90);
+   assert.ok(g.p.hp>0);
+   const exit=()=>{g.p.x=STAGE_WIDTH+1068;g.p.y=g.p.floorY=r.areaInfo.lift?197:0;g.p.vy=0;r.tick(g,()=>{});};
+   if(r.locked(g)||r.areaInfo.lift){
+    exit();assert.equal(r.area,i);assert.equal(r.done,false);
+   }
+   for(const e of [g.d,g.t,...g.extraJackets,...r.snakes])e.hp=0;
+   if(r.areaInfo.lift)r.powered=1;
+   exit();
+   assert.equal(r.done,i===count-1);
+   assert.equal(r.area,Math.min(count-1,i+1));
+  }
+ });
+}
+test('both freight lifts require Storm and carry Reina to the upper platform',()=>{
+ for(const factoryArea of [2,4]){
+  const g=new Glade({start:'factory',factoryArea});
+  const r=g.ruins;
+  g.p.x=STAGE_WIDTH+535;g.input.y=-1;g.tick();
+  assert.equal(r.powered,false);
+  g.input.y=0;g.tick();g.activate('storm');g.input.y=-1;g.tick();
+  assert.ok(r.powered);
+  g.input.y=0;g.p.x=STAGE_WIDTH+699;
+  ticks(g,125);
+  assert.equal(g.p.y,197);
+ }
+});

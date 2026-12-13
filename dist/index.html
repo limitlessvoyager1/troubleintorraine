@@ -53,7 +53,7 @@ summary{cursor:pointer;color:var(--light)}
 <main>
 <header>
 <div><p>Trouble in Torraine</p><h1>Sunny Glade</h1></div>
-<div class="tools"><span id="pad-state">Controller ready</span><a style="color:var(--light)" id="duskrise-link" href="?level=duskrise">Duskrise Cliffs</a><a style="color:var(--light)" href="?level=volcano">Volcano</a><button class="primary" id="panel-button" aria-controls="developer" aria-expanded="false">Developer panel</button></div>
+<div class="tools"><span id="pad-state">Controller ready</span><a style="color:var(--light)" id="duskrise-link" href="?level=duskrise">Duskrise Cliffs</a><a style="color:var(--light)" href="?level=volcano">Volcano</a><a style="color:var(--light)" href="?level=factory">Factory</a><a style="color:var(--light)" href="?level=jungle">Stormwild Jungle</a><button class="primary" id="panel-button" aria-controls="developer" aria-expanded="false">Developer panel</button></div>
 </header>
 <div class="layout">
 <section class="game" aria-label="Sunny Glade game">
@@ -79,7 +79,7 @@ summary{cursor:pointer;color:var(--light)}
  <fieldset>
   <legend>Starting setup</legend>
   <div class="grid">
-   <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option><option value="treetops">Treetops</option><option value="volcano">Volcano</option></select></label>
+   <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option><option value="treetops">Treetops</option><option value="factory">Factory</option><option value="jungle">Stormwild Jungle</option><option value="volcano">Volcano</option></select></label>
    <label class="control">Starting gem<select data-setting="gem"><option value="normal">Regular</option><option value="fire">Fire</option><option value="ice">Ice</option><option value="storm">Storm</option><option value="magnetic">Magnetic</option><option value="earth">Earth</option></select></label>
    <label class="control">Gem duration<select data-setting="gemTime"><option value="standard">Standard</option><option value="unlimited">Unlimited</option></select></label>
    <label class="control">Starting screen<select id="glade-start" data-setting="start"><option value="entry">Woodland Entrance</option><option value="arena">Streamside Clearing</option><option value="lake">Sunmirror Lake</option></select></label>
@@ -87,6 +87,8 @@ summary{cursor:pointer;color:var(--light)}
    <label class="control">Ruins playtest checkpoint<select id="ruins-checkpoint" data-setting="ruinsArea" disabled></select></label>
    <label class="control">Marsh checkpoint<select id="marsh-checkpoint" data-setting="marshArea" disabled><option value="0">Sedgebank Approach</option><option value="1">Drowned Cypress</option><option value="2">Colossus Basin</option></select></label>
    <label class="control">Treetops checkpoint<select id="treetops-checkpoint" data-setting="treetopsArea" disabled></select></label>
+   <label class="control">Factory checkpoint<select id="factory-checkpoint" data-setting="factoryArea" disabled></select></label>
+   <label class="control">Stormwild Jungle checkpoint<select id="jungle-checkpoint" data-setting="jungleArea" disabled></select></label>
    <label class="control">Volcano checkpoint<select id="volcano-checkpoint" data-setting="volcanoArea" disabled></select></label>
    <label class="check"><input id="marsh-debug" type="checkbox" data-setting="marshDebug" disabled> Marsh debug overlay (F3)</label>
    <label class="control">Marsh difficulty<select id="marsh-difficulty" data-setting="marshDifficulty" disabled><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
@@ -144,6 +146,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="treetops.js"></script>
 <script src="caldera-brute.js"></script>
 <script src="volcano.js"></script>
+<script src="factory-jungle.js"></script>
 <script src="hero-launchers.js"></script>
 <script src="flame-bird.js"></script>
 <script src="mountain-ram.js"></script>
@@ -1874,6 +1877,8 @@ class Glade{
   if(place==='ruins'||place==='ruins-test')this.ruins=new RuinsRun(this,place==='ruins-test');
   if(place==='marsh')this.ruins=new MirkmireRun(this,true);
   if(place==='treetops')this.ruins=new TreetopsRun(this,true);
+  if(place==='factory')this.ruins=new FactoryRun(this,true);
+  if(place==='jungle')this.ruins=new JungleRun(this,true);
   if(place==='volcano')this.ruins=new VolcanoRun(this,true);
  }
  hasEnemy(kind){return ['both','machine','airborne'].includes(this.options.practiceEnemy)||['moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel','caldera','oreman'].includes(this.options.practiceEnemy)&&kind==='dwarf'||this.options.practiceEnemy===kind;}
@@ -9710,6 +9715,7 @@ ASSETS.marshProps=Object.fromEntries(['boat','log','stump','dock','hummock','lil
 ASSETS.treetops=TREETOPS_ART;
 ASSETS.oreman=OREMAN_ART;
 ASSETS.caldera=CALDERA_ART;
+ASSETS.routes=routeArt;
 ASSETS.volcano=VOLCANO_ART;
 ASSETS.volcanoBasalt={shelf:{src:'assets/volcano-shelf.webp'},debris:{src:'assets/volcano-boulder.webp'}};
 ASSETS.terror=TERROR_ART;
@@ -17350,7 +17356,7 @@ function paint(c,g,settings={}){
  if(shake){c.translate(W/2+shake,H/2+shake*.36);c.scale(1.012,1.012);c.translate(-W/2,-H/2);}
  const time=g.visualFrame/60;
  if(g.ruins?.volcano){
-  paintVolcano(c,g);
+  if(g.ruins.route)paintRoute(c,g);else paintVolcano(c,g);
  }else if(g.ruins?.treetops){
   paintTreetops(c,g);
  }else if(g.ruins?.marsh){
@@ -17388,7 +17394,7 @@ function paint(c,g,settings={}){
  const marshHold=g.ruins?.marsh&&colossusPinned(g);
  if(g.room===0){
   round(c,892,394,185,29,6,'#2c3b25d6');text(c,'TRAIL TO THE CLEARING  →',985,413,12,'#f8eaca','center',true);
- }else if(g.room===1)for(const enemy of sceneEnemies)if(enemy!==marshHold?.e&&drawBehind(enemy))paintEnemy(c,g,offset,enemy);
+ }else if(g.room===1)for(const enemy of sceneEnemies)if(enemy!==marshHold?.e&&drawBehind(enemy))paintRouteEnemy(c,g,offset,enemy);
  paintRestingProps(c,g,offset);
  if(!g.ruins&&g.room===1&&g.p.x>=ARENA_END-210){
   round(c,946,394,154,29,6,'#2c3b25d6');text(c,'SUNMIRROR LAKE  →',1023,413,12,'#f8eaca','center',true);
@@ -17457,7 +17463,7 @@ function paint(c,g,settings={}){
   text(c,'UP · ENTER OVERGROWN RUINS',959,369,12,'#fff0c7','center',true);
  }
 
- if(g.room===1)for(const enemy of sceneEnemies)if(enemy!==marshHold?.e&&!drawBehind(enemy))paintEnemy(c,g,offset,enemy);
+ if(g.room===1)for(const enemy of sceneEnemies)if(enemy!==marshHold?.e&&!drawBehind(enemy))paintRouteEnemy(c,g,offset,enemy);
  if(marshHold){paintMarshColossus(c,g,offset,marshHold.e);paintColossusHold(c,g,offset,false);}
  if(g.ruins?.marsh){paintColossusHold(c,g,offset,true);paintMarshGround(c,g,offset,true);}
  else if(g.ruins?.volcano)paintSpiritFX(c,g,offset,true);
@@ -17561,7 +17567,7 @@ function paint(c,g,settings={}){
  if(g.ruins?.marsh&&g.options.marshDebug)paintMarshDebug(c,g,offset);
  else if(g.ruins?.test&&g.options.snakeDebug)paintSnakeDebug(c,g,offset);
  c.restore();
- if(g.ruins?.volcano){paintVolcanoHUD(c,g);return;}
+ if(g.ruins?.volcano){if(g.ruins.route)paintRouteHUD(c,g);else paintVolcanoHUD(c,g);return;}
  if(g.ruins?.treetops){paintTreetopsAir(c,g);paintTreetopsHUD(c,g);return;}
  if(g.ruins){if(g.ruins.marsh)paintMarshHUD(c,g);else paintRuinsHUD(c,g);return;}
  paintDenjiGlitch(c,g);
@@ -18014,7 +18020,7 @@ class DoubleTapRun{
 const $=q=>document.querySelector(q);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 const panel=$('#developer'),panelButton=$('#panel-button');
-const initial={volcanoArea:0,treetopsArea:0,marshArea:0,marshDifficulty:'normal',marshDebug:false,snakeDifficulty:'normal',snakeDebug:false,guardianPractice:'story',guardianDifficulty:'normal',guardianDebug:false,spiritPractice:'story',spiritDifficulty:'normal',spiritDebug:false,gem:'normal',gemTime:'standard',start:'entry',heroHP:false,trollHP:false,practiceEnemy:'both',ai:'live',boxes:false};
+const initial={factoryArea:0,jungleArea:0,volcanoArea:0,treetopsArea:0,marshArea:0,marshDifficulty:'normal',marshDebug:false,snakeDifficulty:'normal',snakeDebug:false,guardianPractice:'story',guardianDifficulty:'normal',guardianDebug:false,spiritPractice:'story',spiritDifficulty:'normal',spiritDebug:false,gem:'normal',gemTime:'standard',start:'entry',heroHP:false,trollHP:false,practiceEnemy:'both',ai:'live',boxes:false};
 function restore(){
  try{const values=JSON.parse(localStorage.getItem('torraine-sunny-glade-settings')??'{}');return {...initial,...values};}
  catch{return {...initial};}
@@ -18023,14 +18029,22 @@ const prefs=restore();
 if(!GEM[prefs.gem])prefs.gem='normal';
 if(!['standard','unlimited'].includes(prefs.gemTime))prefs.gemTime='standard';
 const gladeStarts=['entry','arena','lake'],ruinsStarts=['ruins-test','ruins'];
-if(![...gladeStarts,...ruinsStarts,'marsh','treetops','volcano'].includes(prefs.start))prefs.start='entry';
+if(![...gladeStarts,...ruinsStarts,'marsh','treetops','volcano','factory','jungle'].includes(prefs.start))prefs.start='entry';
 prefs.gladeStart=gladeStarts.includes(prefs.start)?prefs.start:
  gladeStarts.includes(prefs.gladeStart)?prefs.gladeStart:'entry';
 prefs.ruinsMode=ruinsStarts.includes(prefs.start)?prefs.start:
  ruinsStarts.includes(prefs.ruinsMode)?prefs.ruinsMode:'ruins-test';
 const levelLink=typeof location==='undefined'?null:new URLSearchParams(location.search).get('level');
 if(ruinsStarts.includes(levelLink))prefs.start=prefs.ruinsMode=levelLink;
-if(['marsh','treetops','volcano'].includes(levelLink))prefs.start=levelLink;
+if(['marsh','treetops','volcano','factory','jungle'].includes(levelLink))prefs.start=levelLink;
+if(levelLink==='factory'){
+ const cp=Number(new URLSearchParams(location.search).get('checkpoint'));
+ prefs.factoryArea=Number.isInteger(cp)&&cp>=1&&cp<=newRoutes.factory.length?cp-1:0;
+}
+if(levelLink==='jungle'){
+ const cp=Number(new URLSearchParams(location.search).get('checkpoint'));
+ prefs.jungleArea=Number.isInteger(cp)&&cp>=1&&cp<=newRoutes.jungle.length?cp-1:0;
+}
 if(levelLink==='volcano'){
  const checkpoint=Number(new URLSearchParams(location.search).get('checkpoint')??1);
  if(Number.isInteger(checkpoint)&&checkpoint>=1&&checkpoint<=VOLCANO_AREAS.length)prefs.volcanoArea=checkpoint-1;
@@ -18047,6 +18061,18 @@ if(!['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','gua
 const g=new Glade(prefs);
 const developerLevel=$('#developer-level'),gladeStart=$('#glade-start'),ruinsMode=$('#ruins-mode');
 const ruinsCheckpoint=$('#ruins-checkpoint'),treetopsCheckpoint=$('#treetops-checkpoint');
+const factoryCheckpoint=$('#factory-checkpoint');
+if(factoryCheckpoint?.append)for(const [index,area] of newRoutes.factory.entries()){
+ const option=document.createElement('option');
+ option.value=String(index);option.textContent=area.screen+' · '+area.name;
+ factoryCheckpoint.append(option);
+}
+const jungleCheckpoint=$('#jungle-checkpoint');
+if(jungleCheckpoint?.append)for(const [index,area] of newRoutes.jungle.entries()){
+ const option=document.createElement('option');
+ option.value=String(index);option.textContent=area.screen+' · '+area.name;
+ jungleCheckpoint.append(option);
+}
 const volcanoCheckpoint=$('#volcano-checkpoint');
 if(volcanoCheckpoint?.append)for(const [index,area] of VOLCANO_AREAS.entries()){
  const option=document.createElement('option');
@@ -18319,7 +18345,7 @@ for(const el of panel.querySelectorAll('[data-setting]')){
  else if(value!==undefined)el.value=value;
  el.addEventListener('change',()=>{
   if(key==='level'){
-   g.options.start=['marsh','treetops','volcano'].includes(el.value)?el.value:el.value==='ruins'?g.options.ruinsMode:g.options.gladeStart;
+   g.options.start=['marsh','treetops','volcano','factory','jungle'].includes(el.value)?el.value:el.value==='ruins'?g.options.ruinsMode:g.options.gladeStart;
   }else if(key==='start'){
    g.options.start=g.options.gladeStart=el.value;
   }else if(key==='ruinsMode'){
@@ -18341,7 +18367,7 @@ for(const el of panel.querySelectorAll('[data-setting]')){
   if(key==='spiritPractice'&&el.value!=='story'){
    g.options.guardianPractice='story';const guardian=$('#guardian-practice');if(guardian)guardian.value='story';
   }
-  if(['level','start','ruinsMode','ruinsArea','spiritPractice','guardianPractice','guardianDifficulty','marshArea','marshDifficulty','treetopsArea','volcanoArea'].includes(key)){
+  if(['level','start','ruinsMode','ruinsArea','spiritPractice','guardianPractice','guardianDifficulty','marshArea','marshDifficulty','treetopsArea','factoryArea','jungleArea','volcanoArea'].includes(key)){
    pending.length=0;resetTapRuns();g.reset(g.options.start);
   }
   if(key==='gemTime'&&g.currentGem()!=='normal')g.activate(g.currentGem());
@@ -18442,7 +18468,7 @@ function pads(time){
  }
  const note=pad?(isDualSense(pad)?'DualSense connected':'Controller connected')+(isPaused()?' · Gameplay paused':''):'Keyboard ready · DualSense optional';
  if(note!==lastPadText){$('#pad-state').textContent=note;lastPadText=note;}
- const levelName=g.ruins?(g.ruins.volcano?'Volcano':g.ruins.treetops?'Treetops':g.ruins.marsh?'Mirkmire Marsh':'Overgrown Ruins'):g.room===LAKE.room?'Sunmirror Lake':'Sunny Glade';
+ const levelName=g.ruins?(g.ruins.route==='factory'?'Factory':g.ruins.route==='jungle'?'Stormwild Jungle':g.ruins.volcano?'Volcano':g.ruins.treetops?'Treetops':g.ruins.marsh?'Mirkmire Marsh':'Overgrown Ruins'):g.room===LAKE.room?'Sunmirror Lake':'Sunny Glade';
  if(levelName!==lastLevelName){
   lastLevelName=levelName;
   const heading=document.querySelector('header h1, h1');if(heading)heading.textContent=levelName;
@@ -18613,8 +18639,16 @@ function refresh(){
  }
 
  const marsh=Boolean(g.ruins?.marsh);
- if(volcanoCheckpoint){volcanoCheckpoint.disabled=!volcano;if(volcano)volcanoCheckpoint.value=String(g.ruins.area);}
- if(developerLevel)developerLevel.value=volcano?'volcano':treetops?'treetops':marsh?'marsh':inRuins?'ruins':'glade';
+ if(factoryCheckpoint){
+  factoryCheckpoint.disabled=g.ruins?.route!=='factory';
+  if(!factoryCheckpoint.disabled)factoryCheckpoint.value=String(g.ruins.area);
+ }
+ if(jungleCheckpoint){
+  jungleCheckpoint.disabled=g.ruins?.route!=='jungle';
+  if(!jungleCheckpoint.disabled)jungleCheckpoint.value=String(g.ruins.area);
+ }
+ if(volcanoCheckpoint){volcanoCheckpoint.disabled=!volcano||!!g.ruins?.route;if(volcano&&!g.ruins.route)volcanoCheckpoint.value=String(g.ruins.area);}
+ if(developerLevel)developerLevel.value=g.ruins?.route??(volcano?'volcano':treetops?'treetops':marsh?'marsh':inRuins?'ruins':'glade');
  if(treetopsCheckpoint){treetopsCheckpoint.disabled=!treetops;if(treetops)treetopsCheckpoint.value=String(g.ruins.area);}
  const marshCheckpoint=$('#marsh-checkpoint'),marshDifficulty=$('#marsh-difficulty');
  if(marshCheckpoint){marshCheckpoint.disabled=!marsh;if(marsh)marshCheckpoint.value=String(g.ruins.area);}
@@ -18668,7 +18702,7 @@ async function loadSprite(form,key){
 }
 async function loadSprites(){
  for(const form of Object.keys(ASSETS))art[form]={};
- const critical=[...Object.keys(OREMAN_ART).map(key=>['oreman',key]),...Object.keys(CALDERA_ART).map(key=>['caldera',key]),...Object.keys(VOLCANO_ART).map(key=>['volcano',key]),['volcanoBasalt','shelf'],['volcanoBasalt','debris'],...Object.keys(ASSETS.flameBird).map(key=>['flameBird',key]),...Object.keys(KESTREL_ART).map(key=>['kestrel',key]),['normal','ramSupine'],['earth','ramSupine'],...Object.keys(MOUNTAIN_RAM_ART).map(key=>['mountainRam',key]),...Object.keys(TERROR_ART).map(key=>['terror',key]),...Object.keys(TREETOPS_ART).map(key=>['treetops',key]),...Object.keys(ASSETS.marshPlants).map(k=>['marshPlants',k]),...Object.keys(ASSETS.crocodile).map(k=>['crocodile',k]),...Object.keys(ASSETS.marsh).map(k=>['marsh',k]),['normal','snakeTripGround'],...['normal','fire','ice','storm','magnetic','earth'].flatMap(form=>['Torso','Leg'].flatMap(zone=>[0,1,2].map(i=>[form,'hurt'+zone+i]))),...Object.keys(ASSETS.venomSnake).map(key=>['venomSnake',key]),...Object.keys(ASSETS.statueGuardian).map(key=>['statueGuardian',key]),...Object.keys(ASSETS.spirit).map(key=>['spirit',key]),...Object.keys(ASSETS.ruins).map(key=>['ruins',key]),['ringo','idle'],['ringo','stride'],['ringo','dazed'],['voltBeetle','idle'],['yellowJacket','idle'],['gladeCover','tree'],['gladeCover','stump'],...Object.keys(ASSETS.moth??{}).map(key=>['moth',key])];
+ const critical=[...Object.keys(routeArt).map(key=>["routes",key]),...Object.keys(OREMAN_ART).map(key=>['oreman',key]),...Object.keys(CALDERA_ART).map(key=>['caldera',key]),...Object.keys(VOLCANO_ART).map(key=>['volcano',key]),['volcanoBasalt','shelf'],['volcanoBasalt','debris'],...Object.keys(ASSETS.flameBird).map(key=>['flameBird',key]),...Object.keys(KESTREL_ART).map(key=>['kestrel',key]),['normal','ramSupine'],['earth','ramSupine'],...Object.keys(MOUNTAIN_RAM_ART).map(key=>['mountainRam',key]),...Object.keys(TERROR_ART).map(key=>['terror',key]),...Object.keys(TREETOPS_ART).map(key=>['treetops',key]),...Object.keys(ASSETS.marshPlants).map(k=>['marshPlants',k]),...Object.keys(ASSETS.crocodile).map(k=>['crocodile',k]),...Object.keys(ASSETS.marsh).map(k=>['marsh',k]),['normal','snakeTripGround'],...['normal','fire','ice','storm','magnetic','earth'].flatMap(form=>['Torso','Leg'].flatMap(zone=>[0,1,2].map(i=>[form,'hurt'+zone+i]))),...Object.keys(ASSETS.venomSnake).map(key=>['venomSnake',key]),...Object.keys(ASSETS.statueGuardian).map(key=>['statueGuardian',key]),...Object.keys(ASSETS.spirit).map(key=>['spirit',key]),...Object.keys(ASSETS.ruins).map(key=>['ruins',key]),['ringo','idle'],['ringo','stride'],['ringo','dazed'],['voltBeetle','idle'],['yellowJacket','idle'],['gladeCover','tree'],['gladeCover','stump'],...Object.keys(ASSETS.moth??{}).map(key=>['moth',key])];
  for(const [form,pose] of Object.entries(SNEEZE_ART))critical.push([form,pose]);
  for(const pose of Object.keys(EARTH_NEW_ART))critical.push(['earth',pose]);
  for(const tile of Object.keys(ASSETS.stoneFX))critical.push(['stoneFX',tile]);
