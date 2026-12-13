@@ -416,7 +416,8 @@ function ruinsRainPlate(image){
  const surface=document.createElement('canvas');surface.width=W;surface.height=H;
  const c=surface.getContext('2d',{willReadFrequently:true});
  c.drawImage(image,0,0,W,H);
- const frame=c.getImageData(0,0,W,H),src=frame.data.slice(),stride=W*4;
+ let frame;try{frame=c.getImageData(0,0,W,H);}catch{ruinsRainPlates.set(image,image);return image;}
+ const src=frame.data.slice(),stride=W*4;
  for(let y=9;y<H-9;y++)for(let x=3;x<W-3;x++){
   const i=y*stride+x*4;
   const excess=j=>src[j+2]-(src[j-12+2]+src[j+12+2])*.5;
@@ -427,40 +428,6 @@ function ruinsRainPlate(image){
  }
  c.putImageData(frame,0,0);ruinsRainPlates.set(image,surface);return surface;
 }
-const hiddenRuinsPlates=new WeakMap();
-function ruinsHiddenBackdrop(area){
- if(hiddenRuinsPlates.has(area))return hiddenRuinsPlates.get(area);
- const plate=document.createElement('canvas');plate.width=W;plate.height=H;
- const c=plate.getContext('2d'),tunnel=area.passage;
- const wall=c.createLinearGradient(0,66,0,H);
- wall.addColorStop(0,'#131d1c');wall.addColorStop(.52,tunnel?'#343e38':'#4c493b');wall.addColorStop(1,'#172523');
- c.fillStyle=wall;c.fillRect(0,0,W,H);
- for(let row=0;row<14;row++)for(let i=-1;i<13;i++){
-  const left=i*102-(row%2)*51,y=row*46,k=ruinsNumber(left,row),edge=k*7;
-  poly(c,[[left+3,y+1],[left+98,y+2],[left+100,y+22],[left+96,y+42],[left+edge,y+44]],'#141e1d',1.8,rgb(tunnel?'96,111,97':'123,111,81',.22+k*.23));
-  for(let j=0;j<20;j++){
-   const u=ruinsNumber(j+left,row),v=ruinsNumber(j,left+row);
-   stroke(c,left+u*97,y+5+v*34,left+u*97+4,y+5+v*34,'#c9b89420',1);
-  }
- }
- for(const x of tunnel?[65,293,522,760,1006]:[90,245,565,874,1060]){
-  const width=tunnel?91:x===565?136:57,y=tunnel?140:119;
-  c.beginPath();c.moveTo(x-width,546);c.lineTo(x-width,y+135);
-  c.bezierCurveTo(x-width,y+21,x-width*.48,y+8,x,y);
-  c.bezierCurveTo(x+width*.48,y+8,x+width,y+21,x+width,y+135);
-  c.lineTo(x+width,546);c.closePath();
-  const recess=c.createLinearGradient(x,y,x,546);recess.addColorStop(0,'#121e1c');recess.addColorStop(1,'#343c32');
-  c.fillStyle=recess;c.fill();c.strokeStyle='#657060';c.lineWidth=tunnel?13:8;c.stroke();
-  c.strokeStyle='#292f28';c.lineWidth=3;c.stroke();
-  if(x===245||x===874||x===293||x===760){
-   const ledge=tunnel?340:309;
-   poly(c,[[x-13,ledge],[x+14,ledge],[x+8,ledge+15],[x+4,ledge+22],[x-8,ledge+16]],'#222320',2,'#766245');
-  }
- }
- const haze=c.createLinearGradient(0,370,0,H);haze.addColorStop(0,'#1b2b2500');haze.addColorStop(1,'#101d19aa');
- c.fillStyle=haze;c.fillRect(0,370,W,H);
- hiddenRuinsPlates.set(area,plate);return plate;
-}
 function paintRuinsBackdrop(c,g){
 
  const r=g.ruins,a=r.areaInfo,z=a.arena?1:1.19;
@@ -469,24 +436,17 @@ function paintRuinsBackdrop(c,g){
  if(a.arena)r.camera=0;
  const target=a.vertical?g.p.y+clamp(g.p.vy*.10,-45,47)-(a.fire?58:0):0;
  r.cameraY+=(target-r.cameraY)*.14;
- const image=a.passage||a.secretRoom?ruinsHiddenBackdrop(a):art.ruins?.[a.screen]?.image;
+ const image=art.ruins?.['scene'+r.area]?.image??art.ruins?.[a.screen]?.image;
  c.fillStyle='#192922';c.fillRect(0,0,W,H);
  if(image){
   const shift=span?r.camera/span:0,dx=-18-shift*32,dy=clamp(r.cameraY*.083,-27,34)-17;
   c.drawImage(a.arena?ruinsRainPlate(image):image,dx,dy,W+68,H+44);
   c.save();c.translate(dx,dy);c.scale((W+68)/W,(H+44)/H);
-  if(a.water?.length)paintMovingRuinsWater(c,image,a,g.visualFrame);
+  if(a.water?.length&&r.area===9)paintMovingRuinsWater(c,image,a,g.visualFrame);
   paintRuinsAir(c,a,g.visualFrame);
   if(a.arena)paintCourtyardMist(c,g.visualFrame);
-  if(a.passage||a.secretRoom){
-   for(const x of (a.passage?[293,760]:[245,874])){
-    const y=a.passage?340:309,k=.7+.12*Math.sin(g.visualFrame*.11+x);
-    const flame=c.createRadialGradient(x,y-16,3,x,y-16,84);
-    flame.addColorStop(0,rgb('255,166,63',.31*k));flame.addColorStop(1,'#e3923f00');
-    ellipse(c,x,y-16,84,86,flame);paintRuinsFire(c,x,y,32,g.visualFrame+x,k);
-   }
-  }
-  for(const x of a.light??[])paintRuinsLight(c,x,g.visualFrame,a.screen===3?475:500);
+  templeBackdropFX(c,g,image);
+  if(r.area===9)for(const x of a.light??[])paintRuinsLight(c,x,g.visualFrame,475);
   c.restore();
  }
  const shade=c.createLinearGradient(0,0,0,H);
@@ -654,7 +614,7 @@ function paintRuinsRain(c,g,x,bottom,wide=false){
  const count=wide?(courtyard?195:g.ruins.areaInfo.fire?102:286):43;
  c.save();
  if(!wide){c.beginPath();c.rect(x-span/2,bottom-height,span,height);c.clip();}
- const wind=wide?3.5+2*Math.sin(f*.016):1.2;
+ const wind=wide?(courtyard?8:3.5)+3*Math.sin(f*.032):1.2;
  for(let band=0;band<4;band++){
   c.beginPath();
   for(let i=band;i<count;i+=4){
@@ -681,23 +641,15 @@ function paintRuinsRain(c,g,x,bottom,wide=false){
 function paintRuinsTerrain(c,g,front=false){
  const r=g.ruins,a=r.areaInfo,f=g.visualFrame;
  if(front){
-  if(!a.secretRoom&&!a.passage){
-   c.save();if(a.fire)c.globalAlpha=.54;
+  const climate=TEMPLE_SCENES[r.area];
+  if(!climate)return;
+  templeForegroundFX(c,g,climate);
+  if(climate.rain){
+   c.save();c.globalAlpha=climate.rain;
    paintRuinsRain(c,g,560,FLOOR-Math.min(0,a.fire?.[2]??a.exit)+14,true);
    c.restore();
   }
-  if(!a.arena){
-   for(const tip of [18,994,1085]){
-    const sway=Math.sin(f*.018+tip)*5, high=FLOOR-(a.vertical?460:525);
-    c.beginPath();c.moveTo(tip,high-370);c.bezierCurveTo(tip-27,high-250,tip+37,high-67,tip-19+sway,high+54);
-    c.lineWidth=7;c.strokeStyle='#25332699';c.stroke();
-    for(let i=0;i<8;i++){
-     const y=high-106+i*20,x=tip-6+Math.sin(i*.68)*17;
-     ellipse(c,x,y,8,2.4,i%2?'#62784eab':'#405740c9');
-    }
-   }
-  }
-  for(const x of a.rain??[]){
+  for(const x of climate.rain?a.rain??[]:[]){
    const top=Math.max(a.exit<0?a.exit:0,...r.solids(g).filter(t=>t.left<x&&t.right>x).map(t=>t.top));
    paintRuinsRain(c,g,x,FLOOR-top);
   }
