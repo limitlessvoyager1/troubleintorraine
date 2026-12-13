@@ -213,6 +213,30 @@ function volcanoGemAt(g){
 // Crumbling shelves and frozen lava footholds use a basalt block cut from the
 // Molten Crossing painting, so they match the stone around them.
 let volcanoShelfLayer=null;
+// Where a crumbling ledge sits on a slab that is also painted into the background,
+// lava from just below is laid over the painted slab once the ledge has fallen.
+// [ledge left, cover x, y, w, h, lava source y] in screen coordinates.
+const VOLCANO_SLAB_COVER={1:[[300,288,358,150,50,410]]};
+const volcanoCovers=new Map();
+function paintSlabCover(c,area,left,plate){
+ const entry=VOLCANO_SLAB_COVER[area]?.find(e=>e[0]===left);
+ if(!entry||!plate?.naturalWidth)return;
+ const [,x,y,w,h,src]=entry,k=area+':'+left;
+ let cover=volcanoCovers.get(k);
+ if(!cover){
+  cover=document.createElement('canvas');cover.width=w;cover.height=h;const l=cover.getContext('2d');
+  const sc=plate.naturalWidth/W;
+  l.drawImage(plate,x*sc,src*sc,w*sc,h*sc,0,0,w,h);
+  // feather every edge so the patch melts into the painted lava around it
+  l.globalCompositeOperation='destination-in';
+  const gx=l.createLinearGradient(0,0,w,0);gx.addColorStop(0,'rgba(0,0,0,0)');gx.addColorStop(.18,'#000');gx.addColorStop(.82,'#000');gx.addColorStop(1,'rgba(0,0,0,0)');
+  l.fillStyle=gx;l.fillRect(0,0,w,h);
+  const gy=l.createLinearGradient(0,0,0,h);gy.addColorStop(0,'rgba(0,0,0,0)');gy.addColorStop(.25,'#000');gy.addColorStop(.8,'#000');gy.addColorStop(1,'rgba(0,0,0,0)');
+  l.fillStyle=gy;l.fillRect(0,0,w,h);
+  volcanoCovers.set(k,cover);
+ }
+ c.drawImage(cover,x,y);
+}
 function paintVolcanoShelf(c,s,ice,crumbling,f){
  const x=s.left,y=FLOOR-s.top,w=s.right-x,img=art.volcanoBasalt?.shelf?.image;
  if(!img?.naturalWidth){
@@ -406,7 +430,8 @@ function paintVolcano(c,g){
   if(s.kind!=='crumble')continue;
   const active=r.crumbling.get(s)??Infinity;
   if(g.frame<active)paintVolcanoShelf(c,s,false,active!==Infinity,f);
-  else if(g.frame-active<40){
+  else paintSlabCover(c,r.area,s.left,plate);
+  if(g.frame>=active&&g.frame-active<40){
    const age=g.frame-active;
    const img=art.volcanoBasalt?.shelf?.image,pieces=7;
    for(let i=0;i<pieces;i++){
