@@ -6373,7 +6373,7 @@ test('The wing sweep uses leg clutch frames around the existing fall and grounde
 test('Mountain Ram telegraphs a charge, knocks Reina down and can send her off a ledge',()=>{
  const {makeMountainRam,ruinsWorld}=vm.runInNewContext('({makeMountainRam,ruinsWorld})',context);
  for(const cliff of [false,true]){
-  const g=new Glade({start:cliff?'treetops':'arena',treetopsArea:3,practiceEnemy:'mountainRam',ai:'live'});
+  const g=new Glade({start:cliff?'treetops':'arena',treetopsArea:6,practiceEnemy:'mountainRam',ai:'live'});
   if(cliff){
    g.ruins.terrorEnemies=[];
    const bank=g.ruins.areaInfo.stone[0],x=bank.right-45;
@@ -6655,8 +6655,9 @@ test('Oreman armor shrugs off knockback, Storm opens it, and Magnetic returns or
 });
 
 test('Oreman is the Summit encounter and ground bash produces a wave in both directions',()=>{
- const game=new EnemyCliffs(makeCliffEnemy,3),encounter=game.oreman;
+ const game=new EnemyCliffs(makeCliffEnemy,6),encounter=game.oreman;
  assert(encounter?.actor.oreman);
+ assert.equal(encounter.actor.floorY,0);
  startOremanMove(encounter.engine,encounter.actor,'bash');
  for(let i=0;i<35;i++)game.tick(1/60,{});
  assert.equal(encounter.actor.oreman.shots.length,2);
@@ -6764,4 +6765,74 @@ test('Sunny Glade keeps the plate fixed and softens the light when a cloud cover
   assert(gladeLight(room,3.31)<gladeLight(room,0));
   assert(gladeLight(room,3.31)<gladeLight(room,9));
  }
+});
+
+test('Gale Slash charges outdoors in Storm and cuts through three rams once per wave',()=>{
+ const game=new EnemyCliffs(makeCliffEnemy,3);
+ const tick=(input={})=>game.tick(1/60,input);
+ tick({wind:true});
+ assert.equal(game.cast,0);
+ tick({up:true});
+ assert.equal(game.storm,30);
+ tick({wind:true});
+ for(let i=0;i<58;i++)tick();
+ assert.equal(game.gusts.length,0);
+ tick();
+ assert.equal(game.gusts.length,1);
+ for(let i=0;i<29;i++)tick();
+ assert.equal(game.gusts.length,4);
+ for(let i=0;i<65;i++)tick();
+ for(const foe of game.pack)assert.equal(foe.actor.hp,12);
+ tick({wind:true});
+ assert.equal(game.cast,0);
+ assert.ok(game.cool>0);
+});
+test('Wind cannot follow Reina indoors or charge inside Twilight Cavern',()=>{
+ const game=new EnemyCliffs(makeCliffEnemy,4);
+ game.storm=30;
+ game.tick(1/60,{wind:true});
+ for(let i=0;i<60;i++)game.tick(1/60,{});
+ assert.ok(game.gusts.length);
+ game.enter(2);
+ assert.ok(game.storm>0);
+ assert.equal(game.gusts.length,0);
+ for(let i=0;i<100;i++)game.tick(1/60,{wind:true});
+ assert.equal(game.cast+game.cool+game.gusts.length,0);
+});
+test('Oreman stays grounded and the wind volley breaks his armor',()=>{
+ const game=new EnemyCliffs(makeCliffEnemy,6);
+ game.tick(1/60,{up:true});
+ game.tick(1/60,{wind:true});
+ for(let i=0;i<120;i++)game.tick(1/60,{});
+ const {actor,engine}=game.oreman;
+ assert.ok(Number.isFinite(actor.y));
+ assert.equal(oremanArmored(engine,actor),false);
+});
+
+test('Treetops links the new bough, waterfall gap and village to the final summit',()=>{
+ const g=new Glade({start:'treetops',treetopsArea:3,ai:'idle'});
+ assert.equal(g.ruins.areas.length,7);
+ g.input.x=1;
+ for(const i of [3,4,5]){
+  let jumped=false;
+  for(let frame=0;frame<480&&g.ruins.area===i;frame++){
+   if(i===4&&!jumped&&g.p.x-1120>439){g.jump();jumped=true;}
+   g.advance();
+   assert.ok(!g.ruins.respawn);
+  }
+  if(i===4)assert.ok(jumped);
+  assert.equal(g.ruins.area,i+1);
+  assert.equal(g.ruins.done,false);
+ }
+ assert.equal(g.ruins.areaInfo.name,'Windswept Summit');
+});
+test('Orchid Falls has an open gap and Lantern Village shelters grounded players',()=>{
+ const g=new Glade({start:'treetops',treetopsArea:4,ai:'idle'});
+ g.p.x=1120+590;g.ruins.floor(g,g.p);
+ assert.equal(g.p.floorY,-340);
+ g.ruins.enter(g,5,560);
+ const x=g.p.x;
+ ticks(g,121);
+ assert.equal(g.ruins.wind.strength,-1);
+ assert.equal(g.p.x,x);
 });

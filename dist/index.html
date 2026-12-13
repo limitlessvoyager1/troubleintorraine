@@ -18486,7 +18486,7 @@ function pads(time){
   lastLevelName=levelName;
   const heading=document.querySelector('header h1, h1');if(heading)heading.textContent=levelName;
   document.title=levelName+' | Trouble in Torraine';
-  canvas.setAttribute?.('aria-label',g.ruins?.treetops?'Treetops, a four-screen side-scrolling level':levelName+' game');
+  canvas.setAttribute?.('aria-label',g.ruins?.treetops?'Treetops, a seven-screen side-scrolling level':levelName+' game');
  }
  const directionalRun=!isPaused()&&controllerRun.sample(info.x,time);
  return devFocus||info.options?readPad(null):{...info,directionalRun};
@@ -18777,8 +18777,8 @@ loadSprites().then(()=>{
    document.querySelector('#pad-state').hidden=true;
    document.querySelector('#duskrise-link').textContent='Return to Sunny Glade';
    document.querySelector('#duskrise-link').href='?level=glade';
-   document.querySelector('.touch').innerHTML='<div><button data-cliff-key="ArrowLeft">Left</button><button data-cliff-key="ArrowRight">Right</button><button data-cliff-key="ArrowUp">Climb</button><button data-cliff-key="ArrowDown">Drop</button></div><div><button data-cliff-key="Space">Jump</button><button data-cliff-key="KeyJ">Attack</button><button data-cliff-key="KeyX">Dodge</button><button data-cliff-key="KeyR">Retry</button></div>';
-   document.querySelector('details').innerHTML='<summary>Duskrise Cliffs controls</summary><p>Move with Left/Right, A/D, the D-pad, or the left stick. Jump with Space or Circle, and press again in the air to double jump. Move into a ledge to grab it. Press Up or Jump to pull up, or Down to drop. Attack with J or Square, dodge with X or Cross, and retry with R or Options.</p>';
+   document.querySelector('.touch').innerHTML='<div><button data-cliff-key="ArrowLeft">Left</button><button data-cliff-key="ArrowRight">Right</button><button data-cliff-key="ArrowUp">Climb</button><button data-cliff-key="ArrowDown">Drop</button></div><div><button data-cliff-key="Space">Jump</button><button data-cliff-key="KeyJ">Attack</button><button data-cliff-key="KeyX">Dodge</button><button data-cliff-key="KeyE">Gale</button><button data-cliff-key="KeyR">Retry</button></div>';
+   document.querySelector('details').innerHTML='<summary>Duskrise Cliffs controls</summary><p>Move with Left/Right, A/D, the D-pad, or the left stick. Jump with Space or Circle, and press again in the air to double jump. Move into a ledge to grab it. Press Up or Jump to pull up, or Down to drop. Attack with J or Square, dodge with X or Cross, and retry with R or Options. Press Up at an outdoor entrance for Storm. Tap R2 or E on solid ground to charge and fire four gusts outdoors.</p>';
    const checkpoint=Number(new URLSearchParams(location.search).get('checkpoint'));
    startDuskrise(canvas,art,sprite,Number.isInteger(checkpoint)&&checkpoint>=1&&checkpoint<=CLIFF_ROOMS.length?checkpoint-1:0);
    return;

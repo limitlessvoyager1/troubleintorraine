@@ -22,7 +22,7 @@ function kestrelHurt(g,t,element,damage){
   }
  }
 }
-function kestrelFloor(g,t){return g.kestrelFloor?.(t.x,t.y)??0;}
+function kestrelFloor(g,t){return g.kestrelFloor?.(t.x,t.y)??g.ruins?.kestrelPlatformFloor?.(t.x,t.y)??0;}
 function kestrelMoveToward(t,x,y,speed){
  const dx=x-t.x,dy=y-t.y,d=Math.hypot(dx,dy);
  if(d<=speed){t.x=x;t.y=y;return true;}

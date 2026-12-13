@@ -11,20 +11,29 @@ const CLIFF_ROOMS = [
     start:[1040,405], bottom:540, kestrel:[811,405],
     shelves:[cliffShelf(650,1120,405),cliffShelf(0,540,405),cliffShelf(480,702,520)],
     back:[1092,405,0,950,455], exit:[70,405,2]},
-  {name:'Twilight Cavern', hint:'Descend, cross the cavern, then climb toward the light. Watch for falling stone.',
+  {name:'Twilight Cavern', sheltered:true, hint:'Descend, cross the cavern, then climb toward the light. Watch for falling stone.',
     start:[65,390], bottom:590,
     shelves:[cliffShelf(0,200,390),cliffShelf(195,370,480),cliffShelf(350,650,570),
       cliffShelf(665,816,485,'loose'),cliffShelf(810,935,405),cliffShelf(925,1120,340)],
     back:[26,390,1,145,405], exit:[1055,340,3]},
+  ...['Sunfall Ridge','Tempest Shelf','Skygate Road'].map((name,i)=>{
+    const y=[474,471,468][i];
+    return {name,art:'assets/ridge-'+i+'.webp',start:[155,y],bottom:y,
+      hint:['Line up the rams. Each gust cuts through the entire herd.',
+        'Watch the sky. Time your gusts to catch the diving kestrel.',
+        'Cross the last causeway to reach Oreman.'][i],
+      shelves:[cliffShelf(0,1120,y)],back:[22,y,2+i,970,[340,474,471][i]],exit:[1058,y,4+i],
+      pack:[['ram',691],[i===1?'kestrel':'ram',831],[i===2?'kestrel':'ram',970]]};
+  }),
   {name:'The Summit', hint:'Defeat Oreman. Dodge the falling rock and strike between attacks.',
     start:[105,404], bottom:404, oreman:[810,404], shelves:[cliffShelf(0,990,404)],
-    back:[22,404,2,1008,340]}
+    back:[22,404,5,970,468]}
 ];
 const cliffClamp = (value, lo, hi) => Math.min(hi,Math.max(lo,value));
 const cliffMix = (a,b,t) => a + (b-a)*t;
 
 class DuskriseCliffs {
-  constructor(makeEncounter=null,index=0) { this.makeEncounter=makeEncounter;this.ramDefeated=false;this.kestrelDefeated=false;this.enter(index); }
+  constructor(makeEncounter=null,index=0) { this.storm=0;this.makeEncounter=makeEncounter;this.ramDefeated=false;this.kestrelDefeated=false;this.enter(index); }
   enter(index,x,y) {
     this.index=index;
     this.room=CLIFF_ROOMS[index];
@@ -40,7 +49,9 @@ class DuskriseCliffs {
     this.ram=!this.ramDefeated&&this.room.ram&&this.makeEncounter?this.makeEncounter(this):null;
     this.kestrel=!this.kestrelDefeated&&this.room.kestrel&&this.makeEncounter?this.makeEncounter(this,'kestrel'):null;
     this.oreman=this.room.oreman&&this.makeEncounter?this.makeEncounter(this,'oreman'):null;
-    this.boss=index===3&&!this.oreman?{x:810,hp:100,face:-1,phase:'approach',timer:0,flash:0}:null;
+    this.pack=this.makeEncounter?(this.room.pack??[]).map(([kind,x])=>this.makeEncounter(this,kind,[x,this.room.bottom])):[];
+    this.gusts=[];this.cast=0;this.cool=0;
+    this.boss=this.room.oreman&&!this.oreman?{x:810,hp:100,face:-1,phase:'approach',timer:0,flash:0}:null;
   }
   viewY() {
     return this.index===0?cliffClamp(this.hero.y-455,0,920):0;
@@ -62,6 +73,19 @@ class DuskriseCliffs {
     this.time+=dt;
     if(input.restart){this.ramDefeated=this.kestrelDefeated=false;this.enter(this.cleared?0:this.index);return;}
     if(this.cleared)return;
+    this.storm=Math.max(0,this.storm-dt);
+    this.cool=Math.max(0,this.cool-dt);
+    if(!this.room.sheltered&&input.up&&p.ground&&Math.abs(p.x-this.room.start[0])<55&&p.y===this.room.start[1])this.storm=30;
+    if(p.hurt||!p.ground||!this.storm)this.cast=0;
+    else if(input.wind&&!this.cool&&!this.room.sheltered&&!p.swing&&!p.dodge&&this.storm>1.5){
+      this.cast=1;this.cool=3.5;
+    }
+    if(this.cast){
+      input={};
+      const age=this.cast++;
+      if(age>=60&&(age-60)%9===0)this.gusts.push({x:p.x+p.face*42,y:p.y-60,dir:p.face,hits:new Set()});
+      if(age>=93)this.cast=0;
+    }
     for(const key of ['swing','dodge','hurt','guard','ramDown'])p[key]=Math.max(0,p[key]-dt);
     for(const [shelf,left] of this.floorState)this.floorState.set(shelf,left-dt);
     const active=shelf=>(this.floorState.get(shelf)??1)>0;
@@ -118,6 +142,19 @@ class DuskriseCliffs {
     if(this.index===2)this.tickRock(dt);
     if(this.boss)this.tickBoss(dt);
     if(this.hero!==p)return;
+    p.ramAge++;
+    for(const g of this.gusts){
+      g.x+=g.dir*920*dt;
+      for(const foe of [this.ram,this.kestrel,this.oreman,...this.pack]){
+        if(!foe||g.hits.has(foe)||!foe.actor.hp||kestrelHidden(foe.actor))continue;
+        const x=foe.actor.x-1120,y=foe.base-foe.actor.y;
+        if(Math.abs(x-g.x)<46&&g.y>=y-164&&g.y<y+48){
+          foe.hit(20,g.dir,true);g.hits.add(foe);
+        }
+      }
+    }
+    this.gusts=this.gusts.filter(g=>g.x>-100&&g.x<1220);
+    for(const foe of this.pack){foe.tick();if(this.hero!==p)return;}
     this.ram?.tick();
     this.kestrel?.tick();
     this.oreman?.tick();
@@ -166,9 +203,9 @@ if(typeof module!=='undefined')module.exports={DuskriseCliffs,CLIFF_ROOMS};
 
 // Cliff rooms use screen-down coordinates and their own hero controller.
 // This adapter lets the shared cliff enemy AI run on the same shelves.
-function makeDuskriseRamEncounter(game,kind='ram'){
+function makeDuskriseRamEncounter(game,kind='ram',spawn){
   const flying=kind==='kestrel',oreman=kind==='oreman';
-  const [spawnX,base]=game.room[kind],hero=game.hero;
+  const [spawnX,base]=spawn??game.room[kind],hero=game.hero;
   const worldX=x=>W+x;
   const localY=y=>base-y;
   const ground=game.room.shelves.map(s=>({left:s.left,right:s.right,top:localY(s.y),shelf:s}));
@@ -209,18 +246,25 @@ function makeDuskriseRamEncounter(game,kind='ram'){
     }
   };
   const actor=(oreman?makeOreman:flying?makeKestrel:makeMountainRam)(engine,worldX(spawnX));
-  return {actor,engine,
+  if(oreman)actor.floorY=0;
+  let damage=0;
+  return {actor,engine,base,
+    hit(amount,dir,wind=false){
+      if(oreman&&wind)oremanHurt(engine,actor,amount,"wind","Gale Slash");
+      damage=amount;
+      actor.hp=Math.max(0,actor.hp-amount);
+      actor.stagger=actor.flash=engine.frame+12;actor.recoil=dir*138;hitAt=engine.frame;
+      if(!actor.hp){actor.defeatAt=engine.frame;if(!spawn)game[kind+'Defeated']=true;}
+    },
     tick(){
       engine.frame++;
-      hero.ramAge++;
+
       Object.assign(engine.p,{x:worldX(hero.x),y:localY(hero.y),vy:-hero.vy,face:hero.face,speed:hero.vx,
         hp:hero.hp,down:hero.ramDown?Infinity:0,floorY:hero.ground?localY(hero.ground.y):-Infinity});
       const ahead=(actor.x-engine.p.x)*hero.face;
       if(actor.hp>0&&!kestrelHidden(actor)&&!hero.ramSwingHit&&hero.swing>.13&&hero.swing<.23&&
          ahead>=0&&ahead<(oreman?OREMAN:flying?KESTREL:MOUNTAIN_RAM).radius+65&&Math.abs(engine.p.y-actor.y)<85){
-        hero.ramSwingHit=true;actor.hp=Math.max(0,actor.hp-18);
-        actor.stagger=actor.flash=engine.frame+12;actor.recoil=hero.face*138;hitAt=engine.frame;
-        if(!actor.hp){actor.defeatAt=engine.frame;game[kind+'Defeated']=true;}
+        hero.ramSwingHit=true;this.hit(18,hero.face);
       }
       if(oreman)updateOreman(engine,actor);else if(flying)updateKestrel(engine,actor);else updateMountainRam(engine,actor);
       while(effects.length&&engine.frame-effects[0].at>=21)effects.shift();
@@ -233,26 +277,26 @@ function makeDuskriseRamEncounter(game,kind='ram'){
         const age=engine.frame-e.at,u=age/21;
         ellipse(c,e.x,e.y-3-u*9,9+u*20,3+u*6,'rgba(215,190,175,'+(.45*(1-u))+')');
       }
-      if(engine.frame-hitAt<24)text(c,'−18',actor.x-W,base-actor.y-112-(engine.frame-hitAt)*.6,15,'#fff4d2','center',true);
+      if(engine.frame-hitAt<24)text(c,'−'+damage,actor.x-W,base-actor.y-112-(engine.frame-hitAt)*.6,15,'#fff4d2','center',true);
     }
   };
 }
 
-function startDuskrise(canvas, assets, renderSprite,index=0) {
+function startDuskrise(canvas,assets,renderSprite,index=0,{isPaused=()=>false,menuInput=()=>{},roomChanged=()=>{},images}={}) {
   const game=new DuskriseCliffs(makeDuskriseRamEncounter,index), c=canvas.getContext('2d');
-  const backgrounds=CLIFF_ROOMS.map((_,index)=>{
+  const backgrounds=images??CLIFF_ROOMS.map((room,index)=>{
     const image=new Image();
-    image.src='duskrise-'+(index+1)+'.png';
+    image.src=room.art??'duskrise-'+(room.oreman?4:index+1)+'.png';
     return image;
   });
   const keys=new Set(), pressed=new Set();
-  const bindings=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','Space','KeyJ','KeyX','KeyR']);
+  const bindings=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','Space','KeyE','KeyJ','KeyX','KeyR']);
   function setKey(key,down){
     if(down){if(!keys.has(key))pressed.add(key);keys.add(key);}
     else keys.delete(key);
   }
   for(const [event,down] of [['keydown',true],['keyup',false]]){
-    window.addEventListener(event,e=>{if(bindings.has(e.code)){e.preventDefault();e.stopImmediatePropagation();setKey(e.code,down);}},true);
+    window.addEventListener(event,e=>{if(bindings.has(e.code)&&!isPaused()){e.preventDefault();e.stopImmediatePropagation();setKey(e.code,down);}},true);
   }
   window.addEventListener('blur',()=>{keys.clear();pressed.clear();});
   for(const button of document.querySelectorAll('[data-cliff-key]')){
@@ -261,7 +305,7 @@ function startDuskrise(canvas, assets, renderSprite,index=0) {
   }
 
   function shelfShape(s,image) {
-    if(game.index===3&&image.naturalWidth)return;
+    if((game.room.pack||game.room.oreman)&&image.naturalWidth)return;
     const width=s.right-s.left;
     const loose=s.kind==='loose';
     const depth=loose?48:Math.min(122,63+width*.18);
@@ -339,13 +383,15 @@ function startDuskrise(canvas, assets, renderSprite,index=0) {
   function paint() {
     const room=game.room,p=game.hero,image=backgrounds[game.index];
     c.fillStyle='#272036';c.fillRect(0,0,CLIFF_WIDTH,CLIFF_HEIGHT);
-    if(image.naturalWidth){
+    if(room.art&&image.naturalWidth)c.drawImage(image,0,0,1120,630);
+    else if(image.naturalWidth){
       const scale=Math.max(CLIFF_WIDTH/image.width,CLIFF_HEIGHT/image.height);
       const w=image.width*scale,h=image.height*scale;
       c.drawImage(image,(CLIFF_WIDTH-w)/2,-(h-CLIFF_HEIGHT)*(game.index===0?game.camera/920:.5),w,h);
     }
     c.fillStyle=game.index===2?'#170c2942':'#24142b30';c.fillRect(0,0,1120,630);
     c.save();c.translate(0,-game.camera);
+    cliffWeather(c,game);
     for(const shelf of room.shelves){
       const life=game.floorState.get(shelf);
       if(life!==undefined&&life<=0)continue;
@@ -353,7 +399,7 @@ function startDuskrise(canvas, assets, renderSprite,index=0) {
       if(life!==undefined)c.translate(Math.sin(game.time*65)*1.7,0);
       shelfShape(shelf,image);c.restore();
     }
-    marker(room.exit,['Traverse','Cavern','Summit'][game.index]);
+    marker(room.exit,['Traverse','Cavern','Ridge','Shelf','Road','Summit'][game.index]);
     if(room.back){
       const shown=[...room.back];shown[0]=cliffClamp(shown[0],58,1062);
       marker(shown,'↑ Back');
@@ -377,6 +423,8 @@ function startDuskrise(canvas, assets, renderSprite,index=0) {
         c.fillStyle='#fbaf6480';c.fillRect(b.face>0?b.x:b.x-170,400,170,4);
       }
     }
+    if(!room.sheltered&&!game.storm)paintElementGem(c,'storm',room.start[0]+p.face*39,room.start[1]-50+4*Math.sin(game.time*4),30);
+    for(const foe of game.pack)foe.paint(c);
     game.ram?.paint(c);
     game.kestrel?.paint(c);
     game.oreman?.paint(c);
@@ -386,7 +434,8 @@ function startDuskrise(canvas, assets, renderSprite,index=0) {
       const pose=supine?'ramSupine':p.ramDown?'knockAir':p.hurt?'stagger':p.dodge?'dodge1':p.swing?'combo'+(p.swing>.22?0:p.swing>.13?1:2):
         !p.ground?(p.jumps===2?'spin1':p.vy<0?'jump1':'jump3'):
         Math.abs(p.vx)>5?'run'+Math.floor(game.time*12)%4:'idle';
-      const sprite=assets.normal[pose]??assets.normal.idle;
+      const action=game.cast?(game.cast<60?'charge1':'combo'+[1,2,3,1][Math.floor((game.cast-60)/9)]):pose;
+      const sprite=(game.storm&&assets.storm?.[action]||assets.normal[pose])??assets.normal.idle;
       c.save();c.translate(p.x,p.y);c.scale(.58,.58);
       renderSprite(c,sprite,0,0,supine?p.ramDir>0:p.face<0,p.ramDown&&!supine?p.ramDir*.38:0);c.restore();
     }
@@ -394,10 +443,17 @@ function startDuskrise(canvas, assets, renderSprite,index=0) {
       c.strokeStyle='#ffcf9799';c.lineWidth=4;c.beginPath();
       c.ellipse(p.x+p.face*25,p.y-42,58,34,p.face*-.35,p.face>0?-1:2,p.face>0?1:4);c.stroke();
     }
+    drawGusts(c,game);
     c.restore();
+    c.fillStyle='#141327db';c.fillRect(377,18,366,46);
+    c.textAlign='center';c.fillStyle='#adffea';c.font='bold 16px system-ui';
+    const status=room.sheltered?'Sheltered   ·   No wind in the cavern':!game.storm?'↑   Storm Stone at the trail entrance':
+      'Storm  '+Math.ceil(game.storm)+'s    /    '+(game.cast?(game.cast<60?'Gathering wind':'Gale Slash'):game.cool?'Recharge  '+game.cool.toFixed(1)+'s':game.storm<=1.5?'Fading':'R2  /  E   Gale Slash');
+    c.fillText(status,560,47);
+    if(game.cast)c.fillRect(377,61,366*Math.min(1,game.cast/60),3);
     c.textAlign='left';c.fillStyle='#211829e8';c.fillRect(22,18,335,74);
     c.font='bold 20px system-ui';c.fillStyle='#ffdfbb';c.fillText(room.name,38,47);
-    c.font='14px system-ui';c.fillStyle='#f5decf';c.fillText(game.cleared?'Summit cleared':('Duskrise Cliffs · '+(game.index+1)+' of 4'),38,69);
+    c.font='14px system-ui';c.fillStyle='#f5decf';c.fillText(game.cleared?'Summit cleared':('Duskrise Cliffs · '+(game.index+1)+' of '+CLIFF_ROOMS.length),38,69);
     c.fillStyle='#713f63';c.fillRect(38,77,170,5);c.fillStyle='#ebb084';c.fillRect(38,77,1.7*p.hp,5);
     if(game.boss&&!game.cleared){
       c.fillStyle='#211829e8';c.fillRect(800,18,296,60);
@@ -415,10 +471,21 @@ function startDuskrise(canvas, assets, renderSprite,index=0) {
     c.font='16px system-ui';c.fillText(game.cleared?'Duskrise Cliffs cleared · Press R to replay':room.hint,560,603);
   }
 
-  let last=null, accumulator=0, padButtons=[];
+  let last=null, accumulator=0, padButtons=[],menuButtons=[],lastRoom=game.index;
   function frame(time){
     accumulator+=last===null?0:Math.min(.08,(time-last)/1000);last=time;
-    const pad=Array.from(navigator.getGamepads?.()??[]).find(Boolean);
+    let pad;
+    try{pad=Array.from(navigator.getGamepads?.()??[]).find(Boolean);}
+    catch{ /* Some embedded playtests deny the Gamepad API. */ }
+    const menu=readPad(pad,menuButtons);
+    menuButtons=menu.buttons;
+    menuButtons.x=menu.x;menuButtons.y=menu.y;
+    const wasPaused=isPaused();
+    menuInput(menu);
+    if(wasPaused||isPaused()){
+      keys.clear();pressed.clear();accumulator=0;
+      padButtons=Array.from(pad?.buttons??[],button=>button.pressed);
+    }
     const down=index=>Boolean(pad?.buttons[index]?.pressed);
     const tapped=index=>down(index)&&!padButtons[index];
     while(accumulator>=1/60){
@@ -428,13 +495,105 @@ function startDuskrise(canvas, assets, renderSprite,index=0) {
         move:move||(Math.abs(stick)>.27?stick:0),
         jump:pressed.has('Space')||tapped(1), up:keys.has('ArrowUp')||keys.has('KeyW')||down(12),
         down:keys.has('ArrowDown')||keys.has('KeyS')||down(13), attack:pressed.has('KeyJ')||tapped(2),
-        dodge:pressed.has('KeyX')||tapped(0),restart:pressed.has('KeyR')||tapped(9)
+        wind:pressed.has('KeyE')||tapped(7),dodge:pressed.has('KeyX')||tapped(0),restart:pressed.has('KeyR')||tapped(9)
       });
       pressed.clear();padButtons=Array.from(pad?.buttons??[],button=>button.pressed);
       accumulator-=1/60;
     }
+    if(game.index!==lastRoom){lastRoom=game.index;roomChanged();}
     paint();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+  game.paint=paint;
+  return game;
+}
+
+let ridgeClouds;
+function cliffWeather(c,game){
+  const t=game.time,f=Math.floor(t*60),i=game.index;
+  c.save();c.translate(0,game.camera);
+  if(game.room.sheltered){
+    templeGlow(c,355,54,330,'255,190,130',.27+.1*Math.sin(t*1.7));
+    for(let j=0;j<14;j++){
+      const x=72+(j*211)%991,u=(t*.59+j*.42)%1;
+      if(u<.8)stroke(c,x,430*u*u+133,x,430*u*u+141,'#bceaff90',1.4);
+      else{
+        c.strokeStyle=rgb('175,218,255',(.99-u)*2.6);
+        c.beginPath();c.ellipse(x,413,(u-.8)*96,(u-.8)*18,0,0,7);c.stroke();
+      }
+    }
+  }else{
+    ridgeClouds??=[gladeCloud(18),gladeCloud(95)];
+    for(let j=0;j<10;j++){
+      const x=((t*(22+j*5)+j*273)%1650)-480;
+      c.globalAlpha=j<6?.29:.19;
+      c.drawImage(ridgeClouds[j%2],x,j<6?j*32-84:285+18*(j-6),480,122);
+    }
+    c.globalAlpha=1;
+    if(i===4||i===6){
+      c.save();c.translate(i===4?-330:-116,0);templeStorm(c,f,true);c.restore();
+      c.fillStyle=rgb('183,196,255',templeFlash(f)*.27);c.fillRect(0,0,1120,630);
+    }
+    if(i===4)for(const flow of [[611,299,42,364],[561,371,43,431],[760,264,10,342],[412,329,9,378]])templeFlow(c,flow,f,false);
+    if(i===3||i===5||i===6)templeGlow(c,[0,0,0,835,0,580,958][i],i===5?80:150,300,'255,175,76',.26+.12*Math.sin(t*1.9));
+    if(game.room.pack)for(let j=0;j<132;j++){
+      const x=(j*67)%204+(j%2?916:0),y=game.room.bottom-6;
+      const h=(8+j%19*1.8)*Math.abs(x-560)/560;
+      c.strokeStyle=j%3?'#f9b35eaa':'#693941ba';c.beginPath();c.moveTo(x,y);
+      c.quadraticCurveTo(x+7,y-h*.8,x+h*(.68+.37*Math.sin(4*t+x*.046)),y-h);c.stroke();
+    }
+    for(let j=0;j<24;j++){
+      const x=(t*(208+7*j)+j*379)%1450-230,y=94+j*17+22*Math.sin(j+t*2);
+      c.strokeStyle=rgb('255,238,219',.1+.09*Math.sin(j+t*4));c.beginPath();c.moveTo(x,y);
+      c.bezierCurveTo(x+63,y-20,x+100,y+15,x+166,y-5);c.stroke();
+    }
+  }
+  for(let j=0;j<74;j++){
+    const speed=game.room.sheltered?8:112+6*(j%31);
+    const x=(t*speed+j*137)%1170-25,y=(j*79)%543+20*Math.sin(t*2+j);
+    c.fillStyle=j%2?'#ffd892af':'#fff1bcd9';c.beginPath();
+    c.ellipse(x,y,game.room.sheltered?1.2:1+j%5,.9+.55*Math.sin(t*6+j),.6*Math.sin(j+t*4),0,7);c.fill();
+  }
+  c.restore();
+}
+function drawGusts(c,game){
+  const p=game.hero,t=game.time;
+  c.save();c.globalCompositeOperation='lighter';
+  if(game.storm){
+    c.save();c.translate(p.x,p.y);c.scale(p.face,1);
+    const charge=game.cast&&game.cast<60?game.cast/60:0;
+    templeGlow(c,0,-51,80,'31,217,147',.19);
+    for(let j=0;j<5;j++){
+      const u=(t*1.5+j/5)%1;
+      c.strokeStyle=rgb('90,255,196',.55*Math.sin(u*Math.PI));c.lineWidth=1.65;
+      c.beginPath();c.ellipse(0,-u*91,40+u*12,9,-.19,t*8+j,t*8+j+3.7);c.stroke();
+    }
+    if(charge){
+      templeGlow(c,48,-89,104,'37,255,183',charge*.65);
+      for(let j=0;j<23;j++){
+        const a=j*2.4+t*7,u=(t*2+j/23)%1,r=(1-u)*142;
+        c.strokeStyle=rgb(j%4?'98,255,205':'255,227,97',u);c.lineWidth=2;
+        c.beginPath();c.moveTo(44+r*Math.cos(a),-86+r*Math.sin(a));
+        c.quadraticCurveTo(44+r*Math.cos(a+.8),-86+r*Math.sin(a+.8),53,-90);c.stroke();
+      }
+      stroke(c,20,-70,69,-96,'#fff492',3);
+    }
+    c.restore();
+  }
+  for(const g of game.gusts){
+    c.save();c.translate(g.x,g.y);c.scale(g.dir,1);
+    templeGlow(c,0,0,90,'25,225,152',.47);
+    for(let k=0;k<4;k++){
+      c.fillStyle=rgb('94,255,211',k?.17:.95);c.beginPath();
+      c.moveTo(-51,-83);c.quadraticCurveTo(73,0,-58,76);
+      c.quadraticCurveTo(51-k*24,0,-51,-83);c.fill();c.translate(-10,0);
+    }
+    for(let j=0;j<13;j++){
+      const u=(t*4+j*.13)%1,y=Math.sin(j*14)*56;
+      stroke(c,-101*u,y,19-94*u,y+2,rgb('174,255,226',.66*(1-u)),1.7);
+    }
+    c.restore();
+  }
+  c.restore();
 }

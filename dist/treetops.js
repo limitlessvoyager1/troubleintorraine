@@ -16,7 +16,7 @@ function paintedCanopy(base,landings){
 }
 
 const TREETOPS_AREAS=[
- {name:'Canopy Approach',trunks:[31,1085],winds:[[0,1]],
+ {name:'Canopy Approach',kestrel:738,trunks:[31,1085],winds:[[0,1]],
   ...paintedCanopy(245,[
    ['bridge',[0,251],[52,244],[90,240],[168,239],[225,239],[273,242],[300,246],
     [370,249],[444,249],[509,246],[549,244],[570,239],[669,235],[708,233],
@@ -39,7 +39,16 @@ const TREETOPS_AREAS=[
    ['deck',[649,205],[673,204],[759,204],[775,203]]
   ])
  },
- {name:'Windswept Summit',trunks:[26,276,589,879,1102],winds:[[0,135],[-1,140],[0,130],[1,160],[0,126],[1,125],[0,130],[-1,155]],stone:[
+ {name:'Sunspire Bough',plate:5,kestrel:895,trunks:[130,1047],winds:[[0,62],[1,175],[0,96],[-1,120]],
+  ...paintedCanopy(317,[['branch',[0,317],[180,318],[390,316],[610,318],[800,317]]])
+ },
+ {name:'Orchid Falls',plate:6,trunks:[110,998],winds:[[0,98],[1,149],[0,136],[-1,106]],
+  ...paintedCanopy(343,[['branch',[0,343],[240,343],[376,346]],['branch',[469,346],[630,343],[800,343]]])
+ },
+ {name:'Lantern Village',plate:7,trunks:[228,982],winds:[[0,77],[-1,165],[0,90],[1,138]],
+  ...paintedCanopy(344,[['deck',[0,344],[800,344]]])
+ },
+ {name:'Windswept Summit',plate:4,trunks:[26,276,589,879,1102],winds:[[0,135],[-1,140],[0,130],[1,160],[0,126],[1,125],[0,130],[-1,155]],stone:[
   canopyLedge(0,155,0,26),canopyLedge(213,302,45,276),
   canopyLedge(272,419,102,276,'deck'),canopyLedge(477,622,150,589),
   canopyLedge(588,735,207,589,'deck'),canopyLedge(798,908,256,879),
@@ -48,7 +57,7 @@ const TREETOPS_AREAS=[
 ].map((area,index)=>({...area,screen:index+1,exit:Infinity}));
 
 const TREETOPS_ART=Object.fromEntries([
- ...TREETOPS_AREAS.map((_,i)=>[i,'treetops-sky-'+(i+1)]),
+ ...TREETOPS_AREAS.map((a,i)=>[i,'treetops-sky-'+(a.plate??i+1)]),
  ['trunk','treetops-trunk'],['branch','treetops-branch']
 ].map(([key,file])=>[key,{src:'assets/'+file+'.webp'}]));
 
@@ -82,6 +91,11 @@ class TreetopsRun extends RuinsRun {
   const height=this.ledgeTop(surface,entryX);
   g.p.y=g.p.floorY=this.entry.y=this.safe.y=height;
   g.p.terrorHurt=null;
+  const {kestrel}=this.areaInfo;
+  if(kestrel!==undefined){
+   g.d=makeKestrel(g,ruinsWorld(kestrel));
+   g.d.y+=this.kestrelPlatformFloor(g.d.x,g.d.y);
+  }
   this.terrorEnemies=index===2?[makeTerrorDactyl(g,this)]:[];
  }
  ledgeTop(surface,x){
@@ -92,6 +106,11 @@ class TreetopsRun extends RuinsRun {
   if(index===0)return points[0][1];
   const [left,lo]=points[index-1],[right,hi]=points[index];
   return lo+(hi-lo)*(x-left)/(right-left);
+ }
+ kestrelPlatformFloor(worldX,y){
+  const x=ruinsLocal(worldX);
+  const surface=this.areaInfo.stone.find(s=>x>=s.left&&x<=s.right);
+  return surface?this.ledgeTop(surface,x):y<0?-340:0;
  }
  move(g,a,next){
   if(a!==g.p)return next;
@@ -156,10 +175,12 @@ function paintTreetops(c,g){
  c.fillStyle=sky;c.fillRect(0,0,W,H);
  if(a.plateBase!==undefined&&image){
   c.drawImage(image,0,0,W,H);
+  canopyLight(c,g);
   c.translate(0,a.plateBase-FLOOR);
   return;
  }
  if(image)c.drawImage(image,0,-23+Math.min(24,r.cameraY*.064),W,H+24);
+ canopyLight(c,g);
  c.translate(0,H*.77-FLOOR+r.cameraY);
  const trunk=art.treetops?.trunk?.image;
  for(const [i,x] of a.trunks.entries()){
@@ -220,14 +241,86 @@ function paintCanopyPennant(c,g,surface){
  c.lineTo(tip+8,y-43+14*(1-Math.abs(wind.strength)));c.lineTo(x,y-42);c.closePath();c.fill();
 }
 
+// Cumulative drift keeps motion continuous when the prevailing wind reverses.
+let canopyClouds;
+function canopyLight(c,g){
+ const r=g.ruins,i=r.area,f=g.visualFrame,t=f/60;
+ const amber=i===5,falls=i===4;
+ canopyClouds??=[gladeCloud(42),gladeCloud(81),gladeCloud(173)];
+ c.save();
+ // Keep cloud banks in openings between trunks, behind the playable paths.
+ const spans=[[244,906],[803,1020],[200,907],[285,883],[310,878],[456,976],[0,1120]];
+ const [left,right]=spans[i];
+ c.save();c.beginPath();c.rect(left,0,right-left,H);c.clip();
+ for(let j=0;j<10;j++){
+  const w=255+j%4*57;
+  const x=((j*239+t*(15+j*2)+r.leafDrift*.38+1800)%1800+1800)%1800-450;
+  const y=j<5?85+j*29:405+j*12;
+  const fade=Math.max(0,Math.min(1,(x+w*.5-left)/140,(right-x-w*.5)/140));
+  c.globalAlpha=fade*(falls?.24:amber?.28:.45);
+  c.drawImage(canopyClouds[j%3],x,y,w,90+j%3*23);
+ }
+ c.restore();
+ if(falls){
+  templeFlow(c,[694,173,53,317],f,false);
+  templeFlow(c,[684,318,58,413],f,false);
+  for(let j=0;j<16;j++){
+   const u=(t*.62+j*.226)%1;
+   templeGlow(c,681+Math.sin(j*84)*(22+u*85),414-49*u,29+u*48,'200,251,255',.17*(1-u));
+  }
+ }
+ if(i===3)for(const stream of [[774,233,14,324],[449,238,4,282],[418,299,6,336]])templeFlow(c,stream,f,false);
+ if(amber)for(const [x,y] of [[79,269],[294,320],[373,241],[293,579],[852,569],[114,139],[230,322]]){
+  templeGlow(c,x,y,69+9*Math.sin(t*4+x),'255,154,37',.45+.15*Math.sin(t*6+y));
+  templeGlow(c,x,y,20,'255,233,127',.65+.19*Math.cos(t*8+x));
+ }
+ const origin=[310,337,730,884,819,825,858][i];
+ const light=.66+.28*Math.sin(t*1.47+i)+.06*Math.sin(t*3.5);
+ c.globalCompositeOperation='screen';
+ for(let j=0;j<6;j++){
+  const x=origin+j*37,dx=(i<2?1:-1)*(228+15*Math.sin(t*.75+j*.24));
+  const tint=falls?'169,255,250':amber?'255,197,87':'255,244,166';
+  const ray=c.createLinearGradient(x,0,x+dx,494);
+  ray.addColorStop(0,rgb(tint,.24*light));ray.addColorStop(1,rgb(tint,0));
+  c.fillStyle=ray;c.beginPath();c.moveTo(x,0);c.lineTo(x+7+j%3*4,0);
+  c.lineTo(x+dx+42,494);c.lineTo(x+dx-8,494);c.fill();
+ }
+ c.restore();
+}
+
 function paintTreetopsAir(c,g){
+ const r=g.ruins,t=g.visualFrame/60,amber=r.area===5;
+ c.save();
+ // Short sprays of leaves flex independently of the collision surface.
+ for(let j=0;j<14;j++){
+  const x=j<7?j*39:W-(j-7)*37,y=-6;
+  const len=32+27*Math.cos(j*63.21);
+  const bend=9*Math.sin(t*2.4+j*.79)+19*r.wind.strength;
+  if(r.area===6)break;
+  c.strokeStyle=amber?'#80452b':'#355325';c.lineWidth=1.6;
+  c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x,y+len*.6,x+bend,y+len);c.stroke();
+  for(let k=0;k<6;k++){
+   const u=(k+1)/6,side=k%2?1:-1;
+   c.save();c.translate(x+bend*u*u,y+len*u);c.rotate(side*.79-bend*.017);
+   c.fillStyle=(amber?['#dc521c','#ff9924','#bb3623']:['#468025','#79ae24','#33602a'])[k%3];
+   c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(11,7,1,21);c.quadraticCurveTo(-9,11,0,0);c.fill();
+   stroke(c,0,2,1,16,'#ffe99788',.9);c.restore();
+  }
+ }
+ for(let j=0;j<38;j++){
+  const x=25+(j*139)%1060+15*Math.cos(j+t*1.1),y=112+(j*97)%413+11*Math.sin(t+j);
+  const a=.5+.5*Math.sin(t*3+j);
+  if(amber)templeGlow(c,x,y,12,'255,195,58',a*.63);
+  ellipse(c,x,y,1.8,1.8,rgb('255,249,169',a));
+ }
+ c.restore();
  const wind=g.ruins.wind,f=g.visualFrame;
  for(let i=0;i<43;i++){
-  const x=((i*171.83+g.ruins.leafDrift*(2.1+i%3))%(W+60)+W+60)%(W+60)-30;
+  const x=((i*171.83+f*.24+g.ruins.leafDrift*(2.1+i%3))%(W+60)+W+60)%(W+60)-30;
   const y=((i*83.53+f*(.28+i%4*.10))%(H+60))-24;
   const tilt=Math.sin(i*4+f*.072);
   c.save();c.translate(x+4*tilt,y);c.rotate(tilt+wind.direction*.57);
-  ellipse(c,0,0,3+i%4,1.3,'#cbe988a1');c.restore();
+  ellipse(c,0,0,3+i%4,1.3,amber?'#ff8821da':'#bcdf76bc');c.restore();
  }
 }
 
@@ -243,10 +336,10 @@ function paintTreetopsHUD(c,g){
  text(c,r.done?'Treetops cleared':r.areaInfo.name,W/2,70,22,'#fff5e1','center',true);
  round(c,868,28,229,38,8,'#19302be8');
  text(c,windLabel,982,52,14,wind?'#f8d48a':'#d9edc9','center',true);
- const target=r.terrorEnemies.find(enemy=>enemy.hp>0);
+ const target=g.d.kestrel&&g.d.hp>0?g.d:r.terrorEnemies.find(enemy=>enemy.hp>0);
  if(target){
   round(c,W/2-139,92,278,31,7,'#182e2ae8');
-  text(c,target.kind,W/2,106,12,'#f5ead6','center',true);
+  text(c,target.kestrel?'Duskrise Kestrel':target.kind,W/2,106,12,'#f5ead6','center',true);
   round(c,W/2-121,113,242,4,2,'#514640');
   round(c,W/2-121,113,242*target.hp/target.max,4,2,'#e8a67b');
  }

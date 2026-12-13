@@ -44,18 +44,18 @@ test('Reina grabs from below, hangs, pulls herself up, and can let go',()=>{
 });
 test('Room exits connect the route in order, and the traverse leads left',()=>{
   const game=new DuskriseCliffs();
-  for(let room=0;room<3;room++){
+  for(let room=0;room<6;room++){
     const [x,y]=game.room.exit;
     game.enter(room,x,y);
     step(game);
     assert.equal(game.index,room+1);
   }
   const [x,y]=game.room.back;
-  game.enter(3,x,y);
+  game.enter(6,x,y);
   step(game,{up:true});
-  assert.equal(game.index,2);
+  assert.equal(game.index,5);
   step(game);
-  assert.equal(game.index,2);
+  assert.equal(game.index,5);
   assert.ok(CLIFF_ROOMS[1].exit[0]<CLIFF_ROOMS[1].start[0]);
 });
 test('Loose shelves collapse and falls retry the current section',()=>{
@@ -79,7 +79,7 @@ test('Cavern rockfall shows a warning before impact and harms Reina',()=>{
 });
 test('The summit guardian can be dodged and defeated by sword attacks',()=>{
   const game=new DuskriseCliffs();
-  game.enter(3,700,404);
+  game.enter(6,700,404);
   const {boss,hero}=game;
   step(game);
   assert.equal(boss.phase,'tell');
