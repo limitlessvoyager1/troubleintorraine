@@ -300,120 +300,200 @@ function paintVolcanoJet(c,g,jet){
  c.restore();
 }
 
-// ---- Living lava -------------------------------------------------------------
-// Each plate's molten pixels become a mask. Every frame a slowly drifting glow
-// texture is lit through it, and fire spouts erupt from spots sampled on the lava.
-const VOLCANO_LIVE=new Map();
-// Where background eruptions burst, in plate coordinates: open lava only, kept clear of
-// the real (damaging) vents so a harmless spout never looks like a hazard.
-const VOLCANO_SPOTS=[
- [[150,358],[282,420],[400,378],[523,346],[566,346],[240,300],[460,300]],
- [[278,514],[200,470],[450,520],[560,500],[410,353],[1040,480],[930,560]],
- [[400,540],[530,510],[690,536],[930,534]],
- [[517,532],[635,530],[300,540],[800,540],[985,412],[708,245]],
- [[415,509],[487,536],[700,505],[880,455],[960,520]]
+// Plate-space vents [x,y,scale,wind], currents [top y, horizontal drift],
+// and bubbling basins [left,right,y,depth]. All effects use the simulation clock.
+const CALDERA_WEATHER=[
+ {vents:[[268,121,.86,1],[578,334,.43,1],[163,312,.21,1]],current:[316,1],basins:[[45,576,345,43],[174,427,401,27]]},
+ {vents:[[298,362,.33,-1],[885,365,.24,-1]],current:[372,-1],basins:[[170,903,440,72],[77,701,534,78]]},
+ {vents:[[833,530,.68,-1],[270,204,.24,1]],current:[537,1],basins:[[347,1001,549,60]]},
+ {vents:[[294,219,.73,1],[700,271,.34,-1]],current:[379,-1],basins:[[338,474,399,32],[821,928,409,26]]},
+ {vents:[[208,266,.94,1],[437,237,.29,1]],current:[463,-1],basins:[[549,877,480,39],[513,733,543,64]]}
 ];
-function volcanoFlowTexture(){
- if(VOLCANO_LIVE.has('flow'))return VOLCANO_LIVE.get('flow');
- const t=document.createElement('canvas');t.width=t.height=256;const c=t.getContext('2d');
- c.fillStyle='#000';c.fillRect(0,0,256,256);
- for(let i=0;i<70;i++){
-  const x=ruinsNumber(i,3)*256,y=ruinsNumber(i,9)*256,r=10+ruinsNumber(i,5)*34,hot=i%3===0;
-  for(const ox of [-256,0,256])for(const oy of [-256,0,256]){
-   const gr=c.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,r);
-   gr.addColorStop(0,hot?'rgba(255,236,150,.85)':'rgba(255,140,40,.6)');gr.addColorStop(1,'rgba(255,90,20,0)');
-   c.fillStyle=gr;c.fillRect(x+ox-r,y+oy-r,r*2,r*2);
+let calderaCache;
+function volcanicCanvas(w,h){
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;return canvas;
+}
+// Periodic value noise. Only sampled during texture and flow-map construction.
+function basaltNoise(x,y,n){
+ const ix=Math.floor(x),iy=Math.floor(y),k=n-1;
+ const v=(a,b)=>ruinsNumber(a&k,b&k);
+ const u=x-ix,t=y-iy,s=u*u*(3-2*u),r=t*t*(3-2*t);
+ return (v(ix,iy)*(1-s)+v(ix+1,iy)*s)*(1-r)+(v(ix,iy+1)*(1-s)+v(ix+1,iy+1)*s)*r;
+}
+function calderaTextures(){
+ const noise=new Float32Array(256*256),clouds=[];
+ for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+  let value=0;
+  for(let n=8;n<=128;n*=2)value+=(basaltNoise(x*n/256,y*n/256,n)-.5)*Math.pow(8/n,.72);
+  noise[y*256+x]=value;
+ }
+ for(let i=0;i<5;i++){
+  const tile=volcanicCanvas(128,128),b=tile.getContext('2d'),d=b.createImageData(128,128);
+  for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+   const j=4*(128*y+x),v=noise[((y+i*48)&255)*256+((x+i*79)&255)];
+   const radius=Math.hypot(x-64,y-64)/61,light=clamp(.5+v*.78+(y-64)/150,0,1);
+   d.data[j]=24+light*109;d.data[j+1]=19+light*72;d.data[j+2]=23+light*62;
+   d.data[j+3]=255*clamp((1-radius+v*.47)*2.2,0,1)*clamp(.67+v*.8,0,1);
+  }
+  b.putImageData(d,0,0);clouds.push(tile);
+ }
+ return {noise,clouds};
+}
+let calderaMaterials;
+function makeCalderaMap(plate,index){
+ const canvas=volcanicCanvas(W,H),ctx=canvas.getContext('2d',{willReadFrequently:true});
+ ctx.drawImage(plate,0,0,W,H);
+ const frame=ctx.getImageData(0,0,W,H),src=frame.data.slice(),pixels=new Uint32Array(frame.data.buffer);
+ const [line,dir]=CALDERA_WEATHER[index].current;
+ const {noise}=calderaMaterials;
+ const list=[],heat=new Uint8Array(W*H);
+ // The mask protects ledge silhouettes. Ascending fountains and descending
+ // falls have opposite velocities, and pools swirl along a warped stream axis.
+ for(let x=3;x<W-3;x++){
+  let hot=0;
+  for(let y=H-1;y>=0;y--){
+   const j=y*W+x,k=j*4,r=src[k],g=src[k+1],b=src[k+2];
+   const mask=clamp(Math.min((r-169)/65,(r-b-88)/83,(g-25)/48),0,1);
+   hot=Math.max(hot-.012,mask);
+   if(hot>.08)heat[j]=hot*255;
+   if(mask<.025)continue;
+   const pool=y>=line;
+   const rise=!pool&&CALDERA_WEATHER[index].vents.some(([cx,cy,z])=>Math.abs(x-cx)<z*93&&y<cy);
+   const curl=noise[((y>>1)&255)*256+((x>>1)&255)];
+   const u=pool?y*2.4+curl*22:x*2.3+curl*12;
+   const v=pool?dir*x*.78+curl*51:(rise?-1:1)*y*.89+curl*17;
+   list.push(j,mask,u,v,pool?1:rise?3:2);
   }
  }
- VOLCANO_LIVE.set('flow',t);return t;
+ return {index,canvas,ctx,frame,src,pixels,original:new Uint32Array(src.buffer),heat,flow:new Float32Array(list)};
 }
-function volcanoLive(area){
- if(VOLCANO_LIVE.has(area))return VOLCANO_LIVE.get(area);
- const img=art.volcano?.[area]?.image;
- if(!img?.complete||!img.naturalWidth||typeof document==='undefined')return null;
- let live=null;
- try{
-  const m=document.createElement('canvas');m.width=W;m.height=H;const mc=m.getContext('2d',{willReadFrequently:true});
-  mc.drawImage(img,0,0,W,H);
-  const d=mc.getImageData(0,0,W,H),px=d.data;
-  for(let i=0;i<px.length;i+=4){
-   const r=px[i],gr=px[i+1],b=px[i+2],lava=r>190&&gr>55&&b<130&&r-b>110;
-   const v=lava?Math.min(255,(r-b-90)*2.2):0;px[i]=px[i+1]=px[i+2]=255;px[i+3]=v;
-  }
-  const spots=VOLCANO_SPOTS[area]??[];
-  mc.putImageData(d,0,0);
-  const work=document.createElement('canvas');work.width=W;work.height=H;
-  live={mask:m,work,spots};
- }catch(e){live={mask:null,work:null,spots:[]};}
- VOLCANO_LIVE.set(area,live);return live;
+function volcanicPulse(f){
+ const age=(f+252)%324;
+ return age<128?Math.sin(Math.PI*age/128)**2:0;
 }
-function paintLivingLava(c,g,area){
- const live=volcanoLive(area);if(!live)return;
- const f=g.visualFrame;
- if(live.mask){
-  const w=live.work.getContext('2d'),tex=volcanoFlowTexture();
-  w.globalCompositeOperation='copy';w.drawImage(live.mask,0,0);
-  w.globalCompositeOperation='source-in';
-  const pat=w.createPattern(tex,'repeat');
-  for(const [sx,sy,a] of [[.35,.12,1],[-.22,.31,.7]]){
-   w.save();w.globalAlpha=a;w.translate((f*sx)%256,(f*sy)%256);w.fillStyle=pat;w.fillRect(-256,-256,W+512,H+512);w.restore();
-  }
-  c.save();c.globalCompositeOperation='screen';
-  c.globalAlpha=.42+Math.sin(f*.045)*.1;c.drawImage(live.work,0,0);
-  c.restore();
+function paintMagma(c,plate,index,f){
+ if(!plate?.naturalWidth||typeof document==='undefined')return;
+ calderaMaterials??=calderaTextures();
+ if(calderaCache?.index!==index){
+  try{calderaCache=makeCalderaMap(plate,index);}
+  catch{calderaCache={index,flat:true};} // file URLs may forbid pixel reads
  }
- // ambient eruptions on the lava: harmless, staggered, sized by depth
- c.save();c.globalCompositeOperation='screen';
- live.spots.forEach(([x,y],i)=>{
-  const period=150+Math.floor(ruinsNumber(i,area)*130),age=(f+Math.floor(ruinsNumber(i,7)*period))%period;
-  const depth=.45+(y/H)*.9,height=(80+ruinsNumber(i,11)*130)*depth;
-  if(age<70){
-   // bubbling tell, then a spout that rises and collapses
-   const tell=Math.min(1,age/18);
-   ellipse(c,x,y,10*depth*tell,3.5*depth*tell,rgb('255,190,90',.5*tell));
-   if(age>=14){
-    const t=(age-14)/56,lift=Math.min(1,t*4),fall=Math.max(0,(t-.45)/.55);
-    const top=y-height*lift*(1-fall*.7),bend=Math.sin(f*.2+i)*6*depth,base=20*depth;
-    // the painted flamethrower strips (same art as Enchō's Hifuri), stood upright:
-    // ignition as it bursts, the full stream at its peak, the cut-off as it dies
-    const key=t<.18?'ignite':t<.68?'stream':'cutoff',img=art.flameBird?.[key]?.image;
-    if(img){
-     const [nx,ny]=FLAME_BIRD.jetArt[key],len=Math.max(8,y-top)*1.15,sc=len/(img.width-nx);
-     const flick=1+.08*Math.sin(f*.9+i)+.05*Math.sin(f*2.3+i);
-     c.save();c.globalCompositeOperation='source-over';
-     c.globalAlpha=key==='cutoff'?Math.max(0,1-(t-.68)/.32):1;
-     c.translate(x,y+3*depth);c.rotate(-Math.PI/2+bend*.004);c.scale(sc,sc*flick*1.9);
-     c.drawImage(img,-nx,-ny);c.restore();
-    }
-    c.save();c.globalCompositeOperation='source-over';c.globalAlpha=1-fall*.6;
-    const glow=c.createRadialGradient(x,y,0,x,y,base*1.6);glow.addColorStop(0,'rgba(255,220,130,.85)');glow.addColorStop(.5,'rgba(255,120,30,.45)');glow.addColorStop(1,'rgba(255,80,20,0)');
-    c.save();c.translate(x,y);c.scale(1,.32);c.fillStyle=glow;c.beginPath();c.arc(0,0,base*1.6,0,Math.PI*2);c.fill();c.restore();
-    c.restore();
-    for(let k=0;k<14;k++){
-     const u=t*1.3-k*.035;if(u<=0||u>1)continue;
-     const vx=(ruinsNumber(k,i)-.5)*70*depth,vy=-(140+ruinsNumber(i,k)*120)*depth;
-     const bx=x+vx*u*1.4,by=y+vy*u*1.4+260*depth*(u*1.4)**2;
-     if(by>y+4)continue;
-     ellipse(c,bx,by,(2+k%3)*depth,(2+k%3)*depth,rgb(k%2?'255,170,70':'255,230,150',.85*(1-u)));
-    }
+ const m=calderaCache;
+ if(m.flat){c.drawImage(plate,0,0,W,H);return;}
+ const {noise}=calderaMaterials,{frame,flow,src,pixels,original,heat}=m;
+ const d=frame.data,pulse=volcanicPulse(f);
+ // Rising hot air refracts the scenery behind the actors, never the HUD.
+ for(let y=0;y<H;y++){
+  const row=y*W,sway=1.7*Math.sin(y*.34+f*.19)+1.3*Math.sin(y*.12-f*.11);
+  for(let j=row;j<row+W;j++)if(heat[j])pixels[j]=original[j+Math.round(sway*heat[j]/255)];
+ }
+ for(let i=0;i<flow.length;i+=5){
+  const k=flow[i]*4,a=flow[i+1],u=flow[i+2],v=flow[i+3]-f*flow[i+4];
+  const base=Math.floor(v),t=v-base,lane=u&255;
+  const n=noise[(base&255)*256+lane]*(1-t)+noise[((base+1)&255)*256+lane]*t;
+  const molten=clamp(.54+n*1.4+noise[((v*.6&255)<<8)+(u*1.6&255)]*.46+.13*pulse,0,1);
+  const mix=a*.66;
+  d[k]=src[k]*(1-mix)+mix*(72+Math.min(183,molten*510));
+  d[k+1]=src[k+1]*(1-mix)+mix*(12+molten*212);
+  d[k+2]=src[k+2]*(1-mix)+mix*(5+molten**3*103);
+ }
+ m.ctx.putImageData(frame,0,0);c.drawImage(m.canvas,0,0);
+}
+function ventGlow(c,x,y,r,h,intensity){
+ c.save();c.translate(x,y);c.scale(r,h);
+ const light=c.createRadialGradient(0,0,0,0,0,1);
+ light.addColorStop(0,'#ff9535');light.addColorStop(.4,'#f44409');light.addColorStop(1,'#f0290000');
+ c.globalAlpha=intensity;c.globalCompositeOperation='screen';c.fillStyle=light;c.fillRect(-1,-1,2,2);c.restore();
+}
+function paintVolcanicAir(c,index,f){
+ const weather=CALDERA_WEATHER[index],pulse=volcanicPulse(f);
+ if(!calderaMaterials)return;
+ const {clouds}=calderaMaterials;
+ c.save();
+ // Far ash banks cross the open sky more slowly than the vent plumes.
+ if(index===0||index===4){
+  for(let j=0;j<14;j++){
+   const x=(j*231+f*.41)%1590-235,y=25+Math.sin(j*17+f*.009)*34;
+   c.globalAlpha=.36;
+   c.drawImage(clouds[j%5],x-158,y-88,316,176);
+  }
+  c.globalAlpha=1;
+ }
+ for(const [x,y,z,wind] of weather.vents){
+  // Older billows travel farther downwind. Roll each eddy independently.
+  for(let j=39;j>=0;j--){
+   const t=(f/252+j/40)%1,seed=ruinsNumber(j,index);
+   const size=z*(38+193*t)*(1+seed*.63);
+   const dx=z*((seed-.5)*(43+t*148)+wind*(t*t*273+16*Math.sin(f*.021+t*7)));
+   const dy=z*(302*t+13*Math.sin(j+t*9)+10);
+   c.save();c.translate(x+dx,y-dy);c.rotate((seed-.5)*3+t*(j%2?1:-1)*1.9);
+   c.globalAlpha=Math.min(1,t*9)*(1-t)*.91;
+   c.drawImage(clouds[j%5],-size/2,-size/2,size,size);c.restore();
+  }
+  ventGlow(c,x,y-34*z,z*(102+pulse*99),z*(117+pulse*112),.58+pulse*.38);
+  // Ballistic ejecta, with a larger volley at the crest of the pressure cycle.
+  for(let j=0;j<75;j++){
+   const seed=ruinsNumber(j,x),life=52+seed*49,t=(f+j*31.7)%life/life;
+   const power=volcanicPulse(f-t*life+324);
+   const rise=z*(29+seed*76+163*power)*4*t*(1-t);
+   const px=x+z*t*((ruinsNumber(j,27)-.5)*(190+power*181)+wind*47);
+   const py=y-rise;
+   c.globalAlpha=Math.min(1,(1-t)*5);
+   const radius=(.45+seed*1.36)*z;
+   stroke(c,px,py,px+(x-px)*.033,py+z*(1-2*t)*(7+power*9),'#ff681cb0',radius);
+   ellipse(c,px,py,radius,radius*1.3,j%7?'#ffdf80':'#421812');
+  }
+  // Spinning basalt follows the eruption and falls behind the playfield.
+  const rock=art.volcanoBasalt?.debris?.image;
+  if(rock?.naturalWidth)for(let j=0;j<13;j++){
+   const seed=ruinsNumber(j,68),t=((f+224-j*2)%324)/(80+seed*47);
+   if(t<0||t>=1)continue;
+   const size=z*(6+10*seed),px=x+z*t*(ruinsNumber(j,46)-.5)*358;
+   const py=y-z*(94+seed*177)*4*t*(1-t);
+   c.save();c.globalAlpha=1-t*t;c.translate(px,py);c.rotate(t*9+j);
+   c.drawImage(rock,-size/2,-size/2,size,size);c.restore();
+  }
+  c.globalAlpha=1;
+ }
+ for(const [l,r,y,depth] of weather.basins){
+  // Dark rafts separate into fragments as they drift across the hot current.
+  for(let j=0;j<9;j++){
+   const t=(f/263+j*.381)%1,px=l+(r-l)*(weather.current[1]>0?t:1-t);
+   const py=y+depth*(.15+.68*ruinsNumber(j,52))+Math.sin(j+f*.055)*3;
+   const size=(9+ruinsNumber(8,j)*23)*Math.sin(t*Math.PI);
+   c.save();c.translate(px,py);c.scale(size,size*.29);c.rotate(t+j);
+   for(let k=0;k<3;k++){
+    c.save();c.rotate(k*2.094);c.translate(.12+t*t*.65,0);
+    c.fillStyle='#491b14cf';c.beginPath();c.moveTo(0,0);c.lineTo(.5,-.66);c.lineTo(1,-.16);c.lineTo(.8,.55);c.lineTo(.44,.74);c.closePath();c.fill();c.restore();
    }
-  }else{
-   // between eruptions the spot keeps slowly bubbling
-   const b=(age%40)/40;c.globalAlpha=(1-b)*.5;
-   c.strokeStyle='#ffc070';c.lineWidth=1;c.beginPath();c.ellipse(x,y,(2+b*7)*depth,(1+b*2.4)*depth,0,0,Math.PI*2);c.stroke();
-   c.globalAlpha=1;
+   c.restore();
   }
- });
+  for(let j=0;j<19;j++){
+   const t=(f/(78+2*j)+j*.618)%1,x=l+ruinsNumber(j,l)*(r-l),py=y+depth*ruinsNumber(j,y);
+   const size=3+ruinsNumber(j,18)*8;
+   if(t<.6){
+    const b=size*t;
+    ellipse(c,x,py,b,b*.61,'#9a2406');ellipse(c,x,py-1,b*.85,b*.48,'#ff9418');
+    ellipse(c,x-b*.27,py-b*.32,b*.36,b*.15,'#fff3a3');
+   }else{
+    const u=(t-.6)/.4;
+    c.globalAlpha=1-u;
+    for(let q=-2;q<=2;q++)ellipse(c,x+u*q*size,py-4*u*(1-u)*size*(2.4-Math.abs(q)*.54),1.6,2.6,'#ffdb65');
+    c.beginPath();c.ellipse(x,py,size*(.7+u),size*.36,0,0,Math.PI*2);c.strokeStyle='#ffcd68';c.stroke();
+    c.globalAlpha=1;
+   }
+  }
+  ventGlow(c,(l+r)/2,y,(r-l)*.9,183,.15+pulse*.21+.06*Math.sin(f*.082));
+ }
  c.restore();
 }
-
 function paintVolcano(c,g){
  const r=g.ruins,a=r.areaInfo,plate=art.volcano?.[r.area]?.image,f=g.visualFrame;
  c.fillStyle='#241511';c.fillRect(0,0,W,H);
  const headroom=r.area===4?42:r.area===2||r.area===3?24:0;
  c.translate(0,headroom);
- if(plate)c.drawImage(plate,0,0,W,H);
- paintLivingLava(c,g,r.area);
+ paintMagma(c,plate,r.area,f);
+ paintVolcanicAir(c,r.area,f);
  for(const s of a.pools){
   const y=FLOOR-s.top;
   for(let i=0;i<20;i++){

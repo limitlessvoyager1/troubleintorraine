@@ -11111,6 +11111,11 @@ function paintHero(c,g,offset){
  if(surge)paintRaijinCharge(c,g,x,y);
  if(material>0){
   c.save();c.globalAlpha*=material;
+  if(g.ruins?.volcano&&!g.ruins.route){
+   const warmth=.14+.23*volcanicPulse(g.visualFrame)+.055*Math.sin(g.visualFrame*.082);
+   c.filter='sepia('+warmth+') saturate(1.28) brightness('+(1+warmth*.46)+')';
+   c.shadowColor='rgba(255,101,20,'+(.28+warmth)+')';c.shadowBlur=6+warmth*14;
+  }
   if(surge){
    const flash=raijinFlashAmount(g);
    if(flash>0){
