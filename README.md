@@ -31,3 +31,11 @@ Choose a level and checkpoint in the developer panel or use these local URLs.
 - `dist/?level=jungle&checkpoint=1` through `6` cover Stormbreak Trail, Snare Hollow, Thunder Rapids, Sporefall Grove, Mudslide Run and Storm Crown. In Snare Hollow, nearby enemies, lightning flashes and Fire Form reveal threats under the canopy.
 
 These are reconstructed test screens based on the Factory build 153 and Stormwild Jungle recordings and original artwork. They use the existing combat engine and shared scenery. Layouts, hazards and encounters approximate the previews. See `dist/factory-jungle.js` for the route definitions.
+
+### Sunny Glade
+
+Start at `dist/?level=entry`, `?level=arena`, `?level=lake` or `?level=falls`. The developer panel also lists all four starting screens. Sunveil Falls starts with Sunmirror Lake already frozen for backtracking.
+
+At Sunmirror Lake, use E or R2 to collect the Ice Stone. Stand on the shore marker and use the same button to freeze the water. Cross the ice and keep moving right for Sunveil Falls. Press Up at the stone arch to enter Overgrown Ruins. The original Up shortcut on the far bank still works.
+
+The environmental renderer in `dist/sunny-glade.js` holds each background still. Separate foliage, sunlight, cloud, spray and water layers use the game clock. Run the local server described above for sky masking in browsers that restrict local file access.

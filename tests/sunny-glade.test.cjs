@@ -2402,7 +2402,7 @@ test('The lake stops Storm teleport before the far bank and holds the beam on th
  }finally{art.ice=previous;}
 });
 
-test('Distant canopies sway independently while the forest floor and seams stay anchored',()=>{
+test('Individual foliage tips move gently while the forest floor and seams stay anchored',()=>{
  for(const scene of GLADE_SCENERY){
   const x=scene.canopy[0][0];
   assert.notEqual(canopyDisplacement(scene,x,40,0),canopyDisplacement(scene,x,40,1.3));
@@ -6726,4 +6726,42 @@ test('Embervein Passage links Obsidian Hollow to Escape Vent with a flat walk',(
  assert.equal(r.done,false);
  r.advance(g);
  assert.equal(r.done,true);
+});
+
+test('A frozen lake leads to Sunveil Falls, back to the ice and onward through the arch',()=>{
+ const g=new Glade({start:'lake',ai:'idle'});
+ g.actionInput('unique',true);g.actionInput('unique',false);
+ assert.equal(g.currentGem(),'ice');
+ g.input.x=1;ticks(g,13);g.input.x=0;
+ g.actionInput('unique',true);g.actionInput('unique',false);
+ ticks(g,LAKE.duration+3);
+ assert(g.lake.frozen);
+ g.input.x=1;g.input.run=true;ticks(g,181);
+ assert.equal(g.room,3);assert(g.lake.crossed);
+ g.input.x=-1;ticks(g,23);
+ assert.equal(g.room,2);assert(g.lake.frozen);
+ g.input.x=1;ticks(g,217);assert.equal(g.room,3);assert(!g.ruins);
+ g.input.y=-1;ticks(g,1);
+ assert.equal(g.ruins.areaInfo.name,'Entry Arch');assert(!g.ruins.test);
+});
+test('Sunveil Falls requires crossing the lake outside the developer start',()=>{
+ const g=new Glade({start:'lake',ai:'idle'});
+ g.p.x=3*STAGE_WIDTH+30;g.updateLake();
+ assert.equal(g.room,2);assert(!g.lake.crossed);
+ g.reset('falls');assert.equal(g.room,3);
+ assert(g.lake.frozen&&g.lake.crossed&&g.lake.progress===1);
+});
+test('Sunny Glade keeps the plate fixed and softens the light when a cloud covers the sun',()=>{
+ const {gladeLight,paintGladeDay}=vm.runInNewContext(script.split("const $=q=>")[0]+';({gladeLight,paintGladeDay})',{Math});
+ const draws=[],c={drawImage(...args){draws.push(args);}};
+ const plate={height:630,width:2240};
+ for(let room=0;room<4;room++){
+  const sx=room===1?1120:0;
+  for(const time of [0,3.31,10]){
+   paintGladeDay(c,{room},plate,sx,1120,time);
+   assert.deepEqual(draws.pop(),[plate,sx,0,1120,630,0,0,1120,630]);
+  }
+  assert(gladeLight(room,3.31)<gladeLight(room,0));
+  assert(gladeLight(room,3.31)<gladeLight(room,9));
+ }
 });

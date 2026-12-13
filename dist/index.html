@@ -82,7 +82,7 @@ summary{cursor:pointer;color:var(--light)}
    <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option><option value="treetops">Treetops</option><option value="factory">Factory</option><option value="jungle">Stormwild Jungle</option><option value="volcano">Volcano</option></select></label>
    <label class="control">Starting gem<select data-setting="gem"><option value="normal">Regular</option><option value="fire">Fire</option><option value="ice">Ice</option><option value="storm">Storm</option><option value="magnetic">Magnetic</option><option value="earth">Earth</option></select></label>
    <label class="control">Gem duration<select data-setting="gemTime"><option value="standard">Standard</option><option value="unlimited">Unlimited</option></select></label>
-   <label class="control">Starting screen<select id="glade-start" data-setting="start"><option value="entry">Woodland Entrance</option><option value="arena">Streamside Clearing</option><option value="lake">Sunmirror Lake</option></select></label>
+   <label class="control">Starting screen<select id="glade-start" data-setting="start"><option value="entry">Woodland Entrance</option><option value="arena">Streamside Clearing</option><option value="lake">Sunmirror Lake</option><option value="falls">Sunveil Falls</option></select></label>
    <label class="control">Ruins rules<select id="ruins-mode" data-setting="ruinsMode" disabled><option value="ruins-test">Playtest</option><option value="ruins">Story rules</option></select></label>
    <label class="control">Ruins playtest checkpoint<select id="ruins-checkpoint" data-setting="ruinsArea" disabled></select></label>
    <label class="control">Marsh checkpoint<select id="marsh-checkpoint" data-setting="marshArea" disabled><option value="0">Sedgebank Approach</option><option value="1">Drowned Cypress</option><option value="2">Colossus Basin</option></select></label>
@@ -146,6 +146,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="treetops.js"></script>
 <script src="caldera-brute.js"></script>
 <script src="volcano.js"></script>
+<script src="sunny-glade.js"></script>
 <script src="factory-jungle.js"></script>
 <script src="hero-launchers.js"></script>
 <script src="flame-bird.js"></script>
@@ -1240,8 +1241,8 @@ ASSETS.flameBird={idle:{src:"./flame-bird.webp"},wing:{src:"./flame-bird-wing.we
  groundSpread:{src:"./fx-ground-spread.webp"},groundBurn:{src:"./fx-ground-burn.webp"},groundEmbers:{src:"./fx-ground-embers.webp"}};
 ASSETS.ringo={idle:{src:"./ringo-idle.webp"},stride:{src:"./ringo-stride.webp"},dazed:{src:"./ringo-dazed.webp"}};
 const W=1120,H=630,FLOOR=477,HZ=60,DT=1/HZ,GRAVITY=1370;
-const ARENA_END=W*2,WORLD=W*3,HOME=1710;
-const LAKE={room:2,left:ARENA_END+147,right:WORLD-145,stone:ARENA_END+47,marker:ARENA_END+113,impact:ARENA_END+242,aim:20,duration:146};
+const ARENA_END=W*2,WORLD=W*4,HOME=1710;
+const LAKE={room:2,left:ARENA_END+147,right:W*3-145,stone:ARENA_END+47,marker:ARENA_END+113,impact:ARENA_END+242,aim:20,duration:146};
 const OTATSU={windup:3,spin:4,guard:7,release:15,recovery:20,end:40,cost:50,
  height:H*.75,base:56,top:156,speed:W/150,hold:60,heavyHold:30,pulse:15,baseHit:10};
 const isOtatsu=m=>m?.form==='storm'&&m.id==='hyper';
@@ -1865,8 +1866,8 @@ class Glade{
    {x:1884,y:0,kind:'axe',metal:true,angle:-.82},{x:1987,y:0,kind:'crate',metal:true},
    {x:2055,y:0,kind:'barrel',metal:true});
   this.otatsuFlights=[];this.tenraiFlash=-Infinity;
-  this.lake={progress:0,frozen:false,crossed:false,splash:null};
-  this.p=freshActor(place==='lake'?LAKE.marker-45:place==='arena'?1460:183,100,1);
+  this.lake={progress:place==='falls'?1:0,frozen:place==='falls',crossed:place==='falls',splash:null};
+  this.p=freshActor(place==='falls'?W*3+65:place==='lake'?LAKE.marker-45:place==='arena'?1460:183,100,1);
   this.p.isBleeding=false;
   this.p.stormEnergy=100;this.p.surge=0;this.p.surgeReady=0;
   this.p.engetsuMeter=ENGETSU.capacity;this.p.engetsuRefill=0;
@@ -3125,10 +3126,18 @@ class Glade{
  }
  updateLake(){
   const p=this.p,lake=this.lake;
+  if(this.ruins)return;
+  if(this.room===3){
+   if(!lake.frozen||!lake.crossed){p.x=lake.frozen?3*W-2:LAKE.right-1;return;}
+   if(p.x>=WORLD-180&&onFloor(p)&&p.hp>0&&this.input.y<-.5){
+    this.startPlace='ruins';this.ruins=new RuinsRun(this,false);
+   }
+   return;
+  }
   if(this.room!==LAKE.room)return;
   if(lake.frozen){
    if(p.x>=LAKE.right&&p.y===0&&!lake.crossed){lake.crossed=true;this.log('Far shore reached');}
-   if(lake.crossed&&p.x>=WORLD-110&&onFloor(p)&&p.hp>0&&this.input.y<-.5){
+   if(lake.crossed&&p.x>=3*W-110&&onFloor(p)&&p.hp>0&&this.input.y<-.5){
     this.startPlace='ruins';this.ruins=new RuinsRun(this,false);
    }
    return;
@@ -9716,6 +9725,7 @@ ASSETS.treetops=TREETOPS_ART;
 ASSETS.oreman=OREMAN_ART;
 ASSETS.caldera=CALDERA_ART;
 ASSETS.routes=routeArt;
+ASSETS.background.falls={src:'assets/sunveil-falls.webp'};
 ASSETS.volcano=VOLCANO_ART;
 ASSETS.volcanoBasalt={shelf:{src:'assets/volcano-shelf.webp'},debris:{src:'assets/volcano-boulder.webp'}};
 ASSETS.terror=TERROR_ART;
@@ -9732,7 +9742,7 @@ function advanceShotAim(q,dx){
  q.aimPitch=dx===0?0:Math.atan2(drop,Math.abs(dx));
  return -drop;
 }
-const HOME_LABELS=['Woodland Entrance','Streamside Clearing','Sunmirror Lake'];
+const HOME_LABELS=['Woodland Entrance','Streamside Clearing','Sunmirror Lake','Sunveil Falls'];
 const rgb=(rgb,a)=>'rgba('+rgb+','+clamp(a,0,1)+')';
 function round(c,x,y,w,h,r,color){
  c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=color;c.fill();
@@ -17092,7 +17102,8 @@ const GLADE_SCENERY=[
  {canopy:[[205,247,.72],[903,373,1]],distant:[[136,178,180,405,5.1],[381,143,218,402,4.4],[594,157,236,423,5.2]],
   deer:[529,420,214,.61],rabbit:[796,447,52]},
  {canopy:[[99,300,1],[1000,301,1]],distant:[[286,203,255,424,5.3],[511,168,294,425,5],[767,187,264,424,5.7]],
-  deer:[694,424,184,.48],rabbit:[1013,467,44]}
+  deer:[694,424,184,.48],rabbit:[1013,467,44]},
+ {canopy:[[135,320,1],[1000,274,.8]],distant:[[330,134,140,325,3]],deer:[985,398,61,.46],rabbit:[151,460,36]}
 ];
 function canopyDisplacement(scene,x,y,time){
  const height=clamp(1-y/356,0,1);
@@ -17106,20 +17117,7 @@ function canopyDisplacement(scene,x,y,time){
   const height=clamp((base-y)/(base-top),0,1)*clamp((y-top+38)/38,0,1);
   motion+=height*reach*strength*Math.sin(time*1.43+center*.024+y*.013);
  }
- return motion*Math.sin(Math.PI*x/W);
-}
-function paintGladeBackground(c,image,sx,sw,scene,time){
- const scaleY=image.height/H,scaleX=sw/W,still=444;
- c.drawImage(image,sx,still*scaleY,sw,image.height-still*scaleY,0,still,W,H-still);
- for(let y=0;y<still;y+=14){
-  const h=Math.min(14,still-y);
-  let start=0;
-  for(let x=0;x<W;x+=112){
-   const end=x+112,warped=end+canopyDisplacement(scene,end,y+h/2,time);
-   c.drawImage(image,sx+x*scaleX,y*scaleY,112*scaleX,h*scaleY,start,y,warped-start+.28,h+.18);
-   start=warped;
-  }
- }
+ return .16*motion*Math.sin(Math.PI*x/W);
 }
 function paintGladeShadows(c,g,time){
  const lake=g.room===LAKE.room;
@@ -17131,6 +17129,7 @@ function paintGladeShadows(c,g,time){
  }else c.rect(0,FLOOR-14,W,49);
  c.clip();
  c.globalCompositeOperation='multiply';
+ c.globalAlpha=gladeLight(g.room,time);
  for(let i=0;i<32;i++){
   const seed=i*73.9+g.room*19,x=fireRandom(seed)*W+Math.sin(time*(.74+i%4*.11)+i)*21;
   const y=FLOOR+1+fireRandom(seed+2)*24+Math.cos(time*.91+i*3)*6;
@@ -17314,8 +17313,9 @@ function renderEnemyBehindHero(enemy,hero,heroInFront){
 }
 function paint(c,g,settings={}){
  const offset=g.room*W,atLake=g.room===LAKE.room;
- const background=(atLake?art.background.lake:art.background.panorama).image;
- const sourceW=background.width/(atLake?1:2);
+ const atFalls=g.room===3;
+ const background=(atFalls?art.background.falls:atLake?art.background.lake:art.background.panorama).image;
+ const sourceW=background.width/(atFalls||atLake?1:2);
  const sakura=g.sakuraImpact,burst=sakura?g.visualFrame-sakura.frame:Infinity;
  const impact=g.hanafubukiImpact?g.visualFrame-g.hanafubukiImpact.frame:Infinity;
  const hit=g.lastFireImpact,elapsed=hit?g.visualFrame-hit.frame:Infinity;
@@ -17372,7 +17372,7 @@ function paint(c,g,settings={}){
   paintSnakeTerrain(c,g,offset);
   for(const e of g.ruins.guardians)if(e.guardian.decoy)paintGuardian(c,g,offset,e);}
  else{
- paintGladeBackground(c,background,atLake?0:g.room*sourceW,sourceW,GLADE_SCENERY[g.room],time);
+ paintGladeDay(c,g,background,atLake||atFalls?0:g.room*sourceW,sourceW,time);
  if(atLake)paintLakeSurface(c,g);
  paintGladeWildlife(c,g,time);
  paintGladeShadows(c,g,time);
@@ -17463,9 +17463,13 @@ function paint(c,g,settings={}){
   stroke(c,x,y-10,x,y+10,'#ffffff',1.45);
  }
  if(atLake)paintLakeBeam(c,g,offset);
- if(atLake&&g.lake.crossed&&g.p.x>=WORLD-200){
-  round(c,848,344,222,39,7,'#162c25db');
-  text(c,'UP · ENTER OVERGROWN RUINS',959,369,12,'#fff0c7','center',true);
+ if(atLake&&g.lake.crossed){
+  round(c,831,236,272,39,7,'#162c25db');
+  text(c,'↑  RUINS     •     SUNVEIL FALLS  →',967,261,13,'#fff0c7','center',true);
+ }
+ if(atFalls&&g.p.x>=WORLD-246){
+  round(c,848,236,222,39,7,'#162c25db');
+  text(c,'UP · ENTER OVERGROWN RUINS',959,261,12,'#fff0c7','center',true);
  }
 
  if(g.room===1)for(const enemy of sceneEnemies)if(enemy!==marshHold?.e&&!drawBehind(enemy))paintRouteEnemy(c,g,offset,enemy);
@@ -17568,6 +17572,7 @@ function paint(c,g,settings={}){
   }else if(flight.comboBlade)paintMagneticComboBlade(c,offset,flight);
  }
  c.restore();
+ if(!g.ruins)paintGladeForeground(c,g,time);
  if(g.options.boxes)boxes(c,g,offset);
  if(g.ruins?.marsh&&g.options.marshDebug)paintMarshDebug(c,g,offset);
  else if(g.ruins?.test&&g.options.snakeDebug)paintSnakeDebug(c,g,offset);
@@ -18033,13 +18038,14 @@ function restore(){
 const prefs=restore();
 if(!GEM[prefs.gem])prefs.gem='normal';
 if(!['standard','unlimited'].includes(prefs.gemTime))prefs.gemTime='standard';
-const gladeStarts=['entry','arena','lake'],ruinsStarts=['ruins-test','ruins'];
+const gladeStarts=['entry','arena','lake','falls'],ruinsStarts=['ruins-test','ruins'];
 if(![...gladeStarts,...ruinsStarts,'marsh','treetops','volcano','factory','jungle'].includes(prefs.start))prefs.start='entry';
 prefs.gladeStart=gladeStarts.includes(prefs.start)?prefs.start:
  gladeStarts.includes(prefs.gladeStart)?prefs.gladeStart:'entry';
 prefs.ruinsMode=ruinsStarts.includes(prefs.start)?prefs.start:
  ruinsStarts.includes(prefs.ruinsMode)?prefs.ruinsMode:'ruins-test';
 const levelLink=typeof location==='undefined'?null:new URLSearchParams(location.search).get('level');
+if(gladeStarts.includes(levelLink))prefs.start=prefs.gladeStart=levelLink;
 if(ruinsStarts.includes(levelLink))prefs.start=prefs.ruinsMode=levelLink;
 if(['marsh','treetops','volcano','factory','jungle'].includes(levelLink))prefs.start=levelLink;
 if(levelLink==='factory'){
@@ -18473,7 +18479,7 @@ function pads(time){
  }
  const note=pad?(isDualSense(pad)?'DualSense connected':'Controller connected')+(isPaused()?' · Gameplay paused':''):'Keyboard ready · DualSense optional';
  if(note!==lastPadText){$('#pad-state').textContent=note;lastPadText=note;}
- const levelName=g.ruins?(g.ruins.route==='factory'?'Factory':g.ruins.route==='jungle'?'Stormwild Jungle':g.ruins.volcano?'Volcano':g.ruins.treetops?'Treetops':g.ruins.marsh?'Mirkmire Marsh':'Overgrown Ruins'):g.room===LAKE.room?'Sunmirror Lake':'Sunny Glade';
+ const levelName=g.ruins?(g.ruins.route==='factory'?'Factory':g.ruins.route==='jungle'?'Stormwild Jungle':g.ruins.volcano?'Volcano':g.ruins.treetops?'Treetops':g.ruins.marsh?'Mirkmire Marsh':'Overgrown Ruins'):g.room===3?'Sunveil Falls':g.room===LAKE.room?'Sunmirror Lake':'Sunny Glade';
  if(levelName!==lastLevelName){
   lastLevelName=levelName;
   const heading=document.querySelector('header h1, h1');if(heading)heading.textContent=levelName;
@@ -18715,7 +18721,7 @@ async function loadSprites(){
  critical.push(['dwarf','kusabiRecline'],['dwarf','kusabiSupine'],['dwarf','kusabiGround']);
  for(const form of ['clockwork','clockworkHeavy'])for(const pose of Object.keys(ASSETS[form]))critical.push([form,pose]);
  critical.push(['storm','furaiKick'],['storm','raikoGather'],['storm','raikoThrow']);
- critical.push(...[['background','panorama'],['background','lake'],['troll','idle'],['dwarf','idle'],['magnetic','weapon'],['magnetic','dragon1'],['magnetic','dodge2'],['ice','hyper2'],['ice','wallColumn']]);
+ critical.push(...[['background','panorama'],['background','lake'],['background','falls'],['troll','idle'],['dwarf','idle'],['magnetic','weapon'],['magnetic','dragon1'],['magnetic','dodge2'],['ice','hyper2'],['ice','wallColumn']]);
  for(const form of Object.keys(GEM))critical.push([form,'idle']);
  for(const pose of Object.keys(ASSETS.fire))if(/^(?:enbu|hanabi|fireAir|houou|fireDash|karyu|kagero|soen|engetsu|kasha)\d+$/.test(pose))critical.push(['fire',pose]);
  for(const pose of Object.keys(ASSETS.ice))if(/^(?:hyoka|hyochu|shimo|nadare(?:Kip)?|usugori|ryu|fubuki|hyoheki)\d+$/.test(pose))critical.push(['ice',pose]);
