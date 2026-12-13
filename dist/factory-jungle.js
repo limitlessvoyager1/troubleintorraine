@@ -24,7 +24,8 @@ for(const [route,rooms] of Object.entries(newRoutes)){
   const lift=route==='factory'&&(i===2||i===4);
   return {name,hint,bg,screen:i+1,start:75,exit:Infinity,lift,...extra,
    stone:[ruinsStone(0,1120),...steps.map(s=>trailShelf(...s)),...(lift?[trailShelf(802,1120,197)]:[]),
-    ...(extra.rocks??[]).map(([l,r,h])=>({...ruinsStone(l,r,h,'rock',h-26),rock:true}))],
+    // rocks stand in the river: she can wade past them or climb onto them
+    ...(extra.rocks??[]).map(([l,r,h])=>({...ruinsStone(l,r,h,'rock',h-26),rock:true,marshPlatform:true}))],
    gems:lift||route==='factory'&&i===3?[[149,'storm']]:route==='jungle'&&i===2?[[118,'ice']]:[],
    ice:[],pools:[],jets:[],debris:[]};
  });
@@ -34,7 +35,7 @@ for(const [stem,count] of Object.entries({plant:4,gear:2,rain:3,canopy:6})){
  for(let i=0;i<count;i++)routeArt[stem+i]={src:'assets/'+stem+i+'.webp'};
 }
 // Thunder Rapids: a murky river on Reina's plane. Depth is how far she sinks.
-const JUNGLE_RIVER=Object.freeze({left:170,right:945,freeze:300,cooldown:360,undertow:34,
+const JUNGLE_RIVER=Object.freeze({left:170,right:945,freeze:300,cooldown:360,undertow:20,
  bands:[[170,250,'shallow'],[250,360,'wading'],[360,520,'waist'],[520,700,'deep'],[700,820,'waist'],[820,945,'wading']]});
 function jungleRiverDepth(x){
  const R=JUNGLE_RIVER;
