@@ -7525,18 +7525,18 @@ test('Frostspire archways require melting before Up opens each shortcut',()=>{
   g.input.y=0;g.input.x=1;g.input.run=true;ticks(g,175);assert.equal(r.area,next);
  }
 });
-test('Blizzard freezes every mountain target then slows for exactly 300 frames after thaw',()=>{
- for(const i of [6,10,14]){
+test('Blizzard freezes mountain rams then slows for exactly 300 frames after thaw',()=>{
+ for(const i of [6,10]){
   const g=frostGame(i,'ice');tap(g,'unique');ticks(g,16);
-  const enemies=g.visibleEnemies();assert.equal(enemies.length,i===14?1:2);
+  const enemies=g.visibleEnemies();assert.equal(enemies.length,2);
   for(const e of enemies)assert(e.frozenUntil>g.frame);
   const e=enemies[0];if(i===6)g.shatterIce(1,e);else ticks(g,e.frozenUntil-g.frame);
   assert.equal(e.frostSlow,g.frame+300);ticks(g,300);assert.equal(e.frostSlow,g.frame);
  }
 });
-test('Ice Golem telegraphs the hammer and defeat secures the temple',()=>{
+test('Ice Golem exposes its core during beam charge and defeat secures the temple',()=>{
  const g=frostGame(14,'fire');g.options.ai='live';ticks(g,65);
- assert.equal(g.d.golem.pose,'raise');ticks(g,45);assert.equal(g.d.golem.pose,'slam');
+ assert.equal(g.d.golem.mode,'beam');assert(g.d.golem.open);
  g.applyDamage(g.d,999,0,1,'Fire',0,'fire');ticks(g,2);assert(g.ruins.done);
 });
 
@@ -7563,4 +7563,20 @@ test('the mudslide forgives one trap hit but not two',()=>{
  assert(margin([])>150);
  for(const t of [590,2290,4510,4860,5765])assert(margin([t])>50,'one hit at '+t);
  for(const pair of [[590,2290],[4860,5765],[590,5765]])assert(margin(pair)<0,'two hits '+pair);
+});
+
+test('Ice Golem splash separates both actors and delays icicles until after recovery',()=>{
+ const g=frostGame(14,'normal');g.options.ai='live';g.options.arrivalGrace=false;
+ g.ruins.protected=0;g.p.x=g.d.x-250;
+ const b=g.d.golem;Object.assign(b,{mode:'crash',target:g.p.x,age:0});
+ ticks(g,81);assert.equal(b.impact,undefined);
+ ticks(g,1);assert.equal(b.impact,g.frame);assert(b.hit);
+ ticks(g,14);assert(Math.abs(g.p.x-g.d.x)>350);
+ const x=g.p.x;ticks(g,65);assert.equal(g.p.x,x);
+ ticks(g,30);assert(g.p.down<=g.frame);assert.equal(b.shots.length,11);
+ assert(b.shots.every(q=>q.delay>=30));
+});
+test('Ice Golem absorbs Blizzard without freezing',()=>{
+ const g=frostGame(14,'ice');g.d.hp=300;tap(g,'unique');ticks(g,16);
+ assert.equal(g.d.hp,332);assert(!(g.d.frozenUntil>g.frame));
 });

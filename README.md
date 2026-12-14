@@ -77,4 +77,4 @@ At the shaft, press R2 on the near bank to summon the carrier. Board it, tap R2 
 
 Open `dist/?level=frost&checkpoint=1` through `15` or select Frostspire Mountain in the level controls. Follow the sloped trail right. Use Up near an elemental stone to change forms. Use R2 (E on keyboard) in Fire Form near the ice in rooms 3, 5, 9 and 12. Walk over exposed chests for up to 35 HP. Press Up near a thawed archway and walk through Jadefall Grotto from room 5 to 8 or Moonshard Hollow from room 12 to 14. Staying on the trail visits all 15 rooms.
 
-Ice R2 works outdoors. It calls a blizzard with a ten-second cooldown. Enemies slow for five seconds after thawing. Jump the Ice Golem's shockwaves and move out of the falling ice marker at the temple.
+Ice R2 works outdoors. It calls a blizzard with a ten-second cooldown. Enemies slow for five seconds after thawing. At the temple, evade the Ice Golem’s slide and body splash. Move between black shadows to avoid falling icicles. Take Fire at the left edge and use R2 to melt bombs or strike the exposed core. Repeated core hits stagger the golem. Fire against its armor triggers rage. Ice heals it.

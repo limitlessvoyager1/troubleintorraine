@@ -19,6 +19,8 @@ const FROST_ROOMS=[
  ['Moonshard Hollow',72,0,{secret:true,to:13}]
 ].map(([name,rise,snow,props],i)=>({name,rise,snow,...props,screen:i+1}));
 const FROST_ART=Object.fromEntries([...FROST_ROOMS.map((a,i)=>String(i)), 'wall','chest','door','shelf','guard','raise','slam','fallen','vortex','heat'].map(k=>[k,{src:'assets/frost-'+k+'.webp'}]));
+FROST_ART.splashReina={src:'assets/splash-reina.png'};
+FROST_ART.construct={src:'assets/construct.png'};
 function frostHeight(a,x){
  const u=clamp(x/W,0,1);
  return a.rise*u+(a.screen===6?-43:Math.sin(a.screen)*a.rise*.13)*Math.sin(Math.PI*u);
@@ -39,7 +41,7 @@ class FrostRun extends RuinsRun{
    if(!i)g.d=e;else g.extraGuards.push(e);
   }
   if(a.boss)g.d={...freshActor(ruinsWorld(841),520,-1),kind:'dwarf',hasAxe:false,metalArmor:false,
-   elementRules:true,weaknesses:['fire'],golem:{start:g.frame,cycle:0,waves:[],pose:'guard'}};
+   elementRules:true,weaknesses:['fire'],golem:construct()};
  }
  h(x){return frostHeight(this.areaInfo,x);}
  solids(){return [this.path,...this.shelves];}
@@ -55,6 +57,11 @@ class FrostRun extends RuinsRun{
  invoke(g){
   const form=g.currentGem(),p=g.p,x=ruinsLocal(p.x);
   if(this.cast||p.move||p.hp<=0||p.down>g.frame||p.stagger>g.frame||this.respawn||!onFloor(p))return false;
+  if(form==='fire'&&this.areaInfo.boss&&g.d.hp){
+   const b=g.d.golem;
+   p.face=Math.sign((b.bomb||g.d).x-p.x)||1;
+   this.cast={start:g.frame,fire:true,boss:true,bomb:b.bomb};g.sound?.('spiritCharge');return true;
+  }
   if(form==='fire'&&this.ice&&this.melt<0&&Math.abs(x-this.ice)<355){
    p.face=Math.sign(this.ice-x)||1;this.cast={start:g.frame,fire:true};g.sound?.('spiritCharge');return true;
   }
@@ -65,6 +72,11 @@ class FrostRun extends RuinsRun{
  }
  tick(g,update){
   const a=this.areaInfo,p=g.p,f=g.frame;
+  if(g.d?.golem&&f-g.d.golem.crushed<92){
+   const b=g.d.golem;
+   p.x=b.fromX+(b.landX-b.fromX)*splashRecoil(f-b.crushed);
+   p.y=p.floorY;p.vy=p.speed=p.recoil=0;return;
+  }
   if(this.passage){
    const q=this.passage,t=clamp((f-q.start)/40,0,1);
    p.x=q.from+(ruinsWorld(a.gate)-q.from)*t;p.y=p.floorY=this.h(ruinsLocal(p.x));p.distance+=2;
@@ -78,16 +90,22 @@ class FrostRun extends RuinsRun{
    const t=f-this.cast.start;
    p.speed=0;
    if(this.cast.fire){
-    if(t===23){this.melt=f;g.sound?.('hyochuShatter');}
+    if(this.cast.boss){
+     const b=g.d.golem;
+     if(this.cast.bomb){
+      if(t>=28&&b.bomb===this.cast.bomb){b.bomb=null;b.note='BOMB MELTED';b.notice=f+57;g.sound?.('hyochuShatter');this.cast=null;}
+      else if(!b.bomb)this.cast=null;
+     }else if(t>=10&&t%8===2)strikeConstruct(g,g.d,g.ragingFlames?6:4,'fire',{coreHit:true});
+    }else if(t===23){this.melt=f;g.sound?.('hyochuShatter');}
     if(t>=58)this.cast=null;
    }else{
     if(t===15){
      this.burst=f;this.dir=p.face;this.source=[ruinsLocal(p.x)+p.face*54,FLOOR-p.y-131];g.sound?.('hyochuCreak');
      for(const e of g.visibleEnemies()){
       if(e.ram){e.ram.move=null;e.ram.waves=[];}
-      if(e.golem){e.golem.waves=[];e.golem.pose='guard';}
+      if(e.golem){strikeConstruct(g,e,32,'ice');continue;}
       g.applyIceFreeze(e,150,'blizzard');e.blizzard=true;
-      if(e.golem)e.golem.start=e.frozenUntil;
+
      }
     }
     if(t>=61)this.cast=null;
@@ -95,7 +113,8 @@ class FrostRun extends RuinsRun{
   }else update();
   p.x=this.travel(g,p,p.x);
   const x=ruinsLocal(p.x),up=g.input.y<-.5;
-  if(up&&!this.up&&this.station&&x<207&&onFloor(p))g.activate(this.station);
+  if(a.boss&&up&&!this.up&&x<108&&onFloor(p))g.activate("fire");
+  else if(up&&!this.up&&this.station&&x<207&&onFloor(p))g.activate(this.station);
   if(this.melt>=0&&f-this.melt>=36&&Math.abs(x-this.ice)<83){
    if(a.cache&&!this.collected){this.collected=true;p.hp=Math.min(p.max,p.hp+35);g.sound?.('ruinsGate');}
    if(a.gate&&up&&!p.move&&onFloor(p)){
@@ -108,36 +127,261 @@ class FrostRun extends RuinsRun{
   this.footprints=this.footprints.filter(v=>f-v[2]<95);
   if(a.boss){
    if(!g.d.hp&&!this.done){this.done=true;this.cleared.add(this.area);g.sound?.('ruinsGate');}
-   if(g.d.hp&&Math.abs(g.d.x-p.x)<114&&p.y<185)p.x=this.travel(g,p,g.d.x+(p.x>g.d.x?114:-114));
+   if(g.d.hp&&g.d.golem.mode!=='crash'&&g.d.golem.lift<80&&Math.abs(g.d.x-p.x)<114&&p.y<185)p.x=this.travel(g,p,g.d.x+(p.x>g.d.x?114:-114));
   }else if(x>1050&&onFloor(p)&&!this.cast){this.cleared.add(this.area);this.enter(g,a.secret?a.to:this.area+1);}
  }
+}
+const SPLASH_IMPACT=82; // 36 frames to aim, 46 to dive.
+function construct(){
+ return {mode:'walk',age:0,still:0,shots:[],rage:0,lock:0,hits:0,rest:{},lift:0,open:false,trail:[],face:-1};
+}
+function stance(b,m){
+ b.mode=m;b.age=0;b.open=false;b.lift=0;b.hit=false;
+}
+function strikeConstruct(g,e,raw,el,source){
+ if(e.hp<=0)return false;
+ const b=e.golem,f=g.frame;
+ const core=b.open&&(source?.coreHit||Math.abs((source?.y??g.p.y+103)-219)<48&&Math.abs((source?.x??g.p.x)-e.x)<220);
+ let dmg=raw*(el==='ice'?-1:el==='fire'?1.8:b.open?1:.22);
+ if(core&&dmg>0)dmg*=1.25;
+ if(b.mode==='knee'&&dmg>0)dmg*=1.6;
+ if(!g.options.trollHP)e.hp=clamp(e.hp-dmg,0,e.max);
+ b.note=dmg<0?'ICE ABSORBED':core?'CORE  +25%':b.mode==='knee'?'VULNERABLE':el==='fire'?'FIRE WEAKNESS':'';
+ b.notice=f+36;b.flash=f+5;
+ if(!e.hp){stance(b,'dead');b.shots=[];b.bomb=null;g.sound?.('hyochuShatter');return true}
+ if(el==='fire'&&!core&&b.mode!=='knee'&&f>=b.lock)b.pending=true;
+ if(core&&dmg>0){
+  b.hits=f-b.lastHit<65?b.hits+1:1;b.lastHit=f;
+  if(b.hits>=4){stance(b,'knee');b.pending=false;b.hits=0;g.sound?.('ruinsSlab')}
+ }
+ return true;
+}
+function chooseConstruct(b,f,d,air,ice){
+ const choices=[
+ ['crash',air?110:ice&&d<340?90:28],
+ ['bomb',ice||b.bomb?-1:d<255?98:0],
+ ['beam',ice?-1:b.still>26&&d>250?96:d>255?34:0],
+ ['slide',d>360?85:d>205?43:0]
+ ];
+ return choices.filter(([m,s])=>s>0&&!(b.rest[m]>f)).sort((a,z)=>z[1]-a[1])[0]?.[0];
 }
 function tickIceGolem(g,e){
  const b=e.golem,p=g.p,f=g.frame;
  e.y=e.floorY=e.vy=e.recoil=0;
  if(!e.hp||g.options.ai==='idle'||p.hp<=0)return;
- const t=f-b.start,dir=Math.sign(p.x-e.x)||-1;
- if(t<0)return;
- if(t<60){
-  e.face=dir;b.pose='guard';
-  if(Math.abs(p.x-e.x)>205)e.x=clamp(e.x+dir*2.6,W+147,W*2-148);
-  b.aim=p.x;
- }else if(t<109)b.pose='raise';
- else if(t===109){
-  b.pose='slam';g.sound?.('ruinsSlab');
-  const at=e.x+e.face*149;
-  if(Math.abs(p.x-at)<134&&p.y<122)g.applyDamage('hero',18,322,e.face,'Glacial hammer',280,'ice');
-  for(const d of [-1,1])b.waves.push({x:at,dir:d});
- }else if(t>141)b.pose='guard';
- if(t===150&&b.cycle%2&&Math.abs(p.x-b.aim)<77)g.applyDamage('hero',14,170,dir,'Falling ice',70,'ice');
- for(const w of b.waves){
-  w.x+=w.dir*7;
-  if(!w.hit&&Math.abs(w.x-p.x)<33&&p.y<65){w.hit=true;g.applyDamage('hero',9,165,w.dir,'Frost wave',140,'ice');}
+ const dx=p.x-e.x,d=Math.abs(dx),dir=Math.sign(dx)||-1,hot=f<b.rage;
+ b.still=Math.abs(p.x-b.prev)<1?b.still+1:0;b.prev=p.x;
+ function hit(n,name,ice=false,freeze=false){
+  if(ice&&g.currentGem()==='ice'){b.note='IMMUNE';b.notice=f+42;return;}
+  const landed=g.applyDamage('hero',n*(hot?1.32:1),ice?110:430,dir,name,ice?0:160,ice?'ice':'normal');
+  if(landed&&freeze&&Math.random()<.85){
+   p.stagger=Math.max(p.stagger||0,f+84);b.frozen=f+84;
+  }
+  return landed;
  }
- b.waves=b.waves.filter(w=>w.x>=W&&w.x<=2*W);
- if(t>=185){b.start=f;b.cycle++;}
+ if(f-b.crushed<216&&['walk','recover'].includes(b.mode))b.age=0;
+ if(!(f-b.crushed<216)&&b.pending&&['walk','recover'].includes(b.mode)){
+  b.pending=false;b.rage=f+335;b.lock=f+480;stance(b,'roar');g.sound?.('ruinsSlab');
+  if(typeof AudioContext!=='undefined'&&navigator.userActivation.hasBeenActive){
+   const a=construct.audio??=new AudioContext(),o=a.createOscillator(),v=a.createGain(),t=a.currentTime;
+   o.type='sawtooth';o.frequency.setValueAtTime(91,t);o.frequency.exponentialRampToValueAtTime(29,t+.82);
+   v.gain.setValueAtTime(.08,t);v.gain.exponentialRampToValueAtTime(.001,t+.84);o.connect(v).connect(a.destination);o.start();o.stop(t+.86);
+  }
+ }
+ const m=b.mode,old=b.age,t=b.age+=hot&&m!=='roar'&&m!=='knee'?1.35:1;
+ const crossed=n=>old<n&&t>=n;
+ if(m==='walk'){
+  e.face=dir;
+  if(d>205&&!(f-b.crushed<216))e.x+=dir*(hot?1.75:1.04);
+  if(t>43){
+   const next=chooseConstruct(b,f,d,p.y>65,g.currentGem()==='ice');
+   if(next){b.rise=null;stance(b,next);b.rest[next]=f+({beam:235,bomb:270,crash:230,slide:195})[next];b.target=p.x;}
+  }
+ }else if(m==='beam'){
+  b.open=t<91;
+  if(t<45)b.angle=Math.atan2(p.y+74-219,dx);
+  if(crossed(58))g.sound?.('hyochuShatter');
+  if(t>=58&&t<84&&!b.hit){
+   const y=p.y+74-219,u=Math.cos(b.angle),v=Math.sin(b.angle);
+   if(dx*u+y*v>0&&Math.abs(dx*v-y*u)<38+45*Math.abs(u)){hit(21,'Glacial ray',true,true);b.hit=true}
+  }
+  if(t>94)stance(b,'recover');
+ }else if(m==='bomb'){
+  b.open=t<62;
+  if(crossed(33))b.bomb={x:e.x,y:219,v:e.face*5,start:f};
+  if(t>66)stance(b,'recover');
+ }else if(m==='slide'){
+  if(t>32){
+   b.trail.push([e.x,f]);e.x+=e.face*(t-old)*14;
+   if(Math.abs(p.x-e.x)<153&&p.y<179&&!b.hit){hit(26,'Glacial charge');b.hit=true}
+   if(t>94||e.x<W+160||e.x>2*W-160)stance(b,'recover');
+  }
+ }else if(m==='crash'){
+  if(t<36)b.target=p.x;
+  if(t>=36&&t<SPLASH_IMPACT){
+   const u=(t-36)/(SPLASH_IMPACT-36);b.lift=167*4*u*(1-u);
+   e.x+=(b.target-e.x)*.117;
+  }
+  if(crossed(SPLASH_IMPACT)){
+   b.lift=0;g.sound?.('iceBodyCrash');g.sound?.('hyochuShatter');
+   b.impact=f;b.marks??=[];b.marks.push(ruinsLocal(e.x));if(b.marks.length>5)b.marks.shift();
+   b.hit=Boolean(Math.abs(p.x-e.x)<174&&p.y<152&&hit(31,'Body crash'));
+   b.rise=SPLASH_IMPACT+(b.hit?42:117);
+   if(b.hit){
+    b.crushed=f;b.side=dir;
+    b.fromX=p.x;b.bossX=e.x;
+    b.landX=clamp(p.x+dir*Math.max(0,215-Math.abs(e.x-p.x)),W+115,2*W-115);
+    b.restX=b.landX-dir*369;
+    if(b.restX<W+148||b.restX>2*W-148){
+     b.restX=clamp(b.restX,W+148,2*W-148);
+     b.landX=b.restX+dir*369;
+    }
+    p.y=p.floorY;p.vy=p.recoil=p.speed=0;p.move=null;
+    p.down=f+108;p.stagger=f+108;p.fallDir=dir;g.ruins.cast=null;
+   }
+   for(let i=0;i<11;i++)b.shots.push({x:W+54+i*101,y:655,vx:0,vy:-12,delay:(b.hit?144:24)+(i*13)%37,rain:true,warn:f+(b.hit?108:0)});
+  }
+  if(b.hit)e.x=b.bossX+(b.restX-b.bossX)*splashRecoil(f-b.crushed);
+  if(t>=(b.rise??(SPLASH_IMPACT+117))+33)stance(b,'recover');
+ }else if(t>({knee:119,roar:55,recover:29})[m])stance(b,'walk');
+ e.x=clamp(e.x,W+148,2*W-148);
+ b.trail=b.trail.filter(q=>f-q[1]<85);
+ const q=b.bomb;
+ if(q){
+  const age=f-q.start;q.y=Math.max(42,219-age*age*.19);
+  if(q.y>42)q.x=clamp(q.x+q.v,W+35,2*W-35);
+  if(age>=102){
+   for(let i=0;i<24;i++){let a=i*Math.PI/12;b.shots.push({x:q.x,y:q.y,vx:10*Math.cos(a),vy:10*Math.sin(a),delay:0})}
+   b.bomb=null;g.sound?.('hyochuShatter');
+  }
+ }
+ b.shots=b.shots.filter(q=>{
+  if(q.delay-->0)return true;
+  q.x+=q.vx;q.y+=q.vy;
+  if(f-b.crushed<104&&Math.abs(q.x-p.x)<34)return q.y>0;
+  if(Math.abs(q.x-p.x)<(q.rain?29:34)&&Math.abs(q.y-p.y-74)<82){if(!(b.shardLock>f))hit(q.rain?11:14,q.rain?'Icicle':'Ice bomb',true);b.shardLock=f+18;return false}
+  return q.y>-20&&q.y<700&&q.x>W&&q.x<2*W;
+ });
 }
+// A short impact recoil keeps the prone sprites apart, even against either wall.
+function splashRecoil(age){return 1-(1-clamp(age/12,0,1))**3;}
+function splashTilt(b){
+ if(b.mode==='dead')return 1;
+ if(b.mode!=='crash')return 0;
+ const u=clamp(Math.min((b.age-42)/(SPLASH_IMPACT-46),1-((b.age-(b.rise??(SPLASH_IMPACT+117)))/33)),0,1);
+ return u*u*(3-2*u);
+}
+function chestHeight(b){
+ return b.lift+219-143*splashTilt(b)-(b.mode==='knee'?49:b.mode==='slide'?18:0);
+}
+function splashReina(c,g){
+ const b=g.d?.golem,age=g.frame-b?.crushed;
+ if(!(age>=0&&age<92))return false;
+ const x=ruinsLocal(g.p.x);
+ c.save();c.translate(x,FLOOR+9);c.scale(-b.side,1);
+ ellipse(c,0,0,100,6,'#000000aa');
+ const img=art.frost.splashReina.image;
+ c.drawImage(img,-108,-60,216,72);
+ c.restore();return true;
+}
+function paintIceGolem(c,g,e){
+ const b=e.golem,f=g.frame,m=b.mode,t=b.age,x=ruinsLocal(e.x),y=FLOOR-b.lift,hot=f<b.rage;
+ const prone=splashTilt(b);
+ const raise=m==='roar'?Math.sin(t/55*Math.PI)**.45:0;
+ const walk=m==='walk'?Math.sin(f*.13):0;
+ c.save();
+ for(const [a,s] of b.trail){
+  c.globalAlpha=1-(f-s)/85;ellipse(c,ruinsLocal(a),FLOOR,154,10,'#6bc6ff');stroke(c,ruinsLocal(a)-128,FLOOR-5,ruinsLocal(a)+122,FLOOR-5,'#eaffff',3);
+ }
+ c.globalAlpha=1;ellipse(c,x,FLOOR,166,19,'#00000095');
+ if(m==='crash'&&t<SPLASH_IMPACT)ellipse(c,ruinsLocal(b.target),FLOOR,178,14,'#00000099');
+ for(const a of b.marks||[]){
+  for(let i=0;i<12;i++){
+   let px=a,py=FLOOR;
+   for(let j=1;j<=7;j++){
+    const u=a+Math.cos(i*2.4)*j*37+Math.sin(i+j*7)*10,v=FLOOR+Math.sin(i*2.4)*j*2+Math.cos(i*2+j*4)*4;
+    stroke(c,px,py+2,u,v+2,'#b5faff',5-j*.55);stroke(c,px,py,u,v,'#0c2544',4-j*.49);px=u;py=v;
+   }
+  }
+ }
+ const age=f-b.impact;
+ if(age>=0&&age<32){
+  c.save();c.globalAlpha=1-age/32;
+  for(let j=0;j<68;j++)ellipse(c,x+Math.sin(j*51)*(95+age*10),FLOOR-age*(4+j%9)+.34*age*age,2+j%5,3,'#dcfaff');
+  c.restore();
+ }
+ c.save();c.beginPath();c.rect(0,-300,W,FLOOR+309);c.clip();
+ c.translate(x,FLOOR-chestHeight(b));c.scale(-e.face*.69,.69);
+ c.rotate(-Math.PI*.5*prone);c.translate(-384,-158);
+ const im=art.frost.construct.image;
+ function part(path,ax,ay,ang=0,h=0,shift=0){
+  c.save();c.translate(ax+shift,ay+h);c.rotate(ang);c.translate(-ax,-ay);
+  c.clip(new Path2D('M'+path+'Z'));c.drawImage(im,0,0,768,512);c.restore();
+ }
+ part('316 237L278 250 220 296 219 325 193 350 177 417 129 433 107 472 310 474 301 430 310 362 289 342 337 311',307,260,m==='knee'?.24:walk*.06,-Math.max(0,walk)*17+prone*36,prone*104);
+ if(m==='knee'){c.save();c.translate(451,440);c.rotate(-1.27);c.translate(-449,-368)}
+ part('385 257L440 231 496 250 535 311 518 341 551 408 605 436 628 474 416 474 433 413 423 361 433 342 400 305',443,255,-walk*.06,Math.min(0,walk)*17+prone*18,-prone*68);
+ if(m==='knee')c.restore();
+ const bob=(1-prone)*(4*Math.sin(f*.09)+Math.abs(walk)*7);
+ part('263 96L211 93 164 129 157 215 123 217 91 299 94 322 54 364 62 410 118 428 154 415 179 351 169 326 212 301 220 238 204 222 234 203',218,155,raise*1.98+prone*2.81,bob,prone*64);
+ part('230 102L283 67 310 66 318 60 364 48 392 58 422 55 493 89 520 132 481 217 455 226 442 287 344 303 308 238 254 222 235 173',383,199,0,bob);
+ part('487 87L514 55 581 42 632 63 658 119 643 155 664 172 713 264 692 271 708 353 676 410 627 422 566 396 543 351 572 321 558 270 568 239 541 190 553 171 510 158',550,124,-raise*1.95-prone*2.93,bob,-prone*73);
+ c.translate(0,bob);
+ if(hot)for(const a of [325,347]){
+  templeGlow(c,a,a===325?81:75,32,'255,0,0',1);ellipse(c,a,a===325?81:75,9,4,'#ff1414');ellipse(c,a,a===325?81:75,6,2,'white')
+ }
+ const pulse=.5+.5*Math.sin(f*.31);
+ if(b.open){
+  const r=65*Math.min(1,t/11);
+  if(r>0){
+   c.save();c.translate(355,160);
+   templeGlow(c,0,0,135+20*pulse,'0,198,255',.88);
+   ellipse(c,0,0,r+8,r+8,'#042452');
+   const orb=c.createRadialGradient(-r*.31,-r*.44,1,0,0,r);
+   for(const [u,col] of [[0,'white'],[.21,'#b8ffff'],[.47,'#27dbff'],[.78,'#0759b6'],[.92,'#189fe5'],[1,'#d7ffff']])orb.addColorStop(u,col);
+   ellipse(c,0,0,r,r,orb);
+   c.save();c.rotate(f*.017);
+   for(let j=0;j<6;j++){
+    c.rotate(Math.PI/3);stroke(c,0,0,0,-r*.74,'#daffffbd',3);
+    for(const k of [-1,1])stroke(c,0,-r*.36,k*r*.21,-r*.57,'#ffffffaa',2);
+   }
+   c.restore();ellipse(c,-r*.36,-r*.46,r*.19,r*.095,'white');
+   templeGlow(c,0,0,r*.91,'163,255,255',.36+.44*pulse);
+   c.restore();
+  }
+ }
+ if(f<b.flash&&!b.open)templeGlow(c,355,160,159,'255,143,54',1);
+ c.restore();
+ const sx=x+e.face*20,sy=FLOOR-chestHeight(b);
+ if(m==='beam'&&t<84){
+  c.save();c.translate(sx,sy);c.rotate(-b.angle);
+  if(t<58){c.setLineDash([9,11]);stroke(c,0,0,1300,0,'#a5ffffaa',2)}
+  else{
+   c.globalCompositeOperation='lighter';
+   for(const [w,col] of [[74,'#0071ff55'],[42,'#00cbff95'],[16,'white']])stroke(c,0,0,1300,0,col,w);
+   for(let i=0;i<25;i++){let u=(f*39+i*63)%1290,h=Math.sin(i*12+f*.42)*29;stroke(c,u,h,u+48,h,'white',2)}
+  }c.restore()
+ }
+ function shard(a,h,ang,s){
+  c.save();c.translate(a,h);c.rotate(ang);c.scale(s,s);
+  const path=new Path2D('M-16 0L-6 -7 25 0 -7 7Z');c.fillStyle='#459cfe';c.fill(path);c.strokeStyle='white';c.lineWidth=1;c.stroke(path);stroke(c,-11,0,19,0,'#deffff',2);c.restore()
+ }
+ if(b.bomb){
+  const q=b.bomb,a=ruinsLocal(q.x),h=FLOOR-q.y;
+  templeGlow(c,a,h,88,'0,172,255',.9);
+  for(let i=0;i<12;i++)shard(a,h,i*Math.PI/6+f*.035,1.7);
+  ellipse(c,a,h,20,20,f-q.start>74&&f%10<6?'#ff643c':'white');
+ }
+ for(const q of b.shots){
+  const a=ruinsLocal(q.x);
+  if(q.delay>0&&f<q.warn)continue;
+  if(q.rain)ellipse(c,a,FLOOR,29,6,'#000000bf');
+  if(q.delay<=0)shard(a,FLOOR-q.y,Math.atan2(-q.vy,q.vx),q.rain?2:1);
+ }
 
+ if(b.note&&b.notice>f){round(c,x-87,94,174,31,7,'#061b32df');text(c,b.note,x,115,15,'#ffecb7','center',true);}
+ c.restore();
+}
 function frostProp(c,key,x,y,w,h,flip=false){
  const im=art.frost[key]?.image;if(!im?.width)return;
  c.save();c.translate(x,y);if(flip)c.scale(-1,1);
@@ -189,6 +433,7 @@ function paintFrost(c,g){
   c.save();c.globalAlpha=.53*(1-(f-at)/95);ellipse(c,x,FLOOR-y+3,10,3,'#30445b');c.restore();
  }
  for(const s of r.shelves)frostProp(c,'shelf',s.left+78,FLOOR-s.top+59,168,65);
+ if(r.areaInfo.boss)paintElementGem(c,"fire",64,FLOOR-38,38);
  if(r.station)paintElementGem(c,r.station,159,FLOOR-r.h(159)-35+5*Math.sin(t*3),38);
  if(!a.snow){
   for(let i=0;i<36;i++){
@@ -216,27 +461,6 @@ function paintFrost(c,g){
   for(let j=0;j<13;j++){const u=(f+j*19)%41;ellipse(c,x+Math.sin(j*7+u*.05)*12,y-u,1,2,'#ffdb8b');}
  }
 }
-function paintIceGolem(c,g,e){
- const b=e.golem,x=ruinsLocal(e.x),f=g.frame,t=f-b.start;
- const pose=e.hp<=0?'fallen':b.pose;
- const w={guard:309,raise:337,slam:414,fallen:337}[pose];
- const h={guard:318,raise:378,slam:255,fallen:220}[pose];
- ellipse(c,x,FLOOR,142,17,'#16244188');
- frostProp(c,pose,x+(pose==='slam'?e.face*59:0),FLOOR,w,h+(pose==='guard'?4*Math.sin(f*.09):0),e.face>0);
- if(!e.hp)return;
- templeGlow(c,x+e.face*35,FLOOR-h*.56,58,'19,222,255',.52+.32*Math.sin(f*.13));
- if(pose==='raise'){
-  const at=x+e.face*149;
-  ellipse(c,at,FLOOR,131,8,'#ff713abd');
-  templeGlow(c,at,FLOOR,118,'255,93,21',.5);
- }
- if(b.cycle%2&&t>=60&&t<151){
-  const xx=ruinsLocal(b.aim);
-  ellipse(c,xx,FLOOR,77,7,'#81edffca');
-  frostProp(c,'wall',xx,100+370*clamp((t-126)/24,0,1),107,145);
- }
- for(const w of b.waves)frostProp(c,'wall',ruinsLocal(w.x),FLOOR,92,72);
-}
 function frostPalm(g,fire){
  const placement=heroPlacement(g,W);
  return effectPoint(placement,...(fire?[259,65]:[244,43]));
@@ -246,7 +470,8 @@ function frostHeatRay(c,g){
  const r=g.ruins,f=g.frame,t=f-r.cast.start;
  const [sx,sy]=frostPalm(g,true);
  const melt=clamp((t-23)/36,0,1),dir=g.p.face;
- const dx=r.ice-sx,dy=FLOOR-r.h(r.ice)-(r.areaInfo.gate?125:80)*(1-melt*melt)-sy;
+ const target=r.cast.bomb||g.d;
+ const dx=r.cast.boss?ruinsLocal(target.x)+(r.cast.bomb?0:g.d.face*20)-sx:r.ice-sx,dy=r.cast.boss?FLOOR-(r.cast.bomb?target.y:chestHeight(target.golem))-sy:FLOOR-r.h(r.ice)-(r.areaInfo.gate?125:80)*(1-melt*melt)-sy;
  const len=Math.hypot(dx,dy),angle=Math.atan2(dy,dx);
  const power=Math.min(1,(t-6)/4,(58-t)/6);
  if(len<1)return;
@@ -256,7 +481,7 @@ function frostHeatRay(c,g){
  b.save();b.clearRect(0,0,400,80);b.translate(0,40);b.rotate(-angle);
  b.drawImage(c.canvas,-sx,-sy);b.restore();
  c.save();c.translate(sx,sy);c.rotate(angle);
- for(let x=9;x<len;x+=3){
+ for(let x=9;x<Math.min(len,396);x+=3){
   const shift=power*Math.sin(x*.19-t*.6)*Math.sin(Math.PI*x/len)*3;
   c.globalAlpha=.56*power;
   c.drawImage(air,x,12,3,56,x,-28+shift,3,56);
@@ -291,6 +516,7 @@ function frostWeather(c,g){
  const r=g.ruins,a=r.areaInfo,f=g.frame,p=g.p,x=ruinsLocal(p.x),age=f-r.burst;
  const burst=age>=0&&age<134?Math.min(1,(134-age)/45):0;
  const wind=a.snow**1.65*.127+burst*6;
+ if(g.d?.golem?.frozen>g.frame){c.save();c.globalAlpha=.73;frostProp(c,'wall',ruinsLocal(g.p.x),FLOOR-g.p.y,128,182);c.restore()}
  if(r.cast?.fire&&f-r.cast.start>=7)frostHeatRay(c,g);
  if(burst){
   // Release the vortex from the last casting position when Reina can move again.
@@ -342,14 +568,14 @@ function frostWeather(c,g){
  text(c,a.name,560,60,21,'white','center',true);
  if(a.boss){
   round(c,812,17,289,58,7,'#081832ed');
-  text(c,'ICE GOLEM',831,40,15,'#ecfaff','left',true);
+  text(c,(g.d.golem.rage>f?'ICE GOLEM   •   ENRAGED':'ICE GOLEM'),831,40,15,'#ecfaff','left',true);
   c.fillStyle='#49627f';c.fillRect(831,52,250,7);c.fillStyle='#76e7ff';c.fillRect(831,52,250*g.d.hp/g.d.max,7);
  }
- let msg=r.passage?null:a.secret?'Exit right to '+FROST_ROOMS[a.to].name:r.done?'Temple secured  ·  Frostspire Mountain cleared':r.cast?.fire?'Melting ice':r.collected?'Frost cache recovered  ·  +35 HP':
+ let msg=r.passage?null:a.secret?'Exit right to '+FROST_ROOMS[a.to].name:r.done?'Temple secured  ·  Frostspire Mountain cleared':a.boss&&f-g.d.golem.crushed>=108&&f-g.d.golem.crushed<220?'Icicles   ·   Move between the shadows':a.boss?({beam:'Core exposed   ·   Evade the ray',bomb:'Core exposed   ·   Ice bomb',slide:'Glacial charge   ·   Jump clear',crash:g.d.golem.age<SPLASH_IMPACT?'Body splash   ·   Clear the landing zone':g.d.golem.hit?'Crushing impact':'Missed splash   ·   Slow recovery',knee:'Staggered   ·   Strike now',roar:'Enraged   ·   Speed and damage increased'}[g.d.golem.mode]||(g.d.golem.bomb?'Fire R2   ·   Melt the bomb':'↑   Fire Stone at the left edge   ·   Ice restores the golem')):r.cast?.fire?'Melting ice':r.collected?'Frost cache recovered  ·  +35 HP':
   r.station&&x<207&&g.currentGem()!==r.station?'↑  Take the '+(r.station==='fire'?'Fire':'Ice')+' Stone':
   r.ice&&r.melt<0?'Fire R2  ·  Melt the ice around the '+(a.gate?'secret passage':'cache'):
   a.gate&&r.melt>=0?'↑  Enter '+FROST_ROOMS[a.to].name:
-  a.snow&&g.currentGem()==='ice'?r.ready>f?'Blizzard   ·   '+Math.ceil((r.ready-f)/60)+' s':'Ice R2   ·   Summon a blizzard':a.boss?'Leap over the shockwave':null;
+  a.snow&&g.currentGem()==='ice'?r.ready>f?'Blizzard   ·   '+Math.ceil((r.ready-f)/60)+' s':'Ice R2   ·   Summon a blizzard':null;
  if(msg){round(c,312,572,496,36,8,'#07162be0');text(c,msg,560,595,15,'#f2faff','center',true);}
 
  const fade=r.passage?clamp((f-r.passage.start-15)/24,0,1):clamp(1-(f-r.arrive)/26,0,1);
