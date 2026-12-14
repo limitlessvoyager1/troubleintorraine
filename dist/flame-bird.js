@@ -533,7 +533,7 @@ if(typeof module!=='undefined')module.exports={FLAME_BIRD};
 const REINA_BURN=Object.freeze({duration:180,interval:30,rate:.01,floor:.10});
 function startReinaBurn(g){
  const p=g.p,form=g.currentGem();
- if(!p.hp||form==='fire'||form==='ice')return false;
+ if(!p.hp||form==='fire'||form==='ice'||g.ruins?.protected>g.frame)return false;
  const fresh=!p.burning;
  p.burning={until:g.frame+REINA_BURN.duration,next:p.burning?.next??g.frame+REINA_BURN.interval,start:p.burning?.start??g.frame};
  if(fresh)g.log('Reina is burning');

@@ -1,6 +1,6 @@
 /* Overgrown Ruins. Heights are relative to the temple's original floor. */
 const RUINS = Object.freeze({
- tile:32, setback:64, fade:12, drop:20, protection:90, fallDamage:.10, earthDefense:.70,
+ tile:32, setback:64, fade:12, drop:20, protection:90,arrival:120,edge:50, fallDamage:.10, earthDefense:.70,
  reach:12, hands:.40,
  climb:{normal:[4,14,6,1],storm:[3,8,4,1.5],ice:[4,16,6,.9],fire:[5,20,8,.8],magnetic:[5,22,8,.7],earth:[6,26,12,.6]},
  traps:{
@@ -76,7 +76,9 @@ class RuinsRun {
   this.area=index;
   const area=this.areaInfo;
   this.jobs=(area.traps??[]).map(t=>({...t,start:-Infinity,ready:0,hit:new Set(),exposure:new Map()}));
-  this.arrows=[];this.done=false;this.flash=null;this.hang=null;this.regrab=0;this.respawn=null;this.protected=0;this.wave=0;
+  this.arrows=[];this.done=false;this.flash=null;this.hang=null;this.regrab=0;this.respawn=null;
+  // a short grace on arrival so nothing can hit her before she has a chance to look
+  this.protected=(g.frame??0)>0||g.options?.arrivalGrace?(g.frame??0)+RUINS.arrival:0;this.wave=0;
   this.fireHint=false;this.alcove=false;this.up=false;this.camera=0;this.cameraY=0;this.safe={x:ruinsWorld(entryX),y:0};this.entry={...this.safe};
   g.projectiles=[];g.effects=[];g.looseObjects=[];g.earthPillars=[];g.iceWaves=[];g.usugoriSheets=[];g.ringoSeeds=[];g.ringoSap=[];
   g.releaseRingoSap();g.wall=null;g.vortex=null;g.mothClouds=[];g.yellowPollen=[];g.cancelManipulation();
@@ -143,7 +145,7 @@ class RuinsRun {
   const destination=guardianBlinking(g)?next:guardianLimitReina(g,a.x,next,a.y);
   const snakeSafe=snakeLimitReina(g,a.x,destination,a.y);
   const crocSafe=colossusLimitReina(g,a.x,snakeSafe,a.y);
-  return this.move(g,a,clamp(marshPlantLimitReina(g,a.x,crocSafe,a.y),W+35,ARENA_END-29));
+  return this.move(g,a,clamp(marshPlantLimitReina(g,a.x,crocSafe,a.y),W+RUINS.edge,ARENA_END-29));
  }
  move(g,a,next){
   if(a!==g.p||this.hang||this.respawn)return a===g.p?a.x:next;
@@ -329,7 +331,7 @@ class RuinsRun {
   if(this.respawn){this.recover(g);return;}
   if(tickSpiritPossession(g))return;
   if(p.spiritFall){
-   g.physics(p,W+35,ARENA_END-29,g.jumpGravity());
+   g.physics(p,W+RUINS.edge,ARENA_END-29,g.jumpGravity());
    if(!onFloor(p))return;
    p.spiritFall=null;
   }
@@ -337,7 +339,7 @@ class RuinsRun {
   const from=p.x;
   if(!this.crocHold&&!this.plantHold&&!this.snakeHold&&!this.climb(g))update();
   if(this.respawn)return;
-  p.x=clamp(p.x,W+35,ARENA_END-29);
+  p.x=clamp(p.x,W+RUINS.edge,ARENA_END-29);
   if(!guardianBlinking(g)){
    const blinkArrival=isDenko(p.move)&&g.frame-p.move.start===DENKO.arrival;
    const safe=guardianLimitReina(g,blinkArrival?p.move.teleport.from:from,p.x,p.y,blinkArrival);

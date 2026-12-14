@@ -18209,7 +18209,7 @@ const enemyLink=typeof location==='undefined'?null:
 if(['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel','caldera','oreman'].includes(enemyLink))prefs.practiceEnemy=enemyLink;
 if(!['live','idle','swing','bash','belly'].includes(prefs.ai))prefs.ai='live';
 if(!['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel','caldera','oreman'].includes(prefs.practiceEnemy))prefs.practiceEnemy='both';
-const g=new Glade(prefs);
+const g=new Glade({...prefs,arrivalGrace:true});
 const inCliffs=levelLink==='duskrise';
 let cliffRun=null;
 const developerLevel=$('#developer-level'),gladeStart=$('#glade-start'),ruinsMode=$('#ruins-mode');

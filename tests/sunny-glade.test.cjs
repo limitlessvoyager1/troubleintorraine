@@ -7539,3 +7539,16 @@ test('Ice Golem telegraphs the hammer and defeat secures the temple',()=>{
  assert.equal(g.d.golem.pose,'raise');ticks(g,45);assert.equal(g.d.golem.pose,'slam');
  g.applyDamage(g.d,999,0,1,'Fire',0,'fire');ticks(g,2);assert(g.ruins.done);
 });
+
+test('arriving in a new area gives Reina a short grace before anything can hurt her',()=>{
+ const g=new Glade({start:'marsh',marshArea:0,ai:'idle',arrivalGrace:true}),r=g.ruins;
+ const hp=g.p.hp;
+ g.applyDamage('hero',10,200,1,'Test bite',0,'normal',0,{});
+ assert.equal(g.p.hp,hp);
+ for(let i=0;i<125;i++)g.tick();
+ g.applyDamage('hero',10,200,1,'Test bite',0,'normal',0,{});
+ assert(g.p.hp<hp);
+ r.enter(g,1);const hp2=g.p.hp;
+ g.applyDamage('hero',10,200,1,'Test bite',0,'normal',0,{});
+ assert.equal(g.p.hp,hp2);
+});
