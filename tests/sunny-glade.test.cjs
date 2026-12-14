@@ -7552,3 +7552,15 @@ test('arriving in a new area gives Reina a short grace before anything can hurt 
  g.applyDamage('hero',10,200,1,'Test bite',0,'normal',0,{});
  assert.equal(g.p.hp,hp2);
 });
+
+test('the mudslide forgives one trap hit but not two',()=>{
+ const g=new Glade({start:'jungle'}),src=fs.readFileSync(path.join(__dirname,'../dist/stormwild-jungle.js'),'utf8');
+ const [flow,surge,run]=['flow','surge','run'].map(k=>Number(src.match(new RegExp('\\b'+k+':(\\d+)'))[1]));
+ const margin=hits=>{let x=340,front=104,sur=false,delay=0,low=Infinity;const at=[...hits];
+  while(x<6852.5){if(!sur&&x>=(340+6852.5)/2)sur=true;front=Math.min(6652.5,front+(sur?surge:flow)/60);
+   if(at.length&&x>=at[0]){at.shift();delay=24;}x+=(delay-->0?65:run)/60;low=Math.min(low,x-12-front);}
+  return low;};
+ assert(margin([])>150);
+ for(const t of [590,2290,4510,4860,5765])assert(margin([t])>50,'one hit at '+t);
+ for(const pair of [[590,2290],[4860,5765],[590,5765]])assert(margin(pair)<0,'two hits '+pair);
+});

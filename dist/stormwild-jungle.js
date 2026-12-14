@@ -898,11 +898,11 @@ function paintJungleCanopyShadow(c,g){
  if(!a.dark||f-r.storm.flashAt<6||r.storm.litUntil>f)return;
  const [left,right]=a.dark;
  for(let x=left;x<right;x+=5){
-  const taper=jungleSmooth(Math.min(x-left,right-x)/78);
+  const taper=jungleSmooth(Math.min(x-left,right-x)/160);
   const dark=c.createLinearGradient(0,256,0,FLOOR+80);
-  for(const [u,alpha] of [[0,0],[.24,.41],[.42,.66],[.57,.82],[.76,.87],[1,.89]]){
+  for(const [u,alpha] of [[0,0],[.24,.34],[.42,.55],[.57,.68],[.76,.73],[1,.75]]){
    const relative=FLOOR-(256+u*(FLOOR+80-256));
-   const light=.02+.98*(1-jungleSmooth((jungleFleck(a,x,Math.max(0,relative))-13)/39));
+   const light=.02+.98*(1-jungleSmooth((jungleFleck(a,x,Math.max(0,relative))-10)/90));
    const fire=g.currentGem()==='fire'?
     .9*(1-jungleSmooth(Math.hypot(x-ruinsLocal(g.p.x),(relative-g.p.y-70)*.8)/167)):0;
    dark.addColorStop(u,rgb('3,15,20',taper*(1-Math.max(light,fire))*alpha));
@@ -1111,7 +1111,7 @@ function paintStormwildSky(c,g){
 
 // World coordinates in pixels. The ground lane and both high lanes use the same clock.
 const RIDGE={
- start:340,drain:6652.5,bank:6852.5,exit:7422.5,run:428,flow:416,surge:456,
+ start:340,drain:6652.5,bank:6852.5,exit:7422.5,run:428,flow:408,surge:446,
  gaps:[[1030,1180,'empty'],[1495,1970,'spikes'],[3140,3300,'spikes'],[3680,4185,'empty'],[5300,5430,'spikes'],[6180,6330,'empty'],[6652.5,6852.5,'drain']],
  ledges:[[1440,1770,94],[1735,2010,182],[3600,3950,98],[3920,4230,182]],
  thorns:[[590,690],[4860,4975],[5765,5860]],ceiling:[[2290,2440],[4510,4650]],sand:[2670,2830]
