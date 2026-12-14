@@ -2971,6 +2971,9 @@ class Glade{
   this.sound?.('stormGustBurst');
  }
  actionInput(kind,pressed,source='keyboard'){
+  if(pressed&&this.ruins?.chargingLift?.(this))return;
+  if(pressed&&this.ruins?.magneticInput?.(this,kind))return;
+  if(pressed&&this.ruins?.car?.driving)return;
   if(pressed&&optiInputBlocked(this,kind))return;
   if(this.ruins?.jungle&&this.ruins.action(this,kind,pressed))return;
   if(colossusInput(this,kind,pressed)||this.ruins?.plantHold||this.ruins?.snakeHold)return;
@@ -3931,6 +3934,7 @@ class Glade{
    this.chargeGesture=null;this.comboLink=null;
    target.stagger=this.frame+(move==='Stinger Flurry'?3:move==='Antenna Lash'||move==='Punch Flurry'?5:13);target.move=null;
   }
+  if(which==='hero'&&amount>0&&this.ruins?.link)this.ruins.stopLink(this,'Hit · Control broken');
   if(which==='hero'&&this.metalLift&&(p.move!==this.metalLift.move||p.hp<=0))this.cancelMetalLift();
   if(target.snake&&amount>0)snakeTookHit(this,target,dir,element);
   if(target.terror&&amount>0)terrorReaction(this,target,dir);
@@ -8195,7 +8199,7 @@ class Glade{
   for(const q of this.projectiles)if(['clockworkSaw','clockworkMissile'].includes(q.style)&&q.life>0&&Math.floor(q.x/W)===room)
    candidates.push({type:'clockSaw',object:q,x:q.x,y:q.y,label:q.style==='clockworkMissile'?'Homing missile':q.embedded?'Embedded saw':'Ground saw'});
   for(const prop of this.looseObjects)if((prop.metal||prop.kind==='metal')&&!prop.carry&&Math.floor(prop.x/W)===room)
-   candidates.push({type:'metal',object:prop,x:prop.x,y:prop.y+10,label:'Metal scrap'});
+   candidates.push({type:'metal',object:prop,x:prop.x,y:prop.y+10,label:prop.part?'Sentinel '+prop.part:'Metal scrap'});
   return candidates;
  }
  startManipulation(source){
@@ -8203,6 +8207,7 @@ class Glade{
   if(this.currentGem()!=='magnetic'||this.manipulation||p.move||p.hp<=0||sneezeRestrictsAttack(p)||
    p.down>this.frame||p.stagger>this.frame)return;
   const nearest=this.magneticCandidates().filter(c=>c.type!=='clockLauncher').sort((a,b)=>
+   Number(Boolean(b.object.part))-Number(Boolean(a.object.part))||
    Math.hypot(a.x-p.x,a.y-p.y-91)-Math.hypot(b.x-p.x,b.y-p.y-91))[0];
   if(!nearest){this.log('Magnetic Manipulation · No metal in range');return;}
   this.chargeGesture=null;this.comboLink=null;
@@ -8325,7 +8330,7 @@ class Glade{
   if(type==='airAxe')object.life=0;
   if(type==='metal')this.looseObjects=this.looseObjects.filter(item=>item!==object);
   const steel=object.terror?'sword':object.style==='terrorArrow'?'arrow':null;
-  this.projectiles.push({style:'magMetal',...at,dir,target,axe,steel,
+  this.projectiles.push({style:'magMetal',...at,dir,target,axe,steel,item:object.part?object:undefined,
    speed:axe?43:32,form:'magnetic',
    name:steel==='sword'?'Magnetic Sword Return':steel==='arrow'?'Magnetic Arrow Return':axe?'Magnetic Axe Return':'Magnetic Metal Shot',
    damage:steel==='arrow'?14:axe?28:24,force:steel==='arrow'?220:axe?340:270,life:46,fired:this.frame});
@@ -8565,7 +8570,7 @@ class Glade{
   const lift=this.metalLift;
   if(!lift)return;
   for(const entry of lift.entries){
-   if(entry.item&&!entry.buried)Object.assign(entry.item,entry.origin,{carry:null});
+   if(entry.item&&!entry.buried&&!entry.incoming)Object.assign(entry.item,entry.origin,{carry:null});
    if(entry.actor){
     Object.assign(entry.actor,entry.origin,{magneticCarry:false});
    }
@@ -8593,6 +8598,19 @@ class Glade{
    actor.move=null;actor.recoil=0;actor.vy=0;actor.magneticCarry=true;
   }
   const left=room*W+30,right=(room+1)*W-30;
+  if(this.ruins?.factory){
+   // Fill empty slots with incoming salvage, keeping actual props and captured enemies.
+   const missing=KUROGANE.count-entries.length;
+   for(let i=0;i<missing;i++){
+    const side=i%2?1:-1,x=room*W+(side<0?-54:W+54),y=112+Math.floor(i/2)*93+(side>0?40:0);
+    const item={kind:'metal',metal:true,part:['gear','fist','head'][i%3],x,y};
+    entries.push({item,x,y,incoming:true});
+   }
+   const parts=entries.filter(e=>e.item).sort((a,b)=>a.x-b.x||a.y-b.y);
+   parts.forEach((e,i)=>{e.slot=i-(parts.length-1)/2;});
+   this.metalLift={move,entries,start:this.frame,room,released:!isKuroganeGesture(this.chargeGesture)};
+   return;
+  }
   const start=clamp(this.p.x+move.dir*44,left+145,right-145);
   const candidates=[0,1,-1,2,-2,3,-3,4,-4,5,-5].map(n=>start+n*move.dir*56)
    .filter(x=>x>=left&&x<=right);
@@ -8609,6 +8627,13 @@ class Glade{
   const age=this.frame-this.metalLift.start;
   const n=clamp((age+1)/KUROGANE.rise,0,1);
   const u=n*(2-n);
+  if(entry.slot!==undefined){
+   const {room}=this.metalLift,center=clamp(this.p.x,room*W+229,(room+1)*W-229);
+   const dx=entry.slot*77,phase=age*.13+index;
+   const tx=center+dx+Math.sin(phase)*7,ty=this.p.y+251-Math.abs(dx)*.52+Math.cos(phase)*7;
+   const t=n*n*(3-2*n);
+   return {x:entry.x+(tx-entry.x)*t,y:entry.y+(ty-entry.y)*t+Math.sin(Math.PI*n)*(entry.incoming?28:90)};
+  }
   const x=entry.x+Math.sin((Math.max(0,age-8)+index*11)*.13)*9*n;
   const y=entry.y+(entry.actor?78:112+(index%3)*27)*u+Math.sin(age*.17+index)*5*n;
   return {x,y};
@@ -8623,7 +8648,7 @@ class Glade{
    if(entry.item){entry.item.carry=null;thrownItems.add(entry.item);}
    const landingX=clamp(x+dir*235,room*W+28,(room+1)*W-28);
    this.projectiles.push({style:'magMetal',x,y,dir,actor:entry.actor,target,item:entry.item,
-    kurogane:true,angle:(entry.item?.angle??0)+kuroganeAngle(this.frame-this.metalLift.start,index),buried:entry.buried,landingX,room,
+    kurogane:true,angle:(entry.item?.angle??0)+kuroganeAngle(this.frame-this.metalLift.start,index),buried:entry.buried,incoming:entry.incoming,landingX,room,
     form:'magnetic',name:move.def.name,damage:KUROGANE.damage,force:242,life:46,fired:this.frame});
   }
   this.looseObjects=this.looseObjects.filter(item=>!thrownItems.has(item));
@@ -8651,7 +8676,7 @@ class Glade{
     q.actor.magneticCarry=false;
     if(target||!kurogane)this.applyDamage(q.actor,14,220,q.dir,q.name,0,q.form);
     if(!q.actor.hp)q.actor.y=q.actor.floorY??0;
-   }else if(!target&&!q.axe&&!q.buried){
+   }else if(!target&&!q.axe&&!q.buried&&!q.incoming){
     this.looseObjects.push({...q.item,kind:q.item?.kind??'metal',metal:true,x:q.x,y:0,vx:0,vy:0,spin:0,angle:0});
    }
    q.life=0;
@@ -10155,6 +10180,8 @@ function sapStruggleTilt(g){
  return (tug?-.09:.07)*pulse+.015*Math.sin(age*1.7);
 }
 function heroKey(g){
+ if(g.ruins?.link||g.ruins?.car?.driving||g.ruins?.car?.call!=null&&g.currentGem()==='magnetic')return 'dodge2';
+ if(g.ruins?.chargingLift?.(g))return g.frame-g.ruins.lift.powerAt<12?'raikoGather':'raikoThrow';
  const p=g.p,m=p.move,s=p.shield,form=p.defeatForm??g.ruins?.possession?.form??p.spiritFall?.form??g.currentGem();
  if(g.ruins?.jungle){
   if(p.asleep?.until>g.frame)return REINA_REACTIONS[form].ground;
@@ -14356,6 +14383,11 @@ function paintFlyingAxe(c,x,y,angle){
 }
 const KUROGANE_PROPS={axe:6,barrel:7,crate:8};
 function paintLooseObject(c,object,offset){
+ if(object.part&&art.factory?.[object.part]?.image){
+  const im=art.factory[object.part].image,h=56*im.height/im.width;
+  c.save();c.translate(object.x-offset,FLOOR-object.y-h/2);c.rotate(object.angle||0);
+  c.drawImage(im,-28,-h/2,56,h);c.restore();return;
+ }
  if(object.kind==='ringoHealth'){paintRingoApple(c,object.x-offset,FLOOR-10,10,0,false);return;}
  if(object.kind==='voltEnergy'){
   const x=object.x-offset,y=FLOOR-14;

@@ -6676,7 +6676,7 @@ const {
 }=vm.runInNewContext('({ASSASSIN_DURATION,ASSASSIN_IDLE_DELAY,ASSASSIN_MOVES,ASSASSIN_COLOR,assassinMode,startAssassinAttack,updateFactoryAssassin})',context);
 
 function factoryFixture(form='normal'){
- return new Glade({start:'factory',factoryArea:5,ai:'idle',gem:form,gemTime:'unlimited'});
+ return new Glade({start:'factory',factoryArea:7,ai:'idle',gem:form,gemTime:'unlimited'});
 }
 test('Reactor Bay boss spawns on the deck with a valid shadow and jump origin',()=>{
  const g=factoryFixture();
@@ -6881,17 +6881,18 @@ test('Factory conveyors carry grounded Reina either way and release her in midai
 });
 
 test('Both Factory lifts accept Storm R2, carry Reina, and open the next checkpoint',()=>{
- for(const [area,terminal,board,top] of [[2,435,518,225],[4,670,744,163]]){
+ for(const [area,terminal,board,top] of [[2,435,518,225],[6,670,744,163]]){
   const g=new Glade({start:'factory',factoryArea:area,ai:'idle',gemTime:'unlimited'});
   const place=(x,y)=>Object.assign(g.p,{x:1120+x,y,floorY:y,vy:0,recoil:0});
   place(1062,top);g.tick();assert.equal(g.ruins.area,area);
   place(terminal,0);tap(g,'unique');assert.equal(g.ruins.lift.powerAt,null);
   g.activate('storm');tap(g,'unique');assert.equal(g.ruins.lift.powerAt,g.frame);
-  place(board,0);ticks(g,200);
+  assert(g.ruins.chargingLift(g));ticks(g,54);assert(!g.ruins.chargingLift(g));
+  place(board,0);ticks(g,190);
   assert.equal(g.ruins.lift.top,top);
   assert.equal(g.p.y,top);
   place(1062,top);g.tick();assert.equal(g.ruins.area,area+1);
-  if(area===4)assert(g.d.assassin);
+  if(area===6)assert(g.d.assassin);
  }
 });
 
@@ -7399,4 +7400,98 @@ test('Shared waterline and waist cap across the seven marsh rooms',()=>{
    assert.ok(marshPlayerRules(g).speed<1);
   }
  }
+});
+
+test('Factory steam and presses follow their visible warning windows',()=>{
+ for(const [factoryArea,x,first] of [[4,309,7],[5,366,15]]){
+  const g=new Glade({start:'factory',factoryArea,ai:'idle'});
+  g.p.x=1120+x;ticks(g,first-1);assert.equal(g.p.hp,100);
+  g.tick();assert.ok(g.p.hp<100);
+ }
+});
+test('The Factory evacuation starts after the boss, stays timed and clears only outside',()=>{
+ const g=factoryFixture(),r=g.ruins;
+ const exit=()=>{g.p.x=1120+1061;g.tick()};
+ exit();assert.equal(r.area,7);
+ g.p.x=1120+430;g.d.hp=0;g.tick();
+ const deadline=r.deadline;assert.equal(deadline,g.frame+1080);
+ for(const next of [8,9,10]){
+  exit();assert.equal(r.area,next);assert.equal(r.done,false);
+  assert.equal(r.deadline,next===10?null:deadline);
+ }
+ exit();assert.equal(r.done,true);
+});
+test('Reactor breach restores the escape checkpoint and gives a fresh countdown',()=>{
+ const g=new Glade({start:'factory',factoryArea:8,ai:'idle'}),r=g.ruins;
+ r.deadline=g.frame+1;g.tick();assert.equal(r.respawn.kind,'breach');
+ ticks(g,150);assert.equal(r.area,8);assert.ok(r.deadline>g.frame);assert.equal(r.respawn,null);
+});
+
+test('Lower factory routes bypass the lifts and rejoin after distinct hazard rooms',()=>{
+ for(const [area,lower,next] of [[2,11,4],[6,12,7]]){
+  const g=new Glade({start:'factory',factoryArea:area,ai:'idle'});
+  for(const expected of [lower,next]){
+   Object.assign(g.p,{x:1120+1066,y:0,floorY:0,vy:0});
+   g.tick();assert.equal(g.ruins.area,expected);
+  }
+ }
+});
+
+function magneticWorks(factoryArea=13,gem='magnetic'){
+ return new Glade({start:'factory',factoryArea,gem,ai:'idle',gemTime:'unlimited'});
+}
+test('Sentinel moves while Reina stays exposed, punches guards and disconnects on damage',()=>{
+ const g=magneticWorks(),r=g.ruins;
+ g.p.x=1120+242;tap(g,'unique');assert(r.link);
+ g.input.x=1;ticks(g,65);g.input.x=0;assert(r.bot.x>525);assert.equal(g.p.x,1362);
+ tap(g,'attack');ticks(g,16);assert(g.d.hp<g.d.max);
+ assert(g.applyDamage('hero',10,0,1,'test hit',0,'normal'));assert(!r.link);
+ assert(r.coolUntil>g.frame);
+});
+test('Sentinel link expires at eight seconds and requires Magnetic Form',()=>{
+ const g=magneticWorks(13,'normal');g.p.x=1362;
+ tap(g,'unique');assert(!g.ruins.link);g.activate('magnetic');tap(g,'unique');
+ ticks(g,479);assert(g.ruins.link);ticks(g,1);assert(!g.ruins.link);
+});
+test('All three repair parts lift and fly as the same object and damage a guard',()=>{
+ const g=magneticWorks();
+ for(const part of ['head','gear','fist']){
+  const hp=g.d.hp;g.actionInput('unique',true);ticks(g,16);
+  assert.equal(g.manipulation.candidate.object.part,part);
+  g.actionInput('unique',false);ticks(g,1);
+  assert(g.projectiles.some(q=>q.item?.part===part));ticks(g,42);assert(g.d.hp<hp);
+ }
+ assert.equal(g.looseObjects.length,0);
+});
+test('Shaft crossing follows the moving deck and opens the foundry only after docking',()=>{
+ const g=magneticWorks(14),r=g.ruins;
+ r.advance(g);assert.equal(r.area,14);
+ tap(g,'unique');ticks(g,69);assert.equal(r.car.left,280);
+ g.p.x=1500;tap(g,'unique');g.input.run=true;g.input.x=1;ticks(g,40);assert(Math.abs(g.p.x-1120-r.car.left-100)<1e-6);
+ ticks(g,110);assert.equal(r.area,4);
+});
+test('Shaft has a lower route without magnetism and recovers a missed jump',()=>{
+ const g=magneticWorks(14,'normal');tap(g,'unique');assert.equal(g.ruins.car.call,null);
+ g.p.x=1120+500;ticks(g,80);assert(g.p.hp<100);assert(g.p.x<=1400);
+ g.input.y=1;ticks(g,1);assert.equal(g.ruins.area,11);
+});
+
+test('Factory Kurogane surrounds Reina with incoming machinery without disturbing the floor',()=>{
+ const g=magneticWorks(4),lift=beginKurogane(g);
+ assert(lift.entries.every(e=>e.incoming&&e.item.part&&!e.buried&&e.y>0));
+ assert.equal(lift.entries.filter(e=>e.x<1120).length,3);
+ assert.equal(lift.entries.filter(e=>e.x>2240).length,3);
+ assert(!g.effects.some(f=>f.kind==='kuroganeSoil'));
+ ticks(g,26);
+ assert(lift.entries.every(e=>e.item.x>1120&&e.item.x<2240&&e.item.y>100));
+ g.actionInput('attack',false);ticks(g,1);
+ assert.equal(kuroganeThrows(g).filter(q=>q.item.part).length,6);
+ ticks(g,55);assert.equal(g.looseObjects.length,0);
+});
+test('Factory lift draws real parts inward and restores their positions on interruption',()=>{
+ const g=magneticWorks(),origin=g.looseObjects.map(o=>o.x),lift=beginKurogane(g);
+ assert(g.looseObjects.every(o=>lift.entries.some(e=>e.item===o)));
+ assert(lift.entries.some(e=>e.actor));assert(!lift.entries.some(e=>e.buried));
+ ticks(g,22);assert(g.looseObjects[2].x<origin[2]);
+ g.cancelMetalLift();assert.deepEqual(g.looseObjects.map(o=>o.x),origin);
 });

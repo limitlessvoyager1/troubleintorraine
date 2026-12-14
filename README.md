@@ -27,7 +27,7 @@ Treetops and Duskrise Cliffs each have seven checkpoints. Use E or R2 in Storm F
 
 ### Factory
 
-Use `dist/?level=factory&checkpoint=1` through `6` for Assembly Floor, Sorting Bay, Freight Lift Shaft, Maintenance Shop, Reactor Approach and Reactor Bay. Use Storm Form at the lift terminals. The Factory uses `dist/factory-floor.js`, `dist/opti-eye.js` and `dist/factory-assassin.js`.
+Use `dist/?level=factory&checkpoint=1` through `11` for Assembly Floor, Sorting Bay, Freight Lift Shaft, Maintenance Shop, Brassfall Foundry, Stamping Hall, Reactor Approach, Reactor Bay, Turbine Gallery, Dispatch Hangar and Skyrail Landing. Jump glowing vents and wait for the presses to retract. Defeating A-Type-900 gives you 18 seconds to reach Skyrail Landing. In Storm Form press R2 near a lift terminal, then board the lift for the upper exit. Walk underneath to take the lower route. Checkpoint 12 is Coolant Gallery, connecting Freight Lift Shaft to Brassfall Foundry. Checkpoint 13 is Transformer Vault, connecting Reactor Approach to Reactor Bay. The Factory uses `dist/factory-floor.js`, `dist/opti-eye.js` and `dist/factory-assassin.js`.
 
 ### Stormwild Jungle
 
@@ -66,3 +66,9 @@ Open `dist/?level=marsh&checkpoint=1` through `7` or choose a checkpoint in the 
 Jump onto the drifting lilies from above. They sink after 1.5 seconds underfoot. The logs at Driftwood Crossing sink after about 0.87 seconds. Both return after a short delay. Wading remains available. At Sulfur Flats, yellow bubbles and a hiss warn of a vent. Wait for the green plume to clear or jump over it. A healing herb near the exit treats poison.
 
 Mirkmire uses a common waterline with ankle, knee and waist depth. Normal walking and running ease to 75%, 55% and 35% of dry speed respectively over eight ticks. Storm and Earth have their own movement modifiers. Slippery ice and dry platforms remain distinct.
+
+#### Magnetic Works
+
+Maintenance Shop leads to Sentinel Repair Bay (checkpoint 14), then Induction Shaft (15). Use Up at a violet stone for Magnetic Form. Tap R2 near the dormant Heavy to link for eight seconds. Steer with left/right and use Attack to punch, or let it pursue nearby guards. Another R2, a damaging hit, or losing the form ends control. After three seconds the machine can be linked again. Outside sentinel range, hold R2 to pull a head, cog or fist and release to throw.
+
+At the shaft, press R2 on the near bank to summon the carrier. Board it, tap R2 and steer right to dock at the Foundry exit. R2 stops manual control. Down on the near bank takes the Coolant Gallery detour without a power requirement.

@@ -24,7 +24,16 @@ class FactoryRun extends RuinsRun {
  get areas(){return FACTORY_AREA;}
  enter(g,index,entryX=126){
   super.enter(g,index,entryX);
-  this.optiEyes=[];
+  this.optiEyes=[];this.link=null;this.bot=null;this.car=null;this.coolUntil=0;
+  if(this.areaInfo.plate==='repair'){
+   this.bot={x:365,face:1,distance:0};
+   g.d=g.makeClockworkGuard(ruinsWorld(728));
+   g.extraGuards=[g.makeClockworkGuard(ruinsWorld(985))];
+   g.d.guardAI.decision=g.frame+160;g.extraGuards[0].guardAI.decision=g.frame+218;
+   g.looseObjects=['head','gear','fist'].map((part,i)=>({kind:'metal',metal:true,part,
+    x:ruinsWorld([63,526,890][i]),y:0,vx:0,vy:0,angle:0,spin:0}));
+  }
+  if(this.areaInfo.plate==='shaft')this.car={...factoryDeck(451,673,-62),call:null,driving:false,docked:false};
   g.p.optiAmnesia=null;
   const {guards,boss,lift}=this.areaInfo;
   if(guards){
@@ -36,28 +45,118 @@ class FactoryRun extends RuinsRun {
   }else if(boss)g.d=makeFactoryAssassin(g,ruinsWorld(826));
   this.lift=lift?{...factoryDeck(lift.left,lift.right),terminal:lift.terminal,height:lift.top,powerAt:null}:null;
   this.started=g.frame;
+  this.deadline=this.areaInfo.escape?g.frame+FACTORY_ESCAPE:null;
+  this.alarmAt=this.areaInfo.escape?g.frame:null;
   this.hazardReady=new Map();
   g.p.assassinFrostUntil=0;
   this.stationHeld=false;
  }
+ stopLink(g,reason){
+  if(!this.link)return;
+  this.link=null;this.coolUntil=g.frame+180;
+  this.flash={until:g.frame+96,text:reason};
+  g.sound?.('guardJam');
+ }
+ magneticInput(g,key){
+  const p=g.p,f=g.frame,x=ruinsLocal(p.x);
+  if(this.link){
+   if(key==='unique')this.stopLink(g,'Control released');
+   if(key==='attack')this.link.punch=true;
+   return true;
+  }
+  if(key!=='unique'||g.currentGem()!=='magnetic'||g.manipulation||p.move||p.hp<=0||
+    p.stagger>f||p.down>f||this.respawn||this.hang||!onFloor(p))return false;
+  if(this.bot&&Math.abs(x-this.bot.x)<158&&f>=this.coolUntil){
+   this.link={end:f+480,ready:f+30,strike:null,punch:false};
+   p.speed=0;p.face=Math.sign(this.bot.x-x)||1;g.sound?.('hikiPull');return true;
+  }
+  if(this.car){
+   const car=this.car;
+   if(car.driving){car.driving=false;return true;}
+   if(car.docked||car.call!==null)return true;
+   if(this.onDeck(g,car)&&car.top===0){
+    car.driving=true;p.speed=0;p.face=1;g.sound?.('hikiPull');return true;
+   }
+   if(x>=840){car.left=618;car.right=840;car.top=0;car.bottom=-17;car.docked=true;g.sound?.('ruinsGate');return true;}
+   if(x<=280){car.call=f;car.from=car.top;car.origin=car.left;g.sound?.('hikiPull');return true;}
+  }
+  return false;
+ }
+ updateLink(g){
+  const b=this.bot,l=this.link,f=g.frame,p=g.p;
+  if(f>=l.end||g.currentGem()!=='magnetic'||p.hp<=0||p.stagger>f||p.down>f){
+   this.stopLink(g,f>=l.end?'Control expired':'Control broken');return;
+  }
+  const target=g.visibleEnemies().filter(e=>e.hp>0).sort((a,d)=>Math.abs(ruinsLocal(a.x)-b.x)-Math.abs(ruinsLocal(d.x)-b.x))[0];
+  const gap=target?ruinsLocal(target.x)-b.x:0;
+  const move=g.input.x||(!l.punch&&Math.abs(gap)>146?Math.sign(gap):0);
+  p.face=Math.sign(b.x-ruinsLocal(p.x))||p.face;
+  if(l.strike!==null){
+   const age=f-l.strike;
+   if(age===13){
+    g.sound?.('guardJam');
+    for(const e of g.visibleEnemies()){
+     const d=(ruinsLocal(e.x)-b.x)*b.face;
+     if(e.hp>0&&d>=-32&&d<=212&&e.y<176&&g.applyDamage(e,54,290,b.face,'Magnetic heavy fist',80,'magnetic')){
+      g.fx('magImpact',e.x,e.y+92,{form:'magnetic',dir:b.face,heavy:true,life:24});
+     }
+    }
+   }
+   if(age>=29)l.strike=null;
+  }else{
+   b.face=Math.sign(g.input.x||gap)||b.face;
+   if(f>=l.ready&&(l.punch||(!g.input.x&&target&&Math.abs(gap)<=161))){
+    l.strike=f;l.ready=f+43;l.punch=false;
+   }else if(f>=l.end-459){
+    b.x=clamp(b.x+move*4.6,88,1030);b.distance+=Math.abs(move)*4.6;
+   }
+  }
+ }
+ updateCar(g){
+  const c=this.car,p=g.p;
+  if(c.call!==null){
+   const t=clamp((g.frame-c.call)/68,0,1),u=t*t*(3-2*t);
+   c.top=c.from*(1-u);c.left=c.origin+(280-c.origin)*u;c.right=c.left+222;c.bottom=c.top-17;
+   if(t===1)c.call=null;
+  }
+  if(!c.driving)return;
+  if(!this.onDeck(g,c)||g.currentGem()!=='magnetic'||p.hp<=0){c.driving=false;return;}
+  const next=clamp(c.left+g.input.x*4.8,280,618);
+  p.x+=next-c.left;c.left=next;c.right=next+222;
+  if(next===618){c.driving=false;c.docked=true;g.sound?.('ruinsGate');}
+ }
  solids(g){
+  if(this.car&&this.car.top===0)return [...this.areaInfo.stone,this.car];
   return this.lift?[...this.areaInfo.stone,this.lift]:this.areaInfo.stone;
  }
  onDeck(g,s){
   const p=g.p,x=ruinsLocal(p.x);
   return x>=s.left&&x<=s.right&&Math.abs(p.y-s.top)<1&&onFloor(p)&&p.vy<=0&&!this.hang;
  }
+ chargingLift(g){
+  return this.lift?.powerAt!=null&&g.frame-this.lift.powerAt<54;
+ }
  liftAction(g){
   const p=g.p,lift=this.lift;
   if(!lift||lift.powerAt!==null||g.currentGem()!=='storm'||this.respawn||this.hang||
     p.hp<=0||p.move||p.down>g.frame||p.stagger>g.frame||!ruinsStanding(p,lift.terminal,0,45)||!onFloor(p))return false;
-  lift.powerAt=g.frame;
-  this.flash={until:g.frame+90,text:'Lift powered · Step onto the platform'};
+  lift.powerAt=g.frame;p.face=1;p.speed=0;
+  g.sound?.('spiritCharge');
+  this.flash={until:g.frame+118,text:'Lift powered · Step onto the platform'};
   g.sound?.('ruinsGate');
   return true;
  }
  tick(g,update){
   const p=g.p,area=this.areaInfo;
+  if(this.link)this.updateLink(g);
+  if(this.car){
+   this.updateCar(g);
+   if(!this.respawn&&!this.car.driving&&p.hp>0&&onFloor(p)&&ruinsLocal(p.x)<=280&&g.input.y>.5){
+    this.enter(g,11);return;
+   }
+  }
+  if(this.car&&!this.car.docked)this.safe={...this.entry};
+  if(this.link||this.car?.driving||this.chargingLift(g))return;
   if(!this.respawn&&p.hp>0){
    if(this.lift){
     const rider=this.onDeck(g,this.lift);
@@ -66,12 +165,19 @@ class FactoryRun extends RuinsRun {
     if(rider)p.y=p.floorY=this.lift.top;
    }
    const belt=area.stone.find(s=>s.belt&&this.onDeck(g,s));
-   if(belt)p.x=this.travel(g,p,p.x+belt.belt/60);
+   const braking=this.lift&&Math.abs(ruinsLocal(p.x)-this.lift.terminal)<=45&&!g.input.x;
+   if(belt&&!braking&&!(this.lift&&this.onDeck(g,this.lift)))p.x=this.travel(g,p,p.x+belt.belt/60);
+  }
+  if(!this.respawn&&this.deadline!==null&&g.frame>=this.deadline){
+   this.deadline=null;g.sound?.('ruinsSlab');g.log('Reactor breach · retry evacuation');
+   this.respawn={start:g.frame,death:true,kind:'breach',to:this.entry};
   }
   super.tick(g,update);
-  if(this.respawn)return;
-  if(area.boss&&!this.done&&g.d.hp<=0){
-   this.done=true;g.log('A-Type-900 defeated');g.sound?.('ruinsGate');
+  if(this.respawn||area!==this.areaInfo)return;
+  if(this.lift&&ruinsLocal(p.x)>=1057&&onFloor(p)&&p.y===0){this.advance(g);return;}
+  if(this.alarmAt!==null&&(g.frame-this.alarmAt)%75===0)g.sound?.('spiritCharge');
+  if(area.boss&&this.alarmAt===null&&g.d.hp<=0){
+   this.alarmAt=g.frame;this.deadline=g.frame+FACTORY_ESCAPE;g.log('A-Type-900 defeated');g.sound?.('ruinsGate');
   }
   const up=g.input.y<-.5;
   const station=factoryStation(g);
@@ -81,10 +187,16 @@ class FactoryRun extends RuinsRun {
   this.stationHeld=up;
  }
  advance(g){
-  if(g.encounterLocked()||!onFloor(g.p)||this.areaInfo.poweredExit&&this.lift.powerAt===null)return;
+  if(this.car&&!this.car.docked)return;
+  if(this.areaInfo.boss&&this.alarmAt===null)return;
+  const lower=this.lift&&g.p.y===0;
+  if(g.encounterLocked()||!onFloor(g.p)||this.lift&&!lower&&(this.lift.powerAt===null||g.p.y<this.areaInfo.exit-16))return;
   this.cleared.add(this.area);
   g.sound?.('ruinsGate');
-  this.enter(g,this.area+1);
+  if(this.areaInfo.final){this.done=true;g.log('Factory cleared');return;}
+  const deadline=this.deadline,alarm=this.alarmAt;
+  this.enter(g,lower?this.areaInfo.lower:(this.areaInfo.next??this.area+1));
+  if(this.areaInfo.escape&&deadline!==null){this.deadline=deadline;this.alarmAt=alarm;}
  }
  hazardDamage(g,key,x,damage,force,element='normal'){
   if((this.hazardReady.get(key)??0)>g.frame)return;
@@ -96,6 +208,13 @@ class FactoryRun extends RuinsRun {
  hazards(g){
   const p=g.p,area=this.areaInfo,x=ruinsLocal(p.x),age=g.frame-this.started;
   if(p.hp<=0||this.protected>g.frame)return;
+  for(const [at,shift] of area.vents??[]){
+   if(factorySteam(age,shift)&&Math.abs(x-at)<38&&p.y<84)this.hazardDamage(g,'Steam vent '+at,at,9,160,'fire');
+  }
+  for(const [at,shift] of area.presses??[]){
+   const gap=factoryPress(age,shift);
+   if(Math.abs(x-at)<76&&gap<p.y+138)this.hazardDamage(g,'Hydraulic press '+at,at,17,310);
+  }
   if(area.saw){
    const saw=factorySaw(area,age);
    if(saw.active&&Math.abs(x-saw.x)<44&&p.y<saw.top+59&&p.y>=saw.top-5)
@@ -422,7 +541,14 @@ function paintFactory(c,g){
  const r=g.ruins,area=r.areaInfo,frame=g.frame-r.started;
  const background=art.factory?.[area.plate]?.image;
  c.fillStyle='#252a31';c.fillRect(0,0,W,H);
- if(background)c.drawImage(background,0,0,W,H);
+ if(background){
+  const deck={plate:.59,sorting:.82,freight:.81,maintenance:.81,approach:.82,foundry:.765,press:.767,core:.79,turbine:.705,hangar:.742,landing:.715,coolant:.75,vault:.75,repair:.81,shaft:.74}[area.plate];
+  const seam=Math.round(deck*background.height);
+  c.drawImage(background,0,0,background.width,seam,0,0,W,FLOOR);
+  c.drawImage(background,0,seam,background.width,background.height-seam,0,FLOOR,W,H-FLOOR);
+ }
+ paintProduction(c,g,area,frame);
+ paintMagneticFactory(c,g,r);
  for(const deck of area.stone)if(deck.kind==='factoryDeck')paintFactoryDeck(c,deck,frame);
  if(r.lift)paintFactoryLift(c,g,r.lift);
  if(area.saw)paintFactorySaw(c,factorySaw(area,frame),frame);
@@ -446,14 +572,14 @@ function paintFactory(c,g){
  }
 }
 function paintFactoryHUD(c,g){
- const p=g.p,e=g.d,guards=g.ruins.areaInfo.guards;
+ const p=g.p,e=g.d,guards=g.ruins.areaInfo.guards||g.ruins.bot;
  const mode=e.assassin?assassinMode(g,e):'neutral',color=ASSASSIN_COLOR[mode],station=factoryStation(g);
  round(c,22,18,240,65,8,'#141b22ec');
  text(c,'REINA   '+Math.ceil(p.hp)+' / '+p.max+' HP',38,41,13,'#fff4e8','left',true);
  text(c,GEM[g.currentGem()].name??g.currentGem(),38,66,12,GEM[g.currentGem()].color,'left',true);
  round(c,345,18,430,63,8,'#141b22ec');
  text(c,g.ruins.done?'Factory cleared':g.ruins.areaInfo.name,W/2,55,22,'#fff4e8','center',true);
- if(!g.ruins.areaInfo.boss)text(c,'FACTORY  '+(g.ruins.area+1)+' / 5',W/2,31,10,'#d7c095','center',true);
+ text(c,g.ruins.bot||g.ruins.car?'FACTORY   ·   MAGNETIC WORKS':[11,12].includes(g.ruins.area)?'FACTORY   ·   LOWER ROUTE':'FACTORY  '+(g.ruins.area+1)+' / 11',W/2,31,10,'#d7c095','center',true);
  if(guards){
   const targets=[e,...g.extraGuards,...g.ruins.optiEyes];
   round(c,793,18,305,65+27*g.ruins.optiEyes.length,8,'#141b22ec');
@@ -483,19 +609,35 @@ function paintFactoryHUD(c,g){
   text(c,Math.ceil((amnesia.until-g.frame)/60)+'s',284,115,12,'#ffe682','right',true);
  }
  const r=g.ruins,area=r.areaInfo;
- const prompt=r.lift?.powerAt===null&&ruinsStanding(p,r.lift.terminal,0,56)?
-  g.currentGem()==='storm'?'E / R2 · Charge the lift':'Storm Form needed · Use the nearby Storm station':null;
- const route={
+ const casting=r.chargingLift(g);
+ if(casting){
+  const age=g.frame-r.lift.powerAt;
+  const pose=heroPlacement(g,W),[x,y]=pose.key.palm?effectPoint(pose,...pose.key.palm):[ruinsLocal(p.x)+65,FLOOR-103];
+  templeGlow(c,x,y,39,'114,229,255',.92);
+  if(age>=12){
+   const tx=r.lift.right-21,ty=FLOOR-r.lift.height-44;
+   c.save();c.shadowColor='#36beff';c.shadowBlur=15;
+   for(let i=0;i<4;i++)paintAssassinArc(c,x,y,tx,ty,g.frame+i*7,i===0?'#4cdfff':'#fffed7',i===0?6:1.7);
+   c.restore();weldSpray(c,tx,ty,g.frame,'119,227,255');
+  }
+ }
+ const prompt=casting?'Charging lift motor…':r.lift?.powerAt===null&&ruinsStanding(p,r.lift.terminal,0,45)?
+  g.currentGem()==='storm'?'Storm Form · Lift motor in range':'Storm Form needed · Use the nearby Storm station':null;
+ const route=area.hint??{
   sorting:'Follow the belts or climb above the runaway saw.',
-  freight:'Power the lift with Storm Form and take it to the upper exit.',
+  freight:'Lift to Maintenance Shop · Walk right to Coolant Gallery',
   maintenance:'Use the catwalks or cross live wiring in Storm Form.',
-  approach:'Power the freight lift to reach the Reactor Bay door.'
+  approach:'Lift to Reactor Bay · Walk right to Transformer Vault'
  }[area.plate];
- const formName=station?.[1]==='normal'?'Regular':station?.[1]==='storm'?'Storm':'Ice';
- const message=g.ruins.done?'A-Type-900 defeated':station&&!optiAmnesiaLocked(g,'items')?'Up / D-pad Up · Switch to '+formName+' Form':
+ const formName=station?.[1]==='normal'?'Regular':station?.[1]==='storm'?'Storm':station?.[1]==='magnetic'?'Magnetic':'Ice';
+ const message=r.done?'Factory cleared · Skyrail secured':r.respawn?.kind==='breach'?'Reactor breach · Restarting evacuation':area.boss&&r.deadline!==null?'Core unstable! Run right through the emergency exit.':(r.bot||r.car)&&(!station||g.currentGem()==='magnetic'||r.link)?factoryMagneticHint(g,r):station&&!optiAmnesiaLocked(g,'items')?'Up / D-pad Up · Switch to '+formName+' Form':
   guards?(g.encounterLocked()?'Defeat the Clockworks and the Opti-eye.':'Assembly Floor clear · Continue right to Sorting Bay.'):
   prompt??(r.flash?.until>g.frame?r.flash.text:null)??route??(mode==='physical'?'Yellow reactor · Use elemental attacks.':mode==='elemental'?'Red reactor · Use physical attacks.':
   'White reactor · The next hit sets its immunity.');
+ if(r.deadline!==null){
+  round(c,821,19,268,58,8,'#410f16ef');
+  text(c,'EVACUATE    '+(Math.max(0,r.deadline-g.frame)/60).toFixed(1)+' s',955,55,20,'#ffded0','center',true);
+ }
  round(c,245,H-52,630,33,8,'#141b22ec');
  text(c,message,W/2,H-31,14,'#fff4e8','center',true);
 }
