@@ -2816,7 +2816,7 @@ class Glade{
   }
   return nearest;
  }
- get room(){return Math.floor(this.p.x/W);}
+ get room(){return this.ruins?.sanctuary?1:Math.floor(this.p.x/W);}
  get isBleeding(){return this.p.isBleeding;}
  get raijinActive(){return this.p.hp>0&&this.p.surge>this.frame&&this.currentGem()==='storm';}
  stormStride(){return this.raijinActive?RAIJIN.speed:1;}
@@ -17429,7 +17429,8 @@ function renderEnemyBehindHero(enemy,hero,heroInFront){
 }
 function paint(c,g,settings={}){
  if(g.ruins?.jungle&&g.ruins.mud){c.save();paintRidgeEscape(c,g);c.restore();return;}
- const offset=g.room*W,atLake=g.room===LAKE.room;
+ const sanctuary=g.ruins?.sanctuary;
+ const offset=sanctuary?g.ruins.scroll:g.room*W,atLake=g.room===LAKE.room;
  const atFalls=g.room===3;
  const background=(atFalls?art.background.falls:atLake?art.background.lake:art.background.panorama).image;
  const sourceW=background.width/(atFalls||atLake?1:2);
@@ -17474,12 +17475,19 @@ function paint(c,g,settings={}){
   hienHit<16?Math.sin(hienHit*1.73)*(1-hienHit/16)*10:
   burst<16?Math.sin(burst*1.78)*(1-burst/16)*(sakura.kick?10:3):
   impact<18?8*Math.sin(impact*1.65)*(1-impact/18):elapsed<20?(hit.heavy?5.5:2.4)*Math.sin(elapsed*1.15)*(1-elapsed/20):0;
+ const output=c;
+ if(sanctuary){
+  drawSanctuary(c,g);
+  const surface=g.ruins.actors??=document.createElement('canvas');
+  if(surface.width!==W){surface.width=W;surface.height=H}
+  c=surface.getContext('2d');c.clearRect(0,0,W,H);
+ }
  c.save();
  if(shake){c.translate(W/2+shake,H/2+shake*.36);c.scale(1.012,1.012);c.translate(-W/2,-H/2);}
  const time=g.visualFrame/60;
  if(g.ruins?.jungle){
   paintJungle(c,g);
- }else if(g.ruins?.frost){paintFrost(c,g);
+ }else if(g.ruins?.frost){if(!sanctuary)paintFrost(c,g);
  }else if(g.ruins?.factory){
   paintFactory(c,g);
  }else if(g.ruins?.volcano){
@@ -17567,7 +17575,7 @@ function paint(c,g,settings={}){
  paintDenjiBody(c,g,offset,false);
  paintSpiritPossession(c,g,offset,false);
  c.restore();c.save();
- if(g.ruins?.protected>g.frame&&Math.floor(g.frame/6)%2)c.globalAlpha=.38;
+ if(!sanctuary&&g.ruins?.protected>g.frame&&Math.floor(g.frame/6)%2)c.globalAlpha=.38;
  if(g.p.spiritFrozen>g.frame)c.filter='brightness(1.38) saturate(.62)';
  if(g.ruins?.possession?.e.spirit.type==='hollow'&&!g.ruins.possession.rejected){
   c.globalAlpha=.7+Math.sin(g.frame*1.12)*.19;c.filter='grayscale(.9)';
@@ -17712,6 +17720,7 @@ function paint(c,g,settings={}){
  else if(g.ruins?.test&&g.options.snakeDebug)paintSnakeDebug(c,g,offset);
  c.restore();
  if(g.ruins?.jungle){paintJungleHUD(c,g);return;}
+ if(sanctuary){finishSanctuary(output,g,c.canvas);return;}
  if(g.ruins?.frost){frostWeather(c,g);return;}
  if(g.ruins?.factory){paintFactoryHUD(c,g);return;}
  if(g.ruins?.volcano){paintVolcanoHUD(c,g);return;}

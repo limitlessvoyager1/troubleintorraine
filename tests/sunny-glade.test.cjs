@@ -7580,3 +7580,15 @@ test('Ice Golem absorbs Blizzard without freezing',()=>{
  const g=frostGame(14,'ice');g.d.hp=300;tap(g,'unique');ticks(g,16);
  assert.equal(g.d.hp,332);assert(!(g.d.frozenUntil>g.frame));
 });
+
+test('Snowpeak Shrine opens after the guardian and the Rebirth altar can be awakened',()=>{
+ const g=frostGame(14,'normal'),r=g.ruins;g.p.x=1680;g.input.y=-1;ticks(g,2);
+ assert.equal(r.area,14);
+ g.d.hp=0;ticks(g,2);assert(r.sanctuary);assert.equal(r.area,17);
+ g.input.y=0;g.input.run=true;g.input.x=1;
+ ticks(g,371);assert(Math.abs(g.p.x-2240)<120);
+ g.input.x=0;g.input.y=-1;ticks(g,2);assert(g.frame-r.ritual<2);
+ g.input.y=0;g.input.x=1;ticks(g,420);
+ assert.equal(g.p.x,4435);assert.equal(r.scroll,3360);
+ g.input.x=-1;ticks(g,800);assert.equal(g.p.x,45);assert.equal(r.scroll,0);
+});

@@ -16,9 +16,12 @@ const FROST_ROOMS=[
  ['Whiteout Ascent',153,10,{rams:[634,967]}],
  ['Temple of the First Frost',0,11,{boss:true}],
  ['Jadefall Grotto',54,0,{secret:true,to:7}],
- ['Moonshard Hollow',72,0,{secret:true,to:13}]
+ ['Moonshard Hollow',72,0,{secret:true,to:13}],
+ ['Snowpeak Shrine',0,0,{sanctuary:true}],
 ].map(([name,rise,snow,props],i)=>({name,rise,snow,...props,screen:i+1}));
-const FROST_ART=Object.fromEntries([...FROST_ROOMS.map((a,i)=>String(i)), 'wall','chest','door','shelf','guard','raise','slam','fallen','vortex','heat'].map(k=>[k,{src:'assets/frost-'+k+'.webp'}]));
+const FROST_ART=Object.fromEntries([...FROST_ROOMS.slice(0,17).map((a,i)=>String(i)), 'wall','chest','door','shelf','guard','raise','slam','fallen','vortex','heat'].map(k=>[k,{src:'assets/frost-'+k+'.webp'}]));
+FROST_ART.hall={src:'assets/snowpeak-hall.png'};
+FROST_ART.lotus={src:'assets/rebirth.png'};
 FROST_ART.splashReina={src:'assets/splash-reina.png'};
 FROST_ART.construct={src:'assets/construct.png'};
 function frostHeight(a,x){
@@ -31,7 +34,9 @@ class FrostRun extends RuinsRun{
  enter(g,index){
   super.enter(g,index,82);
   const a=this.areaInfo;
-  this.path=ruinsStone(0,W);this.shelves=(a.steps||[]).map((x,i)=>ruinsStone(x,x+157,this.h(x)+103+i*31));
+  this.sanctuary=!!a.sanctuary;this.scroll=0;this.ritual=-1000;this.triggerHeld=false;
+  if(this.sanctuary){this.safe.x=this.entry.x=g.p.x=62;g.d.golem=null;}
+  this.path=ruinsStone(0,this.sanctuary?4*W:W);this.shelves=(a.steps||[]).map((x,i)=>ruinsStone(x,x+157,this.h(x)+103+i*31));
   this.passage=null;this.arrive=-999;this.cast=null;this.burst=-999;this.melt=-999;this.collected=false;this.ready=0;this.started=g.frame;
   this.ice=a.cache||a.gate;this.station=this.ice?'fire':a.rams||a.boss?'ice':null;
   this.footprints=[];this.board=null;
@@ -46,7 +51,7 @@ class FrostRun extends RuinsRun{
  h(x){return frostHeight(this.areaInfo,x);}
  solids(){return [this.path,...this.shelves];}
  ledgeTop(s,x){return s===this.path?this.h(x):s.top;}
- travel(g,p,x){return clamp(x,W+35,W*2-30);}
+ travel(g,p,x){if(this.sanctuary)return clamp(x,45,4*W-45);return clamp(x,W+35,W*2-30);}
  floor(g,p,next){
   const x=ruinsLocal(p.x),h=this.h(x);
   let y=h;
@@ -72,6 +77,15 @@ class FrostRun extends RuinsRun{
  }
  tick(g,update){
   const a=this.areaInfo,p=g.p,f=g.frame;
+  if(this.sanctuary){
+   update();p.x=this.travel(g,p,p.x);this.scroll=clamp(p.x-W/2,0,3*W);
+   const up=g.input.y<-.5;
+   if(up&&!this.triggerHeld&&onFloor(p)&&Math.abs(p.x-2*W)<220&&f-this.ritual>300){
+    this.ritual=f;g.sound?.('spiritCharge');
+   }
+   if(f-this.ritual===132)g.sound?.('ruinsGate');
+   this.triggerHeld=up;return;
+  }
   if(g.d?.golem&&f-g.d.golem.crushed<92){
    const b=g.d.golem;
    p.x=b.fromX+(b.landX-b.fromX)*splashRecoil(f-b.crushed);
@@ -127,6 +141,7 @@ class FrostRun extends RuinsRun{
   this.footprints=this.footprints.filter(v=>f-v[2]<95);
   if(a.boss){
    if(!g.d.hp&&!this.done){this.done=true;this.cleared.add(this.area);g.sound?.('ruinsGate');}
+   if(this.done&&up&&onFloor(p)&&Math.abs(x-W/2)<185){this.enter(g,17);return;}
    if(g.d.hp&&g.d.golem.mode!=='crash'&&g.d.golem.lift<80&&Math.abs(g.d.x-p.x)<114&&p.y<185)p.x=this.travel(g,p,g.d.x+(p.x>g.d.x?114:-114));
   }else if(x>1050&&onFloor(p)&&!this.cast){this.cleared.add(this.area);this.enter(g,a.secret?a.to:this.area+1);}
  }
@@ -486,7 +501,7 @@ function frostHeatRay(c,g){
   c.globalAlpha=.56*power;
   c.drawImage(air,x,12,3,56,x,-28+shift,3,56);
  }
- c.globalAlpha=power;
+ c.globalAlpha=.7*power;
  const size=power*(1+.05*Math.sin(t*1.3));
  const blue=g.ragingFlames;
  c.globalCompositeOperation='screen';
@@ -571,7 +586,7 @@ function frostWeather(c,g){
   text(c,(g.d.golem.rage>f?'ICE GOLEM   •   ENRAGED':'ICE GOLEM'),831,40,15,'#ecfaff','left',true);
   c.fillStyle='#49627f';c.fillRect(831,52,250,7);c.fillStyle='#76e7ff';c.fillRect(831,52,250*g.d.hp/g.d.max,7);
  }
- let msg=r.passage?null:a.secret?'Exit right to '+FROST_ROOMS[a.to].name:r.done?'Temple secured  ·  Frostspire Mountain cleared':a.boss&&f-g.d.golem.crushed>=108&&f-g.d.golem.crushed<220?'Icicles   ·   Move between the shadows':a.boss?({beam:'Core exposed   ·   Evade the ray',bomb:'Core exposed   ·   Ice bomb',slide:'Glacial charge   ·   Jump clear',crash:g.d.golem.age<SPLASH_IMPACT?'Body splash   ·   Clear the landing zone':g.d.golem.hit?'Crushing impact':'Missed splash   ·   Slow recovery',knee:'Staggered   ·   Strike now',roar:'Enraged   ·   Speed and damage increased'}[g.d.golem.mode]||(g.d.golem.bomb?'Fire R2   ·   Melt the bomb':'↑   Fire Stone at the left edge   ·   Ice restores the golem')):r.cast?.fire?'Melting ice':r.collected?'Frost cache recovered  ·  +35 HP':
+ let msg=r.passage?null:a.secret?'Exit right to '+FROST_ROOMS[a.to].name:r.done?'Temple secured   ·   ↑ at the doors to enter Snowpeak Shrine':a.boss&&f-g.d.golem.crushed>=108&&f-g.d.golem.crushed<220?'Icicles   ·   Move between the shadows':a.boss?({beam:'Core exposed   ·   Evade the ray',bomb:'Core exposed   ·   Ice bomb',slide:'Glacial charge   ·   Jump clear',crash:g.d.golem.age<SPLASH_IMPACT?'Body splash   ·   Clear the landing zone':g.d.golem.hit?'Crushing impact':'Missed splash   ·   Slow recovery',knee:'Staggered   ·   Strike now',roar:'Enraged   ·   Speed and damage increased'}[g.d.golem.mode]||(g.d.golem.bomb?'Fire R2   ·   Melt the bomb':'↑   Fire Stone at the left edge   ·   Ice restores the golem')):r.cast?.fire?'Melting ice':r.collected?'Frost cache recovered  ·  +35 HP':
   r.station&&x<207&&g.currentGem()!==r.station?'↑  Take the '+(r.station==='fire'?'Fire':'Ice')+' Stone':
   r.ice&&r.melt<0?'Fire R2  ·  Melt the ice around the '+(a.gate?'secret passage':'cache'):
   a.gate&&r.melt>=0?'↑  Enter '+FROST_ROOMS[a.to].name:
@@ -580,4 +595,222 @@ function frostWeather(c,g){
 
  const fade=r.passage?clamp((f-r.passage.start-15)/24,0,1):clamp(1-(f-r.arrive)/26,0,1);
  if(fade){c.fillStyle='rgba(3,10,25,'+fade+')';c.fillRect(0,0,W,H);}
+}
+
+// Snowpeak Shrine: fixed marble plane, distant gallery and individually lit altar.
+const SHRINE_LIGHTS=[
+ [149,97,208,248,'255,87,18','fire'],[408,166,464,287,'66,209,255','ice'],
+ [1047,171,1072,292,'62,255,162','storm'],[1274,166,1216,286,'194,85,255','magnetic'],
+ [1524,104,1458,253,'255,195,39','earth']
+];
+function shrineFlame(c,x,y,f,h){
+ c.save();c.translate(x,y);
+ templeGlow(c,0,-h*.5,h*2.35,'255,113,22',.64+.1*Math.sin(f*.28));
+ for(let j=0;j<7;j++){
+  const u=f*.16+j*11+x,tip=Math.cos(u)*h*.18,dx=Math.sin(j*31)*h*.29;
+  const size=h*(.72+.33*Math.sin(u*.75));
+  c.fillStyle=j<4?'#ff771da1':j===6?'#fffbd9':'#ffd350df';
+  c.beginPath();c.moveTo(dx-h*.18,0);c.bezierCurveTo(dx-h*.41,-size*.54,dx+tip*2,-size*.58,dx+tip,-size);
+  c.quadraticCurveTo(dx+h*.48,-size*.24,dx+h*.14,0);c.fill();
+  ellipse(c,tip*2,-h*(f*.014+j*.57)% (2*h),1.2,1.8,'#fff2ba');
+ }
+ c.restore();
+}
+function shrineSilk(c,x,y,w,len,f){
+ c.save();c.translate(x,y);
+ const wind=Math.sin(f*.045+x)*12;
+ const fold=c.createLinearGradient(0,0,w,0);
+ ['#051842','#214e9d','#132966','#0a1c50','#30589f','#102766'].forEach((col,i)=>fold.addColorStop(i/5,col));
+ c.fillStyle=fold;c.strokeStyle='#e3bd78';c.lineWidth=2;
+ c.beginPath();c.moveTo(0,0);c.bezierCurveTo(0,len*.6,wind*2,len*.8,wind,len);
+ c.lineTo(w*.5+wind,len+24);c.lineTo(w+wind,len);c.bezierCurveTo(w+wind*2,len*.8,w,len*.6,w,0);c.fill();c.stroke();
+ c.translate(w*.5+wind,len-18);c.rotate(-wind*.016);
+ for(let j=0;j<6;j++){c.rotate(Math.PI/3);stroke(c,0,0,0,-17,'#f9d998',1.8);stroke(c,-4,-12,0,-8,'#f9d998',1.5);stroke(c,4,-12,0,-8,'#f9d998',1.5)}
+ c.restore();
+}
+function shrineAltar(c,g,age){
+ const im=art.frost.lotus.image,f=g.frame;
+ const power=clamp(Math.min(age/130,(315-age)/70),0,1);
+ c.save();c.translate(836,499);c.scale(.426,.474);c.transform(1,.154,0,1,0,0);c.translate(-510,-790);
+ c.save();
+ c.clip(new Path2D('M183 592L230 574 238 537 353 525 487 521 641 523 728 535 812 562 830 517 847 565 865 578 854 618 854 696 865 710 865 731 249 834 211 839 211 670 220 650 184 636Z'));
+ c.drawImage(im,0,0);c.restore();
+ const stones=[[302,582],[424,569],[522,564],[620,562],[696,559]];
+ for(const [i,[x,y]] of stones.entries()){
+  const col=SHRINE_LIGHTS[i][4],on=age>=i*21&&age<285;
+  const v=on?clamp((age-i*21)/30,0,1):0;
+  templeGlow(c,x,y,76+v*80,col,.56+.42*v);
+  c.save();c.globalCompositeOperation='lighter';
+  for(let n=0;n<34;n++){
+   const u=(f*.009+i*.15+n/34)%1,swirl=Math.sin(u*14+f*.08+i*2);
+   const px=x+(510-x)*u+swirl*(9+35*v)*Math.sin(Math.PI*u);
+   c.globalAlpha=(1-u*.58)*(.54+v*.45);
+   ellipse(c,px,y-u*(100+v*(y-452)),3+v*4,5+v*9,'rgb('+col+')');
+  }
+  c.restore();
+ }
+ c.restore();
+ templeGlow(c,836,294,98+power*145,'255,221,158',.17+.1*Math.sin(f*.07)+power*.09);
+ if(power>0){
+  c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.7*power;
+  for(let i=0;i<5;i++){
+   const a=f*.042+i*Math.PI*.4;
+   const [sx,sy,,,tone]=SHRINE_LIGHTS[i];
+   c.beginPath();c.moveTo(sx,sy);c.quadraticCurveTo((sx+836)*.5,35+18*Math.sin(f*.05+i),836,294);
+   c.strokeStyle='rgba('+tone+',.43)';c.lineWidth=2.2;c.stroke();
+   for(let j=0;j<20;j++){
+    const u=(f*.009+j*.05)%1,v=1-u;
+    ellipse(c,sx*v*v+(sx+836)*v*u+836*u*u,sy*v*v+(70+36*Math.sin(f*.05+i))*v*u+294*u*u,2.4,2.4,'rgb('+tone+')');
+   }
+   templeGlow(c,836+Math.cos(a)*109,294+Math.sin(a)*87,32,SHRINE_LIGHTS[i][4],1);
+  }
+  for(const w of [106,48,14])stroke(c,836,-40,836,402,'#ffe9b80e',w);
+  for(let j=0;j<80;j++){
+   const a=j*7+f*.015,d=(j*31+f*2)%213;
+   ellipse(c,836+Math.cos(a)*d,294+Math.sin(a)*d,1.5,3,'#fffacc');
+  }
+  c.restore();
+ }
+}
+function shrineMarble(horizon){
+ // One continuous world-space marble field, with no slab boundaries or baked reflections.
+ const surface=document.createElement('canvas'),width=surface.width=4*W,depth=surface.height=H-horizon;
+ const c=surface.getContext('2d'),mid=width/2;
+ const field=new Float32Array(65536);
+ let seed=9421;
+ for(let i=0;i<field.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;field[i]=seed/4294967296-.5;}
+ function noise(x,y){
+  const u=Math.floor(x),v=Math.floor(y),k=(v*257+u)&65535;
+  let a=x-u,b=y-v;a*=a*(3-2*a);b*=b*(3-2*b);
+  return (field[k]*(1-a)+field[(k+1)&65535]*a)*(1-b)+(field[(k+257)&65535]*(1-a)+field[(k+258)&65535]*a)*b;
+ }
+ const pixels=c.createImageData(width,depth),data=pixels.data;
+ for(let y=0;y<depth;y++){
+  const t=y/depth,light=116-56*t+15*Math.exp(-t*9);
+  for(let x=0;x<width;x++){
+   const k=4*(y*width+x),u=(x-mid)/147,v=y/54;
+   const fine=noise(u*21,v*21),grain=noise(u*7,v*7)+.42*fine;
+   const flow=noise(u*.8,v*.7)+.26*noise(u*3,v*3)+.11*grain;
+   const stone=noise(u+flow,v+.5*flow)+.17*grain;
+   const vein=Math.max(0,1-Math.abs(stone+.08)*75);
+   const l=light+flow*30+stone*21+grain*9+fine*4+vein*32;
+   data[k]=l-18;data[k+1]=l+4;data[k+2]=l+55;data[k+3]=255;
+  }
+ }
+ c.putImageData(pixels,0,0);
+ c.save();c.translate(mid,101);c.scale(1,.207);
+ c.strokeStyle='#ffdfa3b0';c.fillStyle='#ffe2a388';
+ for(const radius of [171,181,279,288,351,358,446,451]){
+  c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.lineWidth=radius===358?4:1.75;c.stroke();
+ }
+ for(let i=0;i<12;i++){
+  c.rotate(Math.PI/6);c.lineWidth=2;
+  if(i%2===0){
+   stroke(c,0,0,0,-149,'#fff2c2d0',8);
+   for(const side of [-1,1])for(let n=0;n<3;n++)stroke(c,0,-39-n*34,side*(36-n*5),-78-n*31,'#ffecbace',6);
+  }
+  c.stroke(new Path2D('M0 -181 Q-91 -228 0 -278 Q91 -228 0 -181Z'));
+  c.fill(new Path2D('M0 -302 L13 -320 0 -340 -13 -320Z'));
+  c.stroke(new Path2D('M0 -358 Q48 -424 116 -431 Q105 -386 0 -358Z'));
+  c.stroke(new Path2D('M0 -358 Q-48 -424 -116 -431 Q-105 -386 0 -358Z'));
+ }
+ c.restore();
+ for(const sign of [-1,1]){
+  c.save();c.translate(mid,101);c.scale(sign,.207);
+  for(let n=0;n<6;n++){
+   c.translate(n?308:515,0);
+   c.strokeStyle='#f9d59099';c.lineWidth=2;
+   c.stroke(new Path2D('M0 0 Q154 -204 308 0 Q154 204 0 0Z M94 0L154 -54 214 0 154 54Z'));
+   ellipse(c,154,0,10,10,'#ffe5ae9f');
+  }
+  c.restore();
+ }
+ return surface;
+}
+function drawSanctuary(c,g){
+ const r=g.ruins,f=g.frame,age=f-r.ritual,im=art.frost.hall.image;
+ const cam=r.scroll,pan=(cam/(3*W))*(1672*1.16-W),form=g.currentGem();
+ c.save();c.translate(-pan,-64);c.scale(1.16,.83);
+ c.drawImage(im,0,0,1672,551,0,0,1672,551);
+ c.save();
+ const windows=new Path2D();
+ for(const [x,w] of [[4,85],[265,100],[493,54],[624,67],[966,59],[1112,59],[1315,76],[1588,83]]){
+  windows.moveTo(x,433);windows.lineTo(x,157);windows.quadraticCurveTo(x+w*.5,-12,x+w,156);windows.lineTo(x+w,434);windows.closePath();
+ }
+ c.clip(windows);
+ for(let j=0;j<1400;j++){
+  const x=(j*143.73+f*(4+j%4)+28*Math.sin(f*.025+j))%1672,y=(j*55.83+f*(1+j%3))%460;
+  if(x*1.16-pan>W+12||x*1.16<pan-12)continue;
+  stroke(c,x,y,x-5-j%6,y-3,'#ffffffcd',1+j%2);
+ }
+ c.restore();
+ for(const x of [299,555,1117,1356])shrineSilk(c,x,0,39,182+Math.sin(x)*43,f);
+ for(const [i,[x,y,a,b,col,key]] of SHRINE_LIGHTS.entries()){
+  const lit=form===key||age>=i*21&&age<304;
+  templeGlow(c,a,b,lit?125:52,col,(lit?.88:.35)+.12*Math.sin(f*.09+i));
+  templeGlow(c,x,y,lit?97:49,col,.66+.26*Math.cos(f*.13+i));
+  for(let j=0;j<32;j++){
+   const u=(f*.011+j/32)%1,angle=u*12+f*.07+i;
+   const px=x+Math.sin(angle)*(23+12*Math.sin(Math.PI*u)),py=y+49-u*105;
+   if(i===2&&f%47<8)stroke(c,x,y,px,py,'#d7ffecaf',1);
+   ellipse(c,px,py,1.4,2.1,'rgba('+col+','+(1-u)+')');
+  }
+ }
+ for(const [x,y] of [[24,477],[315,480],[547,475],[1146,475],[1360,480],[1648,476]])shrineFlame(c,x,y,f,34);
+ shrineAltar(c,g,age);
+ c.restore();
+ // The entire floor shares Reina's world coordinates. Only the distant gallery has parallax.
+ const horizon=384;
+ const marble=r.marble??=shrineMarble(horizon);
+ c.drawImage(marble,cam,0,W,H-horizon,0,horizon,W,H-horizon);
+ // Mirror the live hall into the polished stone, fading with distance from its base.
+ const reflection=r.hallReflection??=document.createElement('canvas');
+ if(reflection.width!==W){reflection.width=W;reflection.height=H-horizon}
+ const mirror=reflection.getContext('2d');
+ mirror.clearRect(0,0,W,H-horizon);mirror.save();
+ mirror.scale(1,-.72);mirror.translate(0,-horizon);
+ mirror.drawImage(c.canvas,0,0,W,horizon,0,0,W,horizon);
+ mirror.restore();mirror.save();mirror.globalCompositeOperation='destination-in';
+ const fade=mirror.createLinearGradient(0,0,0,H-horizon);
+ fade.addColorStop(0,'#00000086');fade.addColorStop(.35,'#00000049');fade.addColorStop(1,'#0000000c');
+ mirror.fillStyle=fade;mirror.fillRect(0,0,W,H-horizon);mirror.restore();
+ c.drawImage(reflection,0,horizon);
+ const active=SHRINE_LIGHTS.find(a=>a[5]===form);
+ if(active)templeGlow(c,g.p.x-cam,FLOOR-80,g.p.move?410:226,active[4],g.p.move?.46:.19);
+ if(age>=0&&age<315)templeGlow(c,W/2,179,766,'255,213,147',.13*Math.sin(Math.PI*age/315));
+}
+function finishSanctuary(c,g,actors){
+ const r=g.ruins,f=g.frame,age=f-r.ritual,x=g.p.x-r.scroll;
+ const reflected=r.actorReflection??=document.createElement('canvas');
+ if(reflected.width!==W){reflected.width=W;reflected.height=H-FLOOR}
+ const mirror=reflected.getContext('2d');
+ mirror.clearRect(0,0,W,H-FLOOR);mirror.save();
+ mirror.scale(1,-1);mirror.drawImage(actors,0,-FLOOR);mirror.restore();
+ const falloff=mirror.createLinearGradient(0,0,0,H-FLOOR);
+ falloff.addColorStop(0,'#000000ad');falloff.addColorStop(.7,'#00000055');falloff.addColorStop(1,'#00000020');
+ mirror.save();mirror.globalCompositeOperation='destination-in';mirror.fillStyle=falloff;
+ mirror.fillRect(0,0,W,H-FLOOR);mirror.restore();c.drawImage(reflected,0,FLOOR);
+ ellipse(c,x,FLOOR,54,6,'#03122f88');c.drawImage(actors,0,0);
+ for(let j=0;j<119;j++){
+  const px=((j*144.85+Math.sin(f*.021+j)*22-r.scroll*.52)%1210+1210)%1210-40,py=(j*79.65+f*(.21+j%4*.11))%604;
+  ellipse(c,px,py,1+j%2*.5,1.4,'rgba(244,254,255,'+(.43+.38*Math.sin(j+f*.046))+')');
+ }
+ for(const a of [109,4*W-109]){
+  const bx=a-r.scroll;
+  if(bx<-95||bx>W+95)continue;
+  c.save();c.translate(bx-109,567-752);
+  c.clip(new Path2D('M50 754L56 742 73 746 76 730 94 733 111 712 130 738 153 739 166 755 151 769 133 775 132 793 147 802 147 809 76 809 76 797 90 786 87 776 66 772Z'));
+  c.drawImage(art.frost.hall.image,0,0);c.restore();
+  shrineFlame(c,bx,567,f,58);
+ }
+ round(c,22,18,202,52,8,'#071832df');
+ text(c,'REINA    '+Math.ceil(g.p.hp)+' / '+g.p.max,37,40,14,'white','left',true);
+ text(c,GEM[g.currentGem()].name,37,58,12,'#b4eaff','left',true);
+ c.save();c.globalAlpha=clamp((155-(f-r.started))/55,0,1);
+ round(c,403,18,314,44,8,'#071832d9');
+ text(c,'S N O W P E A K    S H R I N E',560,45,15,'#ffe4a8','center',true);c.restore();
+ if(Math.abs(g.p.x-W*2)<220){
+  round(c,414,568,292,37,8,'#071832ec');
+  text(c,age<301?'Rebirth   ·   '+Math.min(5,1+Math.floor(age/21))+' / 5':'↑   Awaken the Rebirth altar',560,592,15,'white','center',true);
+ }
 }
