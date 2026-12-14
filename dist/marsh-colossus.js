@@ -30,6 +30,7 @@ function colossusState(g,e,state){
 }
 const CROCODILE_BODY_GAP=230;
 function colossusSameLane(g,e,p){
+ if(g.ruins?.areaInfo?.river&&p.y>=25)return false;
  return p.y<=100&&!marshPlatformBelow(g,p)&&Math.abs(p.y-e.y)<101;
 }
 function crocMove(g,e,dx){
@@ -195,7 +196,7 @@ function tickColossusAttack(g,e){
   }
   const dx=(p.x-e.x)*a.dir;
   const bounds=colossusAttackBounds(g,e);
-  const overlap=bounds&&p.x>=bounds.left&&p.x<=bounds.right&&p.y<=bounds.top&&
+  const overlap=bounds&&(!g.ruins?.areaInfo?.river||p.y<25)&&p.x>=bounds.left&&p.x<=bounds.right&&p.y<=bounds.top&&
    !marshBiteBlocked(g,e.x,lowBiteHeight(a.id),p.x-e.x,p.y+26-lowBiteHeight(a.id));
   if(!a.contacts.has(step)&&overlap&&p.hp>0&&(!p.down||f>=p.down+COLOSSUS.grace)){
    if(a.id==='maul'&&testColossusGrab(g)){beginColossusHold(g,e,'pin');return;}
@@ -320,7 +321,7 @@ function damageColossus(g,e,raw,force,dir,label,launch,element,source){
  const zone=colossusZone(g,e,source);
  const inWater=wet&&!source?.marshChain;
  const affinity=element==='ice'?1.4:element==='fire'&&(wet||q.wet>f)?.7:
-  element==='earth'?.7:['storm','wind','lightning'].includes(element)&&inWater?1.4:1;
+  element==='earth'?.7:waterStormWeak(g,e,element)?ELEMENT_RULES.weak:1;
  const mult=zone==='back'?.7:zone==='belly'?1.5:1;
  const amount=Math.round(raw*mult*affinity*100)/100;
  if(!g.options.trollHP)e.hp=Math.max(0,Math.round((e.hp-amount)*100)/100);

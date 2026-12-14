@@ -53,7 +53,7 @@ summary{cursor:pointer;color:var(--light)}
 <main>
 <header>
 <div><p>Trouble in Torraine</p><h1>Sunny Glade</h1></div>
-<div class="tools"><span id="pad-state">Controller ready</span><a style="color:var(--light)" id="duskrise-link" href="?level=duskrise">Duskrise Cliffs</a><a style="color:var(--light)" href="?level=volcano">Volcano</a><a style="color:var(--light)" href="?level=factory">Factory</a><a style="color:var(--light)" href="?level=jungle">Stormwild Jungle</a><button class="primary" id="panel-button" aria-controls="developer" aria-expanded="false">Developer panel</button></div>
+<div class="tools"><span id="pad-state">Controller ready</span><a style="color:var(--light)" id="duskrise-link" href="?level=duskrise">Duskrise Cliffs</a><a style="color:var(--light)" href="?level=volcano">Volcano</a><a style="color:var(--light)" href="?level=factory">Factory</a><button class="primary" id="panel-button" aria-controls="developer" aria-expanded="false">Developer panel</button></div>
 </header>
 <div class="layout">
 <section class="game" aria-label="Sunny Glade game">
@@ -79,21 +79,22 @@ summary{cursor:pointer;color:var(--light)}
  <fieldset>
   <legend>Starting setup</legend>
   <div class="grid">
-   <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option><option value="treetops">Treetops</option><option value="factory">Factory</option><option value="jungle">Stormwild Jungle</option><option value="volcano">Volcano</option></select></label>
+   <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option><option value="jungle">Stormwild Jungle</option><option value="treetops">Treetops</option><option value="duskrise">Duskrise Cliffs</option><option value="volcano">Volcano</option><option value="factory">Factory</option></select></label>
    <label class="control">Starting gem<select data-setting="gem"><option value="normal">Regular</option><option value="fire">Fire</option><option value="ice">Ice</option><option value="storm">Storm</option><option value="magnetic">Magnetic</option><option value="earth">Earth</option></select></label>
    <label class="control">Gem duration<select data-setting="gemTime"><option value="standard">Standard</option><option value="unlimited">Unlimited</option></select></label>
    <label class="control">Starting screen<select id="glade-start" data-setting="start"><option value="entry">Woodland Entrance</option><option value="arena">Streamside Clearing</option><option value="lake">Sunmirror Lake</option><option value="falls">Sunveil Falls</option></select></label>
    <label class="control">Ruins rules<select id="ruins-mode" data-setting="ruinsMode" disabled><option value="ruins-test">Playtest</option><option value="ruins">Story rules</option></select></label>
    <label class="control">Ruins playtest checkpoint<select id="ruins-checkpoint" data-setting="ruinsArea" disabled></select></label>
    <label class="control">Marsh checkpoint<select id="marsh-checkpoint" data-setting="marshArea" disabled><option value="0">Sedgebank Approach</option><option value="1">Drowned Cypress</option><option value="2">Colossus Basin</option></select></label>
+   <label class="control">Jungle checkpoint<select id="jungle-checkpoint" data-setting="jungleArea" disabled></select></label>
    <label class="control">Treetops checkpoint<select id="treetops-checkpoint" data-setting="treetopsArea" disabled></select></label>
+   <label class="control" id="cliff-checkpoint-control" hidden>Cliffs checkpoint<select id="cliff-checkpoint" data-setting="cliffArea" disabled></select></label>
    <label class="control">Factory checkpoint<select id="factory-checkpoint" data-setting="factoryArea" disabled></select></label>
-   <label class="control">Stormwild Jungle checkpoint<select id="jungle-checkpoint" data-setting="jungleArea" disabled></select></label>
    <label class="control">Volcano checkpoint<select id="volcano-checkpoint" data-setting="volcanoArea" disabled></select></label>
    <label class="check"><input id="marsh-debug" type="checkbox" data-setting="marshDebug" disabled> Marsh debug overlay (F3)</label>
    <label class="control">Marsh difficulty<select id="marsh-difficulty" data-setting="marshDifficulty" disabled><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
    <label class="control">Venom Snake difficulty<select id="snake-difficulty" data-setting="snakeDifficulty" disabled><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
-   <label class="check"><input id="snake-debug" type="checkbox" data-setting="snakeDebug" disabled> Venom Snake hitboxes</label>
+   <label class="check"><input id="snake-debug" type="checkbox" data-setting="snakeDebug" disabled> Snake hitboxes</label>
    <label class="control">Spirit encounter<select id="spirit-practice" data-setting="spiritPractice" disabled><option value="story">Level encounters</option><option value="fire">Fire Spirit</option><option value="ice">Ice Spirit</option><option value="storm">Storm Spirit</option><option value="earth">Earth Spirit</option><option value="hollow">Hollow Spirit</option><option value="mixed">Mixed spirits</option></select></label>
    <label class="control">Spirit difficulty<select data-setting="spiritDifficulty"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
    <label class="check"><input type="checkbox" data-setting="spiritDebug"> Show spirit AI</label>
@@ -133,6 +134,7 @@ summary{cursor:pointer;color:var(--light)}
 
 <script src="statue-guardian.js"></script>
 <script src="venom-snake.js"></script>
+<script src="snake-variants.js"></script>
 <script src="spirit-enemies.js"></script>
 <script src="overgrown-ruins.js"></script>
 <script src="temple-weather.js"></script>
@@ -141,14 +143,17 @@ summary{cursor:pointer;color:var(--light)}
 <script src="marsh-platforms.js"></script>
 <script src="marsh-plants.js"></script>
 <script src="mirkmire-marsh.js"></script>
+<script src="stormwild-jungle.js"></script>
 <script src="oreman.js"></script>
 <script src="duskrise-cliffs.js"></script>
 <script src="terror-dactyl.js"></script>
 <script src="treetops.js"></script>
 <script src="caldera-brute.js"></script>
 <script src="volcano.js"></script>
+<script src="opti-eye.js"></script>
+<script src="factory-floor.js"></script>
+<script src="factory-assassin.js"></script>
 <script src="sunny-glade.js"></script>
-<script src="factory-jungle.js"></script>
 <script src="hero-launchers.js"></script>
 <script src="flame-bird.js"></script>
 <script src="mountain-ram.js"></script>
@@ -1232,7 +1237,6 @@ Object.assign(ASSETS.magnetic,MICHI_ART);
 Object.assign(ASSETS.dwarf,{"kusabiRecline":{"src":"./dwarf-kusabirecline.webp","scale":0.309091,"px":278.52,"py":177.78,"bottom":327},"kusabiSupine":{"src":"./dwarf-kusabisupine.webp","scale":0.313636,"px":293.04,"py":177.5,"bottom":341}});
 ASSETS.dwarf.kusabiGround={"src":"./dwarf-kusabi-ground.webp","scale":0.313636,"px":286.88,"py":46.87,"bottom":102,"support":[[0,58],[2,88],[3,95],[4,99],[5,101],[6,102],[428,102],[439,101]]};
 ASSETS.clockwork={"idle":{"src":"./clockwork-guard-idle.webp","px":106,"py":469,"scale":0.2918455,"eye":[152,42],"launcher":[30,242]},"strideA":{"src":"./clockwork-guard-strideA.webp","px":154,"py":458,"scale":0.2989011,"eye":[184,44],"launcher":[39,233]},"strideB":{"src":"./clockwork-guard-strideB.webp","px":156,"py":459,"scale":0.2982456,"eye":[192,44],"launcher":[28,231]},"saw":{"src":"./clockwork-guard-saw.webp","px":117,"py":476,"scale":0.2875264,"eye":[180,47],"launcher":[252,266]},"punchWind":{"src":"./clockwork-guard-punchWind.webp","px":143,"py":471,"scale":0.2905983,"eye":[196,48],"launcher":[270,261]},"punch":{"src":"./clockwork-guard-punch.webp","px":162,"py":472,"scale":0.2899787,"eye":[196,48],"launcher":[31,255]},"pass":{"src":"./clockwork-guard-pass.webp","px":209,"py":786,"scale":0.1736909,"eye":[267,77],"launcher":[57,427]},"down":{"src":"./clockwork-guard-down.webp","px":367,"py":206,"scale":0.1719343,"eye":[72,64],"launcher":[348,176]},"kusabiGround":{"src":"./clockwork-guard-down.webp","px":367,"py":102,"scale":0.1719343,"eye":[72,64],"launcher":[348,176],"bottom":206,"support":[[357,203],[358,203],[359,204],[360,204],[361,203],[362,203],[363,203],[366,203],[367,204],[368,205],[369,205],[370,205],[371,206],[372,206],[373,206],[374,206],[375,205],[376,205],[377,204],[378,204],[379,204],[380,204],[381,205],[382,205],[383,205],[384,205],[385,205],[386,205],[387,204],[388,204],[389,203],[390,203],[391,203],[392,203],[393,203]]}};
-const CLOCKWORK_VISUAL_HEIGHT=136;
 ASSETS.clockworkHeavy={"idle":{"src":"./clockwork-heavy-idle.webp","px":209.8947,"py":403,"scale":0.6134665,"widthScale":1.0020056},"walk":{"src":"./clockwork-heavy-walk.webp","px":214.561,"py":403,"scale":0.6214336,"widthScale":1.0037241},"punch":{"src":"./clockwork-heavy-punch.webp","px":305,"py":379,"scale":0.6143858,"widthScale":1.0039604},"charge":{"src":"./clockwork-heavy-charge.webp","px":272.5812,"py":347,"scale":0.6204406,"widthScale":1.0181237},"brace":{"src":"./clockwork-heavy-brace.webp","px":203.3815,"py":347,"scale":0.6204406,"widthScale":1.010001},"down":{"src":"./clockwork-heavy-down.webp","px":231.8352,"py":211,"scale":0.5238444,"widthScale":0.9991594}};
 ASSETS.voltBeetle={idle:{src:"./volt-beetle.webp"}};
 ASSETS.gladeCover={tree:{src:"./glade-perch-tree.webp"},stump:{src:"./glade-cover-stump.webp"}};
@@ -1306,6 +1310,9 @@ const DENKO={crackle:2,startup:5,travel:10,arrival:15,reform:3,moveAt:18,total:2
 const isDenko=m=>m?.form==='storm'&&m.id==='dodge';
 const denkoBolt=age=>age>=DENKO.startup&&age<DENKO.arrival;
 const REINA_SCALE=1.10, REINA_STANDING_HEIGHT=166;
+const CLOCKWORK_VISUAL_HEIGHT=REINA_STANDING_HEIGHT;
+const CLOCKWORK_LIGHT_SCALE=CLOCKWORK_VISUAL_HEIGHT/136;
+for(const pose of Object.values(ASSETS.clockwork))pose.scale*=CLOCKWORK_LIGHT_SCALE;
 TATSUMAKI.height=REINA_STANDING_HEIGHT*1.2;
 ASSETS.ice.icicleBurst={"px":332,"py":176,"support":[[147,421],[521,423],[332,425]],"scale":0.41363636363636364,"src":"./ice-icicle-burst.webp"};
 const ICICLE_BURST={scale:1.22,repeatHits:2,freezeRange:166,slowFrames:180};
@@ -1317,7 +1324,7 @@ const MOTH={
  slam:{tell:22,active:10,recovery:20,miss:10,cooldown:180,min:1/10,range:1/4,damage:.04}
 };
 const CLOCKWORK_GUARD={
- decision:30,idle:.20,advance:112,retreat:128,spacing:W/6,minRange:W/3,maxRange:W/2,
+ height:CLOCKWORK_VISUAL_HEIGHT,radius:31,decision:30,idle:.20,advance:112,retreat:128,spacing:W/6,minRange:W/3,maxRange:W/2,
  close:W/5,corner:40,far:W*2/3,recentPunchRetreat:50,
  weak:['magnetic','lightning'],resist:['fire','ice','wind','earth'],statusFactor:.5,
  saw:{name:'Ground Saw',tell:20,active:6,recovery:16,cooldown:150,speed:W/.6,damage:.08,max:2,spacing:20,embed:120},
@@ -1522,8 +1529,8 @@ const isJirai=m=>m?.form==='magnetic'&&(m.id==='dragon'||m.id==='jiraiThrow');
 const HANPATSU={startup:2,active:20,activeEnd:22,perfect:6,repel:3,palmAt:10,palmEnd:14,cooldown:20,whiff:14};
 const isHanpatsu=m=>m?.form==='magnetic'&&m.id==='dodge';
 const hanpatsuActive=(m,frame)=>isHanpatsu(m)&&!m.hanpatsu&&frame-m.start>=HANPATSU.startup&&frame-m.start<HANPATSU.activeEnd;
-const enemyHeight=actor=>actor.oreman?OREMAN.height:actor.caldera?CALDERA_BRUTE.height:actor.kestrel?KESTREL.height:actor.ram?MOUNTAIN_RAM.height:actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
-const enemyRadius=actor=>actor.oreman?OREMAN.radius:actor.caldera?CALDERA_BRUTE.radius:actor.kestrel?KESTREL.radius:actor.ram?MOUNTAIN_RAM.radius:actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?VENOM_SNAKE.radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?.heavy?CLOCKWORK_HEAVY.radius:actor.kind==='dwarf'?26:38;
+const enemyHeight=actor=>actor.optiEye?OPTI_EYE_HEIGHT:actor.assassin?198:actor.oreman?OREMAN.height:actor.caldera?CALDERA_BRUTE.height:actor.kestrel?KESTREL.height:actor.ram?MOUNTAIN_RAM.height:actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
+const enemyRadius=actor=>actor.optiEye?OPTI_EYE.radius:actor.assassin?68:actor.oreman?OREMAN.radius:actor.caldera?CALDERA_BRUTE.radius:actor.kestrel?KESTREL.radius:actor.ram?MOUNTAIN_RAM.radius:actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?snakeSpec(actor).radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?actor.guardAI.config.radius:actor.kind==='dwarf'?26:38;
 const enemyCenter=actor=>actor.y+enemyHeight(actor)*.56;
 const EARTH_NEW_ART={"earthIdle":{"src":"./earth-idle.webp","scale":0.419192,"px":145.82,"py":395,"renderHeight":166,"support":[[145.82,395]]},"earthWalk0":{"src":"./earth-walk0.webp","scale":0.439153,"px":170.0,"py":377,"renderHeight":166,"support":[[170.0,377]]},"earthWalk1":{"src":"./earth-walk1.webp","scale":0.439153,"px":131.0,"py":377,"renderHeight":166,"support":[[131.0,377]]},"earthWalk2":{"src":"./earth-walk2.webp","scale":0.441489,"px":168.48,"py":375,"renderHeight":166,"support":[[168.48,375]]},"earthRun0":{"src":"./earth-run0.webp","scale":0.439776,"px":182.32,"py":356,"renderHeight":158,"support":[[182.32,356]]},"earthRun1":{"src":"./earth-run1.webp","scale":0.475884,"px":174.9,"py":310,"renderHeight":158,"support":[[174.9,310]]},"earthRun2":{"src":"./earth-run2.webp","scale":0.429348,"px":198.45,"py":367,"renderHeight":158,"support":[[198.45,367]]},"earthJump":{"src":"./earth-jump.webp","scale":0.435606,"px":176.0,"py":263},"earthDraw":{"src":"./earth-draw.webp","scale":0.492114,"px":199.92,"py":316},"earthCut":{"src":"./earth-cut.webp","scale":0.492212,"px":146.19,"py":320},"earthShoulder":{"src":"./earth-shoulder.webp","scale":0.478142,"px":136.3,"py":365},"earthDown":{"src":"./earth-down.webp","scale":0.487421,"px":149.85,"py":317},"earthDrag":{"src":"./earth-drag.webp","scale":0.503425,"px":215.8,"py":291},"earthRaise":{"src":"./earth-raise.webp","scale":0.459799,"px":158.4,"py":397},"earthSpin":{"src":"./earth-spin.webp","scale":0.464387,"px":140.35,"py":350},"earthOverhead":{"src":"./earth-overhead.webp","scale":0.472585,"px":178.08,"py":382},"earthThrust":{"src":"./earth-thrust.webp","scale":0.498339,"px":166.25,"py":300},"earthCleave":{"src":"./earth-cleave.webp","scale":0.459075,"px":161.0,"py":280},"earthSideKick":{"src":"./earth-sidekick.webp","scale":0.442379,"px":198.0,"py":268},"earthStomp":{"src":"./earth-stomp.webp","scale":0.425474,"px":168.81,"py":368},"earthBrace":{"src":"./earth-brace.webp","scale":0.47619,"px":169.52,"py":335},"earthLauncher":{"src":"./earth-launcher.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthRecoil":{"src":"./earth-recoil.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthMeteor":{"src":"./earth-meteor.webp","scale":0.389034,"px":248.39,"py":382}};
 Object.assign(ASSETS.earth,EARTH_NEW_ART);
@@ -1878,10 +1885,10 @@ class Glade{
   this.input={x:0,y:0,run:false,guard:false,jumpHeld:false};
   if(place==='ruins'||place==='ruins-test')this.ruins=new RuinsRun(this,place==='ruins-test');
   if(place==='marsh')this.ruins=new MirkmireRun(this,true);
+  if(place==='jungle')this.ruins=new StormwildRun(this,true);
   if(place==='treetops')this.ruins=new TreetopsRun(this,true);
-  if(place==='factory')this.ruins=new FactoryRun(this,true);
-  if(place==='jungle')this.ruins=new JungleRun(this,true);
   if(place==='volcano')this.ruins=new VolcanoRun(this,true);
+  if(place==='factory')this.ruins=new FactoryRun(this,true);
  }
  hasEnemy(kind){return ['both','machine','airborne'].includes(this.options.practiceEnemy)||['moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel','caldera','oreman'].includes(this.options.practiceEnemy)&&kind==='dwarf'||this.options.practiceEnemy===kind;}
  spawnTroll(){this.t={...freshActor(HOME,420,-1),kind:'troll',next:0,rotation:0};}
@@ -2734,7 +2741,7 @@ class Glade{
  moths(){return [this.d,...this.extraMoths].filter(actor=>actor.moth);}
  encounterEnemies(){
   return [this.t,this.d,...this.extraMoths,...this.extraGuards,...this.extraBeetles,...this.extraJackets]
-   .filter(actor=>this.ruins?!actor.ruinsHidden:this.hasEnemy(actor.kind)).concat(this.ruins?.spirits??[],this.ruins?.guardians.filter(e=>!e.guardian.decoy)??[],this.ruins?.snakes??[],this.ruins?.colossi??[],this.ruins?.plants??[],this.ruins?.terrorEnemies??[]);
+   .filter(actor=>this.ruins?!actor.ruinsHidden:this.hasEnemy(actor.kind)).concat(this.ruins?.spirits??[],this.ruins?.guardians.filter(e=>!e.guardian.decoy)??[],this.ruins?.snakes??[],this.ruins?.colossi??[],this.ruins?.plants??[],this.ruins?.terrorEnemies??[],this.ruins?.optiEyes??[]);
  }
  enemies(){return this.encounterEnemies().filter(actor=>actor.moth?.phase!=='hidden'&&!snakeHidden(actor)&&!colossusHidden(actor));}
  encounterLocked(){return this.encounterEnemies().some(actor=>actor.hp>0);}
@@ -2836,7 +2843,7 @@ class Glade{
   if(this.p.infernal>this.frame)this.p.soenReady=this.frame+SOEN.cooldown;
   if(isSoen(this.p.move)||type!=='fire'&&isEngetsu(this.p.move))this.p.move=null;
   this.p.infernal=0;this.p.soenRevert=undefined;this.p.orbs??=0;this.p.orbSlots??=[];
-  if(type==='ice'){this.p.iceEnergy=USUGORI.capacity;this.p.iceEnergyUsed=-Infinity;}
+  if(type==='ice'){this.p.iceEnergy=USUGORI.capacity;this.p.iceEnergyUsed=-Infinity;releaseSnakeHold(this,true);}
   if(type!=='normal')this.fx('gem',this.p.x,this.p.y+64,{form:type,life:38});
  }
  log(text,extra={}){
@@ -2932,7 +2939,8 @@ class Glade{
   }else if(!p.double){
    const base=REINA_JUMP.height*scale*(form==='storm'&&p.gust?STORM_GUST.height:1);
    const height=heightAboveFloor(p);
-   const peak=(p.floorY??0)+Math.max(height+20,base*1.125)*DOUBLE_JUMP_HEIGHT;
+   const rise=Math.max(height+20,base*1.125)*DOUBLE_JUMP_HEIGHT;
+   const peak=(p.floorY??0)+Math.max(rise,this.ruins?.entryLift?.(p)??0);
    p.vy=Math.sqrt(2*(form==='earth'?EARTH.gravity:GRAVITY)*(peak-p.y));
    p.double=true;p.stormJumpHold=null;p.tuck=this.frame+DOUBLE_JUMP_TUCK;
   }
@@ -2963,7 +2971,9 @@ class Glade{
   this.sound?.('stormGustBurst');
  }
  actionInput(kind,pressed,source='keyboard'){
-  if(colossusInput(this,kind,pressed)||this.ruins?.plantHold)return;
+  if(pressed&&optiInputBlocked(this,kind))return;
+  if(this.ruins?.jungle&&this.ruins.action(this,kind,pressed))return;
+  if(colossusInput(this,kind,pressed)||this.ruins?.plantHold||this.ruins?.snakeHold)return;
   if(this.ruins?.marsh&&marshPlayerRules(this).zone==='deep'&&kind!=='jump'){
    if(kind==='attack'&&pressed)this.playerMove('combo');
    else if(!pressed){this.releaseUsugori(source);this.releaseHyoheki(source);}
@@ -3009,7 +3019,7 @@ class Glade{
   }
   if(isUsugori(p.move)||isFubuki(p.move)||p.shield?.held&&kind!=='unique')return;
   if(kind==='unique'){
-   if(pressed&&!this.ruins?.iceAction?.(this)&&!this.useLakeAction()&&!throwGuardianWeapon(this))this.startManipulation(source);
+   if(pressed&&!this.ruins?.liftAction?.(this)&&!this.ruins?.iceAction?.(this)&&!this.useLakeAction()&&!throwGuardianWeapon(this))this.startManipulation(source);
    else if(this.manipulation?.source===source)this.manipulation.release=this.frame;
    return;
   }
@@ -3152,6 +3162,7 @@ class Glade{
   }
  }
  command(cmd){
+  if(optiInputBlocked(this,cmd))return;
   if(this.ruins?.possession||this.ruins?.respawn||this.p.spiritFall||this.p.spiritFrozen>this.frame||this.ruins?.hang&&cmd!=='jump')return;
   const p=this.p;
   if(p.ringoStuck&&(cmd==='jump'||cmd==='dodge'))return;
@@ -3274,6 +3285,9 @@ class Glade{
  }
  playerMove(id,power=1){
   const p=this.p,form=this.currentGem();
+  if(id==='combo'&&form==='normal'&&optiAmnesiaLocked(this,'combo')||
+   id==='flying'&&optiAmnesiaLocked(this,'dash')||id==='dodge'&&optiAmnesiaLocked(this,'dodge')||
+   ['dragon','hyper','spin'].includes(id)&&optiAmnesiaLocked(this,'special'))return false;
   if(!marshActionAllowed(this,id)||(p.marshRecoveryUntil??0)>this.frame)return false;
   if(p.ringoStuck&&id==='dodge'||sneezeActing(p)||sneezeRestrictsAttack(p)&&id!=='dodge')return false;
   if(p.chokedUntil>this.frame&&(id==='charge'||id==='combo'&&this.comboLink?.index>=2))return false;
@@ -3584,7 +3598,7 @@ class Glade{
   this.fireFX('fireSweep',x+move.dir*shift,this.p.y+height,{move:move.id,dir:move.dir,part,life:42});
  }
  applyIceFreeze(target,duration,source){
-  if(target.guardian)return;
+  if(target.guardian||target.optiEye&&(target.optiEye.move?.id==='repair'||optiEyeIncoming(this,target,'ice',0).blocked)||target.assassin&&assassinMode(this,target)==='elemental')return;
   if(target.spirit)return;
   const elapsed=this.frame-(target.lastIceFreeze??-Infinity);
   const frames=iceStatusDuration(target,elapsed<ICE_REFREEZE_WINDOW?Math.round(duration*ICE_REFREEZE_FACTOR):duration);
@@ -3628,7 +3642,7 @@ class Glade{
   if(target.terror?.arrival||kestrelHidden(target))return false;
   if(target.terror?.action?.id==='guard'&&Math.sign(this.p.x-target.x)===target.face)raw*=TERROR_AI.guardCut;
   if(which==='hero'&&this.ruins){
-   if(this.ruins.crocHold&&source!==this.ruins.crocHold.e||this.ruins.plantHold&&source!==this.ruins.plantHold.owner)return false;
+   if(this.ruins.crocHold&&source!==this.ruins.crocHold.e||this.ruins.plantHold&&source!==this.ruins.plantHold.owner||this.ruins.snakeHold&&source?.owner!==this.ruins.snakeHold.e)return false;
    if(this.ruins.respawn||this.ruins.possession||this.p.spiritFall||this.ruins.protected>this.frame)return false;
    if(element!=='normal'&&this.ruins.immune(this,element)){
     if(!source?.physicalDamage)return false;
@@ -3637,6 +3651,22 @@ class Glade{
   }
   if(which==='hero'&&this.enemies().includes(source)&&this.earthBarrier(source.x,p.x,p.y+80))return false;
   if(target.hp<=0||mothUntouchable(target)||ringoDazed(target,this.frame))return false;
+  const eyeHit=target.optiEye?optiEyeIncoming(this,target,element,dir):null;
+  if(eyeHit?.blocked){
+   if((target.optiEye.blockAt??-Infinity)+12<=this.frame){
+    target.optiEye.blockAt=this.frame;
+    this.fx('dust',target.x,target.y+26,{life:12});this.sound?.('statueClang');
+   }
+   return false;
+  }
+  const adaptation=target.assassin&&raw>0?assassinIncoming(this,target,element):null;
+  if(adaptation?.blocked){
+   if((target.assassin.blockAt??-Infinity)+15<=this.frame){
+    target.assassin.blockAt=this.frame;target.assassin.flash=this.frame+9;
+    this.sound?.('statueClang');
+   }
+   return false;
+  }
   const form=this.currentGem(),age=phase(p.move,this.frame).age;
   const firing=which==='hero'&&isIceArrow(p.move)&&phase(p.move,this.frame).state==='Active';
   const ready=isStormArrowCharge(this.chargeGesture)?this.visualFrame-this.chargeGesture.start:-1;
@@ -3708,7 +3738,9 @@ class Glade{
     if(!source?.spiritDrain)amount*=stoneSkin?.10:this.ruins&&element==='normal'?RUINS.earthDefense:EARTH.defense;
     force*=stoneSkin?0:.65;launch*=stoneSkin?0:.78;
    }
-   if(!stoneSkin&&!sneezeActing(p)&&this.input.guard&&p.face===-dir){amount*=.35;force*=.47;launch=0;}
+   if(!source?.snakeGrip&&!stoneSkin&&!sneezeActing(p)&&this.input.guard&&p.face===-dir){amount*=.35;force*=.47;launch=0;}
+  }else if(waterStormWeak(this,target,element)){
+   amount*=ELEMENT_RULES.weak;
   }else if(target.elementRules){
    const attackElement=element==='storm'&&(source?.raiko||source?.raijin||source?.tenrai||source?.stormArrow)?'lightning':element;
    const boost=element==='earth'&&!source?.earthMove?EARTH.damage:1;
@@ -3751,7 +3783,7 @@ class Glade{
    if(target.beetle.state==='streamTell')this.overheatBeetle(target);
   }
   if(target.guardAI?.heavy)amount*=target.guardAI.config.defense;
-  amount=Math.round(amount*100)/100;
+  amount=Math.round(amount*(adaptation?.factor??1)*(eyeHit?.factor??1)*100)/100;
   if(target.oreman&&amount>0){
    oremanHurt(this,target,amount,element,move,source);
    if(oremanArmored(this,target)){force=0;launch=0;}
@@ -3766,6 +3798,8 @@ class Glade{
   if(target.kestrel)kestrelHurt(this,target,element,amount);
   const lock=which==='hero'?this.options.heroHP:this.options.trollHP;
   if(!lock)target.hp=Math.max(0,Math.round((target.hp-amount)*100)/100);
+  if(eyeHit&&amount>0)optiEyeDamaged(this,target,amount,eyeHit);
+  if(adaptation&&amount>0&&target.hp&&target.assassin.mode==='neutral')assassinSetMode(this,target,adaptation.kind);
   if(amount>0&&!source?.spiritNoFlinch){target.hurtAt=this.frame;target.hurtDir=dir;if(which==='hero')target.hurtZone=heroHurtZone(move,source);}
   if(!target.hp){
    target.defeatAt=this.frame;target.defeatDir=dir;
@@ -3908,7 +3942,7 @@ class Glade{
   else if(target.snake||source?.snake)snakeDamageNumber(this,target,amount,which,snakeDamageTop);
   else this.fx('number',target.x,target.y+(which==='hero'?113:enemyHeight(target)),
    {amount:previous?Math.round((previous.amount+amount)*100)/100:amount,which,life:43});
-  this.log((which==='hero'?'Reina':target.kestrel?'Duskrise Kestrel':target.ram?'Mountain Ram':target.terror?target.kind:target.snake?'Venom Snake':which==='dwarf'?(target.tree?'Ringo Oni':target.beetle?'Volt Beetle':target.jacket?'Yellow Jacket':target.flightHeight?'Glade Moth':target.machine?'Clockwork':'Dwarf'):'Troll')+' −'+amount+' HP'+(lock?' · HP locked':'')+(knocked?' · knockdown':''),{who:which,damage:amount,force,knocked,move});
+  this.log((which==='hero'?'Reina':target.optiEye?'Opti-eye':target.assassin?'A-Type-900':target.kestrel?'Duskrise Kestrel':target.ram?'Mountain Ram':target.terror?target.kind:target.snake?(snakeSpec(target).name??'Venom Snake'):which==='dwarf'?(target.tree?'Ringo Oni':target.beetle?'Volt Beetle':target.jacket?'Yellow Jacket':target.flightHeight?'Glade Moth':target.machine?'Clockwork':'Dwarf'):'Troll')+' −'+amount+' HP'+(lock?' · HP locked':'')+(knocked?' · knockdown':''),{who:which,damage:amount,force,knocked,move});
   this.last=this.timeline[0];
   return true;
  }
@@ -4101,6 +4135,7 @@ class Glade{
   }
  }
  refreshFireBurn(enemy,duration,blue){
+  if(this.ruins?.jungle&&!this.ruins.sheltered(ruinsLocal(enemy.x),enemy.y))duration=Math.ceil(duration/2);
   if(enemy.guardian)return;
   if(enemy.spirit)return;
   if(enemy.hp<=0||resists(enemy,'fire'))return;
@@ -4538,7 +4573,7 @@ class Glade{
  otatsuDamage(e,mult,name,dir,slam=false){
   const a=stormAffinity(e);
   const factor=slam&&a.wind?1.3:1;
-  this.applyDamage(e,OTATSU.baseHit*mult*a.mult*factor,0,dir,name,0,'storm',0,{otatsu:true,otatsuSlam:slam});
+  this.applyDamage(e,OTATSU.baseHit*mult*dryStormScale(this,e,a.mult)*factor,0,dir,name,0,'storm',0,{otatsu:true,otatsuSlam:slam});
  }
  updateTornado(q){
   if(this.room!==q.room){this.endOtatsu(q,true);return;}
@@ -4739,7 +4774,7 @@ class Glade{
  }
  tatsumakiHit(e,damage,dir,name,burst=false){
   const a=this.tatsumakiAffinity(e),force=burst?690*(a.wind?1.5:1):0,launch=burst?(a.wind?379:217):0;
-  if(!this.applyDamage(e,damage*(e.guardAI?enemyElementMultiplier(e,'wind'):a.mult),force,dir,name,launch,'storm',0,{tatsumaki:true,tatsumakiBurst:burst}))return;
+  if(!this.applyDamage(e,damage*dryStormScale(this,e,e.guardAI?enemyElementMultiplier(e,'wind'):a.mult),force,dir,name,launch,'storm',0,{tatsumaki:true,tatsumakiBurst:burst}))return;
   if(e.hp>0){
    if(burst||!ryuhyoBoss(e)){e.move=null;e.stagger=Math.max(e.stagger,this.frame+(burst?26+(a.lightning?4:0):8));}
    if(a.lightning){
@@ -4939,7 +4974,7 @@ class Glade{
   const first=chain.hops===0,resist=resists(enemy,'lightning')||resists(enemy,'storm');
   const wind=!resist&&enemy.weaknesses?.includes('wind'),lightning=!resist&&enemy.weaknesses?.includes('lightning');
   const mult=resist?.70:wind&&lightning?1.60:wind||lightning?1.40:1;
-  const raw=RAIKO.damage*(first?1:.5)*(enemy.beetle||enemy.tree||enemy.guardAI?1:mult);
+  const raw=RAIKO.damage*(first?1:.5)*dryStormScale(this,enemy,enemy.beetle||enemy.tree||enemy.guardAI?1:mult);
   chain.seen.add(enemy);
   if(!this.applyDamage(enemy,raw,0,chain.dir,first?'Raikō Rensa':'Raikō Rensa Arc',0,'storm',chain.hops,{raiko:true}))return false;
   const boss=ryuhyoBoss(enemy),heavy=ryuhyoWeight(enemy)==='heavy';
@@ -5124,7 +5159,7 @@ class Glade{
    for(const e of this.visibleEnemies()){
     if(Math.abs(e.x-p.x)>RAIJIN.reach+enemyRadius(e)*.38||e.y>95)continue;
     const a=stormAffinity(e),dir=Math.sign(e.x-p.x)||p.face;
-    this.applyDamage(e,6.5*(e.elementRules?enemyElementMultiplier(e,'lightning'):a.mult),(a.wind?188:142),dir,'Raijin Kōrin',0,'storm',0,{raijin:true});
+    this.applyDamage(e,6.5*dryStormScale(this,e,e.elementRules?enemyElementMultiplier(e,'lightning'):a.mult),(a.wind?188:142),dir,'Raijin Kōrin',0,'storm',0,{raijin:true});
     if(e.hp>0){
      e.move=null;e.stagger=Math.max(e.stagger,this.frame+(a.lightning?19:12));
      if(a.lightning){e.shockStart=this.frame;e.shockUntil=this.frame+15;}
@@ -6136,7 +6171,7 @@ class Glade{
    const a=stormAffinity(e),windResist=resists(e,'wind')||resists(e,'storm');
    const windWeak=!windResist&&e.weaknesses?.includes('wind')&&!charged,locked=e.tenraiShock?.until>this.frame;
    const multiplier=e.elementRules?enemyElementMultiplier(e,charged?'lightning':'wind'):charged?a.mult:windResist?.7:windWeak?1.4:1;
-   this.applyDamage(e,q.damage*multiplier,charged&&!locked&&!boss?115:0,dir,q.name,0,'storm',0,{stormArrow:true});
+   this.applyDamage(e,q.damage*dryStormScale(this,e,multiplier),charged&&!locked&&!boss?115:0,dir,q.name,0,'storm',0,{stormArrow:true});
    q.hits.add(e);
    const canFlinch=!boss&&(charged||weight!=='heavy');
    if(canFlinch&&e.hp>0&&e.frozenUntil<=this.frame){
@@ -6457,7 +6492,7 @@ class Glade{
   const step=shippuStep(m),part=m.comboIndex,a=stormAffinity(target),finisher=part===5,both=a.wind&&a.lightning;
   const force=(finisher?420:part===4?155:0)*(a.wind?1.2:1);
   const launch=finisher?(both?380:190):part===3&&a.wind?110:0;
-  if(!this.applyDamage(target,step.damage*a.mult,force,dir,step.name,launch,'storm',part,m))return;
+  if(!this.applyDamage(target,step.damage*dryStormScale(this,target,a.mult),force,dir,step.name,launch,'storm',part,m))return;
   m.contacts.add(target);
   target.move=null;
   target.stagger=Math.max(target.stagger,this.frame+step.recovery+(part<4?6:9)+(a.lightning?4:0));
@@ -6515,7 +6550,7 @@ class Glade{
   const launch=slash&&!boss?(a.wind?285:172):kick&&a.wind&&!boss?112:0;
   const knock=slash&&!boss;
   const name=dive?move.def.name:move.def.name+(kick?' · Kick':' · Slash');
-  if(!this.applyDamage(enemy,damage*a.mult,force,dir,name,launch,'storm',kick?0:1,{stormAir:true,stormAirDown:knock}))return false;
+  if(!this.applyDamage(enemy,damage*dryStormScale(this,enemy,a.mult),force,dir,name,launch,'storm',kick?0:1,{stormAir:true,stormAirDown:knock}))return false;
   const stagger=dive?(boss?0:(heavy?15:30)+(a.wind?10:0)+(a.lightning?15:0)):boss?0:kick?12:19;
   if(stagger){
    enemy.move=null;enemy.stagger=Math.max(enemy.stagger,this.frame+stagger);
@@ -6696,7 +6731,7 @@ class Glade{
  }
  tenraiHit(m,e,damage,name){
   const a=stormAffinity(e),boss=ryuhyoBoss(e),dir=Math.sign(e.x-this.p.x)||m.dir;
-  if(!this.applyDamage(e,damage*(e.elementRules?enemyElementMultiplier(e,'lightning'):a.mult),0,dir,name,0,'storm',0,{tenrai:true}))return;
+  if(!this.applyDamage(e,damage*dryStormScale(this,e,e.elementRules?enemyElementMultiplier(e,'lightning'):a.mult),0,dir,name,0,'storm',0,{tenrai:true}))return;
   this.fx('tenraiContact',e.x,enemyCenter(e),{resist:a.resist,strong:a.lightning,life:17});
   if(!m.hitstopApplied){
    m.hitstopApplied=true;this.hitstopFrames=Math.max(3,this.hitstopFrames);
@@ -7882,6 +7917,7 @@ class Glade{
   else q.life--;
  }
  updatePlayer(){
+  if(optiAmnesiaLocked(this,'dash'))this.input.run=false;
   const p=this.p,form=this.currentGem();
   if(p.hp<=0){
    p.move=null;p.leap=null;
@@ -7975,7 +8011,7 @@ class Glade{
     const speed=this.manipulation||lockedCharge?0:
      this.input.run&&!p.shield&&!(form==='normal'&&p.hienRunSpent)?352:205;
     if(this.input.x&&!(p.denkoSettleUntil>this.frame)&&!p.shield?.held&&!leap&&!this.manipulation&&(!lockedCharge||isIceArrowCharge(this.chargeGesture)||isStormArrowCharge(this.chargeGesture)))p.face=Math.sign(this.input.x);
-    const fixedJumpDirection=!this.ruins?.treetops&&!this.ruins?.volcano;
+    const fixedJumpDirection=!this.ruins?.treetops&&!this.ruins?.volcano&&!this.ruins?.jungle;
     const direction=form==='earth'&&!onFloor(p)&&fixedJumpDirection?p.earthJumpDir??0:this.input.x;
     const jumpDirection=fixedJumpDirection?leap?.dir:this.input.x;
     this.travel(p,leap?jumpDirection*(leap.form==='fire'?258:232):direction*speed*rate*(p.shield?HYOHEKI.walk:1)*(this.input.guard?.45:1));
@@ -8140,7 +8176,7 @@ class Glade{
     candidates.push({type:'oremanOre',object:enemy,x:enemy.x,y:enemy.y+115,label:'Oreman ore'});
     continue;
    }
-   if(enemy.spirit||enemy.croc||enemy.tornadoCarry||enemy.tatsumakiCarry||enemy.magneticCarry||enemy.frozenUntil>this.frame)continue;
+   if(enemy.assassin||enemy.spirit||enemy.croc||enemy.tornadoCarry||enemy.tatsumakiCarry||enemy.magneticCarry||enemy.frozenUntil>this.frame)continue;
    if(enemy.machine){
     candidates.push({type:'robot',object:enemy,x:enemy.x,y:enemyCenter(enemy),label:enemy.guardAI?.heavy?'Clockwork Heavy':'Clockwork Guard'});
     if(enemy.guardAI&&!(enemy.guardAI.jammedUntil>this.frame)){
@@ -9264,6 +9300,8 @@ class Glade{
  }
  updateDwarf(d=this.d){
   const p=this.p;
+  if(d.optiEye){updateOptiEye(this,d);return;}
+  if(d.assassin){updateFactoryAssassin(this,d);return;}
   if(d.caldera){updateCalderaBrute(this,d);return;}
   if(d.oreman){updateOreman(this,d);return;}
   if(d.flameBird){updateFlameBird(this,d);return;}
@@ -9510,8 +9548,11 @@ class Glade{
   }
  }
  tick(visualAdvanced=false){
+  const poisonedHP=this.p.poison?this.p.hp:Infinity;
   if(!visualAdvanced)this.visualFrame++;
-  this.frame++;tickMarshMotion(this);this.p.speed=0;this.t.speed=0;
+  this.frame++;
+  if(this.ruins?.jungle&&this.ruins.mud){this.ruins.tick(this);return;}
+  tickMarshMotion(this);this.p.speed=0;this.t.speed=0;
   this.d.speed=0;
   for(const enemy of this.enemies()){
    if(enemy.denjiBerserk&&enemy.denjiBerserk.until<=this.frame)this.endDenjiBerserk(enemy);
@@ -9572,7 +9613,7 @@ class Glade{
   const skaters=this.usugoriSheets.length?new Map(this.enemies().map(e=>[e,e.x])):null;
   if(!this.ruins||!this.ruins.respawn&&this.ruins.protected<=this.frame){
    this.updateJacketSwarm();this.updateTroll();this.updateDwarf();
-   for(const actor of [...this.extraMoths,...this.extraGuards,...this.extraBeetles,...this.extraJackets])this.updateDwarf(actor);
+   for(const actor of [...this.extraMoths,...this.extraGuards,...this.extraBeetles,...this.extraJackets,...(this.ruins?.optiEyes??[])])this.updateDwarf(actor);
   }
   this.updateMothClouds();this.updateOrbitingOrbs();
   if(skaters)this.updateUsugoriSheets(skaters);
@@ -9649,7 +9690,7 @@ class Glade{
   }
   this.projectiles=this.projectiles.filter(q=>q.life>0&&(q.style==='tornado'||q.kurogane&&q.actor||q.x>=0&&q.x<=WORLD&&q.y>=(this.ruins?-240:0)&&q.y<H+80));
   this.updateRingoSap();
-  if(this.ruins&&!this.ruins.treetops){
+  if(this.ruins&&!this.ruins.treetops&&!this.ruins.factory){
    const ready=!this.ruins.respawn&&this.ruins.protected<=this.frame;
    if(!this.ruins.marsh){
     tickSpiritLanterns(this);
@@ -9666,6 +9707,7 @@ class Glade{
    }
   }
   tickReinaBleed(this);
+  if(this.p.poison&&this.p.hp>poisonedHP)this.p.hp=poisonedHP;
   this.updateVortex();
   this.updateOtatsuProps();
   this.updateLooseObjects();
@@ -9724,9 +9766,13 @@ ASSETS.gems={atlas:{src:'./elemental-gems.png'}};
 ASSETS.ruinsProps={archer:{src:'./courtyard-stone-archer.png'}};
 ASSETS.marshProps=Object.fromEntries(['boat','log','stump','dock','hummock','lily','lily-plain'].map(kind=>[kind,{src:'./marsh-prop-'+kind+'.webp'}]));
 ASSETS.treetops=TREETOPS_ART;
+ASSETS.optiEye=OPTI_EYE_ART;
+ASSETS.assassin=ASSASSIN_ART;
+Object.assign(ASSETS,SNAKE_VARIANT_ART);
+ASSETS.jungle=JUNGLE_ART;
+ASSETS.factory={...FACTORY_ART,plate:{src:'assets/factory-assembly.webp'}};
 ASSETS.oreman=OREMAN_ART;
 ASSETS.caldera=CALDERA_ART;
-ASSETS.routes=routeArt;
 ASSETS.background.falls={src:'assets/sunveil-falls.webp'};
 ASSETS.volcano=VOLCANO_ART;
 ASSETS.volcanoBasalt={shelf:{src:'assets/volcano-shelf.webp'},debris:{src:'assets/volcano-boulder.webp'}};
@@ -10080,6 +10126,7 @@ function reinaHurtPose(g,form){
 }
 // Low attacks (bites, snares, sweeps, burning ground) hurt her leg; the rest her torso.
 function heroHurtZone(move,source){
+ if(source?.hurtZone)return source.hurtZone;
  if(source?.snake||source?.plant||source?.croc)return 'leg';
  return /ember|bite|trip|snare|swipe|root|sweep|stomp|sap|thrash|roll/i.test(move||'')?'leg':'torso';
 }
@@ -10109,6 +10156,14 @@ function sapStruggleTilt(g){
 }
 function heroKey(g){
  const p=g.p,m=p.move,s=p.shield,form=p.defeatForm??g.ruins?.possession?.form??p.spiritFall?.form??g.currentGem();
+ if(g.ruins?.jungle){
+  if(p.asleep?.until>g.frame)return REINA_REACTIONS[form].ground;
+  if(g.ruins.call&&!g.ruins.call.charged&&art[form]?.charge3)return 'charge3';
+  if(g.ruins.hail&&form==='ice'){
+   const age=g.frame-g.ruins.hail.at;
+   if(age<36)return age<4||age>=32?'hyoka10':'hyoka4';
+  }
+ }
  const reaction=knockdownMotion(p,g.frame);
  const possession=g.ruins?.possession;
  if(possession){
@@ -10686,7 +10741,9 @@ function heroPlacement(g,offset){
   const key=art[form][terrorHurt],mirror=p.face<0;
   return {key,pose:terrorHurt,form,placedY:y-spriteBottom(key,mirror),x,y,mirror,tilt:0,terrorHurt:true};
  }
- const sneeze=!reaction&&sneezePose(g);
+ const amnesiaAge=g.frame-(p.optiAmnesia?.at??-Infinity);
+ const amnesia=p.hp>0&&amnesiaAge<OPTI_EYE.flinch;
+ const sneeze=!reaction&&(amnesia?{headShift:4.7*Math.sin(amnesiaAge*.95)*(1-amnesiaAge/OPTI_EYE.flinch)}:sneezePose(g));
  const clutch=p.snakeBite&&g.frame-p.snakeBite.f<16&&!reaction&&!p.move;
  const consume=p.snakeCure?.source==='herb'&&g.frame-p.snakeCure.f<24&&!reaction&&!p.move;
  const wade=!reaction&&!sneeze&&!clutch&&!consume&&marshWadePose(g,form);
@@ -11888,7 +11945,7 @@ function paintMachine(c,g,t,x,y){
   (t.hurtDir||-t.face)*hurtMotion(t,g.frame)*.22:0;
  c.save();
  if(lean){
-  const mid=y-58;
+  const mid=y-58*CLOCKWORK_LIGHT_SCALE;
   c.translate(x,mid);c.rotate(lean);c.translate(-x,-mid);
  }
  if(shocked)c.filter='brightness(.45) saturate(.62)';
@@ -11917,11 +11974,11 @@ function paintMachine(c,g,t,x,y){
   }
  }
  if(shocked){
-  TorraineElementalEffects.paintLightning(c,ex,ey,x-t.face*15,y-(pose==='down'?13:72),g.visualFrame*3,.74,.92,false);
-  TorraineElementalEffects.paintLightning(c,x+t.face*13,y-(pose==='down'?15:71),sx,sy,g.visualFrame*2,.68,1,false);
+  TorraineElementalEffects.paintLightning(c,ex,ey,x-t.face*15,y-(pose==='down'?13:72)*CLOCKWORK_LIGHT_SCALE,g.visualFrame*3,.74,.92,false);
+  TorraineElementalEffects.paintLightning(c,x+t.face*13,y-(pose==='down'?15:71)*CLOCKWORK_LIGHT_SCALE,sx,sy,g.visualFrame*2,.68,1,false);
  }
  c.restore();
- const labelY=y-(pose==='down'?52:CLOCKWORK_VISUAL_HEIGHT+18);
+ const labelY=y-(pose==='down'?52*CLOCKWORK_LIGHT_SCALE:CLOCKWORK_VISUAL_HEIGHT+18);
  if(jammed)text(c,'JAMMED',x,labelY,12,'#ffc1b4','center',true);
  if(allied)text(c,'REPROGRAMMED',x,labelY,13,'#eec7ff','center',true);
  if(berserk){
@@ -11983,6 +12040,8 @@ function paintWingedEnemy(c,g,t,x,y){
  }
 }
 function paintEnemy(c,g,offset,t){
+ if(t.optiEye){paintOptiEye(c,g,offset,t);return;}
+ if(t.assassin){paintFactoryAssassin(c,g,offset,t);return;}
  if(t.caldera){paintCalderaBrute(c,g,offset,t);return;}
  if(t.oreman){paintOreman(c,g,offset,t);return;}
  if(t.terror){paintTerror(c,g,offset,t);return;}
@@ -17314,6 +17373,7 @@ function renderEnemyBehindHero(enemy,hero,heroInFront){
   Boolean(enemy.guardian)&&Math.abs(enemy.x-hero.x)<148&&Math.abs(enemy.y-hero.y)<168;
 }
 function paint(c,g,settings={}){
+ if(g.ruins?.jungle&&g.ruins.mud){c.save();paintRidgeEscape(c,g);c.restore();return;}
  const offset=g.room*W,atLake=g.room===LAKE.room;
  const atFalls=g.room===3;
  const background=(atFalls?art.background.falls:atLake?art.background.lake:art.background.panorama).image;
@@ -17362,8 +17422,12 @@ function paint(c,g,settings={}){
  c.save();
  if(shake){c.translate(W/2+shake,H/2+shake*.36);c.scale(1.012,1.012);c.translate(-W/2,-H/2);}
  const time=g.visualFrame/60;
- if(g.ruins?.volcano){
-  if(g.ruins.route)paintRoute(c,g);else paintVolcano(c,g);
+ if(g.ruins?.jungle){
+  paintJungle(c,g);
+ }else if(g.ruins?.factory){
+  paintFactory(c,g);
+ }else if(g.ruins?.volcano){
+  paintVolcano(c,g);
  }else if(g.ruins?.treetops){
   paintTreetops(c,g);
  }else if(g.ruins?.marsh){
@@ -17398,10 +17462,12 @@ function paint(c,g,settings={}){
  const heroInFront=isTenrai(g.p.move)||isStormAir(g.p.move)||isRyuhyo(g.p.move)||isIceJumpAttack(g.p.move)||Boolean(hyokaStep(g.p.move))||isKaryu(g.p.move)||Boolean(g.p.move?.counter&&isKagero(g.p.move))||Boolean(enbuStep(g.p.move))||isHyakka(g.p.move)||isShidare(g.p.move)||isTenku(g.p.move)||isHienZan(g.p.move)||isKasha(g.p.move);
  const sceneEnemies=g.ruins?.marsh?g.enemies().sort((a,b)=>(b.floorY??0)-(a.floorY??0)):g.enemies();
  const drawBehind=enemy=>g.ruins?.marsh?(enemy.floorY??0)>=(g.p.floorY??0):renderEnemyBehindHero(enemy,g.p,heroInFront);
+ const drawEnemy=enemy=>g.ruins?.jungle?
+  paintJungleEnemy(c,g,offset,enemy,()=>paintEnemy(c,g,offset,enemy)):paintEnemy(c,g,offset,enemy);
  const marshHold=g.ruins?.marsh&&colossusPinned(g);
  if(g.room===0){
   round(c,892,394,185,29,6,'#2c3b25d6');text(c,'TRAIL TO THE CLEARING  →',985,413,12,'#f8eaca','center',true);
- }else if(g.room===1)for(const enemy of sceneEnemies)if(enemy!==marshHold?.e&&drawBehind(enemy))paintRouteEnemy(c,g,offset,enemy);
+ }else if(g.room===1)for(const enemy of sceneEnemies)if(enemy!==marshHold?.e&&drawBehind(enemy))drawEnemy(enemy);
  paintRestingProps(c,g,offset);
  if(!g.ruins&&g.room===1&&g.p.x>=ARENA_END-210){
   round(c,946,394,154,29,6,'#2c3b25d6');text(c,'SUNMIRROR LAKE  →',1023,413,12,'#f8eaca','center',true);
@@ -17450,7 +17516,11 @@ function paint(c,g,settings={}){
  if(g.ruins?.possession?.e.spirit.type==='hollow'&&!g.ruins.possession.rejected){
   c.globalAlpha=.7+Math.sin(g.frame*1.12)*.19;c.filter='grayscale(.9)';
  }
- if(!colossusPinned(g))paintMarshActor(c,g,g.p,()=>paintHero(c,g,offset));
+ if(!colossusPinned(g)){
+  const drawHero=()=>paintHero(c,g,offset);
+  paintMarshActor(c,g,g.p,()=>g.ruins?.jungle?paintJungleReina(c,g,drawHero):drawHero());
+ }
+ if(g.ruins){paintSnakeWrap(c,g,offset);paintSnakeShots(c,g,offset);}
  if(g.p.ringoStuck)paintSapGrip(c,g,offset);
  if(g.p.burning)paintReinaBurn(c,g,offset);
  c.restore();
@@ -17474,14 +17544,15 @@ function paint(c,g,settings={}){
   text(c,'UP · ENTER OVERGROWN RUINS',959,261,12,'#fff0c7','center',true);
  }
 
- if(g.room===1)for(const enemy of sceneEnemies)if(enemy!==marshHold?.e&&!drawBehind(enemy))paintRouteEnemy(c,g,offset,enemy);
+ if(g.room===1)for(const enemy of sceneEnemies)if(enemy!==marshHold?.e&&!drawBehind(enemy))drawEnemy(enemy);
  if(marshHold){paintMarshColossus(c,g,offset,marshHold.e);paintColossusHold(c,g,offset,false);}
- if(g.ruins?.marsh){paintColossusHold(c,g,offset,true);paintMarshGround(c,g,offset,true);}
+ if(g.ruins?.marsh){paintColossusHold(c,g,offset,true);if(!g.ruins.jungle)paintMarshGround(c,g,offset,true);}
  else if(g.ruins?.volcano)paintSpiritFX(c,g,offset,true);
- else if(g.ruins&&!g.ruins.treetops){paintRuinsTerrain(c,g,true);paintSpiritFX(c,g,offset,true);paintGuardianExtras(c,g,offset,true);}
+ else if(g.ruins&&!g.ruins.treetops&&!g.ruins.factory){paintRuinsTerrain(c,g,true);paintSpiritFX(c,g,offset,true);paintGuardianExtras(c,g,offset,true);}
  else if(!g.ruins){paintGladeCover(c,g,offset,true);paintVoltCoverSparks(c,g,offset);}
  paintYellowPollen(c,g,offset,true);paintYellowEffects(c,g,offset);paintRingoHazards(c,g,offset,true);
  paintSneezeEffects(c,g,offset);paintSneezingCue(c,g,offset);
+ paintOptiAmnesia(c,g,offset);
  c.save();clipMarshCombat(c,g);
  paintEarthEffects(c,g,offset,true);
  effects(c,g,offset);
@@ -17574,12 +17645,15 @@ function paint(c,g,settings={}){
   }else if(flight.comboBlade)paintMagneticComboBlade(c,offset,flight);
  }
  c.restore();
+ if(g.ruins?.jungle)paintJungleFront(c,g);
  if(!g.ruins)paintGladeForeground(c,g,time);
  if(g.options.boxes)boxes(c,g,offset);
  if(g.ruins?.marsh&&g.options.marshDebug)paintMarshDebug(c,g,offset);
  else if(g.ruins?.test&&g.options.snakeDebug)paintSnakeDebug(c,g,offset);
  c.restore();
- if(g.ruins?.volcano){if(g.ruins.route)paintRouteHUD(c,g);else paintVolcanoHUD(c,g);return;}
+ if(g.ruins?.jungle){paintJungleHUD(c,g);return;}
+ if(g.ruins?.factory){paintFactoryHUD(c,g);return;}
+ if(g.ruins?.volcano){paintVolcanoHUD(c,g);return;}
  if(g.ruins?.treetops){paintTreetopsAir(c,g);paintTreetopsHUD(c,g);return;}
  if(g.ruins){if(g.ruins.marsh)paintMarshHUD(c,g);else paintRuinsHUD(c,g);return;}
  paintDenjiGlitch(c,g);
@@ -18032,7 +18106,7 @@ class DoubleTapRun{
 const $=q=>document.querySelector(q);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 const panel=$('#developer'),panelButton=$('#panel-button');
-const initial={factoryArea:0,jungleArea:0,volcanoArea:0,treetopsArea:0,marshArea:0,marshDifficulty:'normal',marshDebug:false,snakeDifficulty:'normal',snakeDebug:false,guardianPractice:'story',guardianDifficulty:'normal',guardianDebug:false,spiritPractice:'story',spiritDifficulty:'normal',spiritDebug:false,gem:'normal',gemTime:'standard',start:'entry',heroHP:false,trollHP:false,practiceEnemy:'both',ai:'live',boxes:false};
+const initial={jungleArea:0,factoryArea:0,volcanoArea:0,treetopsArea:0,marshArea:0,marshDifficulty:'normal',marshDebug:false,snakeDifficulty:'normal',snakeDebug:false,guardianPractice:'story',guardianDifficulty:'normal',guardianDebug:false,spiritPractice:'story',spiritDifficulty:'normal',spiritDebug:false,gem:'normal',gemTime:'standard',start:'entry',heroHP:false,trollHP:false,practiceEnemy:'both',ai:'live',boxes:false};
 function restore(){
  try{const values=JSON.parse(localStorage.getItem('torraine-sunny-glade-settings')??'{}');return {...initial,...values};}
  catch{return {...initial};}
@@ -18047,20 +18121,25 @@ prefs.gladeStart=gladeStarts.includes(prefs.start)?prefs.start:
 prefs.ruinsMode=ruinsStarts.includes(prefs.start)?prefs.start:
  ruinsStarts.includes(prefs.ruinsMode)?prefs.ruinsMode:'ruins-test';
 const levelLink=typeof location==='undefined'?null:new URLSearchParams(location.search).get('level');
+if(levelLink==='glade')prefs.start=prefs.gladeStart;
 if(gladeStarts.includes(levelLink))prefs.start=prefs.gladeStart=levelLink;
 if(ruinsStarts.includes(levelLink))prefs.start=prefs.ruinsMode=levelLink;
 if(['marsh','treetops','volcano','factory','jungle'].includes(levelLink))prefs.start=levelLink;
 if(levelLink==='factory'){
- const cp=Number(new URLSearchParams(location.search).get('checkpoint'));
- prefs.factoryArea=Number.isInteger(cp)&&cp>=1&&cp<=newRoutes.factory.length?cp-1:0;
-}
-if(levelLink==='jungle'){
- const cp=Number(new URLSearchParams(location.search).get('checkpoint'));
- prefs.jungleArea=Number.isInteger(cp)&&cp>=1&&cp<=newRoutes.jungle.length?cp-1:0;
+ const checkpoint=Number(new URLSearchParams(location.search).get('checkpoint')??1);
+ if(Number.isInteger(checkpoint)&&checkpoint>=1&&checkpoint<=FACTORY_AREA.length)prefs.factoryArea=checkpoint-1;
 }
 if(levelLink==='volcano'){
  const checkpoint=Number(new URLSearchParams(location.search).get('checkpoint')??1);
  if(Number.isInteger(checkpoint)&&checkpoint>=1&&checkpoint<=VOLCANO_AREAS.length)prefs.volcanoArea=checkpoint-1;
+}
+if(levelLink==='jungle'){
+ const checkpoint=Number(new URLSearchParams(location.search).get('checkpoint'));
+ if(Number.isInteger(checkpoint)&&checkpoint>=1&&checkpoint<=STORMWILD_AREAS.length)prefs.jungleArea=checkpoint-1;
+}
+if(levelLink==='marsh'){
+ const checkpoint=Number(new URLSearchParams(location.search).get('checkpoint'));
+ if(Number.isInteger(checkpoint)&&checkpoint>=1&&checkpoint<=MARSH_AREAS.length)prefs.marshArea=checkpoint-1;
 }
 if(levelLink==='treetops'){
  const checkpoint=Number(new URLSearchParams(location.search).get('checkpoint'));
@@ -18072,21 +18151,28 @@ if(['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guar
 if(!['live','idle','swing','bash','belly'].includes(prefs.ai))prefs.ai='live';
 if(!['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel','caldera','oreman'].includes(prefs.practiceEnemy))prefs.practiceEnemy='both';
 const g=new Glade(prefs);
+const inCliffs=levelLink==='duskrise';
+let cliffRun=null;
 const developerLevel=$('#developer-level'),gladeStart=$('#glade-start'),ruinsMode=$('#ruins-mode');
 const ruinsCheckpoint=$('#ruins-checkpoint'),treetopsCheckpoint=$('#treetops-checkpoint');
-const factoryCheckpoint=$('#factory-checkpoint');
-if(factoryCheckpoint?.append)for(const [index,area] of newRoutes.factory.entries()){
- const option=document.createElement('option');
- option.value=String(index);option.textContent=area.screen+' · '+area.name;
- factoryCheckpoint.append(option);
-}
+const volcanoCheckpoint=$('#volcano-checkpoint'),factoryCheckpoint=$('#factory-checkpoint');
 const jungleCheckpoint=$('#jungle-checkpoint');
-if(jungleCheckpoint?.append)for(const [index,area] of newRoutes.jungle.entries()){
+if(jungleCheckpoint?.append)for(const [index,area] of STORMWILD_AREAS.entries()){
  const option=document.createElement('option');
- option.value=String(index);option.textContent=area.screen+' · '+area.name;
+ option.value=String(index);option.textContent=(index+1)+' · '+area.name;
  jungleCheckpoint.append(option);
 }
-const volcanoCheckpoint=$('#volcano-checkpoint');
+const cliffCheckpoint=$('#cliff-checkpoint');
+if(inCliffs)for(const [index,room] of CLIFF_ROOMS.entries()){
+ const option=document.createElement('option');
+ option.value=String(index);option.textContent=(index+1)+' · '+room.name;
+ cliffCheckpoint.append(option);
+}
+if(factoryCheckpoint?.append)for(const [index,area] of FACTORY_AREA.entries()){
+ const option=document.createElement('option');
+ option.value=String(index);option.textContent=(index+1)+' · '+area.name;
+ factoryCheckpoint.append(option);
+}
 if(volcanoCheckpoint?.append)for(const [index,area] of VOLCANO_AREAS.entries()){
  const option=document.createElement('option');
  option.value=String(index);option.textContent=area.screen+' · '+area.name;
@@ -18140,7 +18226,7 @@ function updateRuinsAudio(){
  if(sakuraAudio?.state!=='running')return;
  const ruined=g.ruins,area=ruined?.areaInfo,x=g.p.x-W;
  const range=area?Math.min(Infinity,...(area.rain??[]).map(at=>Math.abs(x-at)),...(area.water??[]).map(at=>Math.abs(x-(at.x??at))+90)):Infinity;
- const volume=!area||isPaused()?0:area.arena?.16:.13*clamp(1-range/265,0,1);
+ const volume=!area||isPaused()?0:ruined.jungle?({drizzle:.085,downpour:.17,tempest:.25}[ruined.storm.state])*(ruined.sheltered(x,g.p.y)?.28:1):area.arena?.16:.13*clamp(1-range/265,0,1);
  if(volume&&!ruinsRain){
   const rate=sakuraAudio.sampleRate,buffer=sakuraAudio.createBuffer(1,rate*3,rate),samples=buffer.getChannelData(0);
   let dark=0;
@@ -18330,7 +18416,11 @@ const actions={
  resume:resumePlay,
  pause:()=>setPause(!isPaused()),
  step:()=>{if(!isPaused())setPause(true);if(ready){consumeInput();g.advance(true);refresh();paint(ctx,g);}},
- reset:()=>{pending.length=0;resetTapRuns();g.reset();refresh();},
+ reset:()=>{
+  if(inCliffs){cliffRun?.tick(0,{restart:true});}
+  else{pending.length=0;resetTapRuns();g.reset();}
+  refresh();
+ },
  spawn:()=>{g.spawnEnemies();g.log('Practice enemies reset');refresh();},
  heal:()=>{g.p.hp=g.p.max;g.p.down=g.p.stagger=0;g.p.recoil=0;g.log('Reina restored');refresh();},
  metal:()=>{
@@ -18358,7 +18448,20 @@ for(const el of panel.querySelectorAll('[data-setting]')){
  else if(value!==undefined)el.value=value;
  el.addEventListener('change',()=>{
   if(key==='level'){
+   if(inCliffs||el.value==='duskrise'){
+    if(inCliffs&&el.value==='duskrise')return;
+    const level=el.value==='ruins'?g.options.ruinsMode:el.value;
+    location.search=new URLSearchParams({level}).toString();
+    return;
+   }
    g.options.start=['marsh','treetops','volcano','factory','jungle'].includes(el.value)?el.value:el.value==='ruins'?g.options.ruinsMode:g.options.gladeStart;
+  }else if(key==='cliffArea'){
+   const index=Number(el.value);
+   if(cliffRun&&CLIFF_ROOMS[index]&&index!==cliffRun.index){
+    cliffRun.ramDefeated=cliffRun.kestrelDefeated=false;
+    cliffRun.enter(index);
+   }
+   return;
   }else if(key==='start'){
    g.options.start=g.options.gladeStart=el.value;
   }else if(key==='ruinsMode'){
@@ -18380,7 +18483,7 @@ for(const el of panel.querySelectorAll('[data-setting]')){
   if(key==='spiritPractice'&&el.value!=='story'){
    g.options.guardianPractice='story';const guardian=$('#guardian-practice');if(guardian)guardian.value='story';
   }
-  if(['level','start','ruinsMode','ruinsArea','spiritPractice','guardianPractice','guardianDifficulty','marshArea','marshDifficulty','treetopsArea','factoryArea','jungleArea','volcanoArea'].includes(key)){
+  if(['level','start','ruinsMode','ruinsArea','spiritPractice','guardianPractice','guardianDifficulty','marshArea','marshDifficulty','treetopsArea','volcanoArea','factoryArea','jungleArea'].includes(key)){
    pending.length=0;resetTapRuns();g.reset(g.options.start);
   }
   if(key==='gemTime'&&g.currentGem()!=='normal')g.activate(g.currentGem());
@@ -18412,8 +18515,8 @@ for(const button of panel.querySelectorAll('[data-dwarf]'))button.addEventListen
 });
 const gameplayKeys=new Set([...Object.keys(KEY_COMMANDS),'ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyC','KeyA','KeyD']);
 window.addEventListener('keydown',e=>{
- if(levelLink==='duskrise')return;
  if(e.code==='Escape'){e.preventDefault();if(!e.repeat){if(panel.hidden)togglePanel(true);else resumePlay();}return;}
+ if(inCliffs)return;
  if(e.code==='F3'&&g.ruins?.marsh){
   e.preventDefault();
   if(!e.repeat){g.options.marshDebug=!g.options.marshDebug;$('#marsh-debug').checked=g.options.marshDebug;}
@@ -18481,7 +18584,7 @@ function pads(time){
  }
  const note=pad?(isDualSense(pad)?'DualSense connected':'Controller connected')+(isPaused()?' · Gameplay paused':''):'Keyboard ready · DualSense optional';
  if(note!==lastPadText){$('#pad-state').textContent=note;lastPadText=note;}
- const levelName=g.ruins?(g.ruins.route==='factory'?'Factory':g.ruins.route==='jungle'?'Stormwild Jungle':g.ruins.volcano?'Volcano':g.ruins.treetops?'Treetops':g.ruins.marsh?'Mirkmire Marsh':'Overgrown Ruins'):g.room===3?'Sunveil Falls':g.room===LAKE.room?'Sunmirror Lake':'Sunny Glade';
+ const levelName=g.ruins?(g.ruins.jungle?'Stormwild Jungle':g.ruins.factory?'Factory':g.ruins.volcano?'Volcano':g.ruins.treetops?'Treetops':g.ruins.marsh?'Mirkmire Marsh':'Overgrown Ruins'):g.room===3?'Sunveil Falls':g.room===LAKE.room?'Sunmirror Lake':'Sunny Glade';
  if(levelName!==lastLevelName){
   lastLevelName=levelName;
   const heading=document.querySelector('header h1, h1');if(heading)heading.textContent=levelName;
@@ -18630,17 +18733,23 @@ function jacketFrameData(actor,frame){
  return {...idle,startup:q.tell,active:q.active,recovery:q.recovery??'—',total:q.tell+q.active+(q.recovery??0)};
 }
 function refresh(){
+ if(inCliffs){
+  developerLevel.value='duskrise';
+  if(cliffRun)cliffCheckpoint.value=String(cliffRun.index);
+  return;
+ }
  const treetops=Boolean(g.ruins?.treetops);
  const volcano=Boolean(g.ruins?.volcano);
+ const factory=Boolean(g.ruins?.factory);
  const inRuins=Boolean(g.ruins);
  const snakeDifficulty=$('#snake-difficulty');
- if(snakeDifficulty)snakeDifficulty.disabled=!g.ruins?.test||treetops||volcano;
+ if(snakeDifficulty)snakeDifficulty.disabled=!g.ruins?.test||treetops||volcano||factory;
  const snakeDebug=$('#snake-debug');
- if(snakeDebug)snakeDebug.disabled=!g.ruins?.test||treetops||volcano;
+ if(snakeDebug)snakeDebug.disabled=!g.ruins?.test||treetops||volcano||factory;
  const spiritPractice=$('#spirit-practice');
- if(spiritPractice)spiritPractice.disabled=!g.ruins?.test||treetops||volcano;
+ if(spiritPractice)spiritPractice.disabled=!g.ruins?.test||treetops||volcano||factory;
  const guardianPractice=$('#guardian-practice');
- if(guardianPractice)guardianPractice.disabled=!g.ruins?.test||treetops||volcano;
+ if(guardianPractice)guardianPractice.disabled=!g.ruins?.test||treetops||volcano||factory;
  const guardianDiagnostics=$('#guardian-diagnostics');
  if(guardianDiagnostics){
   const guardians=g.options.guardianDebug?g.ruins?.guardians.filter(e=>!e.guardian.decoy&&e.hp>0)??[]:[];
@@ -18651,17 +18760,12 @@ function refresh(){
   }).join(' | ');
  }
 
- const marsh=Boolean(g.ruins?.marsh);
- if(factoryCheckpoint){
-  factoryCheckpoint.disabled=g.ruins?.route!=='factory';
-  if(!factoryCheckpoint.disabled)factoryCheckpoint.value=String(g.ruins.area);
- }
- if(jungleCheckpoint){
-  jungleCheckpoint.disabled=g.ruins?.route!=='jungle';
-  if(!jungleCheckpoint.disabled)jungleCheckpoint.value=String(g.ruins.area);
- }
- if(volcanoCheckpoint){volcanoCheckpoint.disabled=!volcano||!!g.ruins?.route;if(volcano&&!g.ruins.route)volcanoCheckpoint.value=String(g.ruins.area);}
- if(developerLevel)developerLevel.value=g.ruins?.route??(volcano?'volcano':treetops?'treetops':marsh?'marsh':inRuins?'ruins':'glade');
+ const jungle=Boolean(g.ruins?.jungle);
+ const marsh=Boolean(g.ruins?.marsh&&!jungle);
+ if(jungleCheckpoint){jungleCheckpoint.disabled=!jungle;if(jungle)jungleCheckpoint.value=String(g.ruins.area);}
+ if(factoryCheckpoint){factoryCheckpoint.disabled=!factory;if(factory)factoryCheckpoint.value=String(g.ruins.area);}
+ if(volcanoCheckpoint){volcanoCheckpoint.disabled=!volcano;if(volcano)volcanoCheckpoint.value=String(g.ruins.area);}
+ if(developerLevel)developerLevel.value=jungle?'jungle':factory?'factory':volcano?'volcano':treetops?'treetops':marsh?'marsh':inRuins?'ruins':'glade';
  if(treetopsCheckpoint){treetopsCheckpoint.disabled=!treetops;if(treetops)treetopsCheckpoint.value=String(g.ruins.area);}
  const marshCheckpoint=$('#marsh-checkpoint'),marshDifficulty=$('#marsh-difficulty');
  if(marshCheckpoint){marshCheckpoint.disabled=!marsh;if(marsh)marshCheckpoint.value=String(g.ruins.area);}
@@ -18669,16 +18773,16 @@ function refresh(){
  const marshDebug=$('#marsh-debug');if(marshDebug)marshDebug.disabled=!marsh;
  if(gladeStart){gladeStart.disabled=inRuins;gladeStart.value=g.options.gladeStart;}
  if(ruinsMode){
-  ruinsMode.disabled=!inRuins||marsh||treetops||volcano;
+  ruinsMode.disabled=!inRuins||marsh||treetops||volcano||factory||jungle;
   ruinsMode.value=inRuins?(g.ruins.test?'ruins-test':'ruins'):g.options.ruinsMode;
  }
  if(ruinsCheckpoint){
-  ruinsCheckpoint.disabled=!g.ruins?.test||marsh||treetops||volcano;
+  ruinsCheckpoint.disabled=!g.ruins?.test||marsh||treetops||volcano||factory||jungle;
   if(g.ruins?.test)ruinsCheckpoint.value=String(g.ruins.area);
  }
  const inspector=$('#inspect');
  const dwarfOption=Array.from(inspector.options??[]).find(option=>option.value==='d');
- if(dwarfOption)dwarfOption.textContent=g.d.oreman?'Oreman':g.d.caldera?'Caldera Brute':g.d.kestrel?'Duskrise Kestrel':g.d.tree?'Ringo Oni':g.d.jacket?'Yellow Jacket':g.d.beetle?'Volt Beetle':g.d.flightHeight?'Glade Moth':g.d.machine?'Clockwork Guard':'Axe Dwarf';
+ if(dwarfOption)dwarfOption.textContent=g.d.assassin?'A-Type-900':g.d.oreman?'Oreman':g.d.caldera?'Caldera Brute':g.d.kestrel?'Duskrise Kestrel':g.d.tree?'Ringo Oni':g.d.jacket?'Yellow Jacket':g.d.beetle?'Volt Beetle':g.d.flightHeight?'Glade Moth':g.d.machine?'Clockwork Guard':'Axe Dwarf';
  const id=inspector.value,actor={t:g.t,d:g.d,p:g.p}[id];
  const data=actor.jacket?jacketFrameData(actor,g.frame):actor.beetle?beetleFrameData(actor,g.frame):labelData(actor,g.lastMove[id]);
  for(const button of panel.querySelectorAll('[data-troll]'))button.disabled=!g.hasEnemy('troll');
@@ -18715,7 +18819,7 @@ async function loadSprite(form,key){
 }
 async function loadSprites(){
  for(const form of Object.keys(ASSETS))art[form]={};
- const critical=[...Object.keys(routeArt).map(key=>["routes",key]),...Object.keys(OREMAN_ART).map(key=>['oreman',key]),...Object.keys(CALDERA_ART).map(key=>['caldera',key]),...Object.keys(VOLCANO_ART).map(key=>['volcano',key]),['volcanoBasalt','shelf'],['volcanoBasalt','debris'],...Object.keys(ASSETS.flameBird).map(key=>['flameBird',key]),...Object.keys(KESTREL_ART).map(key=>['kestrel',key]),['normal','ramSupine'],['earth','ramSupine'],...Object.keys(MOUNTAIN_RAM_ART).map(key=>['mountainRam',key]),...Object.keys(TERROR_ART).map(key=>['terror',key]),...Object.keys(TREETOPS_ART).map(key=>['treetops',key]),...Object.keys(ASSETS.marshPlants).map(k=>['marshPlants',k]),...Object.keys(ASSETS.crocodile).map(k=>['crocodile',k]),...Object.keys(ASSETS.marsh).map(k=>['marsh',k]),['normal','snakeTripGround'],...['normal','fire','ice','storm','magnetic','earth'].flatMap(form=>['Torso','Leg'].flatMap(zone=>[0,1,2].map(i=>[form,'hurt'+zone+i]))),...Object.keys(ASSETS.venomSnake).map(key=>['venomSnake',key]),...Object.keys(ASSETS.statueGuardian).map(key=>['statueGuardian',key]),...Object.keys(ASSETS.spirit).map(key=>['spirit',key]),...Object.keys(ASSETS.ruins).map(key=>['ruins',key]),['ringo','idle'],['ringo','stride'],['ringo','dazed'],['voltBeetle','idle'],['yellowJacket','idle'],['gladeCover','tree'],['gladeCover','stump'],...Object.keys(ASSETS.moth??{}).map(key=>['moth',key])];
+ const critical=[...Object.keys(JUNGLE_ART).map(key=>['jungle',key]),...Object.entries(SNAKE_VARIANT_ART).flatMap(([form,poses])=>Object.keys(poses).map(key=>[form,key])),...Object.keys(OPTI_EYE_ART).map(key=>['optiEye',key]),...Object.keys(ASSASSIN_ART).map(key=>['assassin',key]),...Object.keys(ASSETS.factory).map(key=>['factory',key]),...Object.keys(OREMAN_ART).map(key=>['oreman',key]),...Object.keys(CALDERA_ART).map(key=>['caldera',key]),...Object.keys(VOLCANO_ART).map(key=>['volcano',key]),['volcanoBasalt','shelf'],['volcanoBasalt','debris'],...Object.keys(ASSETS.flameBird).map(key=>['flameBird',key]),...Object.keys(KESTREL_ART).map(key=>['kestrel',key]),['normal','ramSupine'],['earth','ramSupine'],...Object.keys(MOUNTAIN_RAM_ART).map(key=>['mountainRam',key]),...Object.keys(TERROR_ART).map(key=>['terror',key]),...Object.keys(TREETOPS_ART).map(key=>['treetops',key]),...Object.keys(ASSETS.marshPlants).map(k=>['marshPlants',k]),...Object.keys(ASSETS.crocodile).map(k=>['crocodile',k]),...Object.keys(ASSETS.marsh).map(k=>['marsh',k]),['normal','snakeTripGround'],...['normal','fire','ice','storm','magnetic','earth'].flatMap(form=>['Torso','Leg'].flatMap(zone=>[0,1,2].map(i=>[form,'hurt'+zone+i]))),...Object.keys(ASSETS.venomSnake).map(key=>['venomSnake',key]),...Object.keys(ASSETS.statueGuardian).map(key=>['statueGuardian',key]),...Object.keys(ASSETS.spirit).map(key=>['spirit',key]),...Object.keys(ASSETS.ruins).map(key=>['ruins',key]),['ringo','idle'],['ringo','stride'],['ringo','dazed'],['voltBeetle','idle'],['yellowJacket','idle'],['gladeCover','tree'],['gladeCover','stump'],...Object.keys(ASSETS.moth??{}).map(key=>['moth',key])];
  for(const [form,pose] of Object.entries(SNEEZE_ART))critical.push([form,pose]);
  for(const pose of Object.keys(EARTH_NEW_ART))critical.push(['earth',pose]);
  for(const tile of Object.keys(ASSETS.stoneFX))critical.push(['stoneFX',tile]);
@@ -18750,7 +18854,8 @@ function loop(time){
  const keyboardX=keyboardDirection(),keyboardY=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
  g.input.x=keyboardX||pad.x;g.input.y=keyboardY||pad.y;
  g.input.teleportAim=keyboardX||keyboardY?[keyboardX,keyboardY]:pad.aim;
- g.input.run=keys.has('ShiftLeft')||keys.has('ShiftRight')||pad.run||(keyboardX?keyboardRun.running:pad.directionalRun);
+ g.input.run=!optiAmnesiaLocked(g,'dash')&&
+  (keys.has('ShiftLeft')||keys.has('ShiftRight')||pad.run||(keyboardX?keyboardRun.running:pad.directionalRun));
  g.input.guard=keys.has('KeyC')||pad.guard;g.input.jumpHeld=keys.has('Space')||pad.jumpHeld;
  while(acc>=DT){
   consumeInput();
@@ -18768,19 +18873,32 @@ function loop(time){
  requestAnimationFrame(loop);
 }
 loadSprites().then(()=>{
- if(levelLink==='duskrise'){
+ if(inCliffs){
    document.title='Duskrise Cliffs · Trouble in Torraine';
    document.querySelector('h1').textContent='Duskrise Cliffs';
    canvas.setAttribute('aria-label','Duskrise Cliffs side-scrolling playtest');
    document.querySelector('#loading').hidden=true;
-   document.querySelector('#panel-button').hidden=true;
-   document.querySelector('#pad-state').hidden=true;
+   const fieldsets=Array.from(panel.querySelectorAll('fieldset'));
+   for(const fieldset of fieldsets.slice(1))fieldset.hidden=true;
+   for(const label of fieldsets[0].querySelectorAll('label')){
+    label.hidden=!label.contains(developerLevel)&&!label.contains(cliffCheckpoint);
+   }
+   fieldsets[0].querySelector('[data-action="spawn"]').hidden=true;
+   cliffCheckpoint.disabled=false;
    document.querySelector('#duskrise-link').textContent='Return to Sunny Glade';
    document.querySelector('#duskrise-link').href='?level=glade';
    document.querySelector('.touch').innerHTML='<div><button data-cliff-key="ArrowLeft">Left</button><button data-cliff-key="ArrowRight">Right</button><button data-cliff-key="ArrowUp">Climb</button><button data-cliff-key="ArrowDown">Drop</button></div><div><button data-cliff-key="Space">Jump</button><button data-cliff-key="KeyJ">Attack</button><button data-cliff-key="KeyX">Dodge</button><button data-cliff-key="KeyE">Gale</button><button data-cliff-key="KeyR">Retry</button></div>';
-   document.querySelector('details').innerHTML='<summary>Duskrise Cliffs controls</summary><p>Move with Left/Right, A/D, the D-pad, or the left stick. Jump with Space or Circle, and press again in the air to double jump. Move into a ledge to grab it. Press Up or Jump to pull up, or Down to drop. Attack with J or Square, dodge with X or Cross, and retry with R or Options. Press Up at an outdoor entrance for Storm. Tap R2 or E on solid ground to charge and fire four gusts outdoors.</p>';
+   document.querySelector('details').innerHTML='<summary>Duskrise Cliffs controls</summary><p>Move with Left/Right, A/D, the D-pad, or the left stick. Jump with Space or Circle, and press again in the air to double jump. Move into a ledge to grab it. Press Up or Jump to pull up, or Down to drop. Attack with J or Square, dodge with X or Cross, and retry with R. Press Up at an outdoor entrance for Storm. Tap R2 or E on solid ground to charge and fire four gusts outdoors. Open the Developer panel with Esc or Options.</p>';
    const checkpoint=Number(new URLSearchParams(location.search).get('checkpoint'));
-   startDuskrise(canvas,art,sprite,Number.isInteger(checkpoint)&&checkpoint>=1&&checkpoint<=CLIFF_ROOMS.length?checkpoint-1:0);
+   cliffRun=startDuskrise(canvas,art,sprite,Number.isInteger(checkpoint)&&checkpoint>=1&&checkpoint<=CLIFF_ROOMS.length?checkpoint-1:0,{
+    isPaused,
+    menuInput(pad){
+     if(pad.options){if(panel.hidden)togglePanel(true,true);else resumePlay();}
+     else if(devFocus)padMenu(pad);
+    },
+    roomChanged:refresh
+   });
+   ready=true;refresh();void warmSprites();
    return;
  }
  paint(ctx,g);

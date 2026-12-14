@@ -495,7 +495,7 @@ function startDuskrise(canvas,assets,renderSprite,index=0,{isPaused=()=>false,me
         move:move||(Math.abs(stick)>.27?stick:0),
         jump:pressed.has('Space')||tapped(1), up:keys.has('ArrowUp')||keys.has('KeyW')||down(12),
         down:keys.has('ArrowDown')||keys.has('KeyS')||down(13), attack:pressed.has('KeyJ')||tapped(2),
-        wind:pressed.has('KeyE')||tapped(7),dodge:pressed.has('KeyX')||tapped(0),restart:pressed.has('KeyR')||tapped(9)
+        wind:pressed.has('KeyE')||tapped(7),dodge:pressed.has('KeyX')||tapped(0),restart:pressed.has('KeyR')
       });
       pressed.clear();padButtons=Array.from(pad?.buttons??[],button=>button.pressed);
       accumulator-=1/60;

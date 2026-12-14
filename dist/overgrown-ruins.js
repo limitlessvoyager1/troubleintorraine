@@ -69,7 +69,7 @@ const ruinsStanding=(a,x,y,radius=24)=>Math.abs(ruinsLocal(a.x)-x)<=radius&&Math
 const ruinsElement={fire:['fire'],ice:['ice'],storm:['storm','wind','lightning'],magnetic:['magnetic'],earth:['earth']};
 
 class RuinsRun {
- constructor(g,test){Object.assign(this,ruinsStage(test));this.enter(g,test?clamp(Number(g.options[this.route?this.route+'Area':this.volcano?'volcanoArea':this.treetops?'treetopsArea':this.marsh?'marshArea':'ruinsArea'])||0,0,this.areas.length-1):0);}
+ constructor(g,test){Object.assign(this,ruinsStage(test));this.enter(g,test?clamp(Number(g.options[this.factory?'factoryArea':this.volcano?'volcanoArea':this.treetops?'treetopsArea':this.jungle?'jungleArea':this.marsh?'marshArea':'ruinsArea'])||0,0,this.areas.length-1):0);}
  get areas(){return RUINS_AREAS;}
  get areaInfo(){return this.areas[this.area];}
  enter(g,index,entryX=72){
@@ -96,7 +96,7 @@ class RuinsRun {
   g.chargeGesture=null;g.comboLink=null;
   Object.assign(g.p,{x:ruinsWorld(entryX),y:0,floorY:0,vx:0,vy:0,recoil:0,speed:0,stagger:0,down:0,leap:null,
    move:null,coverFloor:null,face:1,double:false,gust:false,ringoStuck:null,spiritChill:0,spiritFrozen:0,spiritIceCast:null,spiritIceBuild:0,spiritFall:null,spiritResidue:null,ruinsFlinch:null,defeatAt:undefined,defeatForm:undefined,shield:null});
-  if(this.marsh||this.treetops||this.volcano){
+  if(this.marsh||this.treetops||this.volcano||this.factory){
    this.spirits=[];this.lanterns=[];this.guardians=[];
    this.crocHold=null;
    setupRuinsSnakes(g,this,index,false);
@@ -335,7 +335,7 @@ class RuinsRun {
   }
   if(p.hp<=0){this.respawn={start:g.frame,kind:'defeat',death:true,to:this.entry};return;}
   const from=p.x;
-  if(!this.crocHold&&!this.plantHold&&!this.climb(g))update();
+  if(!this.crocHold&&!this.plantHold&&!this.snakeHold&&!this.climb(g))update();
   if(this.respawn)return;
   p.x=clamp(p.x,W+35,ARENA_END-29);
   if(!guardianBlinking(g)){

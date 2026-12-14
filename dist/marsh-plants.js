@@ -129,7 +129,7 @@ function tickMarshPlant(g,e){
 }
 function hurtMarshPlant(g,e,raw,move,element){
  if(!e.hp)return false;
- const q=e.plant,amount=Math.round(raw*enemyElementMultiplier(e,element)*100)/100;
+ const q=e.plant,amount=Math.round(raw*(waterStormWeak(g,e,element)?ELEMENT_RULES.weak:enemyElementMultiplier(e,element))*100)/100;
  if(!g.options.trollHP)e.hp=Math.max(0,Math.round((e.hp-amount)*100)/100);
  if(amount>0)e.flash=g.frame+8;
  if(e.hp<=0||q.hold&&amount>0){

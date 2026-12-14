@@ -5721,7 +5721,7 @@ test('Venom stacks, slows travel, and cannot drain HP past the ten percent floor
 test('Ice hits against a low snake slow it and the third freezes it for ninety frames',()=>{
  const [g,e]=snakeEncounter();
  for(let i=0;i<3;i++)assert.equal(g.applyDamage(e,10,0,1,'Ice shockwave',0,'ice'),true);
- assert.equal(e.hp,e.max-42);
+ assert.equal(e.hp,e.max-45);
  assert.equal(e.snake.coldUntil,g.frame+120);
  assert.equal(e.snake.freezeUntil,g.frame+90);
  assert.equal(e.snake.state,'frozen');
@@ -5924,7 +5924,7 @@ test('Ambush gives 30 frames of warning and takes 18 HP on contact',()=>{
 });
 test('Wet elemental multipliers, armored back, head and frozen water interact correctly',()=>{
  const [g,e]=marshFight({x:400,enemy:620});
- for(const [type,loss] of [['normal',10],['fire',7],['ice',14],['storm',14],['earth',7]]){
+ for(const [type,loss] of [['normal',10],['fire',7],['ice',14],['storm',15],['earth',7]]){
   const hp=e.hp;assert.ok(g.applyDamage(e,10,0,1,'Head hit',0,type));assert.equal(hp-e.hp,loss);
  }
  assert.equal(e.croc.slow,g.frame+180);
@@ -6673,40 +6673,457 @@ test('Caldera Brute takes half damage from fire and 50 percent extra from ice',(
  }
 });
 
-for(const [start,count] of [['factory',5],['jungle',6]]){
- test(start+' checkpoints load, simulate and advance in order',()=>{
-  for(let i=0;i<count;i++){
-   const g=new Glade({start,[start+'Area']:i,ai:'idle'});
-   const r=g.ruins;
-   assert.equal(r.area,i);
-   assert.equal(r.route,start);
-   ticks(g,90);
-   assert.ok(g.p.hp>0);
-   const exit=()=>{g.p.x=STAGE_WIDTH+1068;g.p.y=g.p.floorY=r.areaInfo.lift?197:0;g.p.vy=0;r.tick(g,()=>{});};
-   if(r.locked(g)||r.areaInfo.lift){
-    exit();assert.equal(r.area,i);assert.equal(r.done,false);
-   }
-   for(const e of [g.d,g.t,...g.extraJackets,...r.snakes])e.hp=0;
-   if(r.areaInfo.lift)r.powered=1;
-   exit();
-   assert.equal(r.done,i===count-1);
-   assert.equal(r.area,Math.min(count-1,i+1));
-  }
- });
+const {
+ ASSASSIN_DURATION,ASSASSIN_IDLE_DELAY,ASSASSIN_MOVES,ASSASSIN_COLOR,assassinMode,startAssassinAttack,updateFactoryAssassin
+}=vm.runInNewContext('({ASSASSIN_DURATION,ASSASSIN_IDLE_DELAY,ASSASSIN_MOVES,ASSASSIN_COLOR,assassinMode,startAssassinAttack,updateFactoryAssassin})',context);
+
+function factoryFixture(form='normal'){
+ return new Glade({start:'factory',factoryArea:5,ai:'idle',gem:form,gemTime:'unlimited'});
 }
-test('both freight lifts require Storm and carry Reina to the upper platform',()=>{
- for(const factoryArea of [2,4]){
-  const g=new Glade({start:'factory',factoryArea});
-  const r=g.ruins;
-  g.p.x=STAGE_WIDTH+535;g.input.y=-1;g.tick();
-  assert.equal(r.powered,false);
-  g.input.y=0;g.tick();g.activate('storm');g.input.y=-1;g.tick();
-  assert.ok(r.powered);
-  g.input.y=0;g.p.x=STAGE_WIDTH+699;
-  ticks(g,125);
-  assert.equal(g.p.y,197);
+test('Reactor Bay boss spawns on the deck with a valid shadow and jump origin',()=>{
+ const g=factoryFixture();
+ assert.equal(g.d.floorY,0);
+ assert.equal(g.d.y,g.d.floorY);
+ ticks(g,110);
+ assert.equal(g.d.floorY,0);
+});
+test('A-Type-900 starts white and adapts to a hit for exactly 15 seconds without refreshing',()=>{
+ for(const [attack,mode,opposite] of [['normal','physical','ice'],['ice','elemental','normal']]){
+  const g=factoryFixture(),e=g.d,hit=(element)=>g.applyDamage(e,10,0,1,'Adaptation probe',0,element);
+  assert.equal(assassinMode(g,e),'neutral');
+  assert.equal(ASSASSIN_COLOR.neutral,'#f4fbff');
+  assert.equal(hit(attack),true);
+  assert.equal(e.max-e.hp,10);
+  assert.equal(assassinMode(g,e),mode);
+  const until=e.assassin.until;
+  assert.equal(until-g.frame,ASSASSIN_DURATION);
+  assert.equal(hit(attack),false);
+  assert.equal(e.max-e.hp,10);
+  assert.equal(hit(opposite),true);
+  assert.equal(e.max-e.hp,25);
+  assert.equal(e.assassin.until,until);
+  g.frame=until-1;assert.equal(hit(attack),false);
+  g.frame=until;updateFactoryAssassin(g,e);
+  assert.equal(assassinMode(g,e),'neutral');
+  assert.equal(e.assassin.idleAt,g.frame+ASSASSIN_IDLE_DELAY);
+  assert.equal(hit(opposite),true);
+  assert.notEqual(assassinMode(g,e),mode);
  }
 });
+test('A-Type-900 auto-selects an immunity after a white interval and red blocks freeze',()=>{
+ const g=factoryFixture(),e=g.d;
+ g.frame=ASSASSIN_IDLE_DELAY-1;updateFactoryAssassin(g,e);
+ assert.equal(assassinMode(g,e),'neutral');
+ g.frame++;updateFactoryAssassin(g,e);
+ assert(['physical','elemental'].includes(assassinMode(g,e)));
+ g.frame=e.assassin.until;updateFactoryAssassin(g,e);
+ assert.equal(assassinMode(g,e),'neutral');
+ g.applyDamage(e,12,0,1,'Ice test',0,'ice');
+ g.applyIceFreeze(e,180,{});
+ assert.equal(assassinMode(g,e),'elemental');
+ assert(!(e.frozenUntil>g.frame));
+ assert.equal(ASSASSIN_COLOR.elemental,'#ff342c');
+ assert.equal(ASSASSIN_COLOR.physical,'#ffe042');
+});
+
+test('A-Type-900 yellow accelerates and strengthens the physical moves; red unlocks elemental moves',()=>{
+ function swing(yellow){
+  const g=factoryFixture(),e=g.d;
+  g.p.x=e.x-98;
+  if(yellow)g.applyDamage(e,1,0,1,'Physical test',0,'normal');
+  const move=startAssassinAttack(g,e,'thrust');
+  ticks(g,move.tell+5);
+  assert(g.p.hp<g.p.max);
+  return [move.tell,g.p.max-g.p.hp];
+ }
+ const neutral=swing(false),yellow=swing(true);
+ assert(yellow[0]<neutral[0]);assert(yellow[1]>neutral[1]);
+ const g=factoryFixture(),e=g.d;
+ for(const id of ['fireball','icebeam','taser','magnet','punch'])assert.equal(startAssassinAttack(g,e,id),undefined);
+ g.applyDamage(e,1,0,1,'Ice test',0,'ice');
+ for(const id of ['fireball','icebeam','taser','magnet','punch']){
+  assert(startAssassinAttack(g,e,id));e.assassin.move=null;
+ }
+});
+test('Factory Assassin lands its gun, elemental attacks and tracking punch',()=>{
+ for(const [id,gap] of Object.entries({dash:215,spin:100,spray:340,shotgun:156,fireball:285,icebeam:340,taser:280,magnet:320,punch:380})){
+  const g=factoryFixture(),e=g.d;g.p.x=e.x-gap;
+  if(ASSASSIN_MOVES[id].element)g.applyDamage(e,1,0,1,'Ice test',0,'ice');
+  const m=startAssassinAttack(g,e,id);
+  if(id==='punch'){
+   ticks(g,m.tell+20);g.p.x+=120;
+   ticks(g,28);
+   assert(m.impact!==undefined);
+   assert(Math.abs(e.x-g.p.x)<182,id);
+  }else ticks(g,m.tell+95);
+  assert(g.p.hp<g.p.max,id);
+  if(id==='taser'||id==='spin'){
+   assert(g.timeline.filter(event=>event.move?.includes(ASSASSIN_MOVES[id].label)).length>=2);
+  }
+  if(id==='magnet')assert(g.p.stagger>m.at+m.tell+45);
+ }
+});
+
+test('Factory stations switch between physical and elemental attacks during the encounter',()=>{
+ const g=factoryFixture(),e=g.d,W=1120;
+ g.p.x=W+320;g.input.y=-1;g.tick();
+ assert.equal(g.currentGem(),'ice');
+ g.input.y=0;g.tick();
+ g.p.x=W+190;g.input.y=-1;g.tick();
+ assert.equal(g.currentGem(),'normal');
+ assert.equal(g.d,e);
+});
+
+test('Factory Clockworks and Opti-eye hold the Sorting Bay entrance until all are defeated',()=>{
+ const g=new Glade({start:'factory',ai:'idle'});
+ const guard=g.d,[heavy]=g.extraGuards,[eye]=g.ruins.optiEyes;
+ assert(guard.guardAI&&!guard.guardAI.heavy);
+ assert(heavy.guardAI.heavy);
+ assert.deepEqual(Array.from(g.encounterEnemies()),[guard,heavy,eye]);
+ g.p.x=1120+1060;
+ g.tick();
+ assert.equal(g.ruins.area,0);
+ guard.hp=0;g.tick();
+ assert.equal(g.ruins.area,0);
+ heavy.hp=0;g.tick();
+ assert.equal(g.ruins.area,0);
+ eye.hp=0;g.tick();
+ assert.equal(g.ruins.area,1);
+ assert.equal(g.ruins.areaInfo.name,'Sorting Bay');
+ assert.equal(g.extraGuards.length,0);
+});
+
+test('Canopy Approach adds a Kestrel without replacing Crown Crossing, and Volcano spawns a Fire Spirit',()=>{
+ const canopy=new Glade({start:'treetops',ai:'idle'});
+ assert(canopy.encounterEnemies().some(e=>e.kestrel));
+ const bird=canopy.d;
+ assert(bird.y>canopy.ruins.kestrelPlatformFloor(bird.x,bird.y));
+ canopy.ruins.enter(canopy,2);
+ assert(!canopy.encounterEnemies().some(e=>e.kestrel));
+ assert(canopy.ruins.terrorEnemies.some(e=>e.terror.mounted));
+ const volcano=new Glade({start:'volcano',volcanoArea:3,ai:'idle'});
+ assert.equal(volcano.ruins.areaInfo.name,'Obsidian Hollow');
+ assert(volcano.encounterEnemies().some(e=>e.spirit?.type==='fire'));
+});
+
+const {
+ OPTI_EYE,OPTI_ATTACKS,startOptiEyeMove,optiEyePose,optiEyePlan,applyOptiAmnesia,optiAmnesiaLocked
+}=vm.runInNewContext('({OPTI_EYE,OPTI_ATTACKS,startOptiEyeMove,optiEyePose,optiEyePlan,applyOptiAmnesia,optiAmnesiaLocked})',context);
+
+function optiFixture(){
+ const g=new Glade({start:'factory',ai:'idle',gem:'normal'});
+ g.d.hp=0;g.extraGuards[0].hp=0;
+ const [e]=g.ruins.optiEyes;
+ return {g,e};
+}
+test('Opti-eye telegraphs laser, accepts bonus damage only open, and hits after startup',()=>{
+ const {g,e}=optiFixture();
+ g.p.x=e.x-265;
+ const strike=(element)=>g.applyDamage(e,8,0,1,'Damage check',0,element);
+ assert.equal(optiEyePose(g,e),'idle');
+ strike('storm');assert.equal(e.hp,e.max-8);
+ startOptiEyeMove(g,e,'laser');
+ ticks(g,OPTI_ATTACKS.laser.tell-1);
+ assert.equal(optiEyePose(g,e),'open');
+ assert.equal(g.p.hp,g.p.max);
+ strike('normal');assert.equal(e.hp,e.max-18);
+ strike('magnetic');assert.equal(e.hp,e.max-33);
+ ticks(g,8);assert(g.p.hp<g.p.max);
+});
+test('Opti-eye blocks only from the front and requires enough rear damage to cancel repair',()=>{
+ const {g,e}=optiFixture();
+ g.p.x=e.x-340;e.hp=32;
+ assert.equal(optiEyePlan(g,e),'repair');
+ const m=startOptiEyeMove(g,e,'repair');
+ const hit=(dir,amount)=>g.applyDamage(e,amount,0,dir,'Shield check',0,'normal');
+ assert.equal(optiEyePose(g,e),'closed');
+ ticks(g,20);assert(e.hp>32);
+ assert.equal(hit(1,10),false);
+ assert.equal(hit(-1,11),true);assert.equal(e.optiEye.move,m);
+ assert.equal(hit(-1,9),true);assert.equal(e.optiEye.move,null);
+});
+test('Opti-eye amnesia connects, locks supported controls, and expires',()=>{
+ const {g,e}=optiFixture();g.p.x=e.x-250;
+ const move=startOptiEyeMove(g,e,'amnesia');
+ ticks(g,move.at+OPTI_ATTACKS.amnesia.tell+8);
+ const a=g.p.optiAmnesia;assert(a);assert(a.until-a.at===OPTI_EYE.amnesia);
+ for(const [lock,command] of [['combo','attack'],['dodge','dodge'],['special','special']]){
+  g.p.move=null;g.input.x=0;g.input.run=false;
+  applyOptiAmnesia(g,lock);g.frame+=OPTI_EYE.flinch;
+  g.command(command);assert.equal(g.p.move,null,lock);
+ }
+ applyOptiAmnesia(g,'dash');g.frame+=OPTI_EYE.flinch;
+ g.input.run=true;g.updatePlayer();assert(!g.input.run);
+ applyOptiAmnesia(g,'items');g.frame+=OPTI_EYE.flinch;
+ g.p.x=1120+320;g.input.y=-1;g.tick();
+ assert.equal(g.currentGem(),'normal');
+ g.input.y=0;g.tick();
+ g.frame=g.p.optiAmnesia.until;
+ assert(!optiAmnesiaLocked(g,'items'));
+ g.input.y=-1;g.tick();assert.equal(g.currentGem(),'ice');
+});
+test('Opti-eye sweeps through the player, then holds still with its rear exposed',()=>{
+ const {g,e}=optiFixture();g.p.x=e.x-225;
+ const m=startOptiEyeMove(g,e,'sweep');
+ ticks(g,OPTI_ATTACKS.sweep.tell+OPTI_ATTACKS.sweep.active+14);
+ assert(g.p.hp<g.p.max);
+ assert.equal(optiEyePose(g,e),'closed');
+ assert.equal(e.optiEye.move,m);
+ assert.equal(e.y,116);
+ const {x,y}=e;ticks(g,14);assert.deepEqual([e.x,e.y],[x,y]);
+ assert.equal(g.applyDamage(e,6,0,e.face,'Rear check',0,'normal'),true);
+});
+
+test('Factory conveyors carry grounded Reina either way and release her in midair',()=>{
+ const g=new Glade({start:'factory',factoryArea:1,ai:'idle'});
+ const place=(x,y)=>Object.assign(g.p,{x:1120+x,y,floorY:y,vy:0,recoil:0});
+ place(351,0);g.tick();assert(g.p.x>1471);
+ place(550,200);g.tick();assert(g.p.x<1670);
+ place(550,260);g.tick();assert.equal(g.p.x,1670);
+});
+
+test('Both Factory lifts accept Storm R2, carry Reina, and open the next checkpoint',()=>{
+ for(const [area,terminal,board,top] of [[2,435,518,225],[4,670,744,163]]){
+  const g=new Glade({start:'factory',factoryArea:area,ai:'idle',gemTime:'unlimited'});
+  const place=(x,y)=>Object.assign(g.p,{x:1120+x,y,floorY:y,vy:0,recoil:0});
+  place(1062,top);g.tick();assert.equal(g.ruins.area,area);
+  place(terminal,0);tap(g,'unique');assert.equal(g.ruins.lift.powerAt,null);
+  g.activate('storm');tap(g,'unique');assert.equal(g.ruins.lift.powerAt,g.frame);
+  place(board,0);ticks(g,200);
+  assert.equal(g.ruins.lift.top,top);
+  assert.equal(g.p.y,top);
+  place(1062,top);g.tick();assert.equal(g.ruins.area,area+1);
+  if(area===4)assert(g.d.assassin);
+ }
+});
+
+test('Factory hazards hit on their active frames and live wiring spares Storm Form',()=>{
+ const stage=(area,form='normal')=>new Glade({start:'factory',factoryArea:area,ai:'idle',gem:form,gemTime:'unlimited'});
+ const sort=stage(1);ticks(sort,37);sort.p.x=1120+313;
+ sort.tick();assert.equal(sort.p.hp,100);
+ sort.tick();assert(sort.p.hp<100);
+ for(const form of ['normal','storm']){
+  const g=stage(3,form);g.p.x=1120+410;g.tick();
+  assert.equal(g.p.hp,form==='storm'?100:92);
+ }
+ for(const [x,wait] of [[544,52],[900,198]]){
+  const g=stage(3);g.p.x=1120+x;ticks(g,wait-1);
+  assert.equal(g.p.hp,100);
+  g.tick();assert(g.p.hp<100);
+ }
+ const g=stage(3);Object.assign(g.p,{x:1120+544,y:179,floorY:179});
+ ticks(g,54);assert.equal(g.p.hp,100);
+});
+
+const variantAPI=vm.runInNewContext('({makeSnakeVariant,chooseSnakeVariantMove,snakeSpec,releaseSnakeHold,waterStormWeak})',context);
+function variantEncounter(type,x=900,gap=95){
+ const [g]=marshFight({area:1,x});
+ g.options.ai='idle';
+ g.ruins.plants=[];g.ruins.colossi=[];g.ruins.platforms=[];g.ruins.snakeDrops=[];
+ const e=variantAPI.makeSnakeVariant(g,type,MARSH_W+x-gap);
+ e.snake.up=true;e.snake.canAttack=0;e.snake.state='upright';
+ g.ruins.snakes=[e];return [g,e];
+}
+test('Poison Spitter is larger than Venom Snake, coils before shooting, and can bite or whip',()=>{
+ const [g,e]=variantEncounter('spitter',919,249);
+ assert(variantAPI.snakeSpec(e).height>119);
+ assert.equal(variantAPI.chooseSnakeVariantMove(g,e,249),'spit');
+ assert(startSnakeAttack(g,e,'spit'));marshTicks(g,36);
+ assert.equal(g.ruins.snakeShots.length,0);
+ g.tick();assert.equal(g.ruins.snakeShots.length,1);
+ marshTicks(g,30);assert.equal(g.p.hp,94);assert.equal(g.p.snakeVenom?.stacks,1);
+ for(const [id,loss,gap] of [['bite',7,92],['whip',8,127]]){
+  const [b,s]=variantEncounter('spitter',938,gap);
+  assert(startSnakeAttack(b,s,id));marshTicks(b,variantAPI.snakeSpec(s).moves[id].tell+1);
+  assert.equal(b.p.hp,100-loss);
+ }
+});
+test('Constrictor bites and slams, holds and squeezes, then releases immediately at the Ice Stone',()=>{
+ for(const [id,loss,gap] of [['bite',11,119],['slam',17,180]]){
+  const [b,s]=variantEncounter('constrictor',980,gap);
+  assert(startSnakeAttack(b,s,id));marshTicks(b,variantAPI.snakeSpec(s).moves[id].tell+1);
+  assert.equal(b.p.hp,100-loss);
+ }
+ const [g,e]=variantEncounter('constrictor',912,109);
+ assert(startSnakeAttack(g,e,'grab'));marshTicks(g,27);
+ assert.equal(g.ruins.snakeHold?.e,e);assert.equal(g.p.hp,96);
+ g.input.x=1;const x=g.p.x;
+ marshTicks(g,33);assert.equal(g.p.x,x);assert.equal(g.p.hp,87);
+ const hp=e.hp;g.input.y=-1;g.tick();
+ assert.equal(g.currentGem(),'ice');assert.equal(g.ruins.snakeHold,null);assert.equal(e.hp,hp-27);
+ e.snake.attack=null;e.stagger=0;e.down=0;e.snake.canAttack=0;e.snake.ready={};e.snake.up=true;e.snake.state='upright';
+ assert.equal(startSnakeAttack(g,e,'grab'),false);
+ assert.notEqual(variantAPI.chooseSnakeVariantMove(g,e,110),'grab');
+});
+test('The snakes share +50% Ice weakness and Storm weakness applies only while touching water',()=>{
+ const [g,e]=variantEncounter('spitter',930,100);
+ for(const kind of ['spitter','constrictor']){
+  const s=variantAPI.makeSnakeVariant(g,kind,MARSH_W+840);
+  s.snake.up=true;g.ruins.snakes=[s];
+  let hp=s.hp;
+  assert(g.applyDamage(s,10,0,1,'Ice wave',0,'ice',0,{snakeLow:true}));
+  assert.equal(hp-s.hp,15);
+  s.snake.up=true;hp=s.hp;
+  assert(g.applyDamage(s,10,0,1,'Storm test',0,'storm'));
+  assert.equal(hp-s.hp,15);
+  s.y=120;s.snake.up=true;hp=s.hp;
+  assert(g.applyDamage(s,10,0,1,'Storm test',0,'storm'));
+  assert.equal(hp-s.hp,10);
+ }
+ assert(variantAPI.waterStormWeak(g,e,'lightning'));
+});
+
+const {STORMWILD_AREAS,jungleLightAt}=vm.runInNewContext('({STORMWILD_AREAS,jungleLightAt})',context);
+function jungleFixture(area=0,form='normal'){
+ const g=new Glade({start:'jungle',jungleArea:area,gem:form,gemTime:'unlimited',ai:'idle'});
+ const r=g.ruins;
+ r.storm.nextStrike=Infinity;r.storm.nextFlash=Infinity;r.storm.gustAt=Infinity;
+ return {g,r};
+}
+function junglePlace(g,x,y=0){
+ Object.assign(g.p,{x:MARSH_W+x,y,floorY:y,vy:0,recoil:0,speed:0,move:null,stagger:0,down:0});
+}
+test('Stormwild loads all thirteen checkpoints and places the requested encounters',()=>{
+ const kinds=new Set();
+ for(let i=0;i<STORMWILD_AREAS.length;i++){
+  const {g,r}=jungleFixture(i);
+  assert.equal(r.area,i);assert(r.jungle);
+  assert.equal(r.areaInfo.upper.length,[0,5].includes(i)?3:0);
+  for(const e of g.encounterEnemies()){
+   kinds.add(e.snake?.variant??(e.jacket?'jacket':e.croc?'croc':e.plant?.variety??e.kind));
+  }
+  g.tick();
+ }
+ for(const kind of ['spitter','constrictor','croc','jacket','carnivorous','poisonous'])assert(kinds.has(kind),kind);
+});
+test("Thunder Rapids has only rocks in the channel and ordinary exits need no platforms",()=>{
+ const {g:river, r:trail}=jungleFixture(2,"ice");
+ junglePlace(river,176);tap(river,"unique");
+ assert.deepEqual(Array.from(trail.solids(river).filter(s=>s.kind!=="stone"),s=>s.kind),Array(5).fill("stepStone"));
+ for(let index=0;index<11;index++){
+  if(index===4)continue;
+  const {g,r}=jungleFixture(index);
+  junglePlace(g,1059);g.tick();
+  assert(index===10?r.done:r.area===index+1);
+ }
+});
+test('Stormwild leaf mats give way after eight frames and the shallow pit costs 25 HP',()=>{
+ const {g,r}=jungleFixture();junglePlace(g,338);
+ g.tick();const at=r.pits[0].at;assert.equal(at,g.frame);
+ assert(r.solids(g).includes(r.pits[0].mat));
+ ticks(g,7);assert(r.solids(g).includes(r.pits[0].mat));
+ g.tick();assert(!r.solids(g).includes(r.pits[0].mat));
+ ticks(g,27);
+ assert.equal(g.p.hp,75);assert(r.respawn?.to.x<MARSH_W+290);
+});
+test('Stormwild pressure plate gives a 30-frame tell before the 18 HP log hit',()=>{
+ const {g,r}=jungleFixture(1);junglePlace(g,308);
+ g.tick();assert.equal(r.logs[0].at-g.frame,30);
+ junglePlace(g,365);ticks(g,29);assert.equal(g.p.hp,100);
+ g.tick();assert.equal(g.p.hp,82);
+});
+test('Stormwild quicksand kills at full depth, and jumps or Earth R2 let Reina escape',()=>{
+ const still=jungleFixture(3);
+ junglePlace(still.g,341);ticks(still.g,239);
+ assert.equal(still.g.p.hp,100);
+ still.g.tick();assert(still.r.respawn?.death);
+ const escape=jungleFixture(3);
+ junglePlace(escape.g,341);ticks(escape.g,60);
+ for(let i=0;i<4;i++){tap(escape.g,'jump');escape.g.tick();}
+ assert(!escape.g.p.sinking&&escape.g.p.hp===100);
+ const earth=jungleFixture(3,'earth');
+ junglePlace(earth.g,341);ticks(earth.g,3);tap(earth.g,'unique');
+ assert(earth.r.sands[0].stone>earth.g.frame);assert.equal(earth.g.p.sinking,null);
+});
+test('Dreamcap sleep gives a wake-up window that responds to repeated inputs',()=>{
+ const {g,r}=jungleFixture(3);junglePlace(g,470);
+ ticks(g,31);assert(g.p.asleep);
+ const until=g.p.asleep.until;
+ for(let i=0;i<10;i++)tap(g,'attack');
+ assert(g.p.asleep.until<until);
+ ticks(g,75);assert.equal(g.p.asleep,null);
+});
+test('Hailfall spends fifteen Ice energy outdoors and leaves energy untouched under cover',()=>{
+ const {g,r}=jungleFixture(0,'ice');
+ junglePlace(g,85);tap(g,'unique');assert.equal(g.p.iceEnergy,100);assert.equal(r.hail,null);
+ junglePlace(g,580);g.p.face=1;const e=r.snakes[0];e.x=MARSH_W+742;e.snake.up=true;
+ tap(g,'unique');assert.equal(g.p.iceEnergy,85);assert.equal(r.hailReady,360);
+ ticks(g,31);assert.equal(r.hail.hits.length,0);ticks(g,29);assert(e.hp<e.max);assert(e.deepIceSlowUntil>g.frame);
+ assert.deepEqual(Array.from(r.hail.hits,hit=>hit.at),[32,40,48,56]);
+});
+test('Heaven’s Call charges at frame forty, can be interrupted for free and refuels near a strike',()=>{
+ const {g,r}=jungleFixture(10,'storm');junglePlace(g,429);
+ g.actionInput('unique',true);ticks(g,39);
+ assert.equal(g.p.stormEnergy,100);assert.equal(r.call.charged,false);
+ g.tick();assert(g.p.stormEnergy<=81);assert.equal(r.call.charged,40);
+ g.actionInput('unique',false);
+ assert(!r.call);assert.equal(r.stormFx.at(-1).kind,'ring');
+ assert.equal(r.callReady,g.frame+480);
+ const cancel=jungleFixture(10,'storm');
+ junglePlace(cancel.g,429);cancel.g.actionInput('unique',true);ticks(cancel.g,10);
+ cancel.g.applyDamage('hero',4,0,-1,'Test hit',0,'normal');cancel.g.tick();
+ assert.equal(cancel.r.call,null);assert.equal(cancel.g.p.stormEnergy,100);
+ cancel.g.p.stormEnergy=51;
+ cancel.r.storm.strike={x:429,y:0,at:cancel.g.frame+1};cancel.g.tick();
+ assert.equal(cancel.g.p.hp,96);assert.equal(cancel.g.p.stormEnergy,66);
+});
+test('Snare Hollow’s low canopy hides enemies away from light and reveals them for six flash frames',()=>{
+ const {g,r}=jungleFixture(1);
+ assert(jungleLightAt(g,420,0)<.06);
+ assert.equal(jungleLightAt(g,322,0),1);
+ assert.equal(jungleLightAt(g,420,140),1);
+ r.storm.flashAt=g.frame;ticks(g,5);assert.equal(jungleLightAt(g,420,0),1);
+ g.tick();assert(jungleLightAt(g,420,0)<.06);
+ g.activate('fire');junglePlace(g,385);assert.equal(jungleLightAt(g,420,0),1);
+});
+test('Ridge collapse locks movement, then the mud kills idle and walking players until a manual retry',()=>{
+ for(const direction of [0,1]){
+  const {g,r}=jungleFixture(4);
+  g.input.x=direction;
+  ticks(g,205);assert.equal(r.mud.phase,'ridge');assert.equal(r.mud.x,340);
+  ticks(g,175);assert.equal(r.mud.phase,'over');assert.equal(g.p.hp,0);
+  assert.match(r.mud.reason,/mudslide/);assert(!r.respawn);
+  ticks(g,200);assert.equal(r.mud.phase,'over');
+  tap(g,'jump');assert.equal(r.mud.phase,'ready');assert.equal(g.p.hp,100);
+ }
+});
+test('Thirteen timed jumps escape both climbs, both drops and the ravine in every form',()=>{
+ for(const form of ['normal','ice','storm','fire','earth','magnetic']){
+  const {g,r}=jungleFixture(4,form),m=r.mud;
+  g.input.x=1;g.input.run=true;
+  const steps=[510,934,1330,1655,2570,3040,3500,3830,4760,5200,5660,6080,6550];
+  const heights=new Set();
+  for(let f=0;f<1350&&m.phase!=='spill';f++){
+   if(m.grounded&&m.x>=steps[0]){heights.add(g.p.y);steps.shift();tap(g,'jump');}
+   g.tick();
+  }
+  assert.equal(m.phase,'spill',form);assert.equal(steps.length,0);
+  assert(heights.has(94)&&heights.has(98));assert.equal(g.p.hp,100);
+  g.input.x=0;ticks(g,450);assert.equal(m.phase,'safe');assert(r.slideSafe);
+  assert.equal(g.p.hp,100);assert.equal(r.area,4);
+  g.input.x=1;ticks(g,90);assert.equal(r.area,5);assert.equal(r.mud,null);
+ }
+});
+test('Chase hazards have independent collisions and quicksand can be jumped out of',()=>{
+ for(const [x,y,reason] of [[1070,0,'ravine'],[3200,0,'spikes'],[635,0,'damage'],[2360,94,'damage'],[2710,0,'sand']]){
+  const {g,r}=jungleFixture(4),m=r.mud;
+  m.setPhase('run');m.x=x;g.p.y=y;g.p.vy=0;ticks(g,20);
+  if(reason==='damage')assert.equal(g.p.hp,82);
+  else if(reason==='sand'){assert(m.silt);tap(g,'jump');g.tick();assert(g.p.y>0&&!m.silt);}
+  else assert(m.reason.includes(reason));
+ }
+});
+test('Sinking Basin quicksand accepts Earth and both new forest rooms have clear visibility',()=>{
+ for(const i of [5,6]){
+  const {g,r}=jungleFixture(i,'earth');
+  assert.equal(jungleLightAt(g,410,0),1);assert(r.areaInfo.deep);
+  if(i===6){
+   junglePlace(g,355);ticks(g,12);assert(g.p.sinking);
+   tap(g,'unique');assert(r.sands[0].stone>g.frame);
+  }
+ }
+});
+
 
 test('Embervein Passage links Obsidian Hollow to Escape Vent with a flat walk',()=>{
  const g=new Glade({start:'volcano',volcanoArea:3,ai:'idle'});
@@ -6835,4 +7252,99 @@ test('Orchid Falls has an open gap and Lantern Village shelters grounded players
  ticks(g,121);
  assert.equal(g.ruins.wind.strength,-1);
  assert.equal(g.p.x,x);
+});
+test('Stormwild sky channels advance independently from targeted strikes',()=>{
+ assert.equal(STORMWILD_AREAS.length,13);
+ for(let i of [0,1,2,3,5,6,7,8,9,10,11,12]){
+  const g=new Glade({start:'jungle',jungleArea:i,ai:'idle'});
+  const s=g.ruins.storm;
+  ticks(g,s.nextFlash-g.frame);
+  assert.equal(s.skyAt,g.frame);
+  assert.equal(s.strike,null);
+  assert.equal(s.flashAt,g.frame);
+  assert.ok(s.nextFlash>g.frame+32);
+ }
+});
+test('Lightning branches stay fixed between frames and terminate on the target',()=>{
+ const channel=vm.runInNewContext('jungleChannel',context);
+ const points=channel(195,-8,427,477,410,64);
+ assert.deepEqual(points,channel(195,-8,427,477,410,64));
+ assert.notDeepEqual(points,channel(195,-8,427,477,411,64));
+ assert.equal(points.at(-1)[0],427);assert.equal(points.at(-1)[1],477);
+});
+test('The escape is 25 percent longer and the slide overtakes sprint speed halfway',()=>{
+ const course=vm.runInNewContext('RIDGE',context);
+ assert.equal(course.bank-course.start,1.25*(5550-340));
+ const {g,r}=jungleFixture(4),m=r.mud;
+ m.setPhase('run');m.x=(course.start+course.bank)/2-1;
+ g.tick();assert(!m.surging);const slow=m.front-104;
+ m.x++;const at=m.front;g.tick();assert(m.surging);
+ assert(slow<course.run/60&&m.front-at>course.run/60);
+});
+test('A breaker lifts Reina off the second rock and the current carries her downstream',()=>{
+ const {g,r}=jungleFixture(2);junglePlace(g,445,52);r.rapidRandom=()=>.2;
+ ticks(g,78);assert(!r.riverRide);ticks(g,6);assert(r.riverRide);
+ assert.equal(r.waveHit,0);assert(g.p.y<0);const x=g.p.x;
+ ticks(g,14);assert(g.p.x>x+50);ticks(g,44);assert(r.respawn);
+ assert.equal(r.respawn.to.x,MARSH_W+445);
+});
+test('Timed jumps land on all five stones and clear the breaker with the crocodile active',()=>{
+ const g=new Glade({start:'jungle',jungleArea:2,ai:'live'}),r=g.ruins;
+ const marks=[182,319,445,570,695,824],landed=new Set();
+ const draws=[.35,.86,.25,.44,.8];r.rapidRandom=()=>draws.shift()??.5;
+ for(let i=0;i<300;i++){
+  const x=g.p.x-MARSH_W;
+  g.input.x=x<1010?1:0;
+  if(g.p.y===g.p.floorY&&!g.p.leap){
+   for(const [cx,w,y] of r.areaInfo.river.stones)if(Math.abs(x-cx)<=w/2&&g.p.y===y)landed.add(cx);
+   if(x>=marks[0]){tap(g,'jump');marks.shift();}
+  }
+  g.advance();assert(!r.riverRide&&!r.respawn);
+ }
+ assert.equal(landed.size,5);assert(g.p.x-MARSH_W>935);
+});
+test('Breakers are triggered on approach, warned for 42 ticks and grouped into one to three waves',()=>{
+ const {rapidWaves}=vm.runInNewContext('({rapidWaves})',context);
+ for(const [draw,count] of [[.05,1],[.48,2],[.98,3]]){
+  const {g,r}=jungleFixture(2);
+  r.rapidRandom=()=>draw;
+  ticks(g,180);assert.equal(r.breakers.length,0);
+  junglePlace(g,175);ticks(g,1+Math.floor(draw*46));
+  assert.equal(r.breakers.length,count);assert.equal(r.breakers[0].at-g.frame,42);
+  const queue=r.breakers;
+  for(const [i,w] of queue.entries()){
+   if(i)assert.ok(w.at-queue[i-1].at>=56&&w.at-queue[i-1].at<80);
+   assert(!rapidWaves(r,w.at-1)[i].active);
+   assert(rapidWaves(r,w.at)[i].active);
+  }
+  const next=r.nextSet;ticks(g,next-g.frame);assert.equal(r.breakers[0].id,count);
+ }
+});
+test('The two forest forks reach distinct rooms and rejoin at the river and the pass',()=>{
+ for(const [start,high,low,next] of [[0,11,1,2],[5,12,6,7]]){
+  for(const upper of [true,false]){
+   const {g,r}=jungleFixture(start);
+   const y=upper?r.areaInfo.upper.at(-1).top:0;
+   junglePlace(g,1060,y);g.tick();assert.equal(r.area,upper?high:low);
+   assert(!r.done);
+   junglePlace(g,1060);g.tick();assert.equal(r.area,next);assert(!r.done);
+  }
+ }
+});
+test('Stormwild bridge entrances are reachable with two jumps in every form',()=>{
+ for(const jungleArea of [0,5])for(const gem of ['normal','fire','ice','storm','magnetic','earth']){
+  for(const twice of [false,true]){
+   const g=new Glade({start:'jungle',jungleArea,gem,ai:'idle',gemTime:'unlimited'});
+   const a=g.ruins.areaInfo;
+   assert.equal(a.vines.length,0);
+   for(let f=0;f<98;f++){
+    g.input.x=g.p.x-1120<285?1:0;
+    if(f===8||(twice&&f===28)){
+     g.actionInput('jump',true);g.actionInput('jump',false);
+    }
+    g.advance();
+   }
+   assert.equal(g.p.y,twice?a.upper[0].top:0,gem+' in '+a.name);
+  }
+ }
 });

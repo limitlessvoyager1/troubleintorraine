@@ -1,7 +1,7 @@
 /* Venom Snake, simulation frames at 60 Hz. */
 const VENOM_SNAKE = Object.freeze({
  height:119, low:29, radius:34, body:75, hp:64, rise:10, drop:8, emerge:20, grace:30,
- decision:20, iceDamage:1.4, iceSlow:.6, chill:120, freeze:90, hurt:12, death:30, herbOdds:.2,
+ decision:20, iceDamage:1.5, iceSlow:.6, chill:120, freeze:90, hurt:12, death:30, herbOdds:.2,
  speed:352, upright:.3, poisonFloor:.10, stackBonus:.5,
  moves:{
   snap:{name:'Snap Bite',tell:10,active:4,recover:20,damage:.05,reach:84},
@@ -17,14 +17,14 @@ const VENOM_SNAKE = Object.freeze({
 });
 const snakeProfile=g=>VENOM_SNAKE.difficulty[g.options.snakeDifficulty]??VENOM_SNAKE.difficulty.normal;
 const snakeHidden=e=>e.snake&&['hidden','emerge'].includes(e.snake.state);
-const snakeHeight=e=>e.snake.up?VENOM_SNAKE.height:VENOM_SNAKE.low;
+const snakeHeight=e=>e.snake.up?snakeSpec(e).height:snakeSpec(e).low;
 function makeVenomSnake(g,x,y,hidden=false,fromRear=false){
  return {...freshActor(x,VENOM_SNAKE.hp,-1),kind:'venomSnake',y,floorY:y,elementRules:true,slideWeight:'light',
   snake:{state:hidden?'hidden':'approach',at:g.frame,decision:g.frame,up:false,ready:{},
    canAttack:g.frame+VENOM_SNAKE.grace,fromRear,coldUntil:0,freezeUntil:0,coldHits:0}};
 }
 function setupRuinsSnakes(g,r,index,enabled){
- r.snakes=[];r.snakeDrops=[];r.snakeTraces=[];r.snakeNest=null;r.snakeWarning=null;
+ r.snakes=[];r.snakeDrops=[];r.snakeTraces=[];r.snakeNest=null;r.snakeWarning=null;r.snakeShots=[];r.snakeHold=null;
  if(!enabled)return;
  if(index===1){
   r.snakes.push(makeVenomSnake(g,ruinsWorld(406),0),makeVenomSnake(g,ruinsWorld(95),0,true,true));
@@ -59,7 +59,7 @@ const SNAKE_HERO_EDGE=36;
 function snakeBodyGap(e,x){
  const s=e.snake;
  if(!s)return SNAKE_BODY_GAP;
- const cel=snakeCels[s.up||s.state==='rear'?'rear':'slither'];
+ const cel=snakeCelMetrics(s.variant,s.up||s.state==='rear'?'rear':'slither');
  const toward=Math.sign(x-e.x)||e.face;
  const extent=cel.width*(toward===e.face?1-cel.pivot:cel.pivot);
  return Math.max(SNAKE_BODY_GAP,Math.round(extent+14));
@@ -69,7 +69,7 @@ function snakeSharesLane(p,e){
 }
 function snakeLimitReina(g,from,to,y){
  for(const e of g.ruins.snakes??[]){
-  if(!e.hp||snakeHidden(e)||!snakeSharesLane({y},e))continue;
+  if(!e.hp||g.ruins.snakeHold?.e===e||snakeHidden(e)||!snakeSharesLane({y},e))continue;
   const side=Math.sign(from-e.x)||-e.face,edge=e.x+side*snakeBodyGap(e,from);
   if((to-from)*side<0&&(to-edge)*side<0)to=(from-edge)*side<0?from:edge;
  }
@@ -77,7 +77,7 @@ function snakeLimitReina(g,from,to,y){
 }
 function separateSnake(g,e){
  const p=g.p,gap=e.x-p.x,body=snakeBodyGap(e,p.x);
- if(!e.hp||snakeHidden(e)||!snakeSharesLane(p,e)||Math.abs(gap)>=body)return;
+ if(!e.hp||g.ruins.snakeHold?.e===e||snakeHidden(e)||!snakeSharesLane(p,e)||Math.abs(gap)>=body)return;
  const side=Math.sign(gap)||e.snake.side||-p.face;
  const outside=snakeTravel(g,e,side*(body-Math.abs(gap)));
  if(!outside||Math.abs(e.x-p.x)<snakeBodyGap(e,p.x)){
@@ -104,8 +104,8 @@ function snakeCanAttackReina(p,f){
  return !p.down||f>=p.down+VENOM_SNAKE.grace;
 }
 function startSnakeAttack(g,e,id){
- const s=e.snake,p=g.p,f=g.frame,c=VENOM_SNAKE,m=c.moves[id],rules=snakeProfile(g);
- if(!m||e.hp<=0||s.attack||g.ruins.crocHold||g.ruins.plantHold||g.ruins.plants?.some(other=>other.hp&&other.plant.attack)||g.ruins.colossi?.some(other=>other.croc.attack)||snakeHidden(e)||s.freezeUntil>f||e.stagger>f||e.down>f||
+ const s=e.snake,p=g.p,f=g.frame,c=snakeSpec(e),m=c.moves[id],rules=snakeProfile(g);
+ if(!m||id==='grab'&&g.currentGem()==='ice'||e.hp<=0||s.attack||g.ruins.snakeHold||g.ruins.crocHold||g.ruins.plantHold||g.ruins.plants?.some(other=>other.hp&&other.plant.attack)||g.ruins.colossi?.some(other=>other.croc.attack)||snakeHidden(e)||s.freezeUntil>f||e.stagger>f||e.down>f||
   f<s.canAttack||f<(s.ready[id]??0)||p.hp<=0||!snakeCanAttackReina(p,f)||g.ruins.protected>f||
   (id==='ankle')===s.up||id==='venom'&&g.currentGem()==='fire')return false;
  const running=g.ruins.snakes.flatMap(other=>other.snake.attack?[other.snake.attack]:[]);
@@ -114,9 +114,10 @@ function startSnakeAttack(g,e,id){
  const snaps=rules.chain[0]+Math.floor(Math.random()*(rules.chain[1]-rules.chain[0]+1));
  const dir=id==='tail'?-e.face:e.face=Math.sign(p.x-e.x)||e.face;
  snakeState(g,e,'attack');
- s.attack={id,dir,start:f,origin:e.x,tell:id==='venom'?rules.tell:m.tell,count:id==='snap'?snaps:1,struck:-1};
+ s.attack={id,dir,start:f,origin:e.x,tell:id==='venom'?rules.tell:m.tell,count:id==='snap'?snaps:1,struck:s.variant?0:-1,aimY:p.y+68};
+ s.last=id;
  s.ready[id]=f+(m.cooldown??0);
- g.sound?.({snap:'snakeHiss',venom:'snakeCharge',ankle:'snakeRattle',tail:'snakeRattle'}[id],dir*.35);
+ g.sound?.({snap:'snakeHiss',venom:'snakeCharge',ankle:'snakeRattle',tail:'snakeRattle',bite:'snakeHiss',spit:'snakeCharge',whip:'snakeRattle',slam:'marshRumble',grab:'snakeHiss'}[id],dir*.35);
  return true;
 }
 function snakeAttackFrame(e,f){
@@ -192,7 +193,7 @@ function tickVenomSnake(g,e){
  if(s.freezeUntil>f)return;
  if(s.state==='frozen'){snakeState(g,e,'retreat');s.up=false;}
  if(s.attack&&e.stagger>f){s.attack=null;s.up=false;snakeState(g,e,'hurt');}
- if(s.attack){tickSnakeAttack(g,e);return;}
+ if(s.attack){if(s.variant)tickSnakeVariantMove(g,e);else tickSnakeAttack(g,e);return;}
  if(e.recoil||e.vy||e.y!==e.floorY){
   const recoil=e.recoil;e.recoil=0;
   const moved=recoil&&snakeTravel(g,e,recoil*DT);
@@ -211,6 +212,7 @@ function tickVenomSnake(g,e){
   return;
  }
  if(g.options.ai==='idle')return;
+ if(s.variant){tickSnakeVariantDecision(g,e);return;}
  const dx=p.x-e.x,gap=Math.abs(dx),dir=Math.sign(dx)||e.face;
  const distracted=Boolean(p.hurtAt>f-17||p.move&&g.enemies().some(a=>a!==e&&a.hp&&Math.abs(a.x-p.x)<145));
  const rate=s.coldUntil>f?c.iceSlow:1,rules=snakeProfile(g);
@@ -258,6 +260,7 @@ function snakeHeroHurtbox(p){
 function snakeAttackBoxes(g,e){
  const a=e.snake.attack;
  if(!a)return null;
+ if(e.snake.variant)return snakeVariantBox(g,e,a);
  const {age}=snakeAttackFrame(e,g.frame),spec=VENOM_SNAKE.moves[a.id];
  if(age<0||age>=spec.active)return null;
  const reach=a.id==='ankle'?102:a.id==='venom'?112:spec.reach;
@@ -272,12 +275,12 @@ function snakeHurtbox(e,g){
  const s=e.snake,f=g?.frame??s.at,age=f-s.at,c=VENOM_SNAKE;
  const transition=s.state==='rear'?age/c.rise:s.state==='drop'?1-age/c.drop:null;
  const up=transition===null?(s.up?1:0):clamp(transition,0,1);
- const active=s.attack&&snakeAttackFrame(e,f).age>=0&&snakeAttackFrame(e,f).age<c.moves[s.attack.id].active;
+ const active=!s.variant&&s.attack&&snakeAttackFrame(e,f).age>=0&&snakeAttackFrame(e,f).age<c.moves[s.attack.id].active;
  const ref=active&&s.attack.id!=='tail'&&s.attack.id!=='ankle'?'strike':up>.15?'rear':'slither';
- const cel=snakeCels[ref],w=cel.width;
+ const cel=snakeCelMetrics(s.variant,ref),w=cel.width,shape=snakeSpec(e);
  const back=(cel.pivot-.12)*w,front=(1-cel.pivot-.03)*w;
  return {left:e.x-(e.face>0?back:front),right:e.x+(e.face>0?front:back),
-  bottom:e.y,top:e.y+c.low+(c.height-c.low)*up};
+  bottom:e.y,top:e.y+shape.low+(shape.height-shape.low)*up};
 }
 function snakeBoxesOverlap(a,b){
  return a&&b&&a.left<b.right&&a.right>b.left&&a.bottom<b.top&&a.top>b.bottom;
@@ -358,7 +361,7 @@ function snakeMovementFactor(g){
 }
 function tickRuinsSnakes(g){
  const r=g.ruins,f=g.frame,p=g.p,nest=r.snakeNest;
- tickSnakeVenom(g);
+ tickSnakeVenom(g);tickSnakeHold(g);tickSnakeShots(g);
  r.snakeTraces=r.snakeTraces.filter(t=>f-t.f<26);
  if(nest&&!nest.broken){
   const m=p.move,near=Math.abs(p.x-nest.x)<151&&Math.abs(p.y-nest.y)<90;
@@ -374,6 +377,7 @@ function tickRuinsSnakes(g){
  }
  for(const e of r.snakes){
   if(e.hp){
+   if(r.snakeHold?.e===e)continue;
    separateSnake(g,e);e.snake.side=Math.sign(e.x-p.x)||e.snake.side;
    tickVenomSnake(g,e);separateSnake(g,e);continue;
   }
@@ -406,10 +410,10 @@ const snakeCels={
  slither:{width:168,height:33,pivot:.49},rear:{width:126,height:119,pivot:.64},
  tell:{width:121,height:116,pivot:.69},strike:{width:192,height:99,pivot:.57}
 };
-function snakeCel(c,key,x,y,flip,{lift=1,wide=1,wave=0,phase=0}={}){
- const img=art.venomSnake?.[key]?.image;
+function snakeCel(c,key,x,y,flip,{lift=1,wide=1,wave=0,phase=0,variant}={}){
+ const img=art[variant??'venomSnake']?.[key]?.image;
  if(!img)return;
- const cel=snakeCels[key],w=cel.width*wide,h=cel.height*lift;
+ const cel=snakeCelMetrics(variant,key),w=cel.width*wide,h=cel.height*lift;
  c.save();c.translate(x,y);c.scale(flip?-1:1,1);
  if(wave){
   const n=20,sw=img.width/n,dw=w/n;
@@ -435,12 +439,13 @@ function paintVenomSnake(c,g,offset,e){
    }
   }else{
    c.globalAlpha=1-t;
-   snakeCel(c,'slither',x,y,e.face<0,{lift:1-.39*t,wide:1-.43*t,wave:4*(1-t),phase:t*15});
+   snakeCel(c,'slither',x,y,e.face<0,{lift:1-.39*t,wide:1-.43*t,wave:4*(1-t),phase:t*15,variant:s.variant});
   }
   c.restore();return;
  }
  if(s.freezeUntil>f)c.filter='brightness(1.37) saturate(.72) hue-rotate(119deg)';
  else if(s.coldUntil>f)c.filter='brightness(1.13) saturate(.9) hue-rotate(24deg)';
+ if(s.variant){paintSnakeVariant(c,g,e,x,y);c.restore();return;}
  const time=a?snakeAttackFrame(e,f):null,sway=s.freezeUntil>f?0:Math.sin((f+s.at)*Math.PI/18);
  if(s.state==='emerge'){
   const u=clamp(age/VENOM_SNAKE.emerge,0,1);

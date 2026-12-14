@@ -8,7 +8,7 @@ const marshPool=(left,right,depth,channel)=>({left,right,depth,channel});
 const MARSH_AREAS=[
  {name:'Sedgebank Approach',note:'Dry banks offer solid footing. Jump over the deeper channels.',exit:0,
   water:[marshPool(223,417,'shallow','brook'),marshPool(493,583,'shallow','wash'),marshPool(583,738,'wading','wash'),marshPool(738,807,'shallow','wash')]},
- {name:'Drowned Cypress',note:'Ripples in deep water can give away what is underneath.',exit:0,
+ {name:'Drowned Cypress',note:'Ice Form breaks a constrictor’s hold. Press Up beside the Ice Stone.',exit:0,iceGem:912,
   water:[marshPool(132,355,'shallow','cypress'),marshPool(355,440,'wading','cypress'),marshPool(440,500,'waist','cypress'),marshPool(500,754,'deep','cypress'),marshPool(754,807,'waist','cypress'),marshPool(807,880,'wading','cypress'),marshPool(880,948,'shallow','cypress')]},
  {name:'Colossus Basin',note:'Press Up at the Ice Stone. Watch for bubbles near the bank.',exit:0,iceGem:137,
   water:[marshPool(184,218,'shallow','basin'),marshPool(218,289,'wading','basin'),marshPool(289,412,'waist','basin'),marshPool(412,704,'deep','basin'),marshPool(704,755,'waist','basin'),marshPool(755,817,'wading','basin'),marshPool(817,860,'shallow','basin')]}
@@ -22,20 +22,21 @@ class MirkmireRun extends RuinsRun {
   this.marshFX=[];this.marshDrops=[];this.frozenWater=[];this.colossi=[];
   this.snakes=[];this.wadeAirborne=false;
   this.plantHold=null;
-  this.plants=index===0?[makeMarshPlant(g,'carnivorous',ruinsWorld(898))]:
+  this.plants=this.jungle?[]:index===0?[makeMarshPlant(g,'carnivorous',ruinsWorld(898))]:
    index===1?[makeMarshPlant(g,'poisonous',ruinsWorld(960))]:[];
-  this.bandageMoss=[[],[1002],[157,928]][index].slice();
-  this.platforms=makeMarshPlatforms(g,index,this.areaInfo);
+  this.bandageMoss=this.jungle?[]:[[],[1002],[157,928]][index].slice();
+  this.platforms=this.jungle?[]:makeMarshPlatforms(g,index,this.areaInfo);
   this.iceTakeoff=true;
   this.depthLabel={value:'dry',candidate:'dry',frames:0};
   this.motion={speed:1,target:1,from:1,frame:g.frame,lastInput:0,lastSpeed:0,slide:0};
   g.p.marshRecoveryUntil=0;
+  if(this.jungle)return;
   if(index===0){
-   this.snakes=[makeVenomSnake(g,ruinsWorld(465),0)];
+   this.snakes=[makeVenomSnake(g,ruinsWorld(465),0),makeSnakeVariant(g,'spitter',ruinsWorld(625))];
    this.snakeDrops=[{x:ruinsWorld(886),y:0,herb:true}];
   }
   if(index===1){
-   this.snakes=[makeVenomSnake(g,ruinsWorld(325),0),makeVenomSnake(g,ruinsWorld(790),0,true)];
+   this.snakes=[makeVenomSnake(g,ruinsWorld(325),0),makeSnakeVariant(g,'constrictor',ruinsWorld(823))];
    this.snakeDrops=[{x:ruinsWorld(951),y:0,herb:true}];
   }
   if(index===2){
@@ -68,7 +69,7 @@ function marshFrozen(g,pool){
  return pool&&g.ruins.frozenWater.some(ice=>ice.channel===pool.channel&&ice.until>g.frame);
 }
 function marshDepthZone(g,actor){
- if(marshPlatformBelow(g,actor))return 'dry';
+ if(marshPlatformBelow(g,actor)||g.ruins?.jungle&&g.ruins.dryFooting(g,actor))return 'dry';
  const pool=marshWaterAt(g,actor.x,actor.y);
  if(!pool)return 'dry';
  return marshFrozen(g,pool)?'frozen':pool.depth;
@@ -325,6 +326,7 @@ function marshWaterRuns(area){
  return marshWaterRunCache.get(area);
 }
 function marshWaterline(g,x,run=marshWaterRuns(g.ruins.areaInfo).find(pools=>x>=pools[0].left-18&&x<=pools.at(-1).right+18)){
+ if(g.ruins?.areaInfo?.river)return FLOOR-4+3*Math.sin(x*.05-g.frame*.23);
  if(!run?.length)return FLOOR;
  let depth=0;
  for(let i=-2;i<=2;i++){
@@ -466,12 +468,16 @@ function paintMarshWater(c,g,run){
  }
 }
 function marshActorSurface(g,actor){
- if(marshPlatformBelow(g,actor))return null;
+ if(marshPlatformBelow(g,actor)||g.ruins?.jungle&&g.ruins.dryFooting(g,actor))return null;
  const pool=marshWaterAt(g,actor.x,actor.y);
  if(!pool||marshFrozen(g,pool)&&!actor.croc)return null;
  const x=ruinsLocal(actor.x);
  return {x,y:marshWaterline(g,x),depth:pool.depth,pool};
 }
+function waterStormWeak(g,e,element){
+ return Boolean(['storm','wind','lightning'].includes(element)&&g.ruins?.marsh&&marshActorSurface(g,e));
+}
+function dryStormScale(g,e,native){return waterStormWeak(g,e,'storm')?1:native;}
 function clipMarshCombat(c,g){
  if(!g.ruins?.marsh)return;
  c.beginPath();c.moveTo(-W,-H);c.lineTo(W*2,-H);c.lineTo(W*2,H);
@@ -521,12 +527,12 @@ function paintMarshActor(c,g,actor,draw){
  }
 }
 function paintMarshSnakeSwim(c,g,e,x,y){
- const f=g.visualFrame,dir=e.face,phase=f*.22;
+ const f=g.visualFrame,dir=e.face,phase=f*.22,side=dir*snakeCelMetrics(e.snake.variant,'slither').width/168;
  c.save();c.beginPath();
- c.moveTo(x-dir*87,y-1);c.quadraticCurveTo(x-dir*27,y-6,x+dir*27,y-12);
- c.lineTo(x+dir*95,y-34);c.lineTo(x+dir*104,y+1);c.lineTo(x-dir*90,y+1);c.closePath();c.clip();
+ c.moveTo(x-side*87,y-1);c.quadraticCurveTo(x-side*27,y-6,x+side*27,y-12);
+ c.lineTo(x+side*95,y-34);c.lineTo(x+side*104,y+1);c.lineTo(x-side*90,y+1);c.closePath();c.clip();
  if(e.snake.coldUntil>g.frame)c.filter='brightness(1.13) saturate(.9) hue-rotate(24deg)';
- snakeCel(c,'slither',x,y+9+Math.sin(phase)*1.5,dir<0,{wave:3.5,phase});c.restore();
+ snakeCel(c,'slither',x,y+9+Math.sin(phase)*1.5,dir<0,{wave:3.5,phase,variant:e.snake.variant});c.restore();
  for(let j=0;j<2;j++){
   const points=Array.from({length:31},(_,i)=>{
    const u=i/30,xx=x+dir*(47-u*144);

@@ -1,6 +1,6 @@
 # Trouble in Torraine
 
-The playtest includes Sunny Glade, Sunmirror Lake, Overgrown Ruins, Mirkmire Marsh, the four-screen Treetops level, and Duskrise Cliffs. Mirkmire Marsh includes the Carnivorous Plant and Poisonous Plant encounters.
+The playtest includes Sunny Glade, Sunmirror Lake, Overgrown Ruins, Mirkmire Marsh, Treetops, Duskrise Cliffs, Volcano, Factory and Stormwild Jungle. Mirkmire Marsh includes the Carnivorous Plant and Poisonous Plant encounters.
 
 ## Run locally
 
@@ -21,16 +21,35 @@ The six-screen **Volcano** playtest starts at `dist/?level=volcano`. Select a sc
 - `tests/sunny-glade.test.cjs` covers gameplay. Run `node --test tests/*.test.cjs`.
 - `ELEMENTAL-EFFECTS.md` documents the current visual requirements.
 
-Treetops and the Terror-dactyl encounter were synced from playtest build 141.
+## Level checkpoints
 
-## Factory and Stormwild Jungle playtests
+Treetops and Duskrise Cliffs each have seven checkpoints. Use E or R2 in Storm Form outdoors in Duskrise Cliffs to launch Gale Slash.
 
-Choose a level and checkpoint in the developer panel or use these local URLs.
+### Factory
 
-- `dist/?level=factory&checkpoint=1` through `5` cover Factory Assembly Floor, Sorting Bay, Freight Lift Shaft, Maintenance Shop and Reactor Approach. Press Up near a stone to transform. Press Up again beside a terminal in Storm Form to start its lift. Ride up and leave via the upper right.
-- `dist/?level=jungle&checkpoint=1` through `6` cover Stormbreak Trail, Snare Hollow, Thunder Rapids, Sporefall Grove, Mudslide Run and Storm Crown. In Snare Hollow, nearby enemies, lightning flashes and Fire Form reveal threats under the canopy.
+Use `dist/?level=factory&checkpoint=1` through `6` for Assembly Floor, Sorting Bay, Freight Lift Shaft, Maintenance Shop, Reactor Approach and Reactor Bay. Use Storm Form at the lift terminals. The Factory uses `dist/factory-floor.js`, `dist/opti-eye.js` and `dist/factory-assassin.js`.
 
-These are reconstructed test screens based on the Factory build 153 and Stormwild Jungle recordings and original artwork. They use the existing combat engine and shared scenery. Layouts, hazards and encounters approximate the previews. See `dist/factory-jungle.js` for the route definitions.
+### Stormwild Jungle
+
+Start at `dist/?level=jungle&checkpoint=1`. Change the checkpoint number to jump directly to an area.
+
+| Checkpoint | Area | Route or mechanic |
+| --- | --- | --- |
+| 1 | Stormbreak Trail | Double jump onto the bridge for 12 or stay low for 2 |
+| 2 | Snare Hollow | Lightning reveals enemies under the canopy |
+| 3 | Thunder Rapids | Cross on rocks and watch for warnings before each wave |
+| 4 | Sporefall Grove | Avoid the spores |
+| 5 | Mudslide Run | Outrun the accelerating slide until it drains into the ravine |
+| 6 | Emerald Hollow | Double jump onto the bridge for 13 or stay low for 7 |
+| 7 | Sinking Basin | Escape quicksand or harden it with Earth |
+| 8 | Gale Pass | Both paths from Emerald Hollow meet here |
+| 9 | Twinveil Falls | Try Ice Hailfall against the snake |
+| 10 | Tempest Gate | Watch for lightning strikes |
+| 11 | Storm Crown | Final encounter |
+| 12 | Cloudroot Span | Leads to Thunder Rapids |
+| 13 | Sunbird Shrine | Leads to Gale Pass |
+
+In Ice Form, face an enemy in open rain and press E or R2. Reina raises her sword, projects freezing mist and calls down four volleys of hail. Hailfall costs 15 Ice energy and recharges in six seconds. See `dist/stormwild-jungle.js` for the level and weather logic.
 
 ### Sunny Glade
 
