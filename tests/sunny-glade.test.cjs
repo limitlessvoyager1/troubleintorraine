@@ -10,7 +10,7 @@ const script=externalScripts.join('\n')+'\n'+html.split('<script>')[1].split('</
 const context={Math:Object.create(Math)};
 const flameCanvas={getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})};
 vm.runInNewContext(script.split("const $=q=>")[0]+
- '\nthis.gladeAPI={flameBirdPlan,flameBirdReadReina,HERO_LAUNCHER_ARMS,Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY,RUINS,RUINS_AREAS,ruinsWorld,paint,makeSpirit,startSpiritMove,beginSpiritPossession,spiritPlayerHit,updateSpiritProjectiles,spiritUntouchable,spiritShotGlow,SPIRIT,awakeGuardian,startGuardianAttack,STATUE_GUARDIAN,guardianPose,renderEnemyBehindHero,guardianLimitReina,guardianTravel,GUARDIAN_BODY};',context);
+ '\nthis.gladeAPI={frostCritterPose,FROST_WOLVERINE,FROST_BEAR,ruinsLocal,flameBirdPlan,flameBirdReadReina,HERO_LAUNCHER_ARMS,Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY,RUINS,RUINS_AREAS,ruinsWorld,paint,makeSpirit,startSpiritMove,beginSpiritPossession,spiritPlayerHit,updateSpiritProjectiles,spiritUntouchable,spiritShotGlow,SPIRIT,awakeGuardian,startGuardianAttack,STATUE_GUARDIAN,guardianPose,renderEnemyBehindHero,guardianLimitReina,guardianTravel,GUARDIAN_BODY};',context);
 const {Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY}=context.gladeAPI;
 
 function practice(gem,gap=116){
@@ -7591,4 +7591,50 @@ test('Snowpeak Shrine opens after the guardian and the Rebirth altar can be awak
  g.input.y=0;g.input.x=1;ticks(g,420);
  assert.equal(g.p.x,4435);assert.equal(r.scroll,3360);
  g.input.x=-1;ticks(g,800);assert.equal(g.p.x,45);assert.equal(r.scroll,0);
+});
+
+
+const frostCritters=()=>{const api=context.gladeAPI;return api;};
+function frostRoomWith(area,key){
+ const g=new Glade({start:'frost',frostArea:area,gem:'normal',gemTime:'unlimited'});
+ g.sound=()=>{};g.options.heroHP=true;
+ const e=g.enemies().find(t=>t[key]);assert(e,'room has a '+key);return {g,e};
+}
+test('Frostspire wolverine and bear stay on the trail through their attacks',()=>{
+ for(const [area,key] of [[1,'frostWolverine'],[3,'frostBear']]){
+  const {g,e}=frostRoomWith(area,key);g.p.x=e.x-140;
+  const seen=new Set();
+  for(let i=0;i<900;i++){
+   g.input.x=0;g.tick();const a=e[key];if(a.move)seen.add(a.move.id);
+   if(!['rising','spring'].includes(a.move?.id))assert.equal(e.y,e.floorY,key+' off the trail at tick '+i+' during '+(a.move?.id??a.state));
+  }
+  assert(seen.size>=2,key+' used several moves: '+[...seen]);
+ }
+});
+test('Frostspire critters are drawn at one fixed size, the wolverine well under Reina',()=>{
+ const {FROST_WOLVERINE,FROST_BEAR}=frostCritters();
+ assert(FROST_WOLVERINE.drawHeight<=80&&FROST_WOLVERINE.drawHeight*2<166);
+ assert.equal(FROST_BEAR.drawHeight,150);
+});
+test('the polar bear keeps charging through a light hit but a poise break staggers it',()=>{
+ const {FROST_BEAR}=frostCritters();
+ const {g,e}=frostRoomWith(3,'frostBear');const b=e.frostBear;
+ b.state='hostile';b.ready=0;g.p.x=e.x-420;
+ let started=false;
+ for(let i=0;i<120&&!started;i++){g.tick();started=b.move?.id==='charge'&&g.frame-b.move.start>=FROST_BEAR.charge.tell+2;}
+ assert(started,'bear starts a charge');
+ const x0=e.x;e.stagger=g.frame+10;g.tick();g.tick();
+ assert.equal(b.move?.id,'charge');assert(Math.abs(e.x-x0)>15,'still moving');
+ b.move=null;b.poise=0;
+ g.applyDamage(e,FROST_BEAR.stagger.limit+1,100,1,'Test',0,'normal',0,g.p);
+ assert(b.brokenUntil>g.frame);
+});
+test('poses follow the move phase instead of moving the body',()=>{
+ const {frostCritterPose,FROST_BEAR}=frostCritters();
+ const {g,e}=frostRoomWith(3,'frostBear');const b=e.frostBear;
+ b.move={id:'slam',start:g.frame,dir:-1,hit:false,hits:0,origin:e.x,tell:FROST_BEAR.slam.tell};b.state='attack';
+ const rest=frostCritterPose(g,{...e,frostBear:{...b,move:null,state:'hostile'}});
+ g.frame+=FROST_BEAR.slam.tell-1;const reared=frostCritterPose(g,e);
+ assert(reared.rot<-.3&&Math.abs(rest.rot)<.05,'rears up during the slam tell');
+ const y=e.y;frostCritterPose(g,e);assert.equal(e.y,y);
 });

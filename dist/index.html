@@ -3809,11 +3809,10 @@ class Glade{
   if(target.kestrel)kestrelHurt(this,target,element,amount);
   const lock=which==='hero'?this.options.heroHP:this.options.trollHP;
   if(!lock)target.hp=Math.max(0,Math.round((target.hp-amount)*100)/100);
-  if(target.frostWolverine&&amount>0){
-   target.frostWolverine.move=null;if(target.hp>0)target.frostWolverine.state='stalk';
-   target.stagger=Math.max(target.stagger||0,this.frame+7);
-  }
+  if(target.frostWolverine&&amount>0)target.stagger=Math.max(target.stagger||0,this.frame+7);
   if(target.frostBear&&amount>0&&target.hp>0){
+   const bear=target.frostBear;bear.poise=(bear.poise||0)+amount;
+   if(bear.poise>=FROST_BEAR.stagger.limit){bear.poise=0;bear.brokenUntil=this.frame+FROST_BEAR.stagger.frames;bear.move=null;}
    if(target.frostBear.state==='growl')startBearRage(this,target);
    else if(['calm','warning'].includes(target.frostBear.state)){
     target.frostBear.state='hostile';target.frostBear.provokedUntil=this.frame+600;

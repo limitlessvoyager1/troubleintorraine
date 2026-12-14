@@ -1,6 +1,6 @@
 // Frostspire wildlife encounters. Timings are simulation frames at 60 Hz.
 const FROST_WOLVERINE=Object.freeze({
- hp:38,height:58,radius:40,walk:290,dash:520,notice:420,burrowWake:260,
+ hp:38,height:58,drawHeight:75,radius:40,walk:290,dash:520,notice:420,burrowWake:260,
  lunge:{tell:10,active:8,recover:18,range:220,damage:.06},
  rake:{tell:8,gap:7,recover:22,range:110,damage:.04},
  hamstring:{tell:12,active:6,recover:20,range:140,damage:.05,trip:30},
@@ -11,7 +11,7 @@ const FROST_WOLVERINE=Object.freeze({
  frenzy:{below:.4,speed:1.2}
 });
 const FROST_BEAR=Object.freeze({
- hp:190,height:150,standHeight:205,radius:78,walk:120,leash:600,
+ hp:190,height:150,standHeight:205,drawHeight:150,radius:78,stagger:{limit:60,frames:50},walk:120,leash:600,
  zones:{far:520,close:300,calm:420},territory:240,
  growl:{frames:90,taken:1.5},rage:{frames:480,tell:.7,speed:1.3,pant:60,lastStand:.3},
  swipe:{tell:26,active:8,recover:34,range:150,damage:.16},
@@ -34,7 +34,12 @@ const makeFrostBear=(g,x)=>({...freshActor(x,FROST_BEAR.hp,-1),kind:'dwarf',hasA
 function frostBeastFloor(g,e){
  const r=g.ruins,x=ruinsLocal(e.x);let floor=r.h(x);
  for(const s of r.shelves||[])if(x>=s.left&&x<=s.right&&Math.abs(e.y-s.top)<22)floor=s.top;
- e.floorY=e.y=floor;e.vy=e.recoil=0;
+ e.floorY=e.y=floor;e.vy=0;
+}
+function frostBeastRecoil(g,e,weight){
+ const r=e.recoil||0;
+ if(Math.abs(r)<20){e.recoil=0;return;}
+ g.travel(e,r*weight,W+35,W*2-30);frostBeastFloor(g,e);e.recoil=r*.82;
 }
 function frostBeastMove(g,e,speed){
  const min=W+35,max=W*2-30,before=e.x;
@@ -56,7 +61,15 @@ function tickFrostWolverine(g,e){
  const a=e.frostWolverine,p=g.p,f=g.frame,c=FROST_WOLVERINE;
  frostBeastFloor(g,e);
  if(e.hp<=0){a.move=null;a.state='dead';return;}
- if(e.frozenUntil>f||e.stagger>f||e.down>f){a.move=null;return;}
+ frostBeastRecoil(g,e,1);
+ const m0=a.move,age0=m0?f-m0.start:0;
+ const raking=m0?.id==='rake'&&age0>=c.rake.tell&&age0<=c.rake.tell+2*c.rake.gap;
+ if(raking){e.stagger=0;e.down=0;}
+ if(e.frozenUntil>f||e.stagger>f||e.down>f){
+  if(a.move){a.move=null;a.ready=Math.max(a.ready,f+20);}
+  if(a.state==='attack')a.state='stalk';
+  return;
+ }
  const dx=p.x-e.x,gap=Math.abs(dx),dir=Math.sign(dx)||e.face||1;
  const frenzy=e.hp/e.max<=c.frenzy.below;
  if(a.state==='burrowed'){
@@ -98,7 +111,7 @@ function tickFrostWolverine(g,e){
    const t=age-c.spring.tell;
    if(t>=0&&t<c.spring.active){
     const u=(t+1)/c.spring.active;e.y=e.floorY+145*Math.sin(Math.PI*u);
-    e.x+=m.dir*190*DT;
+    g.travel(e,m.dir*190,W+35,W*2-30);
     if(t===4&&!m.hit){m.hit=true;frostHitHero(g,e,c.spring.damage,325,m.dir,'Ledge spring claws',c.spring.range,180,'ice');}
    }
    if(age>=c.spring.tell+c.spring.active+c.spring.recover){a.move=null;a.state='hop';a.ready=f+44;a.hopUntil=f+14;}
@@ -133,6 +146,10 @@ function tickFrostWolverine(g,e){
  else if(gap<=c.lunge.range)beginFrostMove(e,'lunge',f,dir);
  else {a.state='stalk';frostBeastMove(g,e,dir*c.walk*(frenzy?c.frenzy.speed:1));}
 }
+function frostBearActive(m){
+ const c=FROST_BEAR;
+ return {swipe:c.swipe.active,double:c.double.gap+8,slam:c.slam.active,charge:c.charge.max,grab:c.grab.miss}[m.id]??10;
+}
 function startBearRage(g,e){
  const b=e.frostBear,f=g.frame;b.rageUntil=f+FROST_BEAR.rage.frames;b.provokedUntil=b.rageUntil;
  b.state='rage';b.move=null;b.territory=0;g.fx('dust',e.x,e.y,{life:44});g.sound?.('ruinsSlab');
@@ -141,8 +158,17 @@ function tickFrostBear(g,e){
  const b=e.frostBear,p=g.p,f=g.frame,c=FROST_BEAR;
  frostBeastFloor(g,e);
  if(e.hp<=0){b.move=null;b.state='dead';return;}
+ frostBeastRecoil(g,e,.45);
  if(f<b.stunUntil){b.move=null;return;}
- if(e.frozenUntil>f||e.stagger>f||e.down>f){b.move=null;return;}
+ if(b.brokenUntil>f){b.move=null;return;}
+ if(e.stagger>f||e.down>f){
+  const m0=b.move,scale0=b.rageUntil>f?c.rage.tell:1,start0=m0?Math.ceil(m0.tell*scale0):0,age0=m0?f-m0.start:0;
+  const armored=b.state==='rage'||m0&&(m0.id==='charge'||age0>=start0*.5&&age0<start0+frostBearActive(m0));
+  e.down=0;
+  if(armored)e.stagger=0;
+  else{b.move=null;if(b.state==='attack')b.state='hostile';b.ready=Math.max(b.ready,f+14);return;}
+ }
+ if(e.frozenUntil>f){b.move=null;return;}
  if(e.hp/e.max<=c.rage.lastStand&&!b.lastStand){b.lastStand=true;startBearRage(g,e);}
  if(b.rageUntil>f)b.state='rage';
  else if(b.pantUntil>f)b.state='pant';
@@ -164,7 +190,6 @@ function tickFrostBear(g,e){
    if(age>=activeStart+c.double.gap+c.double.recover){b.move=null;b.state='hostile';b.ready=f+18;b.attacks++;}
   }else if(m.id==='slam'){
    const active=age-activeStart;
-   if(active>=0&&active<c.slam.active){e.y=e.floorY+(c.standHeight-c.height);}
    if(active===2&&!m.hit){m.hit=true;
     if(frostHitHero(g,e,c.slam.damage,620,dir,'Rearing ice slam',c.slam.range,210,'ice'))p.down=Math.max(p.down,f+26);
     g.fx('dust',e.x,e.y,{life:34});
@@ -172,7 +197,7 @@ function tickFrostBear(g,e){
    if(active===4&&!m.wave){m.wave=true;g.fx('dust',e.x+dir*145,e.y,{life:27,dir});
     if(Math.abs(p.x-e.x)<=c.slam.wave&&p.y-e.y<30&&onFloor(p))frostHitHero(g,e,c.slam.waveDamage,235,dir,'Slam shockwave',c.slam.wave,0,'ice');
    }
-   if(age>=activeStart+c.slam.active+c.slam.recover){e.y=e.floorY;b.move=null;b.state='hostile';b.ready=f+25;b.attacks++;}
+   if(age>=activeStart+c.slam.active+c.slam.recover){b.move=null;b.state='hostile';b.ready=f+25;b.attacks++;}
   }else if(m.id==='charge'){
    const active=age-activeStart;
    if(active>=0&&active<c.charge.max){
@@ -227,15 +252,17 @@ function paintFrostCritter(c,g,e,offset,shadow=true){
  }
  if(!source)return;
  const age=g.visualFrame,dead=e.hp<=0,fade=dead?clamp(1-(g.frame-(e.defeatAt??g.frame))/44,0,1):1;
- const move=a.move,stand=Boolean(b&&(b.state==='growl'||move?.id==='slam'));
- const h=w?105:stand?FROST_BEAR.standHeight:FROST_BEAR.height;
+ const move=a.move;
+ const h=w?FROST_WOLVERINE.drawHeight:FROST_BEAR.drawHeight;
  const sw=h*source.width/source.height,breath=!dead&&Math.sin(age*.12)>0.82;
  c.save();c.globalAlpha*=fade;
  if(e.flash>g.frame)c.filter='brightness(1.5) saturate(1.2)';
  const hitLean=e.hurtAt&&g.frame-e.hurtAt<7?Math.sin((g.frame-e.hurtAt)*.45)*.09:0;
- const lunge=move?.id==='charge'?move.dir*22:move?.id==='lunge'?move.dir*18:0;
- c.translate(x+lunge,y);c.scale(e.face<0?-1:1,1);if(!w&&stand)c.rotate(-.05);else c.rotate(hitLean);
+ const pose=frostCritterPose(g,e),px=pose.pivot*sw;
+ c.translate(x,y);c.scale(e.face<0?-1:1,1);
+ c.translate(px,0);c.rotate(pose.rot+hitLean);c.scale(pose.sx,pose.sy);c.translate(-px,0);
  c.drawImage(source,-sw*.5,-h,sw,h);
+ if(pose.claw)paintFrostClaw(c,pose.claw,sw,h);
  c.restore();
  if(b?.state==='growl'||b?.state==='rage'){
   const rage=b.state==='rage',glow=rage?'#ff8148':'#a9efff';
@@ -254,4 +281,112 @@ function paintFrostCritter(c,g,e,offset,shadow=true){
  if(breath&&!dead){
   c.save();c.globalAlpha=.18;c.fillStyle='#d8f5ff';c.beginPath();c.ellipse(x+e.face*sw*.52,y-h*.63,19,7,-.2,0,Math.PI*2);c.fill();c.restore();
  }
+}
+
+// Poses come from the move and its phase. Everything turns or squashes around the
+// paws, so the animal never leaves the trail unless the tick has moved it there.
+const frostEase=u=>{const t=clamp(u,0,1);return t*t*(3-2*t);};
+function frostMovePhase(m,age,tell,active,recover){
+ if(age<tell)return {part:'tell',u:tell?age/tell:1};
+ if(age<tell+active)return {part:'active',u:(age-tell)/Math.max(1,active)};
+ return {part:'recover',u:Math.min(1,(age-tell-active)/Math.max(1,recover))};
+}
+function frostCritterPose(g,e){
+ const f=g.frame,w=e.frostWolverine,b=e.frostBear,a=w||b,m=a?.move;
+ const pose={rot:0,sx:1,sy:1,pivot:0,claw:null};
+ if(!a||e.hp<=0)return pose;
+ const E=frostEase;
+ const crouch=u=>{pose.pivot=.35;pose.sy=1-.1*E(u);pose.sx=1+.06*E(u);pose.rot=.04*E(u);};
+ const land=u=>{pose.sy=1-.1*(1-E(u));pose.sx=1+.06*(1-E(u));};
+ if(w){
+  const c=FROST_WOLVERINE;
+  if(m){
+   const age=f-m.start;
+   const spec={lunge:[c.lunge.tell,c.lunge.active,c.lunge.recover],rake:[c.rake.tell,2*c.rake.gap+4,c.rake.recover],
+    hamstring:[c.hamstring.tell,c.hamstring.active,c.hamstring.recover],rising:[c.rising.tell,c.rising.active,c.rising.recover],
+    spring:[c.spring.tell,c.spring.active,c.spring.recover],latch:[c.latch.tell,c.latch.every*c.latch.bites,20],
+    erupt:[c.burrow.shake,c.burrow.active,c.burrow.recover]}[m.id]??[12,8,20];
+   const {part,u}=frostMovePhase(m,age,...spec);
+   if(m.id==='rake'){
+    pose.pivot=-.38;
+    if(part==='tell')pose.rot=-.22*E(u);
+    else if(part==='active'){const k=Math.floor((age-spec[0])/c.rake.gap);pose.rot=-.18-.07*(k%2);pose.sx=1.04;
+     pose.claw={kind:'rake',u:((age-spec[0])%c.rake.gap)/c.rake.gap};}
+    else pose.rot=-.2*(1-E(u));
+   }else if(m.id==='rising'||m.id==='spring'||m.id==='erupt'){
+    if(part==='tell')crouch(u);
+    else if(part==='active'){pose.rot=-.35*Math.cos(Math.PI*u);pose.sx=.95;pose.sy=1.08;
+     pose.claw={kind:m.id==='rising'?'up':'slash',u};}
+    else land(u);
+   }else if(m.id==='latch'){
+    if(part==='tell')crouch(u);
+    else if(part==='active'){pose.pivot=.35;pose.rot=.1+.04*Math.sin(age*.6);}
+    else pose.rot=.1*(1-E(u));
+   }else{
+    const low=m.id==='hamstring';
+    if(part==='tell')crouch(u);
+    else if(part==='active'){pose.pivot=.35;pose.rot=low?.14:.07;pose.sx=low?1.06:1.12;pose.sy=low?.88:.93;
+     pose.claw={kind:low?'low':'slash',u};}
+    else{pose.pivot=.35;pose.rot=(low?.14:.07)*(1-E(u));pose.sx=1+(low?.06:.12)*(1-E(u));pose.sy=1-(low?.12:.07)*(1-E(u));}
+   }
+  }else if(a.state==='hop')pose.rot=-.12;
+  else{pose.sy=1+.015*Math.sin(f*.45);pose.rot=.015*Math.sin(f*.45+1);}
+  return pose;
+ }
+ const c=FROST_BEAR;
+ if(b.brokenUntil>f||f<b.stunUntil){pose.pivot=.38;pose.rot=.12;pose.sy=.95;return pose;}
+ if(b.state==='growl'){const u=(f-b.growlAt)/14;pose.pivot=-.38;pose.rot=-.4*E(u)+.02*Math.sin(f*.5)*E(u);return pose;}
+ if(m){
+  const age=f-m.start,tell=Math.ceil(m.tell*(b.rageUntil>f?c.rage.tell:1));
+  const recover={swipe:c.swipe.recover,double:c.double.recover,slam:c.slam.recover,charge:c.charge.recover,grab:20}[m.id]??20;
+  const {part,u}=frostMovePhase(m,age,tell,frostBearActive(m),recover);
+  if(m.id==='slam'){
+   pose.pivot=-.38;
+   if(part==='tell')pose.rot=-.42*E(u);
+   else if(part==='active'){pose.rot=-.42+.5*E(u*2.5);pose.claw={kind:'slam',u};}
+   else pose.rot=.08*(1-E(u));
+  }else if(m.id==='charge'){
+   if(part==='tell'){pose.pivot=.38;pose.rot=.07*E(u);pose.sy=1-.06*E(u);}
+   else if(part==='active'){pose.pivot=.38;pose.rot=.05+.03*Math.sin(age*1.05);pose.sx=1.06;pose.sy=.97+.03*Math.abs(Math.sin(age*1.05));}
+   else{pose.pivot=.38;pose.rot=.05*(1-E(u));}
+  }else if(m.id==='grab'){
+   pose.pivot=-.38;
+   if(part==='tell')pose.rot=-.28*E(u);
+   else if(part==='active')pose.rot=-.2+(m.grabbed?.05*Math.sin(age*.3):0);
+   else pose.rot=-.2*(1-E(u));
+  }else{
+   const second=m.id==='double'&&age-tell>=c.double.gap;
+   pose.pivot=-.38;
+   if(part==='tell')pose.rot=-.1*E(u);
+   else if(part==='active'){pose.rot=second?.1:.08;pose.sx=1.05;
+    pose.claw={kind:'swipe',u:m.id==='double'?((age-tell)%c.double.gap)/c.double.gap:u,flip:second};}
+   else pose.rot=.08*(1-E(u));
+  }
+  return pose;
+ }
+ if(b.state==='pant')pose.sy=1+.025*Math.sin(f*.35);
+ else if(b.state==='warning'){pose.pivot=.38;pose.rot=.04;}
+ else pose.sy=1+.012*Math.sin(f*.12);
+ return pose;
+}
+function paintFrostClaw(c,claw,sw,h){
+ const u=clamp(claw.u,0,1),px=sw*.42,py=-h*.35;
+ c.save();c.strokeStyle=`rgba(225,246,255,${(.85*(1-u)).toFixed(3)})`;c.lineWidth=3;c.lineCap='round';
+ c.beginPath();
+ if(claw.kind==='low'){
+  for(let i=0;i<3;i++){c.moveTo(px-20+i*6,-5-i*5);c.lineTo(px+40+u*30+i*6,-5-i*5);}
+ }else if(claw.kind==='slam'){
+  c.ellipse(sw*.45,0,sw*.3*(.4+u),8*(.4+u),0,0,Math.PI*2);
+ }else if(claw.kind==='up'){
+  for(let i=0;i<3;i++)c.arc(px,-h*.2,h*.5+i*6,-2.2,-.6);
+ }else{
+  const r=claw.kind==='swipe'?h*.55:claw.kind==='rake'?h*.35:h*.45;
+  const cy=claw.kind==='swipe'?-h*.5:py;
+  c.beginPath();
+  for(let i=0;i<3;i++){
+   const rr=r+(i-1)*7,a0=claw.flip?-.9:-1.1,a1=claw.flip?1.1:.6;
+   c.moveTo(sw*.3+rr*Math.cos(a0),cy+rr*Math.sin(a0));c.arc(sw*.3,cy,rr,a0,a1);
+  }
+ }
+ c.stroke();c.restore();
 }
