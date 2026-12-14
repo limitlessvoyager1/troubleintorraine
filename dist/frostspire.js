@@ -1,25 +1,27 @@
 // Frostspire Mountain. Trail heights and artwork share the same profile.
 const FROST_ROOMS=[
  ['Golden Larch Pass',104,1],
- ['Cascade Path',143,2,{rams:[786]}],
+ ['Cascade Path',143,2,{wolverines:[786],burrowed:[786]}],
  ['The Sealed Spring',42,0,{cache:675}],
- ['The Last Lodge',88,3,{rams:[849]}],
+ ['The Last Lodge',88,3,{bear:849}],
  ['Amethyst Hollow',113,0,{gate:648,to:15}],
- ['Windrope Gorge',81,4],
- ['Silverpine Woods',132,5,{rams:[594,912]}],
+ ['Windrope Gorge',81,4,{wolverines:[470,820],steps:[340,690]}],
+ ['Silverpine Woods',132,5,{rams:[594],wolverines:[912]}],
  ['Razorback Ridge',164,6,{steps:[364,622]}],
  ['The Blue Vault',67,0,{cache:573}],
  ['Bellwatch',87,7,{rams:[680,937]}],
- ['The Howling Teeth',157,8,{rams:[565,893]}],
+ ['The Howling Teeth',157,8,{bear:565,rams:[893]}],
  ['Cathedral of Ice',134,0,{gate:631,to:16}],
  ['The Fallen Warden',72,9,{steps:[370,716]}],
- ['Whiteout Ascent',153,10,{rams:[634,967]}],
+ ['Whiteout Ascent',153,10,{bear:634,wolverines:[917,1000]}],
  ['Temple of the First Frost',0,11,{boss:true}],
  ['Jadefall Grotto',54,0,{secret:true,to:7}],
  ['Moonshard Hollow',72,0,{secret:true,to:13}],
  ['Snowpeak Shrine',0,0,{sanctuary:true}],
 ].map(([name,rise,snow,props],i)=>({name,rise,snow,...props,screen:i+1}));
 const FROST_ART=Object.fromEntries([...FROST_ROOMS.slice(0,17).map((a,i)=>String(i)), 'wall','chest','door','shelf','guard','raise','slam','fallen','vortex','heat'].map(k=>[k,{src:'assets/frost-'+k+'.webp'}]));
+FROST_ART.wolverine={src:'assets/frost-wolverine.webp'};
+FROST_ART.bear={src:'assets/frost-bear.webp'};
 FROST_ART.hall={src:'assets/snowpeak-hall.png'};
 FROST_ART.lotus={src:'assets/rebirth.png'};
 FROST_ART.splashReina={src:'assets/splash-reina.png'};
@@ -38,15 +40,21 @@ class FrostRun extends RuinsRun{
   if(this.sanctuary){this.safe.x=this.entry.x=g.p.x=62;g.d.golem=null;}
   this.path=ruinsStone(0,this.sanctuary?4*W:W);this.shelves=(a.steps||[]).map((x,i)=>ruinsStone(x,x+157,this.h(x)+103+i*31));
   this.passage=null;this.arrive=-999;this.cast=null;this.burst=-999;this.melt=-999;this.collected=false;this.ready=0;this.started=g.frame;
-  this.ice=a.cache||a.gate;this.station=this.ice?'fire':a.rams||a.boss?'ice':null;
+  this.ice=a.cache||a.gate;this.station=this.ice?'fire':a.rams||a.wolverines||a.bear||a.boss?'ice':null;
   this.footprints=[];this.board=null;
   g.p.floorY=g.p.y=this.h(82);this.entry.y=this.safe.y=g.p.y;
-  for(const [i,x] of (a.rams||[]).entries()){
-   const e=makeMountainRam(g,ruinsWorld(x));e.floorY=e.y=this.h(x);
-   if(!i)g.d=e;else g.extraGuards.push(e);
-  }
-  if(a.boss)g.d={...freshActor(ruinsWorld(841),520,-1),kind:'dwarf',hasAxe:false,metalArmor:false,
-   elementRules:true,weaknesses:['fire'],golem:construct()};
+  g.extraFrostWolverines=[];g.extraFrostBears=[];
+  const roomEnemies=[];
+  for(const x of a.rams||[]){const e=makeMountainRam(g,ruinsWorld(x));e.floorY=e.y=this.h(x);roomEnemies.push(e);}
+  for(const x of a.wolverines||[]){const e=makeFrostWolverine(g,ruinsWorld(x),(a.burrowed||[]).includes(x));e.floorY=e.y=this.h(x);roomEnemies.push(e);}
+  if(a.bear){const e=makeFrostBear(g,ruinsWorld(a.bear));e.floorY=e.y=this.h(a.bear);roomEnemies.push(e);}
+  if(a.boss)roomEnemies.push({...freshActor(ruinsWorld(841),520,-1),kind:'dwarf',hasAxe:false,metalArmor:false,
+   elementRules:true,weaknesses:['fire'],golem:construct()});
+  if(roomEnemies.length){g.d=roomEnemies.shift();for(const e of roomEnemies){
+   if(e.frostWolverine)g.extraFrostWolverines.push(e);
+   else if(e.frostBear)g.extraFrostBears.push(e);
+   else g.extraGuards.push(e);
+  }}
  }
  h(x){return frostHeight(this.areaInfo,x);}
  solids(){return [this.path,...this.shelves];}

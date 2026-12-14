@@ -159,6 +159,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="hero-launchers.js"></script>
 <script src="flame-bird.js"></script>
 <script src="mountain-ram.js"></script>
+<script src="frost-critters.js"></script>
 <script src="duskrise-kestrel.js"></script>
 <script src="assets/playtest-134-art-01.js"></script>
 <script src="assets/playtest-134-art-02.js"></script>
@@ -1531,8 +1532,8 @@ const isJirai=m=>m?.form==='magnetic'&&(m.id==='dragon'||m.id==='jiraiThrow');
 const HANPATSU={startup:2,active:20,activeEnd:22,perfect:6,repel:3,palmAt:10,palmEnd:14,cooldown:20,whiff:14};
 const isHanpatsu=m=>m?.form==='magnetic'&&m.id==='dodge';
 const hanpatsuActive=(m,frame)=>isHanpatsu(m)&&!m.hanpatsu&&frame-m.start>=HANPATSU.startup&&frame-m.start<HANPATSU.activeEnd;
-const enemyHeight=actor=>actor.golem?290:actor.optiEye?OPTI_EYE_HEIGHT:actor.assassin?198:actor.oreman?OREMAN.height:actor.caldera?CALDERA_BRUTE.height:actor.kestrel?KESTREL.height:actor.ram?MOUNTAIN_RAM.height:actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
-const enemyRadius=actor=>actor.golem?106:actor.optiEye?OPTI_EYE.radius:actor.assassin?68:actor.oreman?OREMAN.radius:actor.caldera?CALDERA_BRUTE.radius:actor.kestrel?KESTREL.radius:actor.ram?MOUNTAIN_RAM.radius:actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?snakeSpec(actor).radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?actor.guardAI.config.radius:actor.kind==='dwarf'?26:38;
+const enemyHeight=actor=>actor.golem?290:actor.optiEye?OPTI_EYE_HEIGHT:actor.assassin?198:actor.oreman?OREMAN.height:actor.caldera?CALDERA_BRUTE.height:actor.kestrel?KESTREL.height:actor.frostWolverine?FROST_WOLVERINE.height:actor.frostBear?FROST_BEAR.height:actor.ram?MOUNTAIN_RAM.height:actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
+const enemyRadius=actor=>actor.golem?106:actor.optiEye?OPTI_EYE.radius:actor.assassin?68:actor.oreman?OREMAN.radius:actor.caldera?CALDERA_BRUTE.radius:actor.kestrel?KESTREL.radius:actor.frostWolverine?FROST_WOLVERINE.radius:actor.frostBear?FROST_BEAR.radius:actor.ram?MOUNTAIN_RAM.radius:actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?snakeSpec(actor).radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?actor.guardAI.config.radius:actor.kind==='dwarf'?26:38;
 const enemyCenter=actor=>actor.y+enemyHeight(actor)*.56;
 const EARTH_NEW_ART={"earthIdle":{"src":"./earth-idle.webp","scale":0.419192,"px":145.82,"py":395,"renderHeight":166,"support":[[145.82,395]]},"earthWalk0":{"src":"./earth-walk0.webp","scale":0.439153,"px":170.0,"py":377,"renderHeight":166,"support":[[170.0,377]]},"earthWalk1":{"src":"./earth-walk1.webp","scale":0.439153,"px":131.0,"py":377,"renderHeight":166,"support":[[131.0,377]]},"earthWalk2":{"src":"./earth-walk2.webp","scale":0.441489,"px":168.48,"py":375,"renderHeight":166,"support":[[168.48,375]]},"earthRun0":{"src":"./earth-run0.webp","scale":0.439776,"px":182.32,"py":356,"renderHeight":158,"support":[[182.32,356]]},"earthRun1":{"src":"./earth-run1.webp","scale":0.475884,"px":174.9,"py":310,"renderHeight":158,"support":[[174.9,310]]},"earthRun2":{"src":"./earth-run2.webp","scale":0.429348,"px":198.45,"py":367,"renderHeight":158,"support":[[198.45,367]]},"earthJump":{"src":"./earth-jump.webp","scale":0.435606,"px":176.0,"py":263},"earthDraw":{"src":"./earth-draw.webp","scale":0.492114,"px":199.92,"py":316},"earthCut":{"src":"./earth-cut.webp","scale":0.492212,"px":146.19,"py":320},"earthShoulder":{"src":"./earth-shoulder.webp","scale":0.478142,"px":136.3,"py":365},"earthDown":{"src":"./earth-down.webp","scale":0.487421,"px":149.85,"py":317},"earthDrag":{"src":"./earth-drag.webp","scale":0.503425,"px":215.8,"py":291},"earthRaise":{"src":"./earth-raise.webp","scale":0.459799,"px":158.4,"py":397},"earthSpin":{"src":"./earth-spin.webp","scale":0.464387,"px":140.35,"py":350},"earthOverhead":{"src":"./earth-overhead.webp","scale":0.472585,"px":178.08,"py":382},"earthThrust":{"src":"./earth-thrust.webp","scale":0.498339,"px":166.25,"py":300},"earthCleave":{"src":"./earth-cleave.webp","scale":0.459075,"px":161.0,"py":280},"earthSideKick":{"src":"./earth-sidekick.webp","scale":0.442379,"px":198.0,"py":268},"earthStomp":{"src":"./earth-stomp.webp","scale":0.425474,"px":168.81,"py":368},"earthBrace":{"src":"./earth-brace.webp","scale":0.47619,"px":169.52,"py":335},"earthLauncher":{"src":"./earth-launcher.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthRecoil":{"src":"./earth-recoil.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthMeteor":{"src":"./earth-meteor.webp","scale":0.389034,"px":248.39,"py":382}};
 Object.assign(ASSETS.earth,EARTH_NEW_ART);
@@ -2743,7 +2744,7 @@ class Glade{
  }
  moths(){return [this.d,...this.extraMoths].filter(actor=>actor.moth);}
  encounterEnemies(){
-  return [this.t,this.d,...this.extraMoths,...this.extraGuards,...this.extraBeetles,...this.extraJackets]
+  return [this.t,this.d,...this.extraMoths,...this.extraGuards,...this.extraBeetles,...this.extraJackets,...(this.extraFrostWolverines??[]),...(this.extraFrostBears??[])]
    .filter(actor=>this.ruins?!actor.ruinsHidden:this.hasEnemy(actor.kind)).concat(this.ruins?.spirits??[],this.ruins?.guardians.filter(e=>!e.guardian.decoy)??[],this.ruins?.snakes??[],this.ruins?.colossi??[],this.ruins?.plants??[],this.ruins?.terrorEnemies??[],this.ruins?.optiEyes??[]);
  }
  enemies(){return this.encounterEnemies().filter(actor=>actor.moth?.phase!=='hidden'&&!snakeHidden(actor)&&!colossusHidden(actor));}
@@ -3808,6 +3809,16 @@ class Glade{
   if(target.kestrel)kestrelHurt(this,target,element,amount);
   const lock=which==='hero'?this.options.heroHP:this.options.trollHP;
   if(!lock)target.hp=Math.max(0,Math.round((target.hp-amount)*100)/100);
+  if(target.frostWolverine&&amount>0){
+   target.frostWolverine.move=null;if(target.hp>0)target.frostWolverine.state='stalk';
+   target.stagger=Math.max(target.stagger||0,this.frame+7);
+  }
+  if(target.frostBear&&amount>0&&target.hp>0){
+   if(target.frostBear.state==='growl')startBearRage(this,target);
+   else if(['calm','warning'].includes(target.frostBear.state)){
+    target.frostBear.state='hostile';target.frostBear.provokedUntil=this.frame+600;
+   }
+  }
   if(eyeHit&&amount>0)optiEyeDamaged(this,target,amount,eyeHit);
   if(adaptation&&amount>0&&target.hp&&target.assassin.mode==='neutral')assassinSetMode(this,target,adaptation.kind);
   if(amount>0&&!source?.spiritNoFlinch){target.hurtAt=this.frame;target.hurtDir=dir;if(which==='hero')target.hurtZone=heroHurtZone(move,source);}
@@ -3953,7 +3964,7 @@ class Glade{
   else if(target.snake||source?.snake)snakeDamageNumber(this,target,amount,which,snakeDamageTop);
   else this.fx('number',target.x,target.y+(which==='hero'?113:enemyHeight(target)),
    {amount:previous?Math.round((previous.amount+amount)*100)/100:amount,which,life:43});
-  this.log((which==='hero'?'Reina':target.optiEye?'Opti-eye':target.assassin?'A-Type-900':target.kestrel?'Duskrise Kestrel':target.ram?'Mountain Ram':target.terror?target.kind:target.snake?(snakeSpec(target).name??'Venom Snake'):which==='dwarf'?(target.tree?'Ringo Oni':target.beetle?'Volt Beetle':target.jacket?'Yellow Jacket':target.flightHeight?'Glade Moth':target.machine?'Clockwork':'Dwarf'):'Troll')+' −'+amount+' HP'+(lock?' · HP locked':'')+(knocked?' · knockdown':''),{who:which,damage:amount,force,knocked,move});
+  this.log((which==='hero'?'Reina':target.optiEye?'Opti-eye':target.assassin?'A-Type-900':target.kestrel?'Duskrise Kestrel':target.frostWolverine?'Frost Wolverine':target.frostBear?'Frost Bear':target.ram?'Mountain Ram':target.terror?target.kind:target.snake?(snakeSpec(target).name??'Venom Snake'):which==='dwarf'?(target.tree?'Ringo Oni':target.beetle?'Volt Beetle':target.jacket?'Yellow Jacket':target.flightHeight?'Glade Moth':target.machine?'Clockwork':'Dwarf'):'Troll')+' −'+amount+' HP'+(lock?' · HP locked':'')+(knocked?' · knockdown':''),{who:which,damage:amount,force,knocked,move});
   this.last=this.timeline[0];
   return true;
  }
@@ -9365,6 +9376,8 @@ class Glade{
    if(d.guardAI?.actions.length||d.guardAI?.pattern)this.interruptClockwork(d);
    return;
   }
+  if(d.frostWolverine){tickFrostWolverine(this,d);return;}
+  if(d.frostBear){tickFrostBear(this,d);return;}
   if(d.ram){updateMountainRam(this,d);return;}
   if(d.beetle){this.updateVoltBeetle(d);return;}
   if(d.jacket){this.updateYellowJacket(d);return;}
@@ -9655,7 +9668,7 @@ class Glade{
   const skaters=this.usugoriSheets.length?new Map(this.enemies().map(e=>[e,e.x])):null;
   if(!this.ruins||!this.ruins.respawn&&this.ruins.protected<=this.frame){
    this.updateJacketSwarm();this.updateTroll();this.updateDwarf();
-   for(const actor of [...this.extraMoths,...this.extraGuards,...this.extraBeetles,...this.extraJackets,...(this.ruins?.optiEyes??[])])this.updateDwarf(actor);
+   for(const actor of [...this.extraMoths,...this.extraGuards,...this.extraBeetles,...this.extraJackets,...(this.extraFrostWolverines??[]),...(this.extraFrostBears??[]),...(this.ruins?.optiEyes??[])])this.updateDwarf(actor);
   }
   this.updateMothClouds();this.updateOrbitingOrbs();
   if(skaters)this.updateUsugoriSheets(skaters);
@@ -12792,6 +12805,7 @@ function paintSapGrip(c,g,offset){
 function paintEnemyBody(c,g,offset,t,shadow=true){
  if(t.tree){paintRingoOni(c,g,t,t.x-offset,FLOOR-t.y,shadow);return;}
  if(t.flameBird){c.save();paintFlameBird(c,g,t,offset);c.restore();return;}
+ if(t.frostWolverine||t.frostBear){paintFrostCritter(c,g,t,offset,shadow);return;}
  if(t.ram){paintMountainRam(c,g,t,offset,shadow);return;}
  if(t.kestrel){paintKestrel(c,g,t,offset);return;}
  if(t.jacket){c.save();paintYellowJacket(c,g,t,t.x-offset,FLOOR-t.y);c.restore();return;}
