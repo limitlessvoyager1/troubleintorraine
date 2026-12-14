@@ -92,7 +92,8 @@ function snakeTravel(g,e,delta){
  if(snakeSharesLane(p,e)&&delta*side<0)delta=side*Math.max(delta*side,snakeBodyGap(e,p.x)-Math.abs(e.x-p.x));
  const to=clamp(from+delta,42,W-42);
  if(fire&&to>fire[0]-22&&to<fire[1]+22)return false;
- const surfaces=r.solids(g).filter(s=>!['coals','alcove','drop'].includes(s.kind));
+ // Recoil cannot put a swimming snake on top of a boat, log or lily.
+ const surfaces=r.solids(g).filter(s=>!(r.marsh&&!r.jungle&&s.marshPlatform)&&!['coals','alcove','drop'].includes(s.kind));
  const under=surfaces.filter(s=>to>=s.left&&to<=s.right&&s.top<=e.floorY+48);
  if(!under.length)return false;
  e.x=ruinsWorld(to);
@@ -306,6 +307,10 @@ function snakeCanBeHit(g,e,move,source){
   s.freezeUntil>g.frame||source?.sakuraLinked?.has(e)||snakeGroundHit(move,source));
 }
 function snakeTookHit(g,e,dir,element){
+ if(g.ruins?.marsh&&!g.ruins.jungle&&marshWaterAt(g,e.x)&&!e.floorY){
+  // Keep horizontal knockback, but keep the coils on the channel bed.
+  e.y=e.vy=0;
+ }
  const s=e.snake,c=VENOM_SNAKE,f=g.frame;
  s.attack=null;
  if(!e.hp){

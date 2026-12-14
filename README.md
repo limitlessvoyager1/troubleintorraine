@@ -58,3 +58,11 @@ Start at `dist/?level=entry`, `?level=arena`, `?level=lake` or `?level=falls`. T
 At Sunmirror Lake, use E or R2 to collect the Ice Stone. Stand on the shore marker and use the same button to freeze the water. Cross the ice and keep moving right for Sunveil Falls. Press Up at the stone arch to enter Overgrown Ruins. The original Up shortcut on the far bank still works.
 
 The environmental renderer in `dist/sunny-glade.js` holds each background still. Separate foliage, sunlight, cloud, spray and water layers use the game clock. Run the local server described above for sky masking in browsers that restrict local file access.
+
+### Mirkmire Marsh
+
+Open `dist/?level=marsh&checkpoint=1` through `7` or choose a checkpoint in the developer panel. The route runs through Sedgebank Approach, Drowned Cypress, Lantern Reach, Sulfur Flats, Mangrove Narrows, Driftwood Crossing and Colossus Basin. The boss checkpoint has moved from 3 to 7.
+
+Jump onto the drifting lilies from above. They sink after 1.5 seconds underfoot. The logs at Driftwood Crossing sink after about 0.87 seconds. Both return after a short delay. Wading remains available. At Sulfur Flats, yellow bubbles and a hiss warn of a vent. Wait for the green plume to clear or jump over it. A healing herb near the exit treats poison.
+
+Mirkmire uses a common waterline with ankle, knee and waist depth. Normal walking and running ease to 75%, 55% and 35% of dry speed respectively over eight ticks. Storm and Earth have their own movement modifiers. Slippery ice and dry platforms remain distinct.

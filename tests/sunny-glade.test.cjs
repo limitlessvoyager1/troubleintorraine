@@ -5883,7 +5883,7 @@ test('Kusabi Otoshi and Tettsui reach an exposed Statue Guardian from its body b
 
 vm.runInNewContext('this.marshAPI={W,MARSH_AREAS,marshWaterAt,marshFrozen,freezeMarshWater,colossusHidden,startColossusAttack,canDeathRoll,colossusLimitReina};',context);
 const {W:MARSH_W,MARSH_AREAS,marshWaterAt,marshFrozen,freezeMarshWater,colossusHidden,startColossusAttack,canDeathRoll,colossusLimitReina}=context.marshAPI;
-function marshFight({area=2,face=-1,x=400,enemy=620,hidden=false,difficulty='normal'}={}){
+function marshFight({area=6,face=-1,x=400,enemy=620,hidden=false,difficulty='normal'}={}){
  const g=new Glade({start:'marsh',marshArea:area,ai:'idle',marshDifficulty:difficulty});
  const e=g.ruins.colossi[0];
  if(e){e.x=MARSH_W+enemy;e.face=face;e.croc.state=hidden?'submerged':'stalk';}
@@ -5891,12 +5891,12 @@ function marshFight({area=2,face=-1,x=400,enemy=620,hidden=false,difficulty='nor
  return [g,e];
 }
 function marshTicks(g,frames){for(let i=0;i<frames;i++)g.tick();}
-test('Mirkmire Marsh has three playable screens with checkpoint progression and the Venom Snake',()=>{
+test('Mirkmire Marsh has seven playable screens with checkpoint progression and the Venom Snake',()=>{
  const [g]=marshFight({area:0,x:1060});
- assert.equal(MARSH_AREAS.length,3);
+ assert.equal(MARSH_AREAS.length,7);
  assert.ok(g.ruins.snakes[0].snake);
  g.tick();assert.equal(g.ruins.area,1);assert.equal(g.ruins.snakes.length,2);
- g.p.x=MARSH_W+1060;g.tick();assert.equal(g.ruins.area,2);
+ for(let next=2;next<7;next++){g.p.x=MARSH_W+1060;g.tick();assert.equal(g.ruins.area,next);}
  g.p.x=MARSH_W+1060;g.tick();assert.equal(g.ruins.done,false);
  g.ruins.colossi[0].hp=0;g.tick();assert.equal(g.ruins.done,true);
 });
@@ -5904,7 +5904,7 @@ test('Grounded walk speed drops with depth and jumps clear the water surface',()
  const [g]=marshFight({area:1,x:111});
  g.ruins.snakes=[];
  g.input.x=1;
- for(const [x,y,ratio] of [[111,0,1],[260,0,.85],[405,0,.65],[465,0,.45],[555,0,.30],[555,164,1]]){
+ for(const [x,y,ratio] of [[111,0,1],[260,0,.75],[405,0,.55],[465,0,.35],[555,0,.35],[555,164,1]]){
   for(let i=0;i<8;i++){Object.assign(g.p,{x:MARSH_W+x,y,vy:0});g.tick();}
   assert.ok(Math.abs(g.p.speed-205*ratio)<.01);
  }
@@ -5987,17 +5987,15 @@ test('Marsh depth follows the feet only after four stable frames and movement ea
  at(555,3);
  assert.equal(g.ruins.depthLabel.value,'dry');
  assert.ok(g.ruins.motion.speed<1&&g.ruins.motion.speed>.30);
- at(555,1);assert.equal(g.ruins.depthLabel.value,'deep');
- at(555,4);assert.equal(g.ruins.motion.speed,.30);
+ at(555,1);assert.equal(g.ruins.depthLabel.value,'waist');
+ at(555,4);assert.equal(g.ruins.motion.speed,.35);
  at(980,4);assert.equal(g.ruins.depthLabel.value,'dry');
  at(980,4);assert.equal(g.ruins.motion.speed,1);
 });
-test('Chest-depth movement permits light attacks and denies heavy attacks, jumps, and dodges',()=>{
+test('Former deep channels permit waist-level jumps and slow all forms',()=>{
  const [g]=marshFight({area:1,x:555});g.ruins.snakes=[];
- assert.equal(marshPlayerRules(g).jump,0);g.jump();assert.equal(g.p.vy,0);
- assert.equal(g.playerMove('dodge'),false);assert.equal(g.playerMove('charge'),false);
- g.actionInput('attack',true);assert.equal(g.p.move.id,'combo');
- for(const [form,speed] of [['storm',.65],['earth',.255]]){
+ assert.equal(marshPlayerRules(g).jump,.6);
+ for(const [form,speed] of [['storm',.675],['earth',.2975]]){
   g.activate(form);assert.ok(Math.abs(marshPlayerRules(g).speed-speed)<.00001);
  }
 });
@@ -6091,7 +6089,7 @@ test('The depth label holds while airborne and changes once a sinking lily is su
  for(let i=0;i<130&&!lily.underwater;i++){
   g.tick();assert.equal(g.ruins.depthLabel.value,'dry');
  }
- assert(lily.underwater);marshTicks(g,60);assert.equal(g.ruins.depthLabel.value,'deep');
+ assert(lily.underwater);marshTicks(g,60);assert.equal(g.ruins.depthLabel.value,'waist');
 });
 
 test('Marsh damage captions round the accumulated amount without changing damage or the hit count',()=>{
@@ -6122,25 +6120,25 @@ test('The same Ice charge freezes a channel from the rowboat or bank and hisses 
  }
 });
 
-test('A descent into deep water changes the label and Ice footing at the surface before the bottom',()=>{
+test('A descent into waist-deep water changes the label and Ice footing at the surface before the bottom',()=>{
  const [g]=marshFight({area:1,x:560});
  g.p.floorY=0;g.p.y=119;g.p.vy=-70;g.ruins.iceTakeoff=true;
  for(let i=0;i<5;i++)tickMarshDepthLabel(g);
  assert.equal(g.ruins.depthLabel.value,'dry');assert.equal(marshIceFooting(g),true);
- g.p.y=109;
+ g.p.y=63;
  for(let i=0;i<5;i++)tickMarshDepthLabel(g);
- assert.equal(g.ruins.depthLabel.value,'deep');assert.equal(marshIceFooting(g),false);
+ assert.equal(g.ruins.depthLabel.value,'waist');assert.equal(marshIceFooting(g),false);
 });
 
-test('Colossus attack water contact follows the shoreward jaw and pin poses share that line',()=>{
+test('Colossus attack and pin poses share the same waterline as the shoreward jaw',()=>{
  const [g,e]=marshFight({x:400,enemy:500,hidden:true});
  const {colossusWaterline,beginColossusHold}=vm.runInNewContext('({colossusWaterline,beginColossusHold})',context);
  const center=marshWaterline(g,500);
  assert.equal(colossusWaterline(g,e,500),center);
  assert(startColossusAttack(g,e,'ambush'));e.croc.attack.emerged=true;
- assert(colossusWaterline(g,e,500)>center);
+ assert.equal(colossusWaterline(g,e,500),center);
  beginColossusHold(g,e,'pin');e.x=MARSH_W+470;
- assert(colossusWaterline(g,e,470)>marshWaterline(g,470));
+ assert.equal(colossusWaterline(g,e,470),marshWaterline(g,470));
 });
 
 test('Venom Snake keeps the same width when Reina closes in',()=>{
@@ -7345,6 +7343,60 @@ test('Stormwild bridge entrances are reachable with two jumps in every form',()=
     g.advance();
    }
    assert.equal(g.p.y,twice?a.upper[0].top:0,gem+' in '+a.name);
+  }
+ }
+});
+
+test('Lantern Reach moves the rider with the pad and releases the rider as it sinks',()=>{
+ const [g]=marshFight({area:2}),pad=g.ruins.platforms[0];
+ const x=pad.waterX;
+ Object.assign(g.p,{x:MARSH_W+x,y:pad.current,floorY:pad.current,vy:0});
+ marshTicks(g,32);
+ assert.ok(pad.waterX>x+5);
+ assert.ok(Math.abs(g.p.x-MARSH_W-pad.waterX)<.1);
+ marshTicks(g,83);assert.ok(pad.underwater);assert.equal(g.p.floorY,0);
+});
+test('Driftwood logs sink under load and return to the crossing',()=>{
+ const [g]=marshFight({area:5}),log=g.ruins.platforms[0];
+ Object.assign(g.p,{x:MARSH_W+log.waterX,y:log.current,floorY:log.current,vy:0});
+ marshTicks(g,75);assert.ok(log.underwater);
+ marshTicks(g,225);assert.equal(log.underwater,false);assert.equal(log.releaseAt,undefined);
+});
+test('Sulfur Flats warns before a burst and poisons once per exposure cycle',()=>{
+ const [g]=marshFight({area:3,x:302});
+ marshTicks(g,9);assert.equal(g.p.hp,100);
+ marshTicks(g,3);assert.ok(g.p.hp<100);assert.equal(g.p.snakeVenom.stacks,1);
+ marshTicks(g,48);assert.equal(g.p.snakeVenom.stacks,1);
+});
+test('Recoil cannot lift a marsh snake onto the boat or a log',()=>{
+ const [g]=marshFight({area:1,x:470});
+ const {snakeTravel,snakeTookHit}=vm.runInNewContext('({snakeTravel,snakeTookHit})',context);
+ for(const e of g.ruins.snakes){
+  for(const x of [300,612]){
+   Object.assign(e,{x:MARSH_W+x-15,floorY:0,y:0,vy:250});
+   snakeTookHit(g,e,1,'normal');
+   snakeTravel(g,e,15);
+   assert.equal(e.floorY,0);assert.equal(e.y,0);assert.equal(e.vy,0);
+  }
+ }
+});
+test('A low lily does not let Reina walk through a surfaced Colossus',()=>{
+ const [g,e]=marshFight({x:485,enemy:620});
+ const pad=g.ruins.platforms.find(q=>q.kind==='lily');
+ g.p.y=g.p.floorY=pad.current;
+ assert.ok(marshPlatformAt(g,g.p));
+ g.input.x=1;
+ for(let i=0;i<70;i++){g.tick();assert.ok(e.x-g.p.x>=230-.001);}
+});
+test('Shared waterline and waist cap across the seven marsh rooms',()=>{
+ const {mireWadeOffset,FLOOR}=vm.runInNewContext('({mireWadeOffset,FLOOR})',context);
+ for(let area=0;area<7;area++){
+  const [g]=marshFight({area});
+  for(const pool of g.ruins.areaInfo.water){
+   const x=(pool.left+pool.right)/2;g.p.x=MARSH_W+x;
+   assert.equal(marshWaterline(g,x),FLOOR-13);
+   assert.ok(mireWadeOffset(g)+13<=64);
+   assert.ok(marshPlayerRules(g).speed<1);
   }
  }
 });

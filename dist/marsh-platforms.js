@@ -6,6 +6,10 @@ const MARSH_PLATFORMS=[
   {...marshPlatform('boat',193,397,293,9,17),artWidth:296,artX:276},marshPlatform('bench',224,267,293,19,0),
   {...marshPlatform('log',525,875,700,34,27),artWidth:380}
  ],
+ [331,531,742].map((x,i)=>({...marshPlatform('lily',x-63,x+63,x,8,10),artWidth:145,drift:19,phase:i*2,sprite:i===1?'lily-plain':'lily'})),
+ [],
+ [marshPlatform('stump',247,312,278,50,24),marshPlatform('hummock',528,676,602,18,14)],
+ [338,560,780].map(x=>({...marshPlatform('log',x-92,x+92,x,22,24),artWidth:199,sinkAfter:52})),
  [
   {...marshPlatform('dock',174,297,213,88,25),artWidth:236,artX:288},
   {...marshPlatform('dock',329,405,213,88,25),concealed:true},
@@ -53,7 +57,14 @@ function tickMarshPlatforms(g){
    if(g.input.x)platform.idleSince=f;
    platform.idleSince??=f;
   }else{platform.entered=undefined;platform.idleSince=undefined;}
-  if(platform.kind==='lily'&&!platform.releaseAt&&on&&f-platform.entered>=t.lilyStand)platform.releaseAt=f;
+  if(platform.drift){
+   const dx=platform.drift*Math.sin(f*.024+platform.phase)-(platform.shift??0);
+   platform.shift=(platform.shift??0)+dx;
+   platform.left+=dx;platform.right+=dx;platform.waterX+=dx;
+   if(on)p.x+=dx;
+  }
+  const delay=platform.sinkAfter??(platform.kind==='lily'?t.lilyStand:Infinity);
+  if(!platform.releaseAt&&on&&f-platform.entered>=delay)platform.releaseAt=f;
   const mobile=platform.kind==='log'||platform.kind==='lily';
   const nearby=mobile&&on&&f-platform.idleSince>=t.idleBump&&f>=(platform.bumpReady??0)&&
    r.colossi.find(e=>e.hp&&colossusHidden(e)&&e.x>=ruinsWorld(platform.left-42)&&e.x<=ruinsWorld(platform.right+42));
@@ -90,7 +101,7 @@ function paintMarshPlatforms(c,g){
   const inWater=Boolean(marshWaterAt(g,ruinsWorld(p.waterX)));
   const waterline=inWater?marshWaterline(g,p.waterX):FLOOR;
   const shake=p.bump!==undefined?Math.sin((g.frame-p.bump)*1.6)*Math.max(0,1-(g.frame-p.bump)/21)*3:0;
-  const fog=clamp(p.water/111,0,1),extra=p.kind==='boat'?38:p.kind==='hummock'?42:p.kind==='lily'?23:p.kind==='stump'?4:0;
+  const fog=clamp(p.water/111,0,1),extra=p.kind==='log'?28:p.kind==='boat'?38:p.kind==='hummock'?42:p.kind==='lily'?23:p.kind==='stump'?4:0;
   const spriteY=y-extra,spriteHeight=p.rise+p.base+extra,left=x-width/2;
   c.save();c.translate(shake,0);
   if(inWater){

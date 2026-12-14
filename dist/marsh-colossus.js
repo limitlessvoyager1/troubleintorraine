@@ -30,6 +30,7 @@ function colossusState(g,e,state){
 }
 const CROCODILE_BODY_GAP=230;
 function colossusSameLane(g,e,p){
+ if(g.ruins?.marsh&&!g.ruins.jungle)return p.y-e.y<COLOSSUS.height;
  if(g.ruins?.areaInfo?.river&&p.y>=25)return false;
  return p.y<=100&&!marshPlatformBelow(g,p)&&Math.abs(p.y-e.y)<101;
 }
@@ -60,7 +61,9 @@ function separateColossus(g,e){
  }
 }
 function colossusBodyRenderScale(g,e,cel){
- if(!colossusSameLane(g,e,g.p)||colossusPinned(g)?.e===e)return 1;
+ if(colossusPinned(g)?.e===e)return 1;
+ if(!g.ruins.jungle)return .66;
+ if(!colossusSameLane(g,e,g.p))return 1;
  const side=(g.p.x-e.x)*e.face;
  const extent=cel.width*(side>0?1-cel.pivot:cel.pivot);
  // Keep the snout clear of Reina's drawn body (about 46px from her center)
@@ -228,7 +231,7 @@ function tickColossusAttack(g,e){
 }
 function tickColossus(g,e){
  const q=e.croc,p=g.p,f=g.frame,r=g.ruins,age=f-q.at;
- const wet=marshWaterAt(g,e.x,e.y),pool=r.areaInfo.water.find(s=>s.depth==='deep');
+ const wet=marshWaterAt(g,e.x,e.y),pool=r.areaInfo.water.find(s=>s.trench||s.depth==='deep');
  e.y=e.vy=e.recoil=0;
  if(!e.hp){
   if(age>=60&&!q.drop){q.drop=true;r.marshDrops.push({x:e.x});}
@@ -270,7 +273,7 @@ function tickColossus(g,e){
  if(q.state==='retreat'){
   const center=ruinsWorld((pool.left+pool.right)*.5),step=COLOSSUS.land*DT;
   crocMove(g,e,clamp(center-e.x,-step,step));
-  if(wet?.depth==='deep'&&!marshFrozen(g,wet)&&!r.colossi.some(other=>other!==e&&colossusHidden(other))){
+  if((wet?.trench||wet?.depth==='deep')&&!marshFrozen(g,wet)&&!r.colossi.some(other=>other!==e&&colossusHidden(other))){
    if(q.diveAt===undefined){q.diveAt=f;g.sound?.('marshSplash');}
    if(f-q.diveAt>=24){q.diveAt=undefined;q.awayAt=f;colossusState(g,e,'submerged');}
   }
@@ -407,7 +410,7 @@ const CROCODILE_CEL={
 };
 function colossusWaterline(g,e,x){
  const center=marshWaterline(g,x),hold=colossusPinned(g),attack=e.croc.attack;
- if(hold?.e!==e&&!attack?.emerged)return center;
+ if(!g.ruins.jungle||hold?.e!==e&&!attack?.emerged)return center;
  const p=g.p;
  const close=(p.x-e.x)*e.face>=-20&&Math.abs(p.x-e.x)<260&&!marshPlatformBelow(g,p)&&p.y<65;
  const contact=hold?.e===e||close?p.x:e.x+e.face*100;
@@ -457,7 +460,7 @@ function paintMarshColossus(c,g,offset,e){
  if(water){c.beginPath();c.rect(x-390,y-355,780,363);c.clip();}
  // Sink the body by water depth so its legs and belly stay under the surface
  // instead of the crocodile standing on top of waist- or chest-deep water.
- const hull=water?(state==='flipped'?27:state==='pin'?21:{shallow:10,wading:30,waist:50,deep:58}[water.depth]??28):0;
+ const hull=water&&!g.ruins.jungle?FLOOR-surface+14:water?(state==='flipped'?27:state==='pin'?21:{shallow:10,wading:30,waist:50,deep:58}[water.depth]??28):0;
  c.translate(x,y+sink+hull);c.rotate(tilt);c.scale(e.face*colossusBodyRenderScale(g,e,cel),1);
  if(q.freeze>f)c.filter='brightness(1.24) saturate(.67)';
  const left=-cel.width*cel.pivot;

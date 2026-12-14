@@ -85,7 +85,7 @@ summary{cursor:pointer;color:var(--light)}
    <label class="control">Starting screen<select id="glade-start" data-setting="start"><option value="entry">Woodland Entrance</option><option value="arena">Streamside Clearing</option><option value="lake">Sunmirror Lake</option><option value="falls">Sunveil Falls</option></select></label>
    <label class="control">Ruins rules<select id="ruins-mode" data-setting="ruinsMode" disabled><option value="ruins-test">Playtest</option><option value="ruins">Story rules</option></select></label>
    <label class="control">Ruins playtest checkpoint<select id="ruins-checkpoint" data-setting="ruinsArea" disabled></select></label>
-   <label class="control">Marsh checkpoint<select id="marsh-checkpoint" data-setting="marshArea" disabled><option value="0">Sedgebank Approach</option><option value="1">Drowned Cypress</option><option value="2">Colossus Basin</option></select></label>
+   <label class="control">Marsh checkpoint<select id="marsh-checkpoint" data-setting="marshArea" disabled><option value="0">Sedgebank Approach</option><option value="1">Drowned Cypress</option><option value="2">Lantern Reach</option><option value="3">Sulfur Flats</option><option value="4">Mangrove Narrows</option><option value="5">Driftwood Crossing</option><option value="6">Colossus Basin</option></select></label>
    <label class="control">Jungle checkpoint<select id="jungle-checkpoint" data-setting="jungleArea" disabled></select></label>
    <label class="control">Treetops checkpoint<select id="treetops-checkpoint" data-setting="treetopsArea" disabled></select></label>
    <label class="control" id="cliff-checkpoint-control" hidden>Cliffs checkpoint<select id="cliff-checkpoint" data-setting="cliffArea" disabled></select></label>
@@ -4013,7 +4013,7 @@ class Glade{
    const [x,y]=stormBladeTip(this);
    this.fx('stormBolt',x,FLOOR-y,{form,to:x+m.dir*(id==='drop'?62:87),toY:y+(id==='drop'?48:-12),life:13,width:1.65});
   }else if(form==='magnetic'&&['slash','drop'].includes(id))this.fx('kick',p.x+m.dir*47,p.y+61,{form,dir:m.dir,life:12});
-  else if(form!=='fire'&&form!=='magnetic')this.fx('arc',p.x+m.dir*52,p.y+76,{form,dir:m.dir,move:id,life:17});
+  else if(form!=='fire'&&form!=='magnetic')this.fx('arc',p.x+m.dir*52,p.y+76-mireWadeOffset(this),{form,dir:m.dir,move:id,life:17});
   if(this.wall&&id!=='dragon'&&Math.abs(this.wall.x-p.x)<143)this.wall.dir=m.dir;
   for(const enemy of this.enemies())if(this.near(p,enemy,w))this.playerContact(m,i,w,enemy);
 
@@ -9757,7 +9757,7 @@ ASSETS.earth.hurtLeg2={"src":"./reina-hurt-leg-earth-2.webp","px":208.2,"py":494
 ASSETS.normal.snakeTripGround={src:'./venom-snake-reina-trip.webp',scale:0.226923,px:387,py:151,support:[[387,151]]};
 ASSETS.marshPlants=Object.fromEntries(['carnivorousIdle','carnivorousBite','poisonousIdle','poisonousBite'].map(key=>[key,{src:'./marsh-plant-'+key+'.webp'}]));
 ASSETS.crocodile=Object.fromEntries(['idle','stride','bite','crouch','rear','flip'].map(key=>[key,{src:'./marsh-colossus-'+key+'.webp'}]));
-ASSETS.marsh=Object.fromEntries([0,1,2].map(i=>[i,{src:'./mirkmire-'+(i+1)+'.webp'}]));
+ASSETS.marsh=Object.fromEntries([1,2,4,5,6,7,3].map((plate,i)=>[i,{src:'./mirkmire-'+plate+'.webp'}]));
 ASSETS.venomSnake=Object.fromEntries(['slither','rear','tell','strike'].map(key=>[key,{src:'./venom-snake-'+key+'.webp'}]));
 ASSETS.spirit=Object.fromEntries(Object.keys(SPIRIT_VARIANTS).map(type=>[type,{src:'./spirit-'+type+'.webp'}]));
 ASSETS.ruins=Object.fromEntries([1,2,3,4].map(number=>[number,{src:'./ruins-temple-'+number+'.webp'}]));
@@ -17461,7 +17461,7 @@ function paint(c,g,settings={}){
  }
  const heroInFront=isTenrai(g.p.move)||isStormAir(g.p.move)||isRyuhyo(g.p.move)||isIceJumpAttack(g.p.move)||Boolean(hyokaStep(g.p.move))||isKaryu(g.p.move)||Boolean(g.p.move?.counter&&isKagero(g.p.move))||Boolean(enbuStep(g.p.move))||isHyakka(g.p.move)||isShidare(g.p.move)||isTenku(g.p.move)||isHienZan(g.p.move)||isKasha(g.p.move);
  const sceneEnemies=g.ruins?.marsh?g.enemies().sort((a,b)=>(b.floorY??0)-(a.floorY??0)):g.enemies();
- const drawBehind=enemy=>g.ruins?.marsh?(enemy.floorY??0)>=(g.p.floorY??0):renderEnemyBehindHero(enemy,g.p,heroInFront);
+ const drawBehind=enemy=>g.ruins?.marsh&&!g.ruins.jungle&&(enemy.snake||enemy.croc)?true:g.ruins?.marsh?(enemy.floorY??0)>=(g.p.floorY??0):renderEnemyBehindHero(enemy,g.p,heroInFront);
  const drawEnemy=enemy=>g.ruins?.jungle?
   paintJungleEnemy(c,g,offset,enemy,()=>paintEnemy(c,g,offset,enemy)):paintEnemy(c,g,offset,enemy);
  const marshHold=g.ruins?.marsh&&colossusPinned(g);

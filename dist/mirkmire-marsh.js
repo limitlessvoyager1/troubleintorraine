@@ -4,15 +4,28 @@ const MARSH_DEPTH = Object.freeze({
  waist:{name:'Waist-deep',height:79,speed:.45,jump:.6,dodge:.55},
  deep:{name:'Chest-deep',height:111,speed:.30,jump:0,dodge:0}
 });
-const marshPool=(left,right,depth,channel)=>({left,right,depth,channel});
+// The trench identifies the boss's ambush corridor, not a deeper player lane.
+const marshPool=(left,right,depth,channel)=>({left,right,channel,trench:depth==='deep',depth:depth==='deep'?'waist':depth});
+const MIRE_FOOTING={shallow:{height:13,speed:.75},wading:{height:39,speed:.55},waist:{height:64,speed:.35}};
+function marshDepthSpec(g,pool){
+ return g.ruins.jungle?MARSH_DEPTH[pool.depth]:MIRE_FOOTING[pool.depth];
+}
 const MARSH_AREAS=[
  {name:'Sedgebank Approach',note:'Dry banks offer solid footing. Jump over the deeper channels.',exit:0,
   water:[marshPool(223,417,'shallow','brook'),marshPool(493,583,'shallow','wash'),marshPool(583,738,'wading','wash'),marshPool(738,807,'shallow','wash')]},
  {name:'Drowned Cypress',note:'Ice Form breaks a constrictor’s hold. Press Up beside the Ice Stone.',exit:0,iceGem:912,
   water:[marshPool(132,355,'shallow','cypress'),marshPool(355,440,'wading','cypress'),marshPool(440,500,'waist','cypress'),marshPool(500,754,'deep','cypress'),marshPool(754,807,'waist','cypress'),marshPool(807,880,'wading','cypress'),marshPool(880,948,'shallow','cypress')]},
- {name:'Colossus Basin',note:'Press Up at the Ice Stone. Watch for bubbles near the bank.',exit:0,iceGem:137,
+ {name:'Lantern Reach',note:'Ride the drifting lilies. Jump again before they dip below the surface.',exit:0,
+  water:[marshPool(191,293,'shallow','lantern'),marshPool(293,804,'waist','lantern'),marshPool(804,923,'shallow','lantern')]},
+ {name:'Sulfur Flats',note:'Watch for yellow bubbles. Leap over the green gas or wait for it to clear.',exit:0,
+  vents:[[302,35],[583,126],[863,11]],water:[marshPool(417,496,'shallow','mud'),marshPool(690,769,'shallow','silt')]},
+ {name:'Mangrove Narrows',note:'Use the root islands to clear the channel. Watch for spit between the roots.',exit:0,
+  water:[marshPool(175,401,'wading','roots'),marshPool(514,694,'waist','middle'),marshPool(775,950,'shallow','outlet')]},
+ {name:'Driftwood Crossing',note:'The logs sink under your weight. Keep moving or wade to the far bank.',exit:0,
+  water:[marshPool(175,238,'shallow','drift'),marshPool(238,884,'waist','drift'),marshPool(884,950,'shallow','drift')]},
+ {name:'Colossus Basin',arena:true,note:'Press Up at the Ice Stone. Watch for bubbles near the bank.',exit:0,iceGem:137,
   water:[marshPool(184,218,'shallow','basin'),marshPool(218,289,'wading','basin'),marshPool(289,412,'waist','basin'),marshPool(412,704,'deep','basin'),marshPool(704,755,'waist','basin'),marshPool(755,817,'wading','basin'),marshPool(817,860,'shallow','basin')]}
-].map((area,index)=>({...area,screen:index+1,stone:[ruinsStone(0,1120)],arena:index===2}));
+].map((area,index)=>({...area,screen:index+1,stone:[ruinsStone(0,1120)]}));
 class MirkmireRun extends RuinsRun {
  get areas(){return MARSH_AREAS;}
  get marsh(){return true;}
@@ -24,7 +37,7 @@ class MirkmireRun extends RuinsRun {
   this.plantHold=null;
   this.plants=this.jungle?[]:index===0?[makeMarshPlant(g,'carnivorous',ruinsWorld(898))]:
    index===1?[makeMarshPlant(g,'poisonous',ruinsWorld(960))]:[];
-  this.bandageMoss=this.jungle?[]:[[],[1002],[157,928]][index].slice();
+  this.bandageMoss=this.jungle?[]:(this.areaInfo.arena?[157,928]:index===1?[1002]:[]);
   this.platforms=this.jungle?[]:makeMarshPlatforms(g,index,this.areaInfo);
   this.iceTakeoff=true;
   this.depthLabel={value:'dry',candidate:'dry',frames:0};
@@ -39,12 +52,25 @@ class MirkmireRun extends RuinsRun {
    this.snakes=[makeVenomSnake(g,ruinsWorld(325),0),makeSnakeVariant(g,'constrictor',ruinsWorld(823))];
    this.snakeDrops=[{x:ruinsWorld(951),y:0,herb:true}];
   }
-  if(index===2){
+  this.ventStart=g.frame;
+  this.ventHits=new Set();
+  if(this.areaInfo.vents)this.snakeDrops=[{x:ruinsWorld(981),y:0,herb:true}];
+  if(index===4){
+   this.snakes=[makeSnakeVariant(g,'spitter',ruinsWorld(729))];
+   this.plants=[makeMarshPlant(g,'carnivorous',ruinsWorld(972))];
+   this.snakeDrops=[{x:ruinsWorld(830),y:0,herb:true}];
+  }
+  if(this.areaInfo.arena){
    this.wave=1;
    this.colossi=[makeMarshColossus(g,ruinsWorld(533),true)];
    this.snakeDrops=[{x:ruinsWorld(112),y:0,herb:true}];
    if(colossusRules(g)===COLOSSUS.difficulty.hard)this.colossi.push(makeMarshColossus(g,ruinsWorld(909),false));
   }
+ }
+ catchLedge(g){
+  // A hanging grip cannot follow a drifting or sinking surface. Land from above.
+  if(this.platforms.some(p=>p.drift||p.sinkAfter))return;
+  super.catchLedge(g);
  }
  solids(g){return super.solids(g).concat(marshPlatformSurfaces(this));}
  tick(g,update){
@@ -63,7 +89,7 @@ class MirkmireRun extends RuinsRun {
 function marshWaterAt(g,x,y=0){
  if(!g.ruins?.marsh)return null;
  const point=ruinsLocal(x);
- return g.ruins.areaInfo.water.find(pool=>point>=pool.left&&point<pool.right&&y<MARSH_DEPTH[pool.depth].height)??null;
+ return g.ruins.areaInfo.water.find(pool=>point>=pool.left&&point<pool.right&&y<marshDepthSpec(g,pool).height)??null;
 }
 function marshFrozen(g,pool){
  return pool&&g.ruins.frozenWater.some(ice=>ice.channel===pool.channel&&ice.until>g.frame);
@@ -102,7 +128,7 @@ function marshPlayerRules(g){
  }
  if(zone==='frozen')return {zone,speed:1,jump:1,dodge:1};
  const spec=MARSH_DEPTH[zone];
- let speed=spec.speed;
+ let speed=g.ruins.jungle?spec.speed:MIRE_FOOTING[zone].speed;
  if(form==='storm')speed=1-(1-speed)*MARSH_MOTION.stormSlowdown;
  if(form==='earth'&&zone!=='shallow')speed*=MARSH_MOTION.earthFactor;
  return {zone,speed,jump:spec.jump,dodge:spec.dodge};
@@ -223,6 +249,7 @@ function tickMarsh(g){
   const contact=pool??marshWaterAt(g,p.x+(m.dir||p.face)*95,0);
   if(contact){m.marshFreeze=true;freezeMarshWater(g,contact,m);}
  }
+ if(r.areaInfo.vents&&!r.respawn)tickMarshVents(g);
  for(const e of r.colossi)tickColossus(g,e);
  for(const e of r.plants)tickMarshPlant(g,e);
  r.marshDrops=r.marshDrops.filter(item=>{
@@ -239,6 +266,10 @@ const MARSH_BACKDROPS=[
   reeds:[98,169,290,332,459,518,651,784,863,960,1064],mist:341,water:407,light:'204,218,191'},
  {groves:[[163,99,150,108],[305,148,142,146],[699,89,116,85],[841,127,166,135],[1093,157,129,117]],
   reeds:[62,117,185,531,601,696,782,930,1052],mist:321,water:414,light:'161,190,152'},
+ {groves:[[118,105,120,93],[940,102,144,88]],reeds:[70,138,210,875,952,1071],mist:309,water:381,light:'190,214,198'},
+ {groves:[[180,93,139,86],[891,113,172,95]],reeds:[87,218,495,796,1011],mist:336,water:395,light:'205,215,178'},
+ {groves:[[392,48,169,70],[740,50,142,68]],reeds:[73,169,407,521,711,866,1066],mist:319,water:383,light:'144,222,186'},
+ {groves:[[144,120,118,104],[1044,96,110,92]],reeds:[44,110,168,917,1056],mist:306,water:380,light:'195,216,203'},
  {groves:[[60,137,156,135],[292,126,185,105],[525,151,154,117],[770,129,202,105],[1031,153,184,111]],
   reeds:[76,132,205,900,974,1049,1097],mist:293,water:368,light:'185,213,208'}
 ];
@@ -268,7 +299,7 @@ function paintMarshBackground(c,g){
  c.drawImage(img,0,0,W,H*.89);
  const gust=Math.sin(f*.042)*.6+Math.sin(f*.018+1.6)*.4;
  for(const [i,{canvas,left,top}] of marshGroveLayers(img,setting).entries()){
-  const wind=(gust*.69+Math.sin(f*.047+i*1.72)*.31)*(index===2?4:6);
+  const wind=(gust*.69+Math.sin(f*.047+i*1.72)*.31)*(index===6?4:6);
   for(let row=0;row<8;row++){
    const start=Math.floor(canvas.height*row/8),end=Math.floor(canvas.height*(row+1)/8),h=end-start;
    const shift=wind*(1-row/8)**1.43;
@@ -290,6 +321,7 @@ function paintMarshBackground(c,g){
   ellipse(c,0,0,radius,radius,mist);c.restore();
  }
  paintMarshBackgroundReflections(c,setting,f,index);
+ paintMarshLanterns(c,f,index);
  // Rain is faint behind the actors and varies by distance.
  for(let band=0;band<3;band++){
   c.beginPath();
@@ -328,6 +360,7 @@ function marshWaterRuns(area){
 function marshWaterline(g,x,run=marshWaterRuns(g.ruins.areaInfo).find(pools=>x>=pools[0].left-18&&x<=pools.at(-1).right+18)){
  if(g.ruins?.areaInfo?.river)return FLOOR-4+3*Math.sin(x*.05-g.frame*.23);
  if(!run?.length)return FLOOR;
+ if(!g.ruins?.jungle)return FLOOR-13*clamp(Math.min(x-run[0].left+10,run.at(-1).right+10-x)/20,0,1);
  let depth=0;
  for(let i=-2;i<=2;i++){
   const at=x+i*6,pool=run.find(q=>at>=q.left&&at<q.right);
@@ -413,7 +446,7 @@ function paintMarshWater(c,g,run){
   water.addColorStop(.69,rgb(ice?'103,154,158':'52,64,39',edge*(ice?.32:.56+deep*.17)));
   water.addColorStop(1,rgb(color,0));
   c.fillStyle=water;c.fillRect(x,y,5.25,FLOOR+36-y);
-  if(r.area===1&&!ice){
+  if((r.area===1||!r.jungle)&&!ice){
    // Water is a foreground surface here. Fade the boundary, then cover the submerged background.
    const lip=FLOOR-depth+9,murk=c.createLinearGradient(0,lip-7,0,FLOOR+42);
    const cover=clamp(edge*1.35,0,1),plunge=clamp(35/(FLOOR+49-lip),.17,.73);
@@ -443,7 +476,7 @@ function paintMarshWater(c,g,run){
    c.strokeStyle=rgb('202,217,179',(1-age)*.57);c.stroke();
   }
  }
- if(r.area===1&&!ice){
+ if((r.area===1||!r.jungle)&&!ice){
   for(let i=0;i<12;i++){
    const x=a+w*(.07+i*.077)+Math.sin(f*.025+i)*12;
    const y=marshWaterline(g,x,run)+24+(i%4)*9;
@@ -466,6 +499,23 @@ function paintMarshWater(c,g,run){
   fog.addColorStop(0,'#c5cbb026');fog.addColorStop(1,'#c5cbb000');
   ellipse(c,x,y,w*.18,6+i*3,fog);
  }
+}
+// Ease Reina into stepped depths without moving the water, enemies or bank.
+function mireImmersion(g,x){
+ let depth=0;
+ for(let i=-5;i<=5;i++){
+  const pool=marshWaterAt(g,ruinsWorld(x+i*5));
+  if(pool&&!marshFrozen(g,pool))depth+=MIRE_FOOTING[pool.depth].height*(6-Math.abs(i));
+ }
+ return depth/36;
+}
+function mireWadeOffset(g){
+ const p=g.p,r=g.ruins;
+ if(!r?.marsh||r.jungle||p.down>g.frame||p.hp<=0||marshPlatformBelow(g,p))return 0;
+ const x=ruinsLocal(p.x),pool=marshWaterAt(g,p.x,p.y);
+ if(!pool||marshFrozen(g,pool))return 0;
+ const immersion=Math.min(mireImmersion(g,x),p.move?52:64);
+ return Math.max(0,immersion-(FLOOR-marshWaterline(g,x))-Math.max(0,p.y));
 }
 function marshActorSurface(g,actor){
  if(marshPlatformBelow(g,actor)||g.ruins?.jungle&&g.ruins.dryFooting(g,actor))return null;
@@ -499,15 +549,17 @@ function paintMarshActor(c,g,actor,draw){
  }
  const {x,y,depth}=water,f=g.visualFrame;
  if(actor.snake?.state==='hidden')return;
- if(actor.snake&&actor.hp&&!actor.snake.up&&(!actor.snake.attack||actor.snake.attack.id==='ankle')){
+ if(g.ruins.jungle&&actor.snake&&actor.hp&&!actor.snake.up&&(!actor.snake.attack||actor.snake.attack.id==='ankle')){
   paintMarshSnakeSwim(c,g,actor,x,y);return;
  }
- // A rearing snake rises out of the water: lift it toward the surface but keep
- // its coils below the waterline so it never stands on top of deep water.
- const lift=actor.snake?Math.max(0,FLOOR-y-9-{shallow:0,wading:18,waist:34,deep:44}[depth]):0;
+ // Mirkmire keeps snake coils on one plane. Only the wading hero sinks.
+
+ const lift=!g.ruins.jungle?
+  (actor===g.p?-mireWadeOffset(g):0):
+  actor.snake?Math.max(0,FLOOR-y-9-{shallow:0,wading:18,waist:34,deep:44}[depth]):0;
  const render=()=>{if(lift)c.translate(0,-lift);draw();};
  c.save();c.beginPath();c.rect(-W,-H,W*3,H+y);c.clip();render();c.restore();
- const translucency={shallow:.23,wading:.12,waist:0,deep:0}[depth];
+ const translucency=g.ruins.jungle?{shallow:.23,wading:.12,waist:0,deep:0}[depth]:0;
  if(translucency){
   c.save();c.beginPath();c.rect(-W,y,W*3,H-y);c.clip();
   c.globalAlpha*=translucency;render();c.restore();
@@ -547,7 +599,9 @@ function paintMarshGround(c,g,offset,front=false){
  paintMarshBanks(c,g,front);
  if(!front){
   for(const run of marshWaterRuns(r.areaInfo))paintMarshWater(c,g,run);
+  paintMarshWake(c,g);
   paintMarshPlatforms(c,g);
+  if(r.areaInfo.vents)paintMarshVents(c,g);
  }
  if(front){
   const stone=r.areaInfo.iceGem;
@@ -565,7 +619,7 @@ function paintMarshGround(c,g,offset,front=false){
    poly(c,[[x-7,y-5],[x+8,y-7],[x+4,y+8],[x,y+11],[x-2,y+2]],'#cbbf8e',1.4,'#fff0ab');c.restore();
   }
   if(r.done)text(c,'MIRKMIRE MARSH CLEARED',560,FLOOR-158,24,'#f5e8b0','center',true);
-  else if(r.area<2)poly(c,[[1036,FLOOR-79],[1046,FLOOR-70],[1036,FLOOR-61]],'#e6c785',2);
+  else if(!r.areaInfo.arena)poly(c,[[1036,FLOOR-79],[1046,FLOOR-70],[1036,FLOOR-61]],'#e6c785',2);
  }
 }
 function paintMarshSplash(c,g,offset,q){
@@ -677,12 +731,116 @@ function paintMarshHUD(c,g){
  const status=depth==='dry'?'Dry':depth==='frozen'?'Frozen surface':MARSH_DEPTH[depth].name;
  text(c,status,266,75,12,'#bfe7da','right',true);
  round(c,325,17,470,82,8,'#172a24ed');
- text(c,'MIRKMIRE MARSH  /  '+(r.area+1)+' OF 3',560,40,13,'#ddc997','center',true);
+ text(c,'MIRKMIRE MARSH  /  '+(r.area+1)+' OF '+r.areas.length,560,40,13,'#ddc997','center',true);
  text(c,r.areaInfo.name,560,72,27,'#fff0d0','center',true);
  round(c,170,H-63,780,37,7,'#172a24ee');
  text(c,r.done?'Marsh cleared.':r.areaInfo.note,560,H-39,15,'#f3e9cd','center');
  paintSnakeHUD(c,g);paintReinaBleedHUD(c,g);
  if(r.respawn){
   c.fillStyle=rgb('4,12,8',clamp((g.frame-r.respawn.start)/13,0,.8));c.fillRect(0,0,W,H);
+ }
+}
+
+// Vents hiss for 45 ticks, erupt for 72, then settle before the next cycle.
+function marshVentPhase(g,offset){
+ return (g.frame-g.ruins.ventStart+offset)%210;
+}
+function tickMarshVents(g){
+ const r=g.ruins,p=g.p;
+ for(const [x,offset] of r.areaInfo.vents){
+  const age=marshVentPhase(g,offset);
+  if(age<45){r.ventHits.delete(x);if(age===1)g.sound?.('snakeHiss');continue;}
+  if(age>=117||r.ventHits.has(x)||Math.abs(ruinsLocal(p.x)-x)>40||p.y>68||p.hp<=0)continue;
+  const dir=ruinsLocal(p.x)<x?-1:1;
+  if(g.applyDamage('hero',6,65,dir,'Sulfur gas',0,'normal',0,{x:ruinsWorld(x),y:0})&&p.hurtAt===g.frame){
+   r.ventHits.add(x);
+   applySnakeVenom(g,dir);
+  }
+ }
+}
+function paintMarshVents(c,g){
+ const f=g.visualFrame;
+ for(const [x,offset] of g.ruins.areaInfo.vents){
+  const a=marshVentPhase(g,offset),warning=a<45,active=a>=45&&a<117;
+  const y=FLOOR+2;
+  const mud=c.createRadialGradient(x,y,3,x,y,65);
+  mud.addColorStop(0,warning?'#dfae42':'#745334');
+  mud.addColorStop(.64,'#694722');mud.addColorStop(1,'#42342000');
+  ellipse(c,x,y,66,12,mud);
+  for(let j=0;j<46;j++){
+   const angle=j*2.4,rad=44+ruinsNumber(x,j)*18;
+   const xx=x+Math.cos(angle)*rad,yy=y+Math.sin(angle)*rad*.19;
+   const w=2+ruinsNumber(j,x)*9;
+   ellipse(c,xx,yy,w,w*.61,'#3c2e20dc');
+   ellipse(c,xx,yy-1,w*.83,w*.49,j%3?'#786338':'#a18c47');
+   ellipse(c,xx-1,yy-w*.38,w*.5,1,'#e1cb7999');
+  }
+  for(let i=0;i<12;i++){
+   const t=(f*(warning?2:1)+i*19)%51/51,xx=x+72*(ruinsNumber(i,x)-.5);
+   const b=(3+i%5)*Math.sin(t*Math.PI);
+   ellipse(c,xx,y-1-b*.46,b,b*.8,warning?'#ffe58c':'#c8964c');
+   ellipse(c,xx-1,y-1-b,b*.43,b*.17,'#fff9bdaf');
+   if(t>.64)ellipse(c,xx,y-2-52*(t-.64),1.7,2,'#f4ce6e');
+  }
+  if(warning)templeGlow(c,x,y-6,68,'255,195,46',.52+.26*Math.sin(f*.26));
+  if(!active)continue;
+  const density=clamp(Math.min(a-44,117-a)/8,0,1);
+  for(let i=0;i<30;i++){
+   const u=(f*.026+i*.373)%1,xx=x+Math.sin(i*46+u*4)*(8+30*u),yy=y-112*u;
+   const radius=14+27*u;
+   const fog=c.createRadialGradient(xx,yy,0,xx,yy,radius);
+   fog.addColorStop(0,rgb('219,253,89',.52*density*(1-u)));
+   fog.addColorStop(.6,rgb('151,197,31',.32*density*(1-u)));
+   fog.addColorStop(1,'#638b1600');
+   ellipse(c,xx,yy,radius,radius,fog);
+  }
+ }
+}
+let marshFogBanks;
+function paintMarshLanterns(c,f,index){
+ marshFogBanks??=[gladeCloud(771),gladeCloud(315)];
+ c.save();
+ for(let j=0;j<7;j++){
+  const x=(j*301+f*(.33+.11*(j%3)))%1990-760;
+  c.globalAlpha=.21+.06*Math.sin(f*.012+j);
+  c.drawImage(marshFogBanks[j%2],x,278+25*(j%4)+10*Math.sin(f*.02+j),710,92);
+ }
+ c.restore();
+ c.save();c.globalCompositeOperation='lighter';
+ for(let i=0;i<(index===2?94:32);i++){
+  const phase=ruinsNumber(i,200+index)*18;
+  const x=ruinsNumber(i,51)*W+29*Math.sin(f*.014+phase)+10*Math.sin(f*.035+i);
+  const y=128+ruinsNumber(i,55)*290+20*Math.sin(f*.022+i);
+  const light=Math.max(0,Math.sin(f*.043+phase))**2;
+  if(light<.04)continue;
+  const radius=1.1+ruinsNumber(i,34)*1.4;
+  templeGlow(c,x,y,7*radius,'237,214,73',light*.6);
+  ellipse(c,x,y,radius,radius,rgb('255,251,148',light));
+  if(y>325)ellipse(c,x,432+Math.sin(f*.08+i)*6,6,1,rgb('255,231,98',light*.54));
+ }
+ c.restore();
+}
+// This silhouette follows the actual submerged boss, including its facing and freeze state.
+function paintMarshWake(c,g){
+ for(const e of g.ruins.colossi){
+  if(!e.hp||!colossusHidden(e))continue;
+  const x=ruinsLocal(e.x),pool=marshWaterAt(g,e.x);
+  if(!pool||marshFrozen(g,pool))continue;
+  const y=marshWaterline(g,x)-13,f=g.visualFrame;
+  c.save();c.translate(x,y);c.scale(e.face,1);
+  const tail=9*Math.sin(f*.063);
+  c.beginPath();c.moveTo(171,27);c.quadraticCurveTo(102,12,46,14);
+  c.quadraticCurveTo(-25,-3,-92,24);c.quadraticCurveTo(-131,35,-193,26+tail);
+  c.quadraticCurveTo(-133,56+tail,-50,45);c.quadraticCurveTo(34,54,85,38);
+  c.lineTo(164,34);c.closePath();c.fillStyle='#071f1aba';c.fill();
+  for(let j=0;j<9;j++){
+   const u=(f*.014+j/9)%1;
+   for(const d of [-1,1]){
+    c.beginPath();c.moveTo(150-u*182,5);
+    c.quadraticCurveTo(112-u*203,4+d*9,-28-u*195,7+d*(13+u*15));
+    c.strokeStyle=rgb('195,226,193',(1-u)*.42);c.lineWidth=1.4;c.stroke();
+   }
+  }
+  c.restore();
  }
 }
