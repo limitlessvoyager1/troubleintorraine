@@ -22,6 +22,8 @@ const FROST_ROOMS=[
 const FROST_ART=Object.fromEntries([...FROST_ROOMS.slice(0,17).map((a,i)=>String(i)), 'wall','chest','door','shelf','guard','raise','slam','fallen','vortex','heat'].map(k=>[k,{src:'assets/frost-'+k+'.webp'}]));
 FROST_ART.wolverine={src:'assets/frost-wolverine.webp'};
 FROST_ART.bear={src:'assets/frost-bear.webp'};
+FROST_ART.wolverineAtlas={src:'assets/frost-wolverine-atlas.png'};
+FROST_ART.bearAtlas={src:'assets/frost-bear-atlas.png'};
 FROST_ART.hall={src:'assets/snowpeak-hall.png'};
 FROST_ART.lotus={src:'assets/rebirth.png'};
 FROST_ART.splashReina={src:'assets/splash-reina.png'};
