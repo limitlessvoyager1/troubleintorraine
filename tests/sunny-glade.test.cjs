@@ -7495,3 +7495,47 @@ test('Factory lift draws real parts inward and restores their positions on inter
  ticks(g,22);assert(g.looseObjects[2].x<origin[2]);
  g.cancelMetalLift();assert.deepEqual(g.looseObjects.map(o=>o.x),origin);
 });
+
+function frostGame(frostArea,gem='normal'){
+ return new Glade({start:'frost',frostArea,gem,ai:'idle',gemTime:'unlimited'});
+}
+test('Frostspire continuous trails reach all fifteen rooms without a required gem',()=>{
+ const g=frostGame(0);g.input.x=1;g.input.run=true;
+ for(let i=0;i<14;i++){
+  assert.equal(g.ruins.area,i);
+  for(let f=0;f<250&&g.ruins.area===i;f++)g.tick();
+ }
+ assert.equal(g.ruins.area,14);assert(g.d.golem);
+});
+test('Both Fire caches melt and heal once, caves block the blizzard',()=>{
+ for(const i of [2,8]){
+  const g=frostGame(i,'ice'),r=g.ruins;
+  tap(g,'unique');assert(!r.cast);g.activate('fire');
+  g.p.x=1120+r.ice-180;g.p.floorY=g.p.y=r.h(r.ice-180);g.p.hp=40;
+  tap(g,'unique');ticks(g,61);g.p.x=1120+r.ice;ticks(g,8);
+  assert(r.collected);assert.equal(g.p.hp,75);
+ }
+});
+test('Frostspire archways require melting before Up opens each shortcut',()=>{
+ for(const [i,next] of [[4,7],[11,13]]){
+  const g=frostGame(i,'fire'),r=g.ruins;g.p.x=1120+r.ice;g.p.y=g.p.floorY=r.h(r.ice);
+  g.input.y=-1;g.tick();assert.equal(r.area,i);g.input.y=0;
+  tap(g,'unique');ticks(g,65);g.input.y=-1;g.tick();assert(r.passage);
+  ticks(g,40);assert.equal(r.area,i===4?15:16);assert(r.areaInfo.secret);
+  g.input.y=0;g.input.x=1;g.input.run=true;ticks(g,175);assert.equal(r.area,next);
+ }
+});
+test('Blizzard freezes every mountain target then slows for exactly 300 frames after thaw',()=>{
+ for(const i of [6,10,14]){
+  const g=frostGame(i,'ice');tap(g,'unique');ticks(g,16);
+  const enemies=g.visibleEnemies();assert.equal(enemies.length,i===14?1:2);
+  for(const e of enemies)assert(e.frozenUntil>g.frame);
+  const e=enemies[0];if(i===6)g.shatterIce(1,e);else ticks(g,e.frozenUntil-g.frame);
+  assert.equal(e.frostSlow,g.frame+300);ticks(g,300);assert.equal(e.frostSlow,g.frame);
+ }
+});
+test('Ice Golem telegraphs the hammer and defeat secures the temple',()=>{
+ const g=frostGame(14,'fire');g.options.ai='live';ticks(g,65);
+ assert.equal(g.d.golem.pose,'raise');ticks(g,45);assert.equal(g.d.golem.pose,'slam');
+ g.applyDamage(g.d,999,0,1,'Fire',0,'fire');ticks(g,2);assert(g.ruins.done);
+});
