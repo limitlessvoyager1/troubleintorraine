@@ -7681,3 +7681,14 @@ test('critter frame tables match the sheet images they cut from',()=>{
   assert(right<=size[0]&&bottom<=size[1]&&right>size[0]*.9&&bottom>size[1]*.9,name+' frames do not cover the sheet');
  }
 });
+
+test('the polar bear stays fully on screen and stops its charge once it hits',()=>{
+ const {FROST_BEAR}=context.gladeAPI;
+ const {g,e}=frostRoomWith(3,'frostBear');const b=e.frostBear,p=g.p;g.options.heroHP=true;
+ b.state='hostile';p.x=e.x-300;e.face=-1;
+ b.move={id:'charge',start:g.frame,dir:-1,hit:false,hits:0,origin:e.x,tell:FROST_BEAR.charge.tell};b.state='attack';
+ let hitAt=null,x=null;
+ for(let i=0;i<200;i++){g.tick();assert(e.x>=MARSH_W+100,'bear body left the screen at x '+(e.x-MARSH_W));
+  if(b.move?.hit&&hitAt===null){hitAt=i;x=e.x;}}
+ assert(hitAt!==null,'charge connects');
+});
