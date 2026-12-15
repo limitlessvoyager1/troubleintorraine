@@ -3,7 +3,7 @@
 
 ## How to work
 
-Redraw Reina in 6 stages and 27 groups, one group per session, so every move gets 12 drawings (6 for short reactions) without drawing all 1,290 at once. Each group is 36–60 drawings. Finish a group, check it, commit it and stop. The next group starts in a new session from these instructions.
+Redraw Reina in 6 stages and 27 groups, one group per session, so every move gets 12 drawings (6 for short reactions) without drawing all 1,434 at once. Each group is 36–60 drawings. Finish a group, check it, commit it and stop. The next group starts in a new session from these instructions.
 
 These instructions sit on top of `ART-PIPELINE.md` in the troubleintorraine repository, which every sheet must follow. Read it and `AGENTS.md` before the first group.
 
@@ -19,7 +19,7 @@ These instructions sit on top of `ART-PIPELINE.md` in the troubleintorraine repo
 
 1. Run `python3 tools/check-sprite-sheet.py dist/assets/reina/<form>/manifest.json` for every form you touched, and fix every FAIL.
 2. Run `node --test tests/*.test.cjs`; everything must pass.
-3. Commit with the message given for the group, for example `Reina art 1a: Normal idle, walk, run (12 each)`.
+3. Commit with the message given for the group, for example `Reina art 1a: Normal idle, walk, run, rest`.
 4. Report what you drew, the checker result, and anything you couldn't match. Then stop.
 
 ## Setup
@@ -63,16 +63,16 @@ Run `node tools/export-reina-reference.cjs` once. It copies every current Reina 
 
 ## Stage 1: idle, walk and run
 
-Stage 1 is six groups, one per form, each with three 12-drawing loops (36 drawings). These are on screen constantly, so they come first. Do Normal first and use it as the model for the other five.
+Stage 1 is six groups, one per form, each with three 12-drawing loops and a 24-drawing rest animation (60 drawings). These are on screen constantly, so they come first. Do Normal first and use it as the model for the other five.
 
 | Group | Form | Commit message |
 | --- | --- | --- |
-| 1a | Normal | `Reina art 1a: Normal idle, walk, run (12 each)` |
-| 1b | Fire | `Reina art 1b: Fire idle, walk, run (12 each)` |
-| 1c | Ice | `Reina art 1c: Ice idle, walk, run (12 each)` |
-| 1d | Storm | `Reina art 1d: Storm idle, walk, run (12 each)` |
-| 1e | Magnetic | `Reina art 1e: Magnetic idle, walk, run (12 each)` |
-| 1f | Earth | `Reina art 1f: Earth idle, walk, run (12 each)` |
+| 1a | Normal | `Reina art 1a: Normal idle, walk, run, rest` |
+| 1b | Fire | `Reina art 1b: Fire idle, walk, run, rest` |
+| 1c | Ice | `Reina art 1c: Ice idle, walk, run, rest` |
+| 1d | Storm | `Reina art 1d: Storm idle, walk, run, rest` |
+| 1e | Magnetic | `Reina art 1e: Magnetic idle, walk, run, rest` |
+| 1f | Earth | `Reina art 1f: Earth idle, walk, run, rest` |
 
 ### The drawings
 
@@ -94,6 +94,29 @@ The body movement is the same in every form; only these details change, mostly i
 - **Storm:** static flickering over the blade; hair lifting slightly.
 - **Magnetic:** small metal filings orbiting the hand.
 - **Earth:** a heavier, planted stance; small dust puffs at each walk and run contact.
+
+### Rest animation
+
+When Reina stands still for 3 seconds, she plays her form's rest animation (`rest.png`, 24 drawings, about 2 seconds), then returns to idle; it repeats about every 6 seconds while she stays still. Any input cuts it off at once, so it never delays a move.
+
+Every rest animation has the same shape:
+
+- **0–5, settle in:** leaving the idle stance. Drawing 0 matches idle drawing 0.
+- **6–17, the action:** the form's moment, below.
+- **18–23, return:** back into the idle stance. Drawing 23 leads into idle drawing 0.
+
+Keep her feet on the baseline and the sword in her right hand throughout, except where a form's action says otherwise. Small props and effects (the petal, flames, frost, sparks, filings, the pebble) go in `rest-fx.png` on the same grid.
+
+| Form | Rest animation | Drawings 6–17 |
+| --- | --- | --- |
+| Normal | Falling petal | A cherry petal drifts down (her eyes follow it in 0–5); she tilts the blade flat and it lands there (6–9); she lifts the blade to study it with a small smile and blows it away (10–15); she twirls the sword once in her hand (16–17). |
+| Fire | Flame juggle | She snaps her free hand and a small flame sparks to life (6–7); she tosses the fireball from hand to hand twice, keeping the sword in her right hand between catches (8–15); she catches it and closes her fist, and it goes out in a puff of smoke (16–17). |
+| Ice | Frost breath | She raises the blade near her face and breathes slowly along it, rime spreading (6–11); she taps the blade with a knuckle and frost flakes off and drifts down (12–15); she rubs her cold free hand on her sash (16–17). |
+| Storm | Static | Static lifts her hair and small sparks crawl along it (6–9); she frowns and pats it down (10–13); a spark snaps at her fingertip, she flinches, shakes her hand and blows on it (14–17). |
+| Magnetic | Floating blade | She lets go and the sword hovers above her open palm, turning slowly while metal filings orbit it (6–15); she flicks two fingers and the sword drops back into her grip (16–17). |
+| Earth | Pebble | A pebble rises from the ground into her free hand (6–7); she rolls it across her knuckles (8–12); she tosses it up, catches it and crushes it to dust (13–16); she dusts off her hand (17). |
+
+In the manifest, mark `rest.png` with `"tell": [0, 5]`, `"active": [6, 17]` and `"recover": [18, 23]`, so the game knows where each part starts.
 
 ## Stage 2: jumps
 
@@ -273,13 +296,13 @@ checker result.
 
 | Stage | Groups | Drawings | Done |
 | --- | --- | --- | --- |
-| 1 Idle, walk, run | 1a–1f | 216 |  |
+| 1 Idle, walk, run, rest | 1a–1f | 360 |  |
 | 2 Jumps | 2 | 60 |  |
 | 3 Normal's last attacks | 3 | 60 |  |
 | 4 Reactions | 4a–4f | 288 |  |
 | 5 Fire and Ice attacks | 5a–5d | 222 |  |
 | 6 Storm, Magnetic and Earth attacks | 6a–6i | 444 |  |
-| **Total** | **27** | **1,290** |  |
+| **Total** | **27** | **1,434** |  |
 
 - **After group 1a,** check the Normal sheets before going on: Normal is the model for every other form, so problems are cheapest to fix there.
 - **After each stage,** the new sheets can be wired into the game and checked in play before the next stage starts. That's a separate code step, not part of the art groups.

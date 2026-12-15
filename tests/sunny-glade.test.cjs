@@ -10,7 +10,7 @@ const script=externalScripts.join('\n')+'\n'+html.split('<script>')[1].split('</
 const context={Math:Object.create(Math)};
 const flameCanvas={getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})};
 vm.runInNewContext(script.split("const $=q=>")[0]+
- '\nthis.gladeAPI={FROST_ATLAS,frostCritterAtlasFrame,frostCritterPose,FROST_WOLVERINE,FROST_BEAR,ruinsLocal,flameBirdPlan,flameBirdReadReina,HERO_LAUNCHER_ARMS,Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY,RUINS,RUINS_AREAS,ruinsWorld,paint,makeSpirit,startSpiritMove,beginSpiritPossession,spiritPlayerHit,updateSpiritProjectiles,spiritUntouchable,spiritShotGlow,SPIRIT,awakeGuardian,startGuardianAttack,STATUE_GUARDIAN,guardianPose,renderEnemyBehindHero,guardianLimitReina,guardianTravel,GUARDIAN_BODY};',context);
+ '\nthis.gladeAPI={heroKey,REINA_REST,art,FROST_ATLAS,frostCritterAtlasFrame,frostCritterPose,FROST_WOLVERINE,FROST_BEAR,ruinsLocal,flameBirdPlan,flameBirdReadReina,HERO_LAUNCHER_ARMS,Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY,RUINS,RUINS_AREAS,ruinsWorld,paint,makeSpirit,startSpiritMove,beginSpiritPossession,spiritPlayerHit,updateSpiritProjectiles,spiritUntouchable,spiritShotGlow,SPIRIT,awakeGuardian,startGuardianAttack,STATUE_GUARDIAN,guardianPose,renderEnemyBehindHero,guardianLimitReina,guardianTravel,GUARDIAN_BODY};',context);
 const {Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY}=context.gladeAPI;
 
 function practice(gem,gap=116){
@@ -7691,4 +7691,29 @@ test('the polar bear stays fully on screen and stops its charge once it hits',()
  for(let i=0;i<200;i++){g.tick();assert(e.x>=MARSH_W+100,'bear body left the screen at x '+(e.x-MARSH_W));
   if(b.move?.hit&&hitAt===null){hitAt=i;x=e.x;}}
  assert(hitAt!==null,'charge connects');
+});
+
+test('Reina plays her rest animation after 3 seconds still, and input cuts it off',()=>{
+ const {heroKey,REINA_REST,art}=context.gladeAPI;
+ const g=new Glade({start:'glade',gem:'normal',gemTime:'unlimited'});
+ g.enemies=()=>[];g.input.x=0;
+ const pose=()=>heroKey(g);
+ // no rest art yet: she just idles
+ for(let i=0;i<REINA_REST.delay+20;i++){g.frame++;assert.equal(pose(),'idle');}
+ // with rest art: it starts after the delay and runs through every drawing
+ const saved={};for(let i=0;i<REINA_REST.frames;i++){saved[i]=art.normal['rest'+i];art.normal['rest'+i]=art.normal.idle;}
+ try{
+  g.frame+=1000;pose();                 // a gap resets the clock
+  const seen=[];
+  for(let i=0;i<REINA_REST.delay+REINA_REST.frames*REINA_REST.hold+10;i++){g.frame++;seen.push(pose());}
+  assert.equal(seen[REINA_REST.delay-2],'idle');
+  assert.equal(seen[REINA_REST.delay],'rest0');
+  assert(seen.includes('rest'+(REINA_REST.frames-1)));
+  assert.equal(seen.at(-1),'idle');
+  // pressing a direction (or a foe coming close) resets it
+  g.frame++;g.input.x=1;pose();g.input.x=0;
+  for(let i=0;i<REINA_REST.delay-1;i++){g.frame++;assert.equal(pose(),'idle');}
+  g.enemies=()=>[{hp:10,x:g.p.x+100}];
+  for(let i=0;i<REINA_REST.delay+40;i++){g.frame++;assert.equal(pose(),'idle');}
+ }finally{for(let i=0;i<REINA_REST.frames;i++){if(saved[i]===undefined)delete art.normal['rest'+i];else art.normal['rest'+i]=saved[i];}}
 });

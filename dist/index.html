@@ -10588,7 +10588,26 @@ function heroKey(g){
   // Backing away while facing a foe plays the stride in reverse instead of moonwalking.
   return (running?'run':'walk')+(!running&&Math.sign(p.speed)===-p.face?3-step:step);
  }
- return 'idle';
+ return reinaRestPose(g,form)??'idle';
+}
+// After 3 s standing still with no input and no enemy close, Reina plays her form's rest
+// animation (rest0-rest23), then idles and repeats every 6 s. Anything else resets the clock,
+// so the pose picker only reaches here while she is plainly standing. Without rest art for the
+// current form this returns null and she simply idles.
+const REINA_REST=Object.freeze({delay:180,repeat:360,frames:24,hold:5,clear:360});
+function reinaRestPose(g,form){
+ const p=g.p,f=g.frame;
+ if(p.restSeen!==f&&p.restSeen!==f-1||p.restForm!==form)p.restFrom=f;
+ p.restSeen=f;p.restForm=form;
+ const busy=g.input?.x||g.input?.y||g.input?.guard||g.input?.jumpHeld||
+  g.enemies?.().some(e=>e.hp>0&&Math.abs(e.x-p.x)<REINA_REST.clear);
+ if(busy){p.restFrom=f;return null;}
+ const t=f-p.restFrom-REINA_REST.delay;
+ if(t<0)return null;
+ const index=Math.floor(t%(REINA_REST.frames*REINA_REST.hold+REINA_REST.repeat)/REINA_REST.hold);
+ if(index>=REINA_REST.frames)return null;
+ const key='rest'+index;
+ return art[form]?.[key]?key:null;
 }
 function trollKey(g){
  const t=g.t,m=t.move;
