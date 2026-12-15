@@ -9,7 +9,7 @@ These instructions sit on top of `ART-PIPELINE.md` in the troubleintorraine repo
 ### Rules for every group
 
 1. **Only draw the group you were given.** Don't start the next group, and don't redraw anything outside the group.
-2. **Keep her look.** Each form keeps its current outfit, colours, hair, sword and bow. Match her current sprites (see Setup) and the earlier groups you've committed, so she looks like the same person in every sheet.
+2. **Match the new look.** Each form follows its concept art in art-briefs/reina-forms/ (see Setup): outfit, colours, armour, her blue ponytail and the sword in her right hand. Where the concept art and her current sprites differ, the concept art wins. Match the earlier groups you've committed too, so she looks like the same person in every sheet.
 3. **One scale, one baseline.** She is the same height in every grounded drawing of every move and every form, with her feet on the baseline. Leaps and falls are the only drawings that leave it, and they're listed as airborne in the manifest.
 4. **Draw only Reina.** No backgrounds, no ground, no enemies. Large effects (fire trails, ice pillars, tornadoes, lightning) go in a separate `<move>-fx.png` on the same grid. Small sword trails and sparks may be drawn in.
 5. **Don't touch game code.** The sheets are wired into the game in a separate step. Leave all existing sprites in place.
@@ -59,7 +59,18 @@ Add each move to the form's manifest as you draw it, in the format `ART-PIPELINE
 
 ### Reference images
 
-Run `node tools/export-reina-reference.cjs` once. It copies every current Reina sprite into `art-reference/reina/<form>/`, named by move (for example `walk0.webp` and `combo2.webp`). Use them for each form's outfit, colours and proportions, and to see the poses the game uses today. That folder is only for reference: don't commit it.
+**Concept art (her look).** `art-briefs/reina-forms/` in the repository holds the new design for each form: `normal.png`, `fire.png`, `ice.png`, `storm.png`, `magnetic.png` and `earth.png`, cut from `all-forms.png`. Every sheet follows these for her outfit, colours, armour and hair. Points to keep in every drawing:
+
+- **Hair:** a high blue ponytail in all six forms, with a few loose strands framing her face. At rest it hangs down her back; it swings with her movement and lifts in the wind, but never stays frozen in a blown-back shape.
+- **Sword:** always in her right hand. Fire's blade burns, Ice's is frosted with blue light, Storm's crackles with yellow lightning, and Earth's glows with vines growing along it.
+- **Magnetic:** the sword floats beside her, wrapped in purple rings, with small rock shards orbiting her; her empty left hand is raised to steer it. In her attacks she can catch it or keep steering it.
+- **Earth:** full stone-plate armour with a helmet and moss and vines growing over it. Keep the helmet on in every Earth drawing.
+- **Footwear:** Normal wears strapped sandals; Fire, Storm and Magnetic wear heeled sandals with greaves; Ice wears crystal-trimmed armoured boots; Earth wears stone boots.
+- The glows, sparks, swirls and backgrounds in the concept art are mood only: draw on a transparent background, and keep only the effects each stage asks for.
+
+**Current sprites (her poses).**
+
+Run `node tools/export-reina-reference.cjs` once. It copies every current Reina sprite into `art-reference/reina/<form>/`, named by move (for example `walk0.webp` and `combo2.webp`). Use them for her proportions and to see the poses the game uses today; for her outfit, colours and hair, follow the concept art above. That folder is only for reference: don't commit it.
 
 ## Stage 1: idle, walk and run
 
