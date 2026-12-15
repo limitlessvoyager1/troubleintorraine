@@ -11561,6 +11561,15 @@ const STORM_IDLE_FIST={from:[33,150],reach:11,at:[95,110],turn:Math.PI/4,size:.9
 // scale a pose's sprite is drawn at. Arms foreshortened below the minimum
 // length point at the camera and keep the launcher hidden.
 const WRIST_LAUNCHER={half:6,minLength:11};
+// The original bracer mechanism is shared; its fittings and bolts follow the form.
+const WRIST_LAUNCHER_COLORS={
+ normal:{stockLight:'#69666b',stockMid:'#343139',stockDark:'#17161b',edge:'#101015',bandLight:'#e1dfe6',bandMid:'#9a99a5',bandDark:'#52515c',shaft:'#aeb5be',head:'#e8edf1',fletch:'#cf83a9',fletchDark:'#713b61',trim:'#ddd4dc',tip:'#c8bdc8'},
+ fire:{stockLight:'#593225',stockMid:'#351b17',stockDark:'#160d0c',edge:'#190b08',bandLight:'#ffcf74',bandMid:'#c77b28',bandDark:'#743616',shaft:'#e5a454',head:'#ffe0a0',fletch:'#ff712b',fletchDark:'#982512',trim:'#ffd08a',tip:'#eaa047'},
+ ice:{stockLight:'#778898',stockMid:'#40536b',stockDark:'#202d42',edge:'#142238',bandLight:'#e8faff',bandMid:'#8ec6df',bandDark:'#467695',shaft:'#a4deef',head:'#e5fbff',fletch:'#51c9ff',fletchDark:'#285caa',trim:'#d8f8ff',tip:'#9fdcf7'},
+ storm:{stockLight:'#326567',stockMid:'#183a42',stockDark:'#10242c',edge:'#0b2024',bandLight:'#ffe6a0',bandMid:'#c49b3e',bandDark:'#73501a',shaft:'#bfdae0',head:'#fff3af',fletch:'#f9db52',fletchDark:'#937018',trim:'#e8d989',tip:'#e4c15c'},
+ magnetic:{stockLight:'#66517d',stockMid:'#342844',stockDark:'#1a1424',edge:'#1b1029',bandLight:'#dfc0f7',bandMid:'#9362c7',bandDark:'#503371',shaft:'#bba5d3',head:'#f4d8ff',fletch:'#bb70f2',fletchDark:'#61349b',trim:'#e1c7f4',tip:'#ba8be2'},
+ earth:{stockLight:'#777358',stockMid:'#454536',stockDark:'#292b22',edge:'#202319',bandLight:'#dbd3a2',bandMid:'#949364',bandDark:'#55583b',shaft:'#acb294',head:'#dfdfba',fletch:'#86ad43',fletchDark:'#455f26',trim:'#c6c99d',tip:'#a6b776'}
+};
 function paintHeroHandGear(c,g,placement,key,light){
  if(g.ruins?.frost&&g.ruins.cast)return;
  const {form,pose}=placement,m=g.p.move;
@@ -11569,7 +11578,7 @@ function paintHeroHandGear(c,g,placement,key,light){
  if(stormGrip)paintFistGrip(c,placement,key,stormGrip,light);
  if(form==='storm'&&pose==='idle')paintBorrowedFist(c,placement,STORM_IDLE_FIST,light);
  const arm=typeof HERO_LAUNCHER_ARMS!=='undefined'&&HERO_LAUNCHER_ARMS[form]?.[pose];
- if(arm&&key.image?.width)paintWristLauncher(c,placement,{elbow:[arm[0],arm[1]],wrist:[arm[2],arm[3]]});
+ if(arm&&!key.wristLauncher&&key.image?.width)paintWristLauncher(c,placement,{elbow:[arm[0],arm[1]],wrist:[arm[2],arm[3]]});
 }
 function stormArrowGrip(g,placement){
  const {form,pose,key}=placement,m=g.p.move;
@@ -11618,6 +11627,7 @@ function paintBorrowedFist(c,placement,spec,light){
  c.restore();
 }
 function paintWristLauncher(c,placement,spec){
+ const colors=WRIST_LAUNCHER_COLORS[placement.form]||WRIST_LAUNCHER_COLORS.normal;
  const a=effectPoint(placement,...spec.elbow),b=effectPoint(placement,...spec.wrist);
  const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
  if(length<WRIST_LAUNCHER.minLength)return;
@@ -11627,27 +11637,27 @@ function paintWristLauncher(c,placement,spec){
  c.lineJoin='round';c.lineCap='round';
  // Stock strapped along the forearm.
  const wood=c.createLinearGradient(0,-w,0,w);
- wood.addColorStop(0,'#6b4b31');wood.addColorStop(.4,'#34261b');wood.addColorStop(1,'#120c08');
- c.fillStyle=wood;c.strokeStyle='#0a0604';c.lineWidth=1.6;
+ wood.addColorStop(0,colors.stockLight);wood.addColorStop(.4,colors.stockMid);wood.addColorStop(1,colors.stockDark);
+ c.fillStyle=wood;c.strokeStyle=colors.edge;c.lineWidth=1.6;
  c.beginPath();c.roundRect(L*.1,-w*.7,L*.86,w*1.4,3.5);c.fill();c.stroke();
  for(const u of [.22,.58]){
-  const gold=c.createLinearGradient(0,-w,0,w);gold.addColorStop(0,'#ffe08c');gold.addColorStop(.5,'#c4922f');gold.addColorStop(1,'#73501a');
+  const gold=c.createLinearGradient(0,-w,0,w);gold.addColorStop(0,colors.bandLight);gold.addColorStop(.5,colors.bandMid);gold.addColorStop(1,colors.bandDark);
   c.fillStyle=gold;c.fillRect(L*u-1.8,-w*.78,3.6,w*1.56);
  }
  // Two bolts on the rail, steel heads past the wrist, blue fletching at the elbow.
  for(const v of [-w*.3,w*.22]){
-  c.strokeStyle='#aab1b8';c.lineWidth=2;c.beginPath();c.moveTo(-L*.04,v);c.lineTo(L*1.08,v);c.stroke();
-  c.fillStyle='#e8edf1';c.beginPath();c.moveTo(L*1.08+5,v);c.lineTo(L*1.08-1,v-2.6);c.lineTo(L*1.08-1,v+2.6);c.closePath();c.fill();
-  c.fillStyle='#3d7cf0';c.strokeStyle='#1b3f8c';c.lineWidth=.8;
+  c.strokeStyle=colors.shaft;c.lineWidth=2;c.beginPath();c.moveTo(-L*.04,v);c.lineTo(L*1.08,v);c.stroke();
+  c.fillStyle=colors.head;c.beginPath();c.moveTo(L*1.08+5,v);c.lineTo(L*1.08-1,v-2.6);c.lineTo(L*1.08-1,v+2.6);c.closePath();c.fill();
+  c.fillStyle=colors.fletch;c.strokeStyle=colors.fletchDark;c.lineWidth=.8;
   c.beginPath();c.moveTo(-L*.12,v-4.6);c.lineTo(L*.1,v-1.2);c.lineTo(L*.1,v+1.2);c.lineTo(-L*.12,v+4.6);c.closePath();c.fill();c.stroke();
  }
  // Prod across the wrist with gold tips and its string.
- c.strokeStyle='#1d140d';c.lineWidth=3.4;c.beginPath();
+ c.strokeStyle=colors.edge;c.lineWidth=3.4;c.beginPath();
  c.moveTo(L*.9,-w*1.45);c.quadraticCurveTo(L*1.06,0,L*.9,w*1.45);c.stroke();
- c.strokeStyle='#e7cf8a';c.lineWidth=1;c.beginPath();
+ c.strokeStyle=colors.trim;c.lineWidth=1;c.beginPath();
  c.moveTo(L*.9,-w*1.45);c.quadraticCurveTo(L*1.05,0,L*.9,w*1.45);c.stroke();
- c.fillStyle='#e0b24d';for(const v of [-1.45,1.45]){c.beginPath();c.arc(L*.9,w*v,2,0,Math.PI*2);c.fill();}
- c.strokeStyle='#efe6cbb0';c.lineWidth=.8;c.beginPath();c.moveTo(L*.9,-w*1.45);c.lineTo(L*.76,0);c.lineTo(L*.9,w*1.45);c.stroke();
+ c.fillStyle=colors.tip;for(const v of [-1.45,1.45]){c.beginPath();c.arc(L*.9,w*v,2,0,Math.PI*2);c.fill();}
+ c.strokeStyle=colors.trim;c.lineWidth=.8;c.beginPath();c.moveTo(L*.9,-w*1.45);c.lineTo(L*.76,0);c.lineTo(L*.9,w*1.45);c.stroke();
  c.restore();
 }
 // Reina's straight sword, lifted from the storm idle art so every drawn-in
@@ -19021,7 +19031,7 @@ function loadImage(src){
 const REINA_STAGE1_FORMS=['normal','fire','ice','storm','magnetic','earth'];
 function reinaStage1FallbackManifest(form){
  const move=(name,frames,fx)=>({file:name+'.png',frames,cols:6,loop:frames===12,fx:fx?name+'-fx.png':undefined});
- return {cell:[448,448],baseline:432,centerX:224,idleHeight:216,moves:{
+ return {cell:[448,448],baseline:432,centerX:224,idleHeight:216,wristLauncher:true,moves:{
   idle:move('idle',12),walk:move('walk',12,form==='earth'),run:{...move('run',12,form==='earth'),airborne:[3,4,9,10]},
   rest:{...move('rest',24,['ice','storm','magnetic','earth'].includes(form)),tell:[0,5],active:[6,17],recover:[18,23]}
  }};
@@ -19071,7 +19081,7 @@ async function loadReinaStage1(){
     for(let i=0;i<def.frames;i++){
      const x=(i%def.cols)*cellWidth,y=Math.floor(i/def.cols)*cellHeight;
      const px=manifest.centerX-box.x,py=manifest.baseline-box.y;
-     const asset={image:cut(sheet,x,y),px,py,scale,exact:true,renderHeight:manifest.idleHeight,support:[[px,py]]};
+     const asset={image:cut(sheet,x,y),px,py,scale,exact:true,wristLauncher:Boolean(manifest.wristLauncher),renderHeight:manifest.idleHeight,support:[[px,py]]};
      if(fx)asset.effectSource=cut(fx,x,y);
      const key='stage1_'+move+'_'+i;art[form][key]=asset;
      if(move==='rest')art[form]['rest'+i]=asset;

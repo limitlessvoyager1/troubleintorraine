@@ -48,6 +48,128 @@
         18,
         23
       ]
+    },
+    "slash": {
+      "file": "slash.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        9
+      ],
+      "recover": [
+        10,
+        11
+      ],
+      "hit": 6,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "drop": {
+      "file": "drop.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        9
+      ],
+      "recover": [
+        10,
+        11
+      ],
+      "hit": 6,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "dodge": {
+      "file": "dodge.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        1
+      ],
+      "active": [
+        2,
+        9
+      ],
+      "recover": [
+        10,
+        11
+      ],
+      "airborne": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    "shot": {
+      "file": "shot.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6
+    },
+    "power": {
+      "file": "power.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "loop": [
+        3,
+        5
+      ]
     }
-  }
+  },
+  "wristLauncher": true
 }
