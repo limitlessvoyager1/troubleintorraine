@@ -4,7 +4,7 @@ These rules apply to every character, monster, boss and creature added to Troubl
 
 ## 1. Frame counts
 
-Every animated move gets **at least 12 drawings**. Loops (idle, walk, run, held struggle) get 12. Short reactions (hurt, flinch) get at least 6. Defeat gets 12.
+Every animated move gets **at least 12 drawings** (`tools/check-sprite-sheet.py` enforces it; mark short reactions `"short": true`). Loops (idle, walk, run, held struggle) get 12. Short reactions (hurt, flinch) get at least 6. Defeat gets 12.
 
 Split an attack's 12 drawings by the move's timing, so the slowest part of the move gets the most drawings:
 
@@ -55,7 +55,7 @@ Each creature folder has a `manifest.json` describing its sheets. The game reads
 
 When a creature grabs, holds, bites, throws or rides Reina, **draw both of them together in the same frames** (paired art). Never leave Reina in an unrelated pose, such as a crouch or knockdown, while the creature "holds" her.
 
-- Paired sheets go in the creature's folder as `<move>-<form>.png`, one per Reina form: `normal`, `fire`, `ice`, `storm`, `magnetic`, `earth`. Each must match that form's outfit, colours and hair from Reina's current in-game sprites.
+- Paired sheets go in the creature's folder as `<move>-<form>.png` (in the manifest, `"file": "<move>-{form}.png"`), one per Reina form: `normal`, `fire`, `ice`, `storm`, `magnetic`, `earth`. Each must match that form's outfit, colours and hair from Reina's current in-game sprites.
 - The paired cell is big enough for both, and the creature stays at the same scale, baseline and centre as in its own sheets, so the cut from its normal sheet to the paired sheet is invisible.
 - While the paired animation plays, the game hides Reina's normal sprite and draws the paired frame instead. The manifest entry marks it `"paired": true` and gives `reinaX`, Reina's centre x in the cell, so the game can place her hurtbox and her position when she is released.
 - A hold that lasts until the player mashes free needs a **looping struggle section** (Reina kicking, pushing, wincing) and a separate **break-free** sequence, as well as the creature's attack beats (bites, squeezes).
@@ -63,7 +63,7 @@ When a creature grabs, holds, bites, throws or rides Reina, **draw both of them 
 
 ## 5. Wiring art into the game
 
-1. Put the sheets and `manifest.json` in `dist/assets/<creature>/`, then run `python3 tools/check-sprite-sheet.py dist/assets/<creature>/manifest.json`. Fix every FAIL before going on.
+1. Put the sheets and `manifest.json` in `dist/assets/<creature>/`, then run `python3 tools/check-sprite-sheet.py dist/assets/<creature>/manifest.json`. Fix every FAIL before going on. Add the creature to `tools/enemy-roster.json` (enemies only) and check it with `python3 tools/audit-enemy-art.py <id>`.
 2. Load the manifest in the creature's module and pick frames by move and phase from the manifest's `tell`, `active` and `recover` ranges. Spread each phase's drawings across that phase's game frames; don't hold one drawing for a whole phase.
 3. Draw each frame anchored at its `baseline` and `centerX`, at one scale for the whole creature, so the creature's paws stay on the trail and its size never changes between frames.
 4. Keep the game's existing smoothing: a short cross-fade between drawings, and small squash, stretch and lean on top, pivoting at the feet.

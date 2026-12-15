@@ -95,4 +95,5 @@ Each form's sheet uses that form's outfit, colours and hair, matching Reina's cu
 - Bear `slam` and `growl`: the bear stands on its hind legs, so its feet stay on the baseline (not airborne).
 - Bear `maul` and wolverine `latch`: the creature's feet stay on the baseline in every drawing, so these sheets need no airborne list even when Reina is lifted.
 - Wolverine `lunge`: mark `shifts`, since the body moves forward inside the cell.
+- Name the paired moves `maul` (bear) and `latch` (wolverine) with `"file": "maul-{form}.png"` and `"file": "latch-{form}.png"`, so `tools/audit-enemy-art.py` finds all six sheets. Mark the 6-drawing moves `"short": true`.
 - Give each attack its `tell`, `active`, `recover` and `hit` drawings, using the splits above.

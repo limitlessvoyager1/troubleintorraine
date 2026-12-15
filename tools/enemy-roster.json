@@ -1,0 +1,33 @@
+{
+  "_about": "Every enemy in the game, with the art it uses today. tools/audit-enemy-art.py checks each one against ART-PIPELINE.md. Add new enemies here when they are created.",
+  "enemies": [
+    {"id": "axe-dwarf", "name": "Axe Dwarf", "where": "Sunny Glade", "code": "dist/index.html (kind 'dwarf')", "legacy": "built-in sprites: ASSETS.dwarf (9 drawings)", "paired": []},
+    {"id": "troll", "name": "Troll", "where": "Sunny Glade", "code": "dist/index.html (ASSETS.troll)", "legacy": "built-in sprites: ASSETS.troll (16 drawings)", "paired": []},
+    {"id": "ringo-oni", "name": "Ringo Oni", "where": "Sunny Glade", "code": "dist/index.html", "legacy": "ringo-idle, ringo-stride, ringo-dazed", "paired": []},
+    {"id": "glade-moth", "name": "Glade Moth", "where": "Sunny Glade", "code": "dist/index.html", "legacy": "moth-hover, moth-ground", "paired": []},
+    {"id": "volt-beetle", "name": "Volt Beetle", "where": "Sunny Glade", "code": "dist/index.html", "legacy": "volt-beetle", "paired": []},
+    {"id": "yellow-jacket", "name": "Yellow Jacket", "where": "Sunny Glade", "code": "dist/index.html", "legacy": "yellow-jacket", "paired": []},
+    {"id": "clockwork-guard", "name": "Clockwork Guard", "where": "see dist/index.html", "code": "dist/index.html", "legacy": "clockwork-guard-* (8 drawings)", "paired": []},
+    {"id": "clockwork-heavy", "name": "Clockwork Heavy", "where": "see dist/index.html", "code": "dist/index.html", "legacy": "clockwork-heavy-* (6 drawings)", "paired": []},
+    {"id": "statue-guardian", "name": "Statue Guardian", "where": "Overgrown Ruins", "code": "dist/statue-guardian.js", "legacy": "statue-guardian-* (20 poses, armed, shieldless and unarmed)", "paired": []},
+    {"id": "stone-archer", "name": "Courtyard Stone Archer", "where": "Overgrown Ruins", "code": "dist/overgrown-ruins.js", "legacy": "courtyard-stone-archer (1 drawing)", "paired": []},
+    {"id": "spirits", "name": "Hollow, Earth, Fire, Ice and Storm Spirits", "where": "see dist/spirit-enemies.js", "code": "dist/spirit-enemies.js", "legacy": "spirit-hollow, spirit-earth, spirit-fire, spirit-ice, spirit-storm (1 drawing each)", "paired": []},
+    {"id": "venom-snake", "name": "Venom Snake", "where": "Mirkmire Marsh", "code": "dist/venom-snake.js", "legacy": "venom-snake-* (4 drawings + venom-snake-reina-trip)", "paired": ["trip"]},
+    {"id": "constrictor", "name": "Constrictor", "where": "Mirkmire Marsh", "code": "dist/snake-variants.js", "legacy": "constrictor-* (6 drawings)", "paired": ["wrap"]},
+    {"id": "spitter", "name": "Spitter Snake", "where": "Mirkmire Marsh", "code": "dist/snake-variants.js", "legacy": "spitter-* (6 drawings)", "paired": []},
+    {"id": "marsh-colossus", "name": "Marsh Colossus (crocodile)", "where": "Mirkmire Marsh, Stormwild Jungle", "code": "dist/marsh-colossus.js", "legacy": "marsh-colossus-* (6 drawings)", "paired": ["pin", "death-roll"]},
+    {"id": "carnivorous-plant", "name": "Carnivorous Plant", "where": "Mirkmire Marsh", "code": "dist/marsh-plants.js", "legacy": "marsh-plant-carnivorousIdle, marsh-plant-carnivorousBite", "paired": ["hold"]},
+    {"id": "poisonous-plant", "name": "Poisonous Plant", "where": "Mirkmire Marsh", "code": "dist/marsh-plants.js", "legacy": "marsh-plant-poisonousIdle, marsh-plant-poisonousBite", "paired": []},
+    {"id": "terror-dactyl", "name": "Terror-dactyl and rider", "where": "Treetops", "code": "dist/terror-dactyl.js", "legacy": "terror-* (about 26 poses, plus terror-hurt-<form> hit frames)", "paired": []},
+    {"id": "mountain-ram", "name": "Mountain Ram", "where": "Duskrise Cliffs, Frostspire", "code": "dist/mountain-ram.js", "legacy": "mountain-ram-* (5 drawings)", "paired": []},
+    {"id": "oreman", "name": "Oreman", "where": "Duskrise Cliffs (Summit mini-boss)", "code": "dist/oreman.js", "legacy": "oreman-* (7 poses + 8 walk)", "paired": []},
+    {"id": "duskrise-kestrel", "name": "Duskrise Kestrel", "where": "Duskrise Cliffs", "code": "dist/duskrise-kestrel.js", "legacy": "kestrel-* (4 drawings)", "paired": []},
+    {"id": "flame-bird", "name": "Flame Bird", "where": "see dist/flame-bird.js", "code": "dist/flame-bird.js", "legacy": "flame-bird, flame-bird-wing", "paired": []},
+    {"id": "caldera-brute", "name": "Caldera Brute", "where": "Volcano", "code": "dist/caldera-brute.js", "legacy": "caldera-* (6 drawings)", "paired": []},
+    {"id": "opti-eye", "name": "Opti-Eye", "where": "Factory", "code": "dist/opti-eye.js", "legacy": "opti-eye-* (3 drawings)", "paired": []},
+    {"id": "a-type-900", "name": "A-Type-900 assassin", "where": "Factory", "code": "dist/factory-assassin.js", "legacy": "assassin-* (6 drawings)", "paired": []},
+    {"id": "ice-golem", "name": "Ice Golem", "where": "Frostspire", "code": "dist/frostspire.js", "legacy": "frost-guard, frost-raise, frost-slam, frost-fallen (+ frost-vortex effect)", "paired": []},
+    {"id": "frost-wolverine", "name": "Wolverine", "where": "Frostspire", "code": "dist/frost-critters.js", "legacy": "frost-wolverine-atlas (6 drawings per move)", "paired": ["latch"], "brief": "art-briefs/frost-critters.md"},
+    {"id": "frost-bear", "name": "Polar Bear", "where": "Frostspire", "code": "dist/frost-critters.js", "legacy": "frost-bear-atlas (6 drawings per move)", "paired": ["maul"], "brief": "art-briefs/frost-critters.md"}
+  ]
+}

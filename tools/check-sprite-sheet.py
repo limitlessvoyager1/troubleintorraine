@@ -17,6 +17,8 @@ except ImportError:
 ALPHA = 32          # pixels at or below this alpha count as empty
 EDGE_MARGIN = 4     # art must stay this many px inside its cell
 FOOT_TOLERANCE = 4  # grounded frames must touch the baseline within this many px
+MIN_FRAMES, MIN_SHORT = 12, 6   # every move needs 12 drawings; moves marked "short" need 6
+FORMS = ('normal', 'fire', 'ice', 'storm', 'magnetic', 'earth')
 
 
 def cell_boxes(img, cell_w, cell_h, cols, frames):
@@ -31,8 +33,16 @@ def check(manifest_path):
     cell_w, cell_h = m['cell']
     baseline, center_x, idle_h = m['baseline'], m['centerX'], m.get('idleHeight')
     problems, idle_heights = [], []
+    moves = []
     for name, move in m['moves'].items():
-        file = path.parent / move['file']
+        need = MIN_SHORT if move.get('short') else MIN_FRAMES
+        if move['frames'] < need:
+            problems.append(f'{name}: {move["frames"]} drawings, needs at least {need}')
+        if move.get('paired') and '{form}' not in move['file']:
+            problems.append(f'{name}: paired art needs one sheet per Reina form; name it like "{name}-{{form}}.png"')
+        files = [move['file'].replace('{form}', f) for f in FORMS] if '{form}' in move['file'] else [move['file']]
+        moves += [(name if len(files) == 1 else f'{name} ({f})', move, path.parent / f) for f in files]
+    for name, move, file in moves:
         if not file.exists():
             problems.append(f'{name}: {file.name} is missing')
             continue
@@ -63,7 +73,7 @@ def check(manifest_path):
                 problems.append(f'{name} frame {i}: airborne frame drops below the baseline')
             if not move.get('shifts') and abs((x0 + x1) / 2 - center_x) > cell_w * .2:
                 problems.append(f'{name} frame {i}: body centre x={(x0 + x1) / 2:.0f} is far from centreX {center_x}')
-            if name in ('idle', 'walk'):
+            if name in ('idle', 'walk') and not move.get('paired'):
                 idle_heights.append(y1 - y0)
         corner = img.getpixel((0, 0))
         if corner[3] > ALPHA:

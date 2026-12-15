@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Report which enemies meet ART-PIPELINE.md and which still need new art.
+
+Usage:  python3 tools/audit-enemy-art.py            (every enemy)
+        python3 tools/audit-enemy-art.py troll       (one enemy, by id)
+
+For each enemy in tools/enemy-roster.json it looks for dist/assets/<id>/manifest.json,
+runs every check in tools/check-sprite-sheet.py on it, and checks that each grab or
+hold listed in the roster has paired art. Exits 1 until every enemy passes.
+"""
+import importlib.util, json, sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parent.parent
+spec = importlib.util.spec_from_file_location('checker', root / 'tools' / 'check-sprite-sheet.py')
+checker = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(checker)
+
+roster = json.loads((root / 'tools' / 'enemy-roster.json').read_text())['enemies']
+only = sys.argv[1:]
+done, todo = [], []
+for enemy in roster:
+    if only and enemy['id'] not in only:
+        continue
+    manifest = root / 'dist' / 'assets' / enemy['id'] / 'manifest.json'
+    if not manifest.exists():
+        todo.append((enemy, [f'no dist/assets/{enemy["id"]}/manifest.json yet (still on legacy art: {enemy["legacy"]})']))
+        continue
+    problems = checker.check(manifest)
+    moves = json.loads(manifest.read_text())['moves']
+    for hold in enemy.get('paired', []):
+        if not moves.get(hold, {}).get('paired'):
+            problems.append(f'{hold}: grab or hold needs a paired move "{hold}" with "paired": true')
+    (todo if problems else done).append((enemy, problems))
+
+for enemy, _ in done:
+    print(f'PASS  {enemy["name"]}')
+for enemy, problems in todo:
+    print(f'TODO  {enemy["name"]} ({enemy["id"]})')
+    for p in problems[:12]:
+        print(f'        {p}')
+    if len(problems) > 12:
+        print(f'        ... and {len(problems) - 12} more')
+print(f'\n{len(done)} of {len(done) + len(todo)} enemies meet the art pipeline.')
+sys.exit(1 if todo else 0)
