@@ -1,0 +1,181 @@
+{
+  "creature": "frost-wolverine",
+  "cell": [
+    288,
+    256
+  ],
+  "baseline": 240,
+  "centerX": 144,
+  "idleHeight": 120,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "walk": {
+      "file": "walk.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "erupt": {
+      "file": "erupt.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "airborne": [
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "lunge": {
+      "file": "lunge.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "shifts": true
+    },
+    "rake": {
+      "file": "rake.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        9
+      ],
+      "recover": [
+        10,
+        11
+      ],
+      "hits": [
+        5,
+        7,
+        9
+      ]
+    },
+    "hamstring": {
+      "file": "hamstring.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6
+    },
+    "rising": {
+      "file": "rising.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        8
+      ],
+      "recover": [
+        9,
+        11
+      ],
+      "hit": 6,
+      "airborne": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    "spring": {
+      "file": "spring.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        9
+      ],
+      "recover": [
+        10,
+        11
+      ],
+      "hit": 6,
+      "airborne": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    "hop": {
+      "file": "hop.png",
+      "frames": 6,
+      "cols": 6,
+      "airborne": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "short": true
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 6,
+      "cols": 6,
+      "short": true
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 6
+    }
+  }
+}

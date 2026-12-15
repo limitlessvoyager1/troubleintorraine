@@ -1,0 +1,211 @@
+{
+  "creature": "frost-bear",
+  "cell": [
+    384,
+    384
+  ],
+  "baseline": 368,
+  "centerX": 192,
+  "idleHeight": 200,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "walk": {
+      "file": "walk.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "huff": {
+      "file": "huff.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "growl": {
+      "file": "growl.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        11
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "loopSection": [
+        4,
+        11
+      ]
+    },
+    "swipe": {
+      "file": "swipe.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6
+    },
+    "double": {
+      "file": "double.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hits": [
+        4,
+        6
+      ]
+    },
+    "slam": {
+      "file": "slam.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        8
+      ],
+      "recover": [
+        9,
+        11
+      ],
+      "hits": [
+        7,
+        8
+      ]
+    },
+    "charge-start": {
+      "file": "charge-start.png",
+      "frames": 6,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        5,
+        5
+      ],
+      "recover": [
+        5,
+        5
+      ],
+      "short": true
+    },
+    "charge-run": {
+      "file": "charge-run.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "shifts": true
+    },
+    "charge-stop": {
+      "file": "charge-stop.png",
+      "frames": 6,
+      "cols": 6,
+      "active": [
+        0,
+        3
+      ],
+      "recover": [
+        4,
+        5
+      ],
+      "short": true
+    },
+    "grab-miss": {
+      "file": "grab-miss.png",
+      "frames": 6,
+      "cols": 6,
+      "tell": [
+        0,
+        2
+      ],
+      "active": [
+        3,
+        4
+      ],
+      "recover": [
+        5,
+        5
+      ],
+      "short": true
+    },
+    "stagger": {
+      "file": "stagger.png",
+      "frames": 6,
+      "cols": 6,
+      "airborne": [
+        0,
+        1
+      ],
+      "short": true
+    },
+    "stun": {
+      "file": "stun.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "pant": {
+      "file": "pant.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "sleep": {
+      "file": "sleep.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 6
+    },
+    "slam-fx": {
+      "file": "slam-fx.png",
+      "frames": 12,
+      "cols": 6
+    },
+    "charge-stop-fx": {
+      "file": "charge-stop-fx.png",
+      "frames": 12,
+      "cols": 6
+    }
+  }
+}
