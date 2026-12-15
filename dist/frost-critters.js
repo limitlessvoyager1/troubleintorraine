@@ -292,6 +292,56 @@ function tickFrostBear(g,e){
  const tell={swipe:c.swipe.tell,double:c.double.tell,slam:c.slam.tell,charge:c.charge.tell,grab:c.grab.tell}[id];
  beginFrostMove(e,id,f,dir);b.move.tell=tell;
 }
+// Walking advances one drawing per `step` px actually travelled so the paws don't slide;
+// standing still plays the cycle forwards then backwards so it never snaps from 5 to 0.
+const FROST_PINGPONG=[0,1,2,3,4,5,4,3,2,1];
+const FROST_BLEND=3;
+function frostIdleCol(g,e,row,step,hold){
+ const anim=e.frostAnim;
+ if(anim&&g.visualFrame-anim.movedAt<6)return {row,col:Math.floor(anim.stride/step)%6};
+ return {row,col:FROST_PINGPONG[Math.floor(g.visualFrame/hold)%FROST_PINGPONG.length]};
+}
+// Where the current move is: tell, active or recover, and how far through it.
+function frostMoveTiming(g,e){
+ const w=e.frostWolverine,b=e.frostBear,m=(w||b)?.move,f=g.frame;
+ if(!m)return null;
+ const age=f-m.start;
+ if(w){
+  const c=FROST_WOLVERINE;
+  const spec={lunge:[c.lunge.tell,c.lunge.active,c.lunge.recover],rake:[c.rake.tell,2*c.rake.gap+4,c.rake.recover],
+   hamstring:[c.hamstring.tell,c.hamstring.active,c.hamstring.recover],rising:[c.rising.tell,c.rising.active,c.rising.recover],
+   spring:[c.spring.tell,c.spring.active,c.spring.recover],latch:[c.latch.tell,c.latch.every*c.latch.bites,20],
+   erupt:[c.burrow.shake,c.burrow.active,c.burrow.recover]}[m.id]??[12,8,20];
+  return {id:m.id,...frostMovePhase(m,age,...spec)};
+ }
+ const c=FROST_BEAR,tell=Math.ceil(m.tell*(b.rageUntil>f?c.rage.tell:1));
+ const recover={swipe:c.swipe.recover,double:c.double.recover,slam:c.slam.recover,charge:c.charge.recover,grab:20}[m.id]??20;
+ return {id:m.id,...frostMovePhase(m,age,tell,frostBearActive(m),recover)};
+}
+// Small squash, stretch and lean layered over the drawn frames, always pivoting at the paws:
+// a breath at rest, a bob when walking, a crouch before an attack, a lunge into it, a settle
+// after it, and a flinch when hit.
+function frostAtlasMotion(g,e){
+ const w=e.frostWolverine,vf=g.visualFrame,f=g.frame,E=frostEase,anim=e.frostAnim;
+ const out={rot:0,sx:1,sy:1};
+ if(e.hp<=0)return out;
+ const t=frostMoveTiming(g,e);
+ if(t){
+  const big=!w&&(t.id==='slam'||t.id==='grab');
+  if(t.part==='tell'){const u=E(t.u);out.sy=1-.06*u;out.sx=1+.035*u;out.rot=(big?-.02:.025)*u;}
+  else if(t.part==='active'){const u=Math.min(1,t.u*3),k=1-E(t.u);out.sx=1+.06*E(u)*k+.01;out.sy=1-.035*E(u)*k;out.rot=.035*k;}
+  else{const u=E(t.u),k=1-u;out.sy=1-.03*k*Math.cos(t.u*Math.PI*2);out.sx=1+.02*k;}
+  if((t.id==='rising'||t.id==='spring'||t.id==='erupt')&&t.part==='recover'&&t.u<.35){out.sy=.92+.08*E(t.u/.35);out.sx=1.05-.05*E(t.u/.35);}
+ }else if(anim&&vf-anim.movedAt<6){
+  const ph=anim.stride/(w?15:13)*Math.PI;
+  out.rot=(w?.025:.015)*Math.sin(ph);out.sy=1-(w?.02:.014)*Math.abs(Math.sin(ph));
+ }else{
+  out.sy=1+(w?.016:.012)*Math.sin(vf*(w?.16:.1));out.sx=1-(w?.006:.004)*Math.sin(vf*(w?.16:.1));
+ }
+ const hurt=e.hurtAt!=null?f-e.hurtAt:99;
+ if(hurt<10){const k=1-hurt/10;out.rot-=.06*k*Math.cos(hurt*.9);out.sx*=1-.04*k;out.sy*=1+.02*k;}
+ return out;
+}
 // Frame boxes measured from the sheets: [sx, sy, width, height, centre offset from the cell].
 // The wolverine sheet has nine rows of uneven height, so it can't be cut as an even grid.
 const FROST_ATLAS={
@@ -302,9 +352,12 @@ const FROST_ATLAS={
 FROST_ATLAS.wolverine.scale=FROST_WOLVERINE.drawHeight/FROST_ATLAS.wolverine.frames[0][0][3];
 FROST_ATLAS.bear.scale=FROST_BEAR.drawHeight/FROST_ATLAS.bear.frames[0][0][3];
 function frostCritterAtlasFrame(g,e){
- const w=e.frostWolverine,b=e.frostBear,a=w||b,m=a?.move,f=g.frame;
+ const w=e.frostWolverine,b=e.frostBear,a=w||b,f=g.frame;
+ // late in a recovery, ease back into the idle cycle instead of freezing on the last drawing
+ const t=frostMoveTiming(g,e),settle=t&&t.part==='recover'&&t.u>.4&&t.id!=='grab'&&t.id!=='latch';
+ const m=settle?null:a?.move;
  const phaseCol=(age,tell,active)=>{
-  if(age<tell)return Math.min(1,Math.floor(Math.max(0,age)/Math.max(1,tell)*2));
+  if(age<tell)return age<tell*.25?0:1;
   if(age<tell+active)return 2+Math.min(2,Math.floor((age-tell)/Math.max(1,active)*3));
   return 5;
  };
@@ -329,7 +382,7 @@ function frostCritterAtlasFrame(g,e){
   }
   if(a.state==='burrowed')return {row:1,col:3};
   if(a.state==='hop')return {row:6,col:1};
-  return {row:0,col:Math.floor(g.visualFrame/8)%6};
+  return frostIdleCol(g,e,0,15,8);
  }
  if(b){
   const c=FROST_BEAR;
@@ -346,7 +399,7 @@ function frostCritterAtlasFrame(g,e){
   if(b.state==='warning')return {row:1,col:Math.min(5,Math.floor(clamp(b.territory/c.territory,0,1)*6))};
   if(b.state==='growl')return {row:2,col:2+Math.floor(g.visualFrame/8)%3};
   if(b.state==='pant')return {row:1,col:Math.floor(g.visualFrame/16)%2};
-  return {row:0,col:Math.floor(g.visualFrame/10)%6};
+  return frostIdleCol(g,e,0,13,11);
  }
  return {row:0,col:0};
 }
@@ -368,8 +421,23 @@ function paintFrostCritter(c,g,e,offset,shadow=true){
  if(e.flash>g.frame)c.filter='brightness(1.5) saturate(1.2)';
  c.translate(x,y);c.scale(e.face<0?-1:1,1);
  if(atlas){
-  const frame=frostCritterAtlasFrame(g,e),[sx,sy,fw,fh,ox]=sheet.frames[frame.row][frame.col],k=sheet.scale;
-  c.drawImage(atlas,sx,sy,fw,fh,ox*k-fw*k*.5,-fh*k,fw*k,fh*k);
+  const anim=e.frostAnim||(e.frostAnim={stride:0,lastX:x,movedAt:-99,key:-1,prev:-1,at:0,lastPaint:-1});
+  if(anim.lastPaint!==g.visualFrame){
+   const dx=Math.abs(e.x-(anim.worldX??e.x));anim.worldX=e.x;anim.lastPaint=g.visualFrame;
+   if(dx>.4&&dx<60&&!(w||b).move){anim.stride+=dx;anim.movedAt=g.visualFrame;}
+  }
+  const frame=frostCritterAtlasFrame(g,e),key=frame.row*6+frame.col,k=sheet.scale;
+  if(key!==anim.key){anim.prev=anim.key;anim.key=key;anim.at=g.visualFrame;}
+  const motion=frostAtlasMotion(g,e);
+  c.rotate(motion.rot);c.scale(motion.sx,motion.sy);
+  const cell=n=>sheet.frames[Math.floor(n/6)][n%6];
+  const draw=([sx,sy,fw,fh,ox])=>c.drawImage(atlas,sx,sy,fw,fh,ox*k-fw*k*.5,-fh*k,fw*k,fh*k);
+  // a short cross-fade between drawings so six frames per move read as motion, not a slideshow
+  const blend=clamp((g.visualFrame-anim.at)/FROST_BLEND,0,1);
+  if(blend<1&&anim.prev>=0&&!dead){
+   const base=c.globalAlpha;c.globalAlpha=base*.55*(1-blend);draw(cell(anim.prev));c.globalAlpha=base;
+  }
+  draw(cell(key));
  }else{
   const pose=frostCritterPose(g,e),px=pose.pivot*sw;
   c.translate(px,0);c.rotate(pose.rot);c.scale(pose.sx,pose.sy);c.translate(-px,0);
