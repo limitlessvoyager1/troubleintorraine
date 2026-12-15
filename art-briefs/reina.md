@@ -63,7 +63,7 @@ Add each move to the form's manifest as you draw it, in the format `ART-PIPELINE
 
 - **Hair:** a high blue ponytail in all six forms, with a few loose strands framing her face. At rest it hangs down her back; it swings with her movement and lifts in the wind, but never stays frozen in a blown-back shape.
 - **Sword:** always in her right hand. Fire's blade burns, Ice's is frosted with blue light, Storm's crackles with yellow lightning, and Earth's glows with vines growing along it.
-- **Magnetic:** the sword floats beside her, wrapped in purple rings, with small rock shards orbiting her; her empty left hand is raised to steer it. In her attacks she can catch it or keep steering it.
+- **Magnetic:** the sword floats beside her, wrapped in purple rings, with small rock shards orbiting her; her empty left hand is raised to steer it. In her attacks she can catch it or keep steering it. The sword itself must be the same sword as in every other form (same blade, guard, hilt and length, with a purple glow on the blade); the different sword in magnetic.png is a mistake in the concept art, so don't copy it.
 - **Earth:** full stone-plate armour with a helmet and moss and vines growing over it. Keep the helmet on in every Earth drawing.
 - **Footwear:** Normal wears strapped sandals; Fire, Storm and Magnetic wear heeled sandals with greaves; Ice wears crystal-trimmed armoured boots; Earth wears stone boots.
 - The glows, sparks, swirls and backgrounds in the concept art are mood only: draw on a transparent background, and keep only the effects each stage asks for.
