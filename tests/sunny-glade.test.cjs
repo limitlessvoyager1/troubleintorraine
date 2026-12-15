@@ -7670,3 +7670,14 @@ test('the polar bear holds Reina at its jaws until she mashes free',()=>{
    assert.equal(g.ruins.bearHold,null);assert(p.hp<hp,'gnawed');assert(p.down>g.frame,'thrown down');}
  }
 });
+
+test('critter frame tables match the sheet images they cut from',()=>{
+ const {FROST_ATLAS}=context.gladeAPI;
+ for(const [name,sheet] of Object.entries(FROST_ATLAS)){
+  const png=fs.readFileSync(path.join(__dirname,'../dist/assets/frost-'+name+'-atlas.png'));
+  const size=[png.readUInt32BE(16),png.readUInt32BE(20)];
+  assert.equal(sheet.size.join('x'),size.join('x'),name+' sheet was replaced: re-measure its frame table');
+  const right=Math.max(...sheet.frames.flat().map(f=>f[0]+f[2])),bottom=Math.max(...sheet.frames.flat().map(f=>f[1]+f[3]));
+  assert(right<=size[0]&&bottom<=size[1]&&right>size[0]*.9&&bottom>size[1]*.9,name+' frames do not cover the sheet');
+ }
+});
