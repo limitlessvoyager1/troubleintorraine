@@ -403,6 +403,90 @@ function frostCritterAtlasFrame(g,e){
  }
  return {row:0,col:0};
 }
+function frostCritterArtFrame(g,e){
+ const w=e.frostWolverine,b=e.frostBear,ai=w||b,m=ai?.move,f=g.frame,age=m?f-m.start:0;
+ const key=name=>name.replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase());
+ const pick=(name,frames,frame,paired=false,loopSection=null,fx=false)=>{
+  const title=name=>{const camel=key(name);return camel[0].toUpperCase()+camel.slice(1);};
+  const assetKey=w?'wolverine'+title(name):name.startsWith('maul-')?'bearMaul'+title(name.slice(5)):'bear'+title(name);
+  const image=art.frost?.[assetKey]?.image;
+  const index=paired&&loopSection&&frame>loopSection[1]?loopSection[0]+((Math.floor(frame)-loopSection[0])%(loopSection[1]-loopSection[0]+1)):frame;
+  return image?{image,frames,frame:clamp(Math.floor(index),0,frames-1),paired,loopSection,fx}:null;
+ };
+ const frame=(age,duration,count,loop=false)=>loop?Math.floor(g.visualFrame/6)%count:Math.floor(clamp(age/Math.max(1,duration),0,.9999)*count);
+ const form=['normal','fire','ice','storm','magnetic','earth'].includes(g.currentGem?.())?g.currentGem(): 'normal';
+ const held=g.ruins?.bearHold?.e===e;
+ if(e.hp<=0)return pick('defeat',12,frame(f-(e.defeatAt??f),44,12));
+ if(w){
+  if(m?.id==='latch'&&m.hits>0){
+   const recovering=age>=FROST_WOLVERINE.latch.tell+FROST_WOLVERINE.latch.every*FROST_WOLVERINE.latch.bites;
+   const latchFrame=recovering?10+Math.min(1,age-(FROST_WOLVERINE.latch.tell+FROST_WOLVERINE.latch.every*FROST_WOLVERINE.latch.bites)):age<FROST_WOLVERINE.latch.tell?Math.floor(age/Math.max(1,FROST_WOLVERINE.latch.tell)*3):3+((age-FROST_WOLVERINE.latch.tell)%7);
+   const paired=pick('latch-'+form,12,latchFrame,true,recovering?null:[3,9]);
+   if(paired)return paired;
+  }
+  if(e.frozenUntil>f||e.stagger>f||e.down>f)return pick('hurt',6,frame(g.visualFrame,12,6,true));
+  if(m){
+   const spans={erupt:FROST_WOLVERINE.burrow.shake+FROST_WOLVERINE.burrow.active+FROST_WOLVERINE.burrow.recover,
+    lunge:FROST_WOLVERINE.lunge.tell+FROST_WOLVERINE.lunge.active+FROST_WOLVERINE.lunge.recover,
+    rake:FROST_WOLVERINE.rake.tell+2*FROST_WOLVERINE.rake.gap+4+FROST_WOLVERINE.rake.recover,
+    hamstring:FROST_WOLVERINE.hamstring.tell+FROVERINE_ACTIVE()+FROST_WOLVERINE.hamstring.recover,
+    rising:FROST_WOLVERINE.rising.tell+FROST_WOLVERINE.rising.active+FROST_WOLVERINE.rising.recover,
+    spring:FROST_WOLVERINE.spring.tell+FROST_WOLVERINE.spring.active+FROST_WOLVERINE.spring.recover};
+   const count=m.id==='hop'?6:12,duration=spans[m.id]||14;
+   return pick(m.id,count,frame(age,duration,count));
+  }
+  if(ai.state==='hop'||e.y>e.floorY+10)return pick('hop',6,frame(f-(ai.hopUntil??f-14)+14,14,6,true));
+  const moving=Boolean(e.frostAnim?.moving);
+  return pick(moving?'walk':'idle',12,frame(0,72,12,true));
+ }
+ if(held){
+  const holdAge=Math.max(0,f-g.ruins.bearHold.at),releasing=g.ruins.bearHold.bites>=FROST_BEAR.grab.bites&&holdAge>=FROST_BEAR.grab.every*FROST_BEAR.grab.bites;
+  const maulFrame=releasing?16+Math.min(7,holdAge-FROST_BEAR.grab.every*FROST_BEAR.grab.bites):holdAge;
+  const paired=pick('maul-'+form,24,maulFrame,true,releasing?null:[4,15]);
+  if(paired)return paired;
+ }
+ if(e.frozenUntil>f||e.stagger>f||e.down>f)return pick('stagger',6,frame(g.visualFrame,12,6,true));
+ if(b.state==='stun')return pick('stun',12,frame(f,72,12,true));
+ if(m){
+  const tell=Math.ceil((m.tell??12)*(b.rageUntil>f?FROST_BEAR.rage.tell:1)),active=frostBearActive(m),recover=m.id==='swipe'?FROST_BEAR.swipe.recover:m.id==='double'?FROST_BEAR.double.recover:m.id==='slam'?FROST_BEAR.slam.recover:m.id==='charge'?FROST_BEAR.charge.recover:m.id==='grab'?FROST_BEAR.grab.miss:12;
+  if(m.id==='grab'){
+   if(m.grabbed||held){
+    const holdAge=held?f-g.ruins.bearHold.at:age,releasing=held&&g.ruins.bearHold.bites>=FROST_BEAR.grab.bites&&holdAge>=FROST_BEAR.grab.every*FROST_BEAR.grab.bites;
+    const maulFrame=releasing?16+Math.min(7,holdAge-FROST_BEAR.grab.every*FROST_BEAR.grab.bites):holdAge;
+    const paired=pick('maul-'+form,24,maulFrame,true,releasing?null:[4,15]);
+    if(paired)return paired;
+   }
+   return pick('grab-miss',6,frame(age,tell+FROST_BEAR.grab.miss,6));
+  }
+  if(m.id==='charge'){
+   if(age<tell)return pick('charge-start',6,frame(age,tell,6));
+   if(age<tell+active)return pick('charge-run',12,frame(age-tell,Math.max(1,active),12,true));
+   const impact=pick('charge-stop-fx',12,age-tell-active,false,null,true);
+   const stop=pick('charge-stop',6,frame(age-tell-active,recover,6));
+   if(age<tell+active+12&&impact&&stop)return {...stop,overlay:impact};
+   return stop;
+  }
+  const current=pick(m.id,12,frame(age,tell+active+recover,12));
+  if(m.id==='slam'&&age>=tell+2&&age<=tell+10){
+   const effect=pick('slam-fx',12,age-tell-2,false,null,true);
+   if(effect&&current)return {...current,overlay:effect};
+  }
+  return current;
+ }
+ if(b.state==='dead')return pick('defeat',12,11);
+ if(b.state==='pant')return pick('pant',12,frame(0,72,12,true));
+ if(b.state==='rage'||b.state==='growl')return pick('growl',12,frame(0,72,12,true));
+ if(b.state==='warning')return pick('huff',12,frame(0,72,12,true));
+ if(b.state==='stun')return pick('stun',12,frame(0,72,12,true));
+ if(b.state==='sleep')return pick('sleep',12,frame(0,72,12,true));
+ if(b.state==='calm'&&g.visualFrame%900>600)return pick('sleep',12,frame(0,72,12,true));
+ return pick(e.frostAnim?.moving?'walk':'idle',12,frame(0,72,12,true));
+}
+function FROVERINE_ACTIVE(){return FROST_WOLVERINE.hamstring.active;}
+function frostReinaInPairedSheet(g){
+ const enemies=[g.d,...(g.extraFrostWolverines||[]),...(g.extraFrostBears||[])];
+ return enemies.some(e=>Boolean(e&&(e.frostWolverine||e.frostBear)&&frostCritterArtFrame(g,e)?.paired));
+}
 function paintFrostCritter(c,g,e,offset,shadow=true){
  const w=e.frostWolverine,b=e.frostBear,x=e.x-offset,y=FLOOR-e.y;
  const source=w?art.frost?.wolverine?.image:art.frost?.bear?.image;
@@ -412,41 +496,42 @@ function paintFrostCritter(c,g,e,offset,shadow=true){
   ellipse(c,x,FLOOR-e.floorY+4,35,10,'#e9f5f7');ellipse(c,x-7,FLOOR-e.floorY-1,3,2,'#aef4ff');ellipse(c,x+7,FLOOR-e.floorY-1,3,2,'#aef4ff');
   text(c,'SNOW MOUND',x,FLOOR-e.floorY-22,11,'#e4f5ff','center',true);return;
  }
- if(!source&&!atlas)return;
  const dead=e.hp<=0,fade=dead?clamp(1-(g.frame-(e.defeatAt??g.frame))/44,0,1):1;
  const h=w?FROST_WOLVERINE.drawHeight:FROST_BEAR.drawHeight;
  const sheet=w?FROST_ATLAS.wolverine:FROST_ATLAS.bear;
- const sw=atlas?sheet.frames[0][0][2]*sheet.scale:h*(source?source.width/source.height:(w?1.93:1.49));
+ const selected=frostCritterArtFrame(g,e),legacyWidth=atlas?sheet.frames[0][0][2]*sheet.scale:h*(source?source.width/source.height:(w?1.93:1.49));
+ const anim=e.frostAnim||(e.frostAnim={stride:0,lastX:e.x,movedAt:-99,lastPaint:-1,moving:false});
+ if(anim.lastPaint!==g.visualFrame){
+  const dx=Math.abs(e.x-(anim.worldX??e.x));anim.worldX=e.x;anim.lastPaint=g.visualFrame;
+  anim.moving=dx>.4&&dx<60;
+  if(anim.moving){anim.stride+=dx;anim.movedAt=g.visualFrame;}
+ }
+ const displayImage=selected?.image;
  c.save();c.globalAlpha*=fade;
  if(e.flash>g.frame)c.filter='brightness(1.5) saturate(1.2)';
  c.translate(x,y);c.scale(e.face<0?-1:1,1);
- if(atlas){
-  const anim=e.frostAnim||(e.frostAnim={stride:0,lastX:x,movedAt:-99,key:-1,prev:-1,at:0,lastPaint:-1});
-  if(anim.lastPaint!==g.visualFrame){
-   const dx=Math.abs(e.x-(anim.worldX??e.x));anim.worldX=e.x;anim.lastPaint=g.visualFrame;
-   if(dx>.4&&dx<60&&!(w||b).move){anim.stride+=dx;anim.movedAt=g.visualFrame;}
+ let sw=legacyWidth;
+ if(displayImage){
+  const paired=selected.paired,cols=6,cellW=displayImage.width/cols,cellH=displayImage.height/Math.ceil(selected.frames/cols),scale=h/(w?120:200);
+  const index=selected.frame,dx=(index%cols)*cellW,dy=Math.floor(index/cols)*cellH;
+  const centerX=paired?(w?144:224):cellW/2,baseline=paired?(w?304:496):(w?240:368);
+  sw=cellW*scale;
+  c.drawImage(displayImage,dx,dy,cellW,cellH,-centerX*scale,-baseline*scale,cellW*scale,cellH*scale);
+  if(selected.overlay){
+   const fx=selected.overlay,fxW=fx.image.width/6,fxH=fx.image.height/Math.ceil(fx.frames/6),fxX=(fx.frame%6)*fxW,fxY=Math.floor(fx.frame/6)*fxH;
+   c.drawImage(fx.image,fxX,fxY,fxW,fxH,-fxW*scale/2,-(w?240:368)*scale,fxW*scale,fxH*scale);
   }
-  const frame=frostCritterAtlasFrame(g,e),key=frame.row*6+frame.col,k=sheet.scale;
-  if(key!==anim.key){anim.prev=anim.key;anim.key=key;anim.at=g.visualFrame;}
-  const motion=frostAtlasMotion(g,e);
-  c.rotate(motion.rot);c.scale(motion.sx,motion.sy);
-  const cell=n=>sheet.frames[Math.floor(n/6)][n%6];
-  const draw=([sx,sy,fw,fh,ox])=>c.drawImage(atlas,sx,sy,fw,fh,ox*k-fw*k*.5,-fh*k,fw*k,fh*k);
-  // a short cross-fade between drawings so six frames per move read as motion, not a slideshow
-  const blend=clamp((g.visualFrame-anim.at)/FROST_BLEND,0,1);
-  if(blend<1&&anim.prev>=0&&!dead){
-   const base=c.globalAlpha;c.globalAlpha=base*.55*(1-blend);draw(cell(anim.prev));c.globalAlpha=base;
-  }
-  draw(cell(key));
- }else{
+ }else if(atlas){
+  const frame=frostCritterAtlasFrame(g,e),cell=frostAtlasCell(atlas,frame.row,frame.col,w?8:10);
+  c.drawImage(atlas,cell.sx,cell.sy,cell.sw,cell.sh,-sw*.5,-h,sw,h);
+ }else if(source){
   const pose=frostCritterPose(g,e),px=pose.pivot*sw;
   c.translate(px,0);c.rotate(pose.rot);c.scale(pose.sx,pose.sy);c.translate(-px,0);
   c.drawImage(source,-sw*.5,-h,sw,h);
   if(pose.claw)paintFrostClaw(c,pose.claw,sw,h);
  }
  c.restore();
- const age=g.visualFrame,move=(w||b)?.move;
- const hold=g.ruins?.bearHold;
+ const age=g.visualFrame,move=(w||b)?.move,hold=g.ruins?.bearHold;
  if(b&&hold?.e===e){
   const px=clamp(x,112,W-112);
   round(c,px-100,y+14,200,26,6,'#1b2922e8');
@@ -461,13 +546,12 @@ function paintFrostCritter(c,g,e,offset,shadow=true){
   text(c,'TERRITORY',x,y-h-31,9,'#e8f5fb','center',true);
  }
  if(move&&e.hp>0){
-  const ageMove=g.frame-move.start,label=move.id==='lunge'?'LUNGE':move.id==='rake'?'RAKE FLURRY':move.id==='hamstring'?'LOW SWIPE':move.id==='rising'?'RISING CLAW':move.id==='spring'?'LEDGE SPRING':move.id==='latch'?'LEG LATCH':move.id==='charge'?'GLACIAL CHARGE':move.id==='slam'?'ICE SLAM':move.id==='grab'?'GRAB AND GNAW':move.id.toUpperCase();
+  const ageMove=g.frame-move.start,label=move.id==='lunge'?'LUNGE':move.id==='rake'?'RAKE FLURRY':move.id==='hamstring'?'LOW SWIPE':move.id==='rising'?'RISING CLAW':move.id==='spring'?'LEDGE SPRING':move.id==='latch'?'HEAD LATCH':move.id==='charge'?'GLACIAL CHARGE':move.id==='slam'?'ICE SLAM':move.id==='grab'?'HEAD MAUL':move.id.toUpperCase();
   const tell=move.id==='charge'?FROST_BEAR.charge.tell:move.tell??12;
   round(c,x-60,y-h-28,120,23,7,ageMove<tell?'#5a3025e8':'#243848e8');
   text(c,label,x,y-h-12,10,ageMove<tell?'#ffe4bd':'#e5f7ff','center',true);
  }
 }
-
 
 // Poses come from the move and its phase. Everything turns or squashes around the
 // paws, so the animal never leaves the trail unless the tick has moved it there.

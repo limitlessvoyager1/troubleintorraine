@@ -11200,6 +11200,7 @@ function paintRaijinEffects(c,g,offset){
 }
 function paintHero(c,g,offset){
  if(g.ruins?.frost&&splashReina(c,g))return;
+ if(g.ruins?.frost&&frostReinaInPairedSheet(g))return;
  const p=g.p,placement=heroPlacement(g,offset);
  const {key:base,form,pose,placedY,x,y,mirror,tilt,compression=1,sneeze}=placement;
  const key=form==='fire'&&g.ragingFlames?infernalBody(base):base;

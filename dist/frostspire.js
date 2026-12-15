@@ -24,6 +24,15 @@ FROST_ART.wolverine={src:'assets/frost-wolverine.webp'};
 FROST_ART.bear={src:'assets/frost-bear.webp'};
 FROST_ART.wolverineAtlas={src:'assets/frost-wolverine-atlas.png'};
 FROST_ART.bearAtlas={src:'assets/frost-bear-atlas.png'};
+const FROST_WOLVERINE_SHEETS=['idle','walk','erupt','lunge','rake','hamstring','rising','spring','hop','hurt','defeat'];
+const FROST_BEAR_SHEETS=['idle','walk','huff','growl','swipe','double','slam','charge-start','charge-run','charge-stop','grab-miss','stagger','stun','pant','sleep','defeat','slam-fx','charge-stop-fx'];
+const frostArtKey=name=>{const camel=name.replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase());return camel[0].toUpperCase()+camel.slice(1);};
+for(const move of FROST_WOLVERINE_SHEETS)FROST_ART['wolverine'+frostArtKey(move)]={src:'assets/frost-wolverine/'+move+'.png'};
+for(const move of FROST_BEAR_SHEETS)FROST_ART['bear'+frostArtKey(move)]={src:'assets/frost-bear/'+move+'.png'};
+for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+ FROST_ART['wolverineLatch'+frostArtKey(form)]={src:'assets/frost-wolverine/latch-'+form+'.png'};
+ FROST_ART['bearMaul'+frostArtKey(form)]={src:'assets/frost-bear/maul-'+form+'.png'};
+}
 FROST_ART.hall={src:'assets/snowpeak-hall.png'};
 FROST_ART.lotus={src:'assets/rebirth.png'};
 FROST_ART.splashReina={src:'assets/splash-reina.png'};
