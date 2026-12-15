@@ -26,3 +26,19 @@ test('the game loads each approved Reina stage-one manifest and selects atlas fr
     }
   }
 });
+
+// Earth uses camelCase pose names while the other forms use lowercase names.
+test('stage-one selector covers Earth locomotion and preserves attack poses', () => {
+  const start = html.indexOf('function reinaStage1Frame(');
+  const end = html.indexOf('function heroPlacement(', start);
+  assert.ok(start >= 0 && end > start);
+  const select = new Function('return (' + html.slice(start, end).trim() + ')')();
+  const game = { p: { move: null, distance: 22, speed: 1, face: 1 }, visualFrame: 10 };
+  assert.equal(select(game, 'earth', 'earthIdle'), 'stage1_idle_2');
+  assert.equal(select(game, 'earth', 'earthWalk0'), 'stage1_walk_2');
+  assert.equal(select(game, 'earth', 'earthRun2'), 'stage1_run_2');
+  assert.equal(select(game, 'ice', 'walk0'), 'stage1_walk_2');
+  assert.equal(select(game, 'earth', 'earthCut'), null);
+  game.p.move = {};
+  assert.equal(select(game, 'earth', 'earthWalk0'), null);
+});
