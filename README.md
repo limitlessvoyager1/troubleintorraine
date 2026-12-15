@@ -81,3 +81,14 @@ Ice R2 works outdoors. It calls a blizzard with a ten-second cooldown. Enemies s
 
 ### Snowpeak Shrine
 After defeating the Ice Golem, press Up at the summit doors. To start directly in the four-screen arena, open `dist/?level=frost&checkpoint=18`. Press Up in the center to awaken the Rebirth altar. This release includes the sanctuary and its repeatable ritual, without an interior boss fight.
+
+## Protecting against truncated files
+
+`tests/file-integrity.test.cjs` fails if any game file contains text left by a cut-off
+tool output ("tokens truncated", "bytes omitted" and similar), if `dist/index.html` drops
+below about 0.9 MB, or if any script stops parsing. It runs with the normal suite
+(`node --test tests/*.test.cjs`).
+
+To block such commits before they happen, turn on the pre-commit hook once per clone:
+
+    git config core.hooksPath .githooks
