@@ -10,7 +10,7 @@ const script=externalScripts.join('\n')+'\n'+html.split('<script>')[1].split('</
 const context={Math:Object.create(Math)};
 const flameCanvas={getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})};
 vm.runInNewContext(script.split("const $=q=>")[0]+
- '\nthis.gladeAPI={heroKey,REINA_REST,art,FROST_ATLAS,frostCritterAtlasFrame,frostCritterPose,FROST_WOLVERINE,FROST_BEAR,ruinsLocal,flameBirdPlan,flameBirdReadReina,HERO_LAUNCHER_ARMS,Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY,RUINS,RUINS_AREAS,ruinsWorld,paint,makeSpirit,startSpiritMove,beginSpiritPossession,spiritPlayerHit,updateSpiritProjectiles,spiritUntouchable,spiritShotGlow,SPIRIT,awakeGuardian,startGuardianAttack,STATUE_GUARDIAN,guardianPose,renderEnemyBehindHero,guardianLimitReina,guardianTravel,GUARDIAN_BODY};',context);
+ '\nthis.gladeAPI={sneezeFrame,REINA_TRANSFORM,SNEEZE,heroKey,REINA_REST,art,FROST_ATLAS,frostCritterAtlasFrame,frostCritterPose,FROST_WOLVERINE,FROST_BEAR,ruinsLocal,flameBirdPlan,flameBirdReadReina,HERO_LAUNCHER_ARMS,Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY,RUINS,RUINS_AREAS,ruinsWorld,paint,makeSpirit,startSpiritMove,beginSpiritPossession,spiritPlayerHit,updateSpiritProjectiles,spiritUntouchable,spiritShotGlow,SPIRIT,awakeGuardian,startGuardianAttack,STATUE_GUARDIAN,guardianPose,renderEnemyBehindHero,guardianLimitReina,guardianTravel,GUARDIAN_BODY};',context);
 const {Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY}=context.gladeAPI;
 
 function practice(gem,gap=116){
@@ -7716,4 +7716,50 @@ test('Reina plays her rest animation after 3 seconds still, and input cuts it of
   g.enemies=()=>[{hp:10,x:g.p.x+100}];
   for(let i=0;i<REINA_REST.delay+40;i++){g.frame++;assert.equal(pose(),'idle');}
  }finally{for(let i=0;i<REINA_REST.frames;i++){if(saved[i]===undefined)delete art.normal['rest'+i];else art.normal['rest'+i]=saved[i];}}
+});
+
+function withFakeArt(form,keys,fn){
+ const {art}=context.gladeAPI,saved={};
+ for(const k of keys){saved[k]=art[form][k];art[form][k]=art[form].idle??art.normal.idle;}
+ try{fn();}finally{for(const k of keys){if(saved[k]===undefined)delete art[form][k];else art[form][k]=saved[k];}}
+}
+test('activating a gem plays its transformation when the art exists; input cuts it off',()=>{
+ const {heroKey,REINA_TRANSFORM}=context.gladeAPI;
+ const g=new Glade({start:'glade',gem:'normal',gemTime:'unlimited'});g.enemies=()=>[];
+ // no art yet: the switch is instant, exactly as before
+ g.activate('fire');assert.equal(g.p.transform,null);
+ g.activate('normal');
+ const keys=[...Array(24)].map((_,i)=>'activate'+i);
+ withFakeArt('fire',keys,()=>{
+  g.activate('fire');assert.equal(g.p.transform?.kind,'activate');
+  assert.equal(heroKey(g),'activate0');
+  g.frame+=REINA_TRANSFORM.activate.hold*5;assert.equal(heroKey(g),'activate5');
+  const hp=g.p.hp;g.applyDamage('hero',10,100,1,'Test',0,'normal',0,null);assert.equal(g.p.hp,hp,'no damage mid-transformation');
+  g.actionInput('attack',true);g.actionInput('attack',false);
+  assert.equal(g.p.transform,null,'any input cuts it off');
+ });
+});
+test('the gem running out plays the old form\'s revert',()=>{
+ const {heroKey}=context.gladeAPI;
+ const g=new Glade({start:'glade',gem:'normal',gemTime:'unlimited'});g.enemies=()=>[];
+ g.activate('ice');
+ withFakeArt('ice',[...Array(12)].map((_,i)=>'revert'+i),()=>{
+  g.activate('normal');
+  assert.equal(g.p.transform?.kind,'revert');assert.equal(g.p.transform.form,'ice');
+  assert.equal(heroKey(g),'revert0');
+  g.input.x=1;assert.notEqual(heroKey(g),'revert0');assert.equal(g.p.transform,null);
+ });
+});
+test('a drawn sneeze steps through tickle, inhale, sneeze and recovery',()=>{
+ const {sneezeFrame,SNEEZE}=context.gladeAPI;
+ const g=new Glade({start:'glade',gem:'normal',gemTime:'unlimited'});
+ g.p.sneeze={phase:'sneeze',start:g.frame,until:g.frame+SNEEZE.duration};
+ assert.equal(sneezeFrame(g,'normal'),null,'no sneeze art yet');
+ withFakeArt('normal',[...Array(12)].map((_,i)=>'sneeze'+i),()=>{
+  const at=a=>{g.frame=g.p.sneeze.start+a;return sneezeFrame(g,'normal');};
+  assert.equal(at(0),'sneeze0');
+  assert.equal(at(SNEEZE.tickle),'sneeze4');
+  assert.equal(at(SNEEZE.tickle+SNEEZE.inhale),'sneeze7');
+  assert.equal(at(SNEEZE.duration-1),'sneeze11');
+ });
 });

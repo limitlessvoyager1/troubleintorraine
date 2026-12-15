@@ -2824,6 +2824,7 @@ class Glade{
  get ragingFlames(){return this.p.infernal>this.frame&&this.currentGem()==='fire';}
  currentGem(){return this.gem.begun+this.gem.limit>this.frame?this.gem.type:'normal';}
  activate(type){
+  const previous=this.gem?.type;
   if(type==='ice')stopReinaBleed(this,'ice');
   if(type==='fire')cureSnakeVenom(this,'fire');
   if(type==='fire'||type==='ice')stopReinaBurn(this,type==='ice'?'Ice smothered the flames':'Fire form shrugs off the flames');
@@ -2849,6 +2850,9 @@ class Glade{
   this.p.infernal=0;this.p.soenRevert=undefined;this.p.orbs??=0;this.p.orbSlots??=[];
   if(type==='ice'){this.p.iceEnergy=USUGORI.capacity;this.p.iceEnergyUsed=-Infinity;releaseSnakeHold(this,true);}
   if(type!=='normal')this.fx('gem',this.p.x,this.p.y+64,{form:type,life:38});
+  const kind=type==='normal'?'revert':'activate',shown=type==='normal'?previous:type;
+  this.p.transform=shown&&shown!=='normal'&&previous!==type&&onFloor(this.p)&&!this.p.move&&art[shown]?.[kind+'0']?
+   {kind,form:shown,start:this.frame}:null;
  }
  log(text,extra={}){
   this.timeline.unshift({frame:this.frame,text,...extra});this.timeline.length=Math.min(12,this.timeline.length);
@@ -2975,6 +2979,7 @@ class Glade{
   this.sound?.('stormGustBurst');
  }
  actionInput(kind,pressed,source='keyboard'){
+  if(pressed&&this.p.transform)this.p.transform=null;
   if(pressed&&this.ruins?.frost&&(this.ruins.passage||this.ruins.cast||kind==='unique'&&this.ruins.invoke(this)))return;
   if(pressed&&this.ruins?.chargingLift?.(this))return;
   if(pressed&&this.ruins?.magneticInput?.(this,kind))return;
@@ -3643,6 +3648,7 @@ class Glade{
  }
  applyDamage(which,raw,force,dir,move='',launch=0,element=this.currentGem(),part=0,source=null){
   const p=this.p,target=typeof which==='object'?which:which==='hero'?p:which==='dwarf'?this.d:this.t;
+  if(target===p&&reinaTransforming(this))return false;
   if(typeof which==='object')which=this.enemyKey(target);
   if(target.golem)return strikeConstruct(this,target,raw,element,source);
   if(target.spirit)return spiritDamage(this,target,raw,force,dir,move,launch,element,source);
@@ -10215,6 +10221,8 @@ function heroKey(g){
  if(g.ruins?.link||g.ruins?.car?.driving||g.ruins?.car?.call!=null&&g.currentGem()==='magnetic')return 'dodge2';
  if(g.ruins?.chargingLift?.(g))return g.frame-g.ruins.lift.powerAt<12?'raikoGather':'raikoThrow';
  const p=g.p,m=p.move,s=p.shield,form=p.defeatForm??g.ruins?.possession?.form??p.spiritFall?.form??g.currentGem();
+ const transform=reinaTransformKey(g);
+ if(transform)return transform;
  if(g.ruins?.jungle){
   if(p.asleep?.until>g.frame)return REINA_REACTIONS[form].ground;
   if(g.ruins.call&&!g.ruins.call.charged&&art[form]?.charge3)return 'charge3';
@@ -10807,13 +10815,34 @@ function reinaSprite(form,pose,asset){
  return height?{...asset,scale:height/asset.image.height}:{...asset,scale:asset.scale*REINA_SCALE};
 }
 const SNEEZE_ART={normal:'hana0',fire:'soen1',ice:'fubuki0',storm:'charge3',magnetic:'hanpatsuCross',earth:'earthBrace'};
+// With dedicated art (sneeze0-sneeze11), the sneeze plays drawn frames timed to its phases:
+// 0-3 tickle, 4-6 inhale, 7-8 the sneeze, 9-11 recovery. Without it, the borrowed pose above is used.
+function sneezeFrame(g,form){
+ const s=g.p.sneeze;
+ if(s?.phase!=='sneeze'||!art[form]?.sneeze0)return null;
+ const age=g.frame-s.start,a=SNEEZE.tickle,b=a+SNEEZE.inhale,c=b+SNEEZE.snap,end=Math.max(c+1,(s.until??s.start+SNEEZE.duration)-s.start);
+ const i=age<a?Math.floor(age/a*4):age<b?4+Math.floor((age-a)/SNEEZE.inhale*3):age<c?7+Math.floor((age-b)/SNEEZE.snap*2):9+Math.floor((age-c)/(end-c)*3);
+ return 'sneeze'+clamp(i,0,11);
+}
+// Gem transformations: activating an elemental gem plays that form's activate0-23, and the gem
+// running out plays the old form's revert0-11. They only play when that art exists and she is
+// standing free; any input cuts straight into the new form, and she can't be hurt meanwhile.
+const REINA_TRANSFORM=Object.freeze({activate:{frames:24,hold:2},revert:{frames:12,hold:2}});
+function reinaTransformKey(g){
+ const p=g.p,t=p.transform;
+ if(!t)return null;
+ const spec=REINA_TRANSFORM[t.kind],i=Math.floor((g.frame-t.start)/spec.hold);
+ if(i<0||i>=spec.frames||g.input?.x||g.input?.y||p.move||p.down>g.frame||!art[t.form]?.[t.kind+'0']){p.transform=null;return null;}
+ return art[t.form][t.kind+i]?t.kind+i:null;
+}
+const reinaTransforming=g=>Boolean(reinaTransformKey(g));
 function doubleJumpTuck(g){
  const p=g.p;
  return !p.move&&p.double&&(!onFloor(p)||p.vy>0)&&p.tuck>g.frame;
 }
 function heroPlacement(g,offset){
  const p=g.p,x=p.x-offset,y=FLOOR-p.y;
- const form=p.defeatForm??g.ruins?.possession?.form??p.spiritFall?.form??p.move?.form??g.currentGem(),reaction=knockdownMotion(p,g.frame);
+ const form=p.defeatForm??g.ruins?.possession?.form??p.spiritFall?.form??p.move?.form??(reinaTransformKey(g)?p.transform.form:null)??g.currentGem(),reaction=knockdownMotion(p,g.frame);
  const terrorHurt=terrorHurtPose(g,form,reaction);
  if(terrorHurt){
   const key=art[form][terrorHurt],mirror=p.face<0;
@@ -10825,7 +10854,7 @@ function heroPlacement(g,offset){
  const clutch=p.snakeBite&&g.frame-p.snakeBite.f<16&&!reaction&&!p.move;
  const consume=p.snakeCure?.source==='herb'&&g.frame-p.snakeCure.f<24&&!reaction&&!p.move;
  const wade=!reaction&&!sneeze&&!clutch&&!consume&&marshWadePose(g,form);
- const pose=sneeze||clutch||consume?SNEEZE_ART[form]:wade?.pose??heroKey(g);
+ const pose=sneeze?(!amnesia&&sneezeFrame(g,form))||SNEEZE_ART[form]:clutch||consume?SNEEZE_ART[form]:wade?.pose??heroKey(g);
  const lender=REINA_REACTIONS[form]?.borrow;
  const borrowed=Boolean(lender&&!art[form]?.[pose]&&BORROWED_REACTION_POSES.has(pose)&&art[lender]?.[pose]);
  const native=borrowed||Boolean(art[form]?.[pose]);
