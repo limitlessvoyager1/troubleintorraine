@@ -426,10 +426,44 @@ function frostBackdrop(r){
  }
  return cv;
 }
+let frostMotionClouds;
+function paintFrostAtmosphere(c,g){
+ const t=g.frame/60,area=g.ruins.area;
+ frostMotionClouds??=[gladeCloud(611),gladeCloud(947),gladeCloud(1439),gladeCloud(2081)];
+ c.save();c.beginPath();c.rect(0,0,W,431);c.clip();
+ c.globalCompositeOperation='screen';
+ // Separate cloud banks drift at different speeds across the mountain skyline.
+ for(let layer=0;layer<3;layer++){
+  const width=layer===0?398:layer===1?476:528;
+  const height=width*.405,y=[84,151,222][layer];
+  const speed=[7.5,12,17][layer],gap=W+width;
+  c.globalAlpha=[.105,.078,.052][layer];
+  for(let copy=-1;copy<2;copy++){
+   const x=((copy*gap+t*speed+area*137+layer*211)%gap+gap)%gap-width*.48;
+   c.drawImage(frostMotionClouds[(copy+layer+4)%frostMotionClouds.length],x,y,width,height);
+  }
+ }
+ // Low, translucent mist moves through the valleys beneath the clouds.
+ c.globalAlpha=.055;
+ for(let i=0;i<4;i++){
+  const width=410+i%2*95,gap=W+width;
+  const x=((i*397+t*(9+i*2)+area*83)%gap+gap)%gap-width*.5;
+  c.drawImage(frostMotionClouds[(i+2)%frostMotionClouds.length],x,246+i%2*43,width,width*.38);
+ }
+ // A soft glacial sheen travels over the distant ridges over time.
+ const sweep=((t*16+area*193)%(W+520))-260;
+ const light=c.createLinearGradient(sweep-255,0,sweep+255,0);
+ light.addColorStop(0,'rgba(218,241,255,0)');
+ light.addColorStop(.5,'rgba(218,241,255,.075)');
+ light.addColorStop(1,'rgba(218,241,255,0)');
+ c.globalAlpha=1;c.fillStyle=light;c.fillRect(0,70,W,355);
+ c.restore();
+}
 function paintFrost(c,g){
  const r=g.ruins,a=r.areaInfo,f=g.frame,t=f/60;
  if(!r.board)r.board=frostBackdrop(r);
  c.drawImage(r.board,0,0);
+ paintFrostAtmosphere(c,g);
  // Snow drifts, tumbling needles and the wind picking up over the pass.
  if(a.snow&&a.snow<=3)for(let j=0;j<19;j++){
   const px=(j*291+f*(1+j%3)+24*Math.sin(t+j))%1130,py=(j*47+f*(1+j%2))%521;
