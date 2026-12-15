@@ -1,0 +1,53 @@
+{
+  "creature": "reina-fire",
+  "cell": [
+    448,
+    448
+  ],
+  "baseline": 432,
+  "centerX": 224,
+  "idleHeight": 216,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "walk": {
+      "file": "walk.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "run": {
+      "file": "run.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "airborne": [
+        3,
+        4,
+        9,
+        10
+      ]
+    },
+    "rest": {
+      "file": "rest.png",
+      "frames": 24,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        17
+      ],
+      "recover": [
+        18,
+        23
+      ]
+    }
+  }
+}
