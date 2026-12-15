@@ -41,7 +41,7 @@ class FrostRun extends RuinsRun{
   this.sanctuary=!!a.sanctuary;this.scroll=0;this.ritual=-1000;this.triggerHeld=false;
   if(this.sanctuary){this.safe.x=this.entry.x=g.p.x=62;g.d.golem=null;}
   this.path=ruinsStone(0,this.sanctuary?4*W:W);this.shelves=(a.steps||[]).map((x,i)=>ruinsStone(x,x+157,this.h(x)+103+i*31));
-  this.passage=null;this.arrive=-999;this.cast=null;this.burst=-999;this.melt=-999;this.collected=false;this.ready=0;this.started=g.frame;
+  this.passage=null;this.bearHold=null;this.arrive=-999;this.cast=null;this.burst=-999;this.melt=-999;this.collected=false;this.ready=0;this.started=g.frame;
   this.ice=a.cache||a.gate;this.station=this.ice?'fire':a.rams||a.wolverines||a.bear||a.boss?'ice':null;
   this.footprints=[];this.board=null;
   g.p.floorY=g.p.y=this.h(82);this.entry.y=this.safe.y=g.p.y;
