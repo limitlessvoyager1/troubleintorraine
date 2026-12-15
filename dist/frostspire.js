@@ -439,7 +439,7 @@ function paintFrostAtmosphere(c,g){
   const speed=[7.5,12,17][layer],gap=W+width;
   c.globalAlpha=[.105,.078,.052][layer];
   for(let copy=-1;copy<2;copy++){
-   const x=((copy*gap+t*speed+area*137+layer*211)%gap+gap)%gap-width*.48;
+   const x=((copy*width*1.35+t*speed+area*137+layer*211)%gap+gap)%gap-width*.48;
    c.drawImage(frostMotionClouds[(copy+layer+4)%frostMotionClouds.length],x,y,width,height);
   }
  }
