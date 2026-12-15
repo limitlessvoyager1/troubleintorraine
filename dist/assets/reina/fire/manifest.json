@@ -62,6 +62,52 @@
         8,
         9
       ]
+    },
+    "hurt-torso": {
+      "file": "hurt-torso.png",
+      "frames": 6,
+      "cols": 6,
+      "short": true
+    },
+    "hurt-leg": {
+      "file": "hurt-leg.png",
+      "frames": 6,
+      "cols": 6,
+      "short": true
+    },
+    "stagger": {
+      "file": "stagger.png",
+      "frames": 6,
+      "cols": 6,
+      "short": true
+    },
+    "knockdown": {
+      "file": "knockdown.png",
+      "frames": 12,
+      "cols": 6,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        6,
+        7
+      ]
+    },
+    "getup": {
+      "file": "getup.png",
+      "frames": 6,
+      "cols": 6,
+      "short": true
+    },
+    "pinned": {
+      "file": "pinned.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": [
+        4,
+        9
+      ]
     }
   },
   "wristLauncher": true
