@@ -59,10 +59,11 @@ Add each move to the form's manifest as you draw it, in the format `ART-PIPELINE
 
 ### Reference images
 
-**Concept art (her look).** Use `art-briefs/reina-forms/approved-six-forms.webp` as the approved visual reference for all new sheets. The top row shows Normal, Fire and Ice; the bottom row shows Storm, Magnetic and Earth. Match the outfit, colours, armour, blue ponytail and weapon shown for each form. The older individual PNGs in this folder are secondary references. Points to keep in every drawing:
+**Concept art (her look).** `art-briefs/reina-forms/` in the repository holds the new design for each form: `normal.png`, `fire.png`, `ice.png`, `storm.png`, `magnetic.png` and `earth.png`, cut from `all-forms.png`. Every sheet follows these for her outfit, colours, armour and hair. Points to keep in every drawing:
 
 - **Hair:** a high blue ponytail in all six forms, with a few loose strands framing her face. At rest it hangs down her back; it swings with her movement and lifts in the wind, but never stays frozen in a blown-back shape.
 - **Sword:** always in her right hand. Fire's blade burns, Ice's is frosted with blue light, Storm's crackles with yellow lightning, and Earth's glows with vines growing along it.
+- **Wrist launcher, never a bow:** Reina fires arrows from a compact mini arrow launcher built into the bracer on her **left forearm**. It's there in every form and in every drawing, including idle, rest, reactions and transformations. She never uses a bow: if her current sprites or the concept art show a bow, or don't show the launcher, ignore that and draw the launcher. To fire, she raises her left forearm and aims along it, with her hand open or in a loose fist, while her right hand keeps hold of the sword. The launcher matches each form's outfit: dark with silver fittings (Normal), black and gold with ember vents (Fire), silver with ice crystals (Ice), teal and gold (Storm), purple and black (Magnetic) and stone-plated with moss (Earth). It's small enough not to change her silhouette: about the length of her forearm, no wider than the bracer.
 - **Magnetic:** the sword floats beside her, wrapped in purple rings, with small rock shards orbiting her; her empty left hand is raised to steer it. In her attacks she can catch it or keep steering it. The sword itself must be the same sword as in every other form (same blade, guard, hilt and length, with a purple glow on the blade); the different sword in magnetic.png is a mistake in the concept art, so don't copy it.
 - **Earth:** full stone-plate armour with a helmet and moss and vines growing over it. Keep the helmet on in every Earth drawing.
 - **Footwear:** Normal wears strapped sandals; Fire, Storm and Magnetic wear heeled sandals with greaves; Ice wears crystal-trimmed armoured boots; Earth wears stone boots.
@@ -156,8 +157,8 @@ Group 3 finishes Normal form, whose other six attacks already have 12 drawings: 
 | `slash.png` | Rakka (downward slash, in the air) | 0–3 rising, sword raised overhead; 4–7 diving cut downward; 8–9 landing impact; 10–11 rising back to idle. Airborne 0–7. | 0–3 / 4–9 / 10–11 | 6 |
 | `drop.png` | Ōka Geri (drop kick) | 0–3 tucking and leaning forward; 4–7 extended kick travelling; 8–9 impact; 10–11 landing and recovering. Airborne 0–7. | 0–3 / 4–9 / 10–11 | 6 |
 | `dodge.png` | Cartwheel | 0–1 planting a hand; 2–9 a full rotation; 10–11 landing facing forward. Airborne 3–8. | 0–1 / 2–9 / 10–11 | — |
-| `shot.png` | Arrows | 0–3 drawing the bow and nocking; 4–5 full draw; 6–7 release with the string snapping forward; 8–11 follow-through, lowering the bow. | 0–5 / 6–7 / 8–11 | 6 |
-| `power.png` | Charged Arrows | 0–2 drawing; 3–5 charging loop with energy building (repeats while the button is held); 6–7 release; 8–9 recoil; 10–11 recovering. Loop 3–5. | 0–5 / 6–7 / 8–11 | 6 |
+| `shot.png` | Arrows | 0–3 raising her left forearm and aiming along the wrist launcher, sword still in her right hand; 4–5 steadying the aim; 6–7 firing, the launcher kicking back with a small recoil as a mini arrow leaves it; 8–11 follow-through, lowering the arm back to her guard. | 0–5 / 6–7 / 8–11 | 6 |
+| `power.png` | Charged Arrows | 0–2 raising and aiming the wrist launcher; 3–5 charging loop with energy building at her wrist (repeats while the button is held); 6–7 release; 8–9 recoil; 10–11 recovering. Loop 3–5. | 0–5 / 6–7 / 8–11 | 6 |
 
 The shot and power breakdowns are the model for every form's arrows in Stages 5 and 6.
 
@@ -191,7 +192,7 @@ Reactions don't include her poses while an enemy holds her (the bear's maul, the
 
 ## Stage 5: Fire and Ice attacks
 
-Stage 5 is four groups of four or five attacks each. Fire's Enbu and Engetsu, and Ice's Hyōka and Ryūhyō, already have 12 or more drawings, so they're not redrawn here. Arrows follow the Stage 3 breakdown, with each form's element on the arrow and the bow.
+Stage 5 is four groups of four or five attacks each. Fire's Enbu and Engetsu, and Ice's Hyōka and Ryūhyō, already have 12 or more drawings, so they're not redrawn here. Arrows follow the Stage 3 breakdown, with each form's element on the mini arrows and the wrist launcher.
 
 | Group | Moves | Drawings | Commit message |
 | --- | --- | --- | --- |
@@ -211,7 +212,7 @@ Stage 5 is four groups of four or five attacks each. Fire's Enbu and Engetsu, an
 | `dodge.png` | Kagerō (parry counter) | 0–2 guard stance; 3–5 parry flash; 6–9 slipping through like heat haze and cutting back; 10–11 recovering. | 0–2 / 3–9 / 10–11 | 7 |
 | `dragon.png` | Sōen | 0–3 drawing the sword; 4–7 flames wrapping around her as she rises; 8–9 burst; 10–11 landing. Airborne 4–9. Flames in `dragon-fx.png`. | 0–3 / 4–9 / 10–11 | 8 |
 | `spin.png` | Kasha (fire wheel) | 0–3 tucking in the air; 4–8 spinning dive inside a wheel of fire; 9–11 landing. Airborne 0–8. Wheel in `spin-fx.png`. | 0–3 / 4–8 / 9–11 | 5 |
-| `shot.png`, `power.png` | Flame Arrows, Charged Flame Arrows | Stage 3 breakdown; flames on the arrowhead and the bowstring. | As Stage 3 | 6 |
+| `shot.png`, `power.png` | Flame Arrows, Charged Flame Arrows | Stage 3 breakdown; flames on the arrowheads and around the launcher's muzzle. | As Stage 3 | 6 |
 
 ### Ice
 
@@ -225,7 +226,7 @@ Stage 5 is four groups of four or five attacks each. Fire's Enbu and Engetsu, an
 | `dragon.png` | Hyōheki (ice wall) | 0–3 planting the sword; 4–8 the wall growing; 9–11 bracing behind it. Wall in `dragon-fx.png`. | 0–3 / 4–8 / 9–11 | — |
 | `hyper.png` | Fubuki (blizzard) | 0–2 raising the sword; 3–9 spinning in the blizzard (loop); 10–11 finish pose. Loop 3–9. Blizzard in `hyper-fx.png`. | 0–2 / 3–9 / 10–11 | 4 |
 | `spin.png` | Icicle Burst | 0–3 aerial spin; 4–7 icicles bursting outward; 8–11 landing. Airborne 0–7. Icicles in `spin-fx.png`. | 0–3 / 4–7 / 8–11 | 5 |
-| `shot.png`, `power.png` | Ice Arrows, Power Ice Arrows | Stage 3 breakdown; frost on the arrowhead and the bow. | As Stage 3 | 6 |
+| `shot.png`, `power.png` | Ice Arrows, Power Ice Arrows | Stage 3 breakdown; frost on the arrowheads and the launcher. | As Stage 3 | 6 |
 
 ## Stage 6: Storm, Magnetic and Earth attacks
 
@@ -289,7 +290,7 @@ Earth's moves currently borrow from one pool of single poses. Draw each move as 
 | `hyper.png` | Iwakudaki | 0–2 bracing; 3–8 thrusting and charging forward (loop); 9–11 recovering. Mark `shifts`. | 0–2 / 3–8 / 9–11 | 5 |
 | `spin.png` | Inseki Otoshi (meteor drop) | 0–2 jumping; 3–7 meteor dive; 8–9 cleaving impact; 10–11 dragging and recovering. Airborne 1–7. | 0–2 / 3–9 / 10–11 | 8 |
 | `dodge.png` | Ganpeki (rock wall) | 0–2 bracing; 3–8 sliding behind the wall; 9–11 recovering. Wall in `dodge-fx.png`. | 0–2 / 3–8 / 9–11 | — |
-| `shot.png` | Tsubute | Stage 3 timing, throwing stones instead of drawing a bow. | As Stage 3 | 6 |
+| `shot.png` | Tsubute | Stage 3 timing, firing stone shards from the wrist launcher instead of arrows. | As Stage 3 | 6 |
 | `power.png` | Ganshi | Stage 3 timing, with the launcher and recoil poses it uses today. | As Stage 3 | 6 |
 
 ## Stage 7: sneeze and gem changes
