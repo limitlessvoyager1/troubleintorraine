@@ -5237,6 +5237,26 @@ test('Developer Level selector switches areas and preserves the Glade start and 
  assert.equal(g.startPlace,'lake');
  choose('#developer-level','ruins');
  assert.equal(g.ruins.test,false);
+ choose('#developer-level','corrupted-glade');
+ assert.equal(g.startPlace,'corrupted-glade');
+ assert.equal(g.corruptedGlade,true);
+ assert.equal(element('#developer-level').value,'corrupted-glade');
+ assert.equal(element('#glade-start').disabled,true);
+ assert.ok(g.t.max<420);
+ choose('#developer-level','glade');
+ assert.equal(g.corruptedGlade,false);
+});
+
+test('Corrupted Sunny Glade can be opened directly by its level link',()=>{
+ assert.match(html,/<option value="corrupted-glade">Corrupted Sunny Glade<\/option>/);
+ assert.match(html,/levelLink==='corrupted-glade'/);
+ const normal=new Glade({start:'entry',ai:'idle'});
+ const corrupted=new Glade({start:'corrupted-glade',ai:'idle'});
+ assert.equal(corrupted.corruptedGlade,true);
+ assert.equal(corrupted.ruins,null);
+ assert.ok(corrupted.t.max<normal.t.max);
+ assert.equal(corrupted.t.next,20);
+ assert.equal(corrupted.extraMoths.length,1);
 });
 
 const {

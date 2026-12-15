@@ -1,6 +1,6 @@
 # Trouble in Torraine
 
-The playtest includes Sunny Glade, Sunmirror Lake, Overgrown Ruins, Mirkmire Marsh, Treetops, Duskrise Cliffs, Volcano, Factory and Stormwild Jungle. Mirkmire Marsh includes the Carnivorous Plant and Poisonous Plant encounters.
+The playtest includes Sunny Glade, Corrupted Sunny Glade, Sunmirror Lake, Overgrown Ruins, Mirkmire Marsh, Treetops, Duskrise Cliffs, Volcano, Factory and Stormwild Jungle. Mirkmire Marsh includes the Carnivorous Plant and Poisonous Plant encounters.
 
 ## Run locally
 
@@ -55,7 +55,7 @@ In Ice Form, face an enemy in open rain and press E or R2. Reina raises her swor
 
 ### Sunny Glade
 
-Start at `dist/?level=entry`, `?level=arena`, `?level=lake` or `?level=falls`. The developer panel also lists all four starting screens. Sunveil Falls starts with Sunmirror Lake already frozen for backtracking.
+Start at `dist/?level=entry`, `?level=arena`, `?level=lake` or `?level=falls`. The developer panel also lists all four starting screens. Select **Corrupted Sunny Glade** in the developer level dropdown, or open `dist/?level=corrupted-glade` for its crimson, blighted variant. Sunveil Falls starts with Sunmirror Lake already frozen for backtracking.
 
 At Sunmirror Lake, use E or R2 to collect the Ice Stone. Stand on the shore marker and use the same button to freeze the water. Cross the ice and keep moving right for Sunveil Falls. Press Up at the stone arch to enter Overgrown Ruins. The original Up shortcut on the far bank still works.
 
