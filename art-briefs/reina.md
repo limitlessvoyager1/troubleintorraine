@@ -1,9 +1,8 @@
 # Reina redraw – instructions for the art AI
 
-
 ## How to work
 
-Redraw Reina in 6 stages and 27 groups, one group per session, so every move gets 12 drawings (6 for short reactions) without drawing all 1,434 at once. Each group is 36–60 drawings. Finish a group, check it, commit it and stop. The next group starts in a new session from these instructions.
+Redraw Reina in 7 stages and 34 groups, one group per session, so every move gets 12 drawings (6 for short reactions) without drawing all 1,686 at once. Each group is 36–60 drawings. Finish a group, check it, commit it and stop. The next group starts in a new session from these instructions.
 
 These instructions sit on top of `ART-PIPELINE.md` in the troubleintorraine repository, which every sheet must follow. Read it and `AGENTS.md` before the first group.
 
@@ -46,6 +45,7 @@ Use the game's move names, so the sheets line up with the code:
 - Movement: `idle.png`, `walk.png`, `run.png`, `jump.png`
 - Attacks: `combo.png`, `charge.png`, `slash.png`, `drop.png`, `dodge.png`, `dragon.png`, `hyper.png`, `spin.png`, `flying.png`, `shot.png`, `power.png`
 - Reactions: `hurt-torso.png`, `hurt-leg.png`, `stagger.png`, `knockdown.png`, `getup.png`, `pinned.png`
+- Sneeze and gem changes: `sneeze.png`, `activate.png`, `revert.png`
 
 ### Manifest
 
@@ -153,6 +153,8 @@ The shot and power breakdowns are the model for every form's arrows in Stages 5 
 ## Stage 4: reactions
 
 Stage 4 is six groups, one per form, each with six reactions: four short ones of 6 drawings and two of 12 (48 drawings per form). Draw Normal first and keep the other forms' reactions the same in timing and silhouette.
+
+**Show the pain on her face.** Every damaging reaction shows that the hit hurt: eyes squeezed shut or narrowed, teeth gritted or mouth open in a gasp, brows drawn together, and her body tensing around the spot that was hit. Use the strongest grimace on the impact drawings (`hurt-torso` 0–1, `hurt-leg` 0–1, `stagger` 0–1, `knockdown` 4–5, `pinned` 0–3) and keep it, a little softer, through the drawings that follow. As she recovers (`hurt-torso` 4–5, `hurt-leg` 4–5, `stagger` 4–5, `getup`, `pinned` 10–11) the pain turns into determination: eyes open, jaw set. At the sprite size the face is small, so make the expression clear rather than subtle: shut eyes and a visible open or clenched mouth read best.
 
 | Group | Form | Commit message |
 | --- | --- | --- |
@@ -279,9 +281,72 @@ Earth's moves currently borrow from one pool of single poses. Draw each move as 
 | `shot.png` | Tsubute | Stage 3 timing, throwing stones instead of drawing a bow. | As Stage 3 | 6 |
 | `power.png` | Ganshi | Stage 3 timing, with the launcher and recoil poses it uses today. | As Stage 3 | 6 |
 
+## Stage 7: sneeze and gem changes
+
+Stage 7 is seven groups: the sneeze in every form, and the transformation into and out of each elemental form. The game already plays these sheets as soon as they exist, so there's no code step for this stage.
+
+| Group | Forms and sheets | Drawings | Commit message |
+| --- | --- | --- | --- |
+| 7a | `sneeze.png` for Normal, Fire, Ice | 36 | `Reina art 7a: sneeze (Normal, Fire, Ice)` |
+| 7b | `sneeze.png` for Storm, Magnetic, Earth | 36 | `Reina art 7b: sneeze (Storm, Magnetic, Earth)` |
+| 7c | Fire `activate.png` and `revert.png` | 36 | `Reina art 7c: Fire transformation` |
+| 7d | Ice `activate.png` and `revert.png` | 36 | `Reina art 7d: Ice transformation` |
+| 7e | Storm `activate.png` and `revert.png` | 36 | `Reina art 7e: Storm transformation` |
+| 7f | Magnetic `activate.png` and `revert.png` | 36 | `Reina art 7f: Magnetic transformation` |
+| 7g | Earth `activate.png` and `revert.png` | 36 | `Reina art 7g: Earth transformation` |
+
+### Sneeze
+
+The sneeze plays when bee pollen and similar attacks make her sneeze. It replaces the borrowed pose the game uses now. 12 drawings per form, timed to the game: about 8 frames of tickle, 8 of inhale, 4 for the sneeze itself and the rest recovering.
+
+| Drawings | What happens |
+| --- | --- |
+| 0–3 | Tickle: nose twitching, eyes watering and squinting, shoulders creeping up. |
+| 4–6 | Inhale: head tipping back, mouth opening, chest rising ("ah… ah…"). |
+| 7–8 | The sneeze: head and shoulders snapping forward, eyes shut tight, sword arm dropping. |
+| 9–11 | Recovering: a sniff, wiping her nose with the back of her free wrist, blinking back to her guard. |
+
+She stays planted on the baseline throughout and keeps the sword in her right hand. Each form adds a small puff on drawings 7–8, drawn into the sheet:
+
+- **Normal:** a puff of yellow pollen.
+- **Fire:** a spurt of sparks and smoke.
+- **Ice:** a frosty puff that sparkles.
+- **Storm:** a little crackle of static, her hair frizzing for a moment.
+- **Magnetic:** a scatter of iron filings.
+- **Earth:** a cloud of dust; her armour rattles.
+
+### Transformation (`activate.png`, 24 drawings)
+
+This plays when she activates an elemental gem. It starts from the Normal form's look and ends in that form's idle, so drawing 0 matches Normal `idle` 0 and drawing 23 matches the new form's `idle` 0. The game holds each drawing for 2 frames (about 0.8 seconds in all). The player can cut it short by moving or attacking, so each drawing must still read as Reina in a stable pose.
+
+| Drawings | What happens |
+| --- | --- |
+| 0–5 | The gem lights up: she raises it or presses it to her chest, light gathering. |
+| 6–11 | The power surges up from her feet: the element wraps around her and her outfit, hair and sword change, bottom to top. |
+| 12–17 | The burst: a strong pose with the element flaring out around her. |
+| 18–23 | Settling into the new form's idle as the effect fades. |
+
+- **Fire:** flames spiral up around her; her blade ignites along its length.
+- **Ice:** frost crawls up from the ground; her blade ices over and a cold mist rolls off her.
+- **Storm:** a bolt of lightning strikes down onto her; her hair lifts and crackles.
+- **Magnetic:** iron filings swirl around her and lock onto her gauntlets; the sword floats for a moment before she catches it.
+- **Earth:** the ground cracks under her and rock plates rise and fit together into her armour and helmet.
+
+### Reverting (`revert.png`, 12 drawings)
+
+This plays when the gem runs out. Drawing 0 matches that form's `idle` 0 and drawing 11 matches Normal `idle` 0.
+
+| Drawings | What happens |
+| --- | --- |
+| 0–3 | The element flickers and weakens around her. |
+| 4–8 | It falls away (flames gutter out, frost cracks off, sparks fizzle, filings drop, rock plates crumble), and her Normal outfit shows through. |
+| 9–11 | Settling into Normal idle, catching her breath. |
+
+In the manifest, mark both sheets grounded. Draw the element effects into the sheet; the game adds its own small gem flash on top.
+
 ## Prompts to start each group
 
-Start each session with this prompt, changing only the group ID (1a, 1b, … 6i). These instructions are also saved in the repository as `art-briefs/reina.md`, so the AI can read them there.
+Start each session with this prompt, changing only the group ID (1a, 1b, … 7g). These instructions are also saved in the repository as `art-briefs/reina.md`, so the AI can read them there.
 
 ```
 Read AGENTS.md, ART-PIPELINE.md and art-briefs/reina.md in the troubleintorraine
@@ -302,7 +367,8 @@ checker result.
 | 4 Reactions | 4a–4f | 288 |  |
 | 5 Fire and Ice attacks | 5a–5d | 222 |  |
 | 6 Storm, Magnetic and Earth attacks | 6a–6i | 444 |  |
-| **Total** | **27** | **1,434** |  |
+| 7 Sneeze and gem changes | 7a–7g | 252 |  |
+| **Total** | **34** | **1,686** |  |
 
 - **After group 1a,** check the Normal sheets before going on: Normal is the model for every other form, so problems are cheapest to fix there.
 - **After each stage,** the new sheets can be wired into the game and checked in play before the next stage starts. That's a separate code step, not part of the art groups.
