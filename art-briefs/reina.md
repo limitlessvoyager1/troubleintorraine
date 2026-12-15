@@ -59,7 +59,7 @@ Add each move to the form's manifest as you draw it, in the format `ART-PIPELINE
 
 ### Reference images
 
-**Concept art (her look).** `art-briefs/reina-forms/` in the repository holds the new design for each form: `normal.png`, `fire.png`, `ice.png`, `storm.png`, `magnetic.png` and `earth.png`, cut from `all-forms.png`. Every sheet follows these for her outfit, colours, armour and hair. Points to keep in every drawing:
+**Concept art (her look).** Use `art-briefs/reina-forms/approved-six-forms.webp` as the approved visual reference for all new sheets. The top row shows Normal, Fire and Ice; the bottom row shows Storm, Magnetic and Earth. Match the outfit, colours, armour, blue ponytail and weapon shown for each form. The older individual PNGs in this folder are secondary references. Points to keep in every drawing:
 
 - **Hair:** a high blue ponytail in all six forms, with a few loose strands framing her face. At rest it hangs down her back; it swings with her movement and lifts in the wind, but never stays frozen in a blown-back shape.
 - **Sword:** always in her right hand. Fire's blade burns, Ice's is frosted with blue light, Storm's crackles with yellow lightning, and Earth's glows with vines growing along it.
