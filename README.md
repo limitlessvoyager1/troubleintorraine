@@ -20,7 +20,7 @@ The six-screen **Volcano** playtest starts at `dist/?level=volcano`. Select a sc
 - `tools/build-elemental-effects.cjs` updates the elemental renderer in the playable build.
 - `tests/sunny-glade.test.cjs` covers gameplay. Run `node --test tests/*.test.cjs`.
 - `ELEMENTAL-EFFECTS.md` documents the current visual requirements.
-- `ART-PIPELINE.md` sets the rules for all character and creature art; `art-briefs/` holds per-creature briefs. Check a sprite sheet with `python3 tools/check-sprite-sheet.py <manifest>`, and see which enemies still need new art with `python3 tools/audit-enemy-art.py`.
+- `ART-PIPELINE.md` sets the rules for all character and creature art; `art-briefs/` holds per-creature briefs, including the staged Reina redraw (`art-briefs/reina.md`; `node tools/export-reina-reference.cjs` exports her current sprites for reference). Check a sprite sheet with `python3 tools/check-sprite-sheet.py <manifest>`, and see which enemies still need new art with `python3 tools/audit-enemy-art.py`.
 - `AGENTS.md` and `CLAUDE.md` give AI tools the rules to read before changing the repo.
 
 ## Level checkpoints
