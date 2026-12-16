@@ -650,7 +650,7 @@ test('U11 draw, dedicated ready loop, and timed sheathe use all drawings in entr
   assert.deepEqual(draws,[0,1,2,3,4,5]);assert(p.swordOut);
   advance(p,24);const ready=[];
   for(let n=0;n<96;n++){p.tick();assert.equal(p.pose.name,'ready');ready.push(drawFrame(p.pose));}
-  assert.deepEqual([...new Set(ready)],Array.from({length:12},(_,i)=>i));assert.equal(ready[0],0);assert.deepEqual(ready.slice(0,48),ready.slice(48));
+  assert.deepEqual([...new Set(ready)],Array.from({length:12},(_,i)=>i));assert.equal(ready[0],0);assert.deepEqual(ready,Array.from({length:96},(_,i)=>Math.floor((i+1)/8)%12));
   advance(p,u.readyFrames-96-1);assert.equal(p.pose.name,'ready');p.tick();
   const sheath=[];for(let n=0;n<u.sheatheFrames;n++){assert.equal(p.pose.name,'sheathe');sheath.push(drawFrame(p.pose));p.tick();}
   assert.deepEqual(sheath,[0,1,2,3,4,5]);assert(!p.swordOut);assert.equal(p.pose.name,'tread');assert(p.begin('combo'));assert.equal(p.pose.name,'draw');
@@ -705,7 +705,7 @@ test('U11 actual renderer uses matching six draw, twelve ready, and six sheathe 
    seen[name].push(i);
   };
   p.begin('combo');for(let n=0;n<u.drawFrames;n++){p.tick();capture('draw');}
-  advance(p,24);for(let n=0;n<48;n++){p.tick();capture('ready');}
+  advance(p,24);for(let n=0;n<96;n++){p.tick();capture('ready');}
   p.g.input.x=-1;p.tick();for(let n=0;n<u.sheatheFrames;n++){capture('sheathe');p.tick();}
   assert.deepEqual(seen.draw,[0,1,2,3,4,5]);assert.deepEqual([...new Set(seen.ready)],Array.from({length:12},(_,i)=>i));assert.deepEqual(seen.sheathe,[0,1,2,3,4,5]);
  }finally{global.fetch=savedFetch;global.Image=savedImage;}
@@ -749,15 +749,53 @@ test('motion starts with the six upright-to-level drawings; stopping completes t
  for(let i=0;i<150;i++){p.tick();if(p.pose.name==='swim'){const f=drawFrame(p.pose);if(f!==last){assert.equal(f,(last+1)%12);last=f;if(!f)sawGlide=true;}}else if(p.pose.name==='swim-to-idle'){assert(sawGlide);stop.push(drawFrame(p.pose));}else if(p.pose.name==='tread')break;}
  assert.deepEqual(stop,[0,0,1,1,2,2,3,3,4,4,5,5]);assert.equal(p.pose.name,'tread');
 });
-test('up/down tilt is eased by 15%, bounded to 35 degrees, and left/right turns take eight ticks',()=>{
+test('articulated bend sheets play every drawing in order and reverse before changing bearing',()=>{
  const p=openSwim();p.g.input.x=1;awaitPose(p,'swim');advance(p,10);
- p.g.input.x=0;p.g.input.y=-1;const old=p.swimAngle;p.tick();
- assert(Math.abs(p.swimAngle-(old+(-u.swimMaxTilt-old)*u.swimAngleEase))<1e-9);assert(p.swimAngle<0);
- advance(p,50);assert(p.swimAngle>=-u.swimMaxTilt&&p.swimAngle<-u.swimMaxTilt*.98);
- p.g.input.y=1;p.tick();assert(p.swimAngle<0);advance(p,50);assert(p.swimAngle>u.swimMaxTilt*.98&&p.swimAngle<=u.swimMaxTilt);
- p.g.input={x:-1,y:0};const values=[];for(let i=0;i<u.swimTurnTicks;i++){p.tick();values.push(p.swimFacing);}
- assert.equal(p.face,-1);assert.equal(values[0],.75);assert.equal(values.at(-1),-1);assert(values.some(v=>Math.abs(v)<=.25));
- assert.equal(p.swimRenderTransform({name:'combo',age:0}).face,-1);assert.equal(p.swimRenderTransform({name:'combo',age:0}).tilt,0);
+ function sequence(name,reverse=false){
+  awaitPose(p,name);const frames=[];
+  while(p.pose.name===name){frames.push(drawFrame(p.pose));const v=p.swimRenderTransform(p.pose);assert.equal(Math.abs(v.face),1);assert.equal(v.tilt,0);p.tick();}
+  assert.deepEqual(frames,Array.from({length:u.swimBendTicks},(_,i)=>reverse?5-Math.floor(i/2):Math.floor(i/2)));
+ }
+ p.g.input={x:1,y:-1};sequence('bend-up');assert.equal(p.pose.name,'swim-up');assert.equal(drawFrame(p.pose),0);
+ advance(p,50);assert(p.swimAngle<0);const vu=p.swimRenderTransform(p.pose);assert(Math.abs(vu.tilt)<=u.swimResidualTilt);assert(vu.pivotX>0&&vu.pivotY<0);
+ p.g.input={x:1,y:1};sequence('bend-up',true);sequence('bend-down');assert.equal(p.pose.name,'swim-down');assert.equal(drawFrame(p.pose),0);
+ advance(p,45);assert(p.swimAngle>0);const vd=p.swimRenderTransform(p.pose);assert(Math.abs(vd.tilt)<=u.swimResidualTilt);assert(vd.pivotX>0&&vd.pivotY>0);
+ p.g.input={x:1,y:0};sequence('bend-down',true);assert.equal(p.pose.name,'swim');
+});
+test('twelve real turn drawings brake through zero, keep full-width art and return to streamline in either direction',()=>{
+ for(const initial of [-1,1]){
+  const p=openSwim();p.face=initial;p.swimFacing=initial;p.g.input={x:initial,y:0};awaitPose(p,'swim');advance(p,18);
+  p.g.input.x=-initial;awaitPose(p,'turn');
+  const frames=[],velocities=[];
+  for(let i=0;i<u.swimTurnTicks;i++){
+   assert.equal(p.pose.name,'turn');frames.push(drawFrame(p.pose));velocities.push(p.vx);
+   const v=p.swimRenderTransform(p.pose);assert.equal(v.face,initial);assert.equal(v.tilt,0);p.tick();
+  }
+  assert.deepEqual(frames,Array.from({length:24},(_,i)=>Math.floor(i/2)));
+  assert(velocities[0]*initial>=0);assert.equal(Math.abs(velocities[11]),0);assert(velocities[23]*initial<0);
+  assert.equal(p.swimFacing,-initial);assert.equal(p.pose.name,'swim');assert.equal(drawFrame(p.pose),0);
+  assert.equal(p.swimRenderTransform({name:'combo',age:0}).face,-initial);
+ }
+});
+test('new cruise, stroke and hostile speed preserve enemy advantage and original surge',()=>{
+ assert.equal(u.swimSpeed,2);assert.equal(u.stroke,7);assert.equal(u.surge,19.8);
+ assert(Math.abs(u.accel/(1-u.drag)-u.swimSpeed)<1e-9);assert(Math.abs(u.enemySpeed/2.5-2/1.26)<1e-9);
+ const p=openSwim();p.g.input.x=1;awaitPose(p,'swim');advance(p,160);assert(Math.abs(p.vx-u.swimSpeed)<.001);
+});
+test('idle, tread and ready hold eight ticks per drawing, wrap at 96 ticks and share the sheathed idle atlas',()=>{
+ for(const name of ['idle','tread','ready']){
+  const frames=Array.from({length:192},(_,age)=>drawFrame({name,age}));
+  assert.deepEqual(frames,Array.from({length:192},(_,i)=>Math.floor(i/8)%12));
+  assert.equal(manifest.moves[name].frameTicks,8);
+ }
+ assert.equal(manifest.moves.tread.file,manifest.moves.idle.file);
+ assert.equal(manifest.moves.tread.fx,manifest.moves.idle.fx);
+});
+test('directional manifests supply matching body and effect cells, 12 draws for cycles/turn and 6 for bends',()=>{
+ for(const name of ['swim-up','swim-down','turn','bend-up','bend-down']){
+  const d=manifest.moves[name];assert(d);assert.equal(d.frames,name.startsWith('bend')?6:12);assert.equal(d.cols,6);
+  assert(d.fx);for(const f of [d.file,d.fx])assert(fs.statSync(path.join(__dirname,'../dist/assets/reina/underwater',f)).size>1000);
+ }
 });
 test('a mid-pull tap buffers until streamline; a charged surge returns to swim zero without visual restart',()=>{
  const p=openSwim();p.g.input.x=1;awaitPose(p,'swim');while(p.swimDrawing!==4)p.tick();
@@ -770,14 +808,14 @@ test('a mid-pull tap buffers until streamline; a charged surge returns to swim z
  assert.deepEqual([...new Set(charge)],[0,1,2,3,4,5]);
  assert.equal(p.pose.phase,'release');advance(p,u.surgeGlide);assert.equal(p.pose.name,'swim');assert.equal(drawFrame(p.pose),0);
 });
-test('no independent painter bob in swim, posture transitions, arrow or surge; only upright idle or ready bobs',async()=>{
+test('no independent painter bob: idle and ready are animated only by the atlas, just like swim and combat',async()=>{
  const savedFetch=global.fetch,savedImage=global.Image;
  global.fetch=async()=>({ok:true,json:async()=>manifest});global.Image=class{set src(v){this.url=v;queueMicrotask(()=>this.onload());}};
  try{
   await loadUnderwaterArt();const p=openSwim(),draws=[],translations=[];
   const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),translate:(x,y)=>translations.push([x,y]),drawImage:(im,...args)=>draws.push({url:im.url,args})},{get:(o,k)=>o[k]||(()=>{})});
   function snap(){translations.length=draws.length=0;paintUnderwater(ctx,p.g,{});const pose=p.pose,hero=translations.find(v=>Math.abs(v[0]-p.x)<1e-6);
-   assert(hero);assert.equal(hero[1],p.y+(['tread','ready','idle'].includes(pose.name)?Math.sin(p.frame*.1)*2:0));
+   assert(hero);assert.equal(hero[1],p.y);
    if(manifest.moves[pose.name]){const [b,f]=draws;assert.equal(b.url,'assets/reina/underwater/'+manifest.moves[pose.name].file);assert.equal(f.url,'assets/reina/underwater/'+manifest.moves[pose.name].fx);
     const index=({args:[x,y,w,h]})=>x/w+6*y/h;assert.equal(index(b),index(f));}
   }
@@ -793,4 +831,42 @@ test('releasing a short partial surge unwinds its tell toward glide before launc
  assert(p.frame-p.holds.jump<u.surgeCharge);const at=drawFrame(p.pose);
  p.action('jump',false);const back=[];while(p.pose.phase==='charge-return'){back.push(drawFrame(p.pose));p.tick();}
  assert.equal(back[0],at);assert.equal(back.at(-1),0);assert(back.every((v,i)=>i===0||v<=back[i-1]));assert.equal(p.pose.name,'stroke');assert.equal(drawFrame(p.pose),0);
+});
+
+test('actual painter selects directional body and FX together and rotates only residual pitch about the chest',async()=>{
+ const savedFetch=global.fetch,savedImage=global.Image;
+ global.fetch=async()=>({ok:true,json:async()=>manifest});global.Image=class{set src(v){this.url=v;queueMicrotask(()=>this.onload());}};
+ try{
+  await loadUnderwaterArt();const p=openSwim(),draws=[],rotations=[],scales=[],translations=[];
+  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),translate:(x,y)=>translations.push([x,y]),scale:(x,y)=>scales.push([x,y]),rotate:a=>rotations.push(a),drawImage:(im,...args)=>draws.push({url:im.url,args})},{get:(o,k)=>o[k]||(()=>{})});
+  function snap(name){assert.equal(p.pose.name,name);draws.length=rotations.length=scales.length=translations.length=0;paintUnderwater(ctx,p.g,{});
+   const d=manifest.moves[name],index=drawFrame(p.pose),v=p.swimRenderTransform(p.pose);
+   assert.equal(draws.length,2);assert.equal(draws[0].url,'assets/reina/underwater/'+d.file);assert.equal(draws[1].url,'assets/reina/underwater/'+d.fx);
+   for(const {args} of draws)assert.deepEqual(args.slice(0,4),[index%6*448,Math.floor(index/6)*448,448,448]);
+   assert(scales.some(([x,y])=>Math.abs(x)===1&&y===1));assert(rotations.every(a=>Math.abs(a)<=u.swimResidualTilt+1e-9));
+   if(v.tilt){assert(translations.some(([x,y])=>x===v.pivotX&&y===v.pivotY));assert(translations.some(([x,y])=>x===-v.pivotX&&y===-v.pivotY));}
+  }
+  p.g.input={x:1,y:-1};awaitPose(p,'bend-up');snap('bend-up');awaitPose(p,'swim-up');advance(p,45);snap('swim-up');
+  p.g.input={x:0,y:1};awaitPose(p,'bend-down');snap('bend-down');awaitPose(p,'swim-down');advance(p,45);snap('swim-down');
+  p.g.input={x:-1,y:0};awaitPose(p,'turn');for(let i=0;i<u.swimTurnTicks;i++){snap('turn');p.tick();}
+  assert.equal(p.pose.name,'swim');
+ }finally{global.fetch=savedFetch;global.Image=savedImage;}
+});
+
+test('residual pitch still eases by fifteen percent when staying within a drawn direction',()=>{
+ const p=openSwim();p.g.input={x:1,y:0};awaitPose(p,'swim');advance(p,10);
+ const old=p.swimAngle;p.g.input.y=.2;p.tick();
+ const expected=old+(Math.atan2(.2,1)-old)*u.swimAngleEase;
+ assert(Math.abs(p.swimAngle-expected)<1e-9);
+ advance(p,50);assert.equal(p.pose.name,'swim');assert(Math.abs(p.swimRenderTransform(p.pose).tilt)<=u.swimResidualTilt);
+});
+test('hits, attacks and surfacing discard an unfinished directional pose',()=>{
+ for(const kind of ['attack','hurt','exit']){
+  const p=openSwim();p.g.input={x:1,y:0};awaitPose(p,'swim');advance(p,12);
+  p.g.input.x=-1;awaitPose(p,'turn');advance(p,4);
+  if(kind==='attack')assert(p.begin('combo'));
+  else if(kind==='hurt')assert(p.takeHit({x:p.x+40,y:p.y}));
+  else p.exit();
+  assert.equal(p.swimTurn,null);assert.equal(p.swimBend,null);assert.notEqual(p.pose.name,'turn');
+ }
 });

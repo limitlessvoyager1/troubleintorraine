@@ -1,10 +1,10 @@
 /* Underwater test pool. All timing values use the game's 60 Hz simulation. */
 (function(root){
 'use strict';
-const UNDERWATER=Object.freeze({walkSpeed:2.1,swimSpeed:1.26,accel:.1134,drag:.91,swimCycleDistance:100,swimDrawings:12,swimMinHold:4,swimPostureFrames:12,swimStopSpeed:.30,swimAngleEase:.15,swimMaxTilt:35*Math.PI/180,swimTurnTicks:8,
- // Distance-weighted harmonic normalization keeps the average over a 100px loop at the former speed.
- swimPulse:[.83,.83,1.13,1.15,1.14,1.14,1.10,.83,.83,1.23,1.23,.83],stroke:5.6,strokeFrames:12,strokePullTick:3,strokeKickTick:9,strokeImpulse:[.20,.35,.45],surge:19.8,surgeCharge:20,surgeChargePreview:3,surgeChargeFrameTicks:3,surgeRelease:6,surgeGlide:40,transitionFrames:24,drawFrames:6,sheatheFrames:6,sheatheCommitFrame:4,readyFrames:180,readyFrameTicks:4,bodyHalf:68,hurtFrames:6,knockbackFrames:12,hurtImpulseX:6,hurtImpulseY:2,koFade:90,koRollTicks:28,koDrift:.96,doubleTap:18,
- moves:{combo:{windup:8,active:5,recover:11,contactTick:2,damage:[8,9,10],reach:126,sword:true},rising:{windup:16,active:8,recover:24,contactTick:4,damage:24,reach:138,sword:true},palm:{windup:24,active:6,recover:18,contactTick:0,damage:9,reach:135},shot:{windup:6,active:1,recover:12,damage:8},power:{windup:40,active:1,recover:18,damage:19},dart:{windup:2,active:9,recover:3,iframes:[2,10]},sway:{windup:2,active:6,recover:2,iframes:[2,7]},spin:{windup:24,active:60,recover:30,damage:7,reach:158,contactReach:132,pull:.055,turn:.09,minRadius:52,hitEvery:10,loopTicks:30,stun:10,sword:true,cost:30},twister:{windup:18,active:40,recover:22,damage:7,reach:560,launchTicks:8,launchLengths:[200,320,440,560],centerY:-36,halfHeight:67,hitEvery:10,firstHit:7,stun:2,sword:true,cost:25}},arrowRange:280,arrowSpeed:13,powerArrowSpeed:15,arrowAim:6,arrowChargeFrameTicks:4,arrowHitFrames:12,arrowDrag:.975,arrowContactRadius:36,enemySpeed:2.5,enemyDamage:12,palmPush:370,palmPushFrames:18,palmPreview:4,risingLaunch:132,risingLaunchFrames:12,impactFrames:6,impactShake:4,stun:42});
+const UNDERWATER=Object.freeze({walkSpeed:2.1,swimSpeed:2,accel:.18,drag:.91,swimCycleDistance:100,swimDrawings:12,swimMinHold:4,swimPostureFrames:12,swimStopSpeed:.30,swimAngleEase:.15,swimMaxTilt:60*Math.PI/180,swimResidualTilt:15*Math.PI/180,swimBendTicks:12,swimTurnTicks:24,swimTurnDrag:.78,swimBearingEnter:30*Math.PI/180,swimBearingExit:20*Math.PI/180,
+ // Distance-weighted harmonic normalization keeps the average over a 100px loop at the configured cruise speed.
+ swimPulse:[.83,.83,1.13,1.15,1.14,1.14,1.10,.83,.83,1.23,1.23,.83],stroke:7,strokeFrames:12,strokePullTick:3,strokeKickTick:9,strokeImpulse:[.20,.35,.45],surge:19.8,surgeCharge:20,surgeChargePreview:3,surgeChargeFrameTicks:3,surgeRelease:6,surgeGlide:40,transitionFrames:24,drawFrames:6,sheatheFrames:6,sheatheCommitFrame:4,readyFrames:180,idleFrameTicks:8,readyFrameTicks:8,bodyHalf:68,hurtFrames:6,knockbackFrames:12,hurtImpulseX:6,hurtImpulseY:2,koFade:90,koRollTicks:28,koDrift:.96,doubleTap:18,
+ moves:{combo:{windup:8,active:5,recover:11,contactTick:2,damage:[8,9,10],reach:126,sword:true},rising:{windup:16,active:8,recover:24,contactTick:4,damage:24,reach:138,sword:true},palm:{windup:24,active:6,recover:18,contactTick:0,damage:9,reach:135},shot:{windup:6,active:1,recover:12,damage:8},power:{windup:40,active:1,recover:18,damage:19},dart:{windup:2,active:9,recover:3,iframes:[2,10]},sway:{windup:2,active:6,recover:2,iframes:[2,7]},spin:{windup:24,active:60,recover:30,damage:7,reach:158,contactReach:132,pull:.055,turn:.09,minRadius:52,hitEvery:10,loopTicks:30,stun:10,sword:true,cost:30},twister:{windup:18,active:40,recover:22,damage:7,reach:560,launchTicks:8,launchLengths:[200,320,440,560],centerY:-36,halfHeight:67,hitEvery:10,firstHit:7,stun:2,sword:true,cost:25}},arrowRange:280,arrowSpeed:13,powerArrowSpeed:15,arrowAim:6,arrowChargeFrameTicks:4,arrowHitFrames:12,arrowDrag:.975,arrowContactRadius:36,enemySpeed:2.5*2/1.26,enemyDamage:12,palmPush:370,palmPushFrames:18,palmPreview:4,risingLaunch:132,risingLaunchFrames:12,impactFrames:6,impactShake:4,stun:42});
 const ARROW_MUZZLE=Object.freeze({"shot-drawn":[118.4,-60.0],"power":[107.2,-56.8],"power-drawn":[109.6,-62.4],"shot":[110.4,-57.6]});
 const SHOOT_INPUTS=["shot","arrowTrigger","power"];
 // Speeds in pixels per 60Hz tick: two anticipation ticks, nine fin-kick
@@ -30,8 +30,12 @@ function surgeChargeDrawing(age,first=0,last=5){
  const step=Math.floor(Math.max(0,age)/UNDERWATER.surgeChargeFrameTicks);
  return step<=last-first?first+step:last-((step-(last-first))%2);
 }
-const swimVisual=name=>['swim','stroke','surge','idle-to-swim','swim-to-idle','enter'].includes(name);
-const idleBob=(name,t)=>['idle','tread','ready'].includes(name)?Math.sin(t*.1)*2:0;
+const swimLoop=name=>['swim','swim-up','swim-down'].includes(name);
+const swimBend=name=>name==='bend-up'||name==='bend-down';
+const swimVisual=name=>swimLoop(name)||swimBend(name)||['turn','stroke','surge','idle-to-swim','swim-to-idle','enter'].includes(name);
+const bearingName=b=>b<0?'swim-up':b>0?'swim-down':'swim';
+const bendName=b=>b<0?'bend-up':'bend-down';
+const bearingAngle=b=>b*Math.PI/4;
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),norm=(x,y)=>{const d=Math.hypot(x,y);return d?[x/d,y/d]:[0,0];},total=m=>m.windup+m.active+m.recover;
 class UnderwaterPool{
  constructor(game,zone={x0:232,x1:1100,surface:176,floor:608}){this.g=game;this.zone=zone;this.frame=0;this.x=130;this.y=zone.surface-78;this.vx=this.vy=0;this.face=1;this.wet=false;this.move=null;this.holds={};this.shots=[];this.fx=[];this.energy=100;this.wall={x:910,y:380,broken:false};this.treasure=false;this.enemies=[{x:575,y:330,hp:60,phase:0},{x:760,y:490,hp:45,phase:0},{x:830,y:270,hp:45,phase:0}];this.lastTap=-100;this.doubleUntil=-1;this.prevDir=0;this.ko=null;this.transition=null;this.stroke=0;this.glide=0;this.strokeStart=null;this.glideStart=null;this.swordOut=false;this.sheatheStart=null;this.readySince=null;this.moveRenderPose=null;this.attackDown=false;this.impactFrame=null;this.hurtUntil=0;this.swimFacing=1;this.swimAngle=0;this.resetSwimPosture();this.swimRequest=null;this.swimChargeStart=null;this.swimChargeReturn=null;this.strokeDir=null;}
@@ -59,8 +63,8 @@ class UnderwaterPool{
  }
  arrowHold(){const kind=SHOOT_INPUTS.find(k=>this.holds[k]!==undefined);return kind?{kind,elapsed:this.frame-this.holds[kind]}:null;}
  arrowHoldPose(){const h=this.arrowHold();if(!h)return null;const age=Math.max(0,h.elapsed-1);return h.kind==="power"||age>=UNDERWATER.arrowAim?{name:"power",phase:"charge",age}:{name:"shot",age};}
- resetSwimPosture(){this.swimPosture='idle';this.swimPostureStart=this.frame;this.swimDrawing=0;this.swimTravel=0;this.swimHeldTicks=0;}
- setSwimPosture(name,age=0){this.swimPosture=name;this.swimPostureStart=this.frame-age;if(name==='swim'){this.swimDrawing=0;this.swimTravel=0;this.swimHeldTicks=0;}}
+ resetSwimPosture(){this.swimPosture='idle';this.swimPostureStart=this.frame;this.swimDrawing=0;this.swimTravel=0;this.swimHeldTicks=0;this.swimBearing=0;this.swimBend=null;this.swimTurn=null;this.swimFacing=this.face;this.swimAngle=0;}
+ setSwimPosture(name,age=0){this.swimPosture=name;this.swimPostureStart=this.frame-age;if(name==='swim'){this.swimDrawing=0;this.swimTravel=0;this.swimHeldTicks=0;}else{this.swimBearing=0;this.swimBend=null;this.swimTurn=null;this.swimFacing=this.face;}}
  clearSwimAction(){this.stroke=0;this.glide=0;this.strokeStart=null;this.glideStart=null;this.swimRequest=null;this.swimChargeStart=null;this.swimChargeReturn=null;this.strokeDir=null;this.resetSwimPosture();}
  get swimTurning(){return this.swimPosture==='idle-to-swim'||this.swimPosture==='swim-to-idle';}
  get swimFree(){return this.wet&&!this.move&&!this.ko&&this.hurtUntil<=this.frame&&!this.swordOut&&!(this.sheatheStart!==null&&this.frame-this.sheatheStart<UNDERWATER.sheatheFrames)&&this.palmChargeAge()===null&&!this.arrowHold();}
@@ -77,7 +81,7 @@ class UnderwaterPool{
   const u=UNDERWATER,r=this.swimRequest;if(!r)return;
   const {kind,dx,dy}=r;
   this.swimRequest=null;this.swimChargeStart=null;this.swimChargeReturn=null;
-  this.setSwimPosture('swim');if(dx)this.face=Math.sign(dx);
+  this.setSwimPosture('swim');if(dx)this.face=Math.sign(dx);this.swimFacing=this.face;
   // Launch happens before physics in this tick, giving the atlas drawing zero.
   if(kind==='surge'){this.stroke=0;this.strokeStart=null;this.strokeDir=null;this.glide=u.surgeGlide;this.glideStart=this.frame-1;this.vx=dx*u.surge;this.vy=dy*u.surge;}
   else{this.stroke=u.strokeFrames;this.strokeStart=this.frame-1;this.strokeDir=[dx,dy];this.vx+=dx*u.stroke*u.strokeImpulse[0];this.vy+=dy*u.stroke*u.strokeImpulse[0];}
@@ -97,10 +101,10 @@ class UnderwaterPool{
    if(wants)this.setSwimPosture('idle-to-swim',Math.max(0,u.swimPostureFrames-1-age));
    else if(age>=u.swimPostureFrames)this.setSwimPosture('idle');
   }
-  if(this.swimPosture!=='swim'||this.stroke||this.glide)return;
+  if(this.swimPosture!=='swim'||this.stroke||this.glide||this.swimBend||this.swimTurn)return;
   if(this.strokeStart!==null&&this.frame-this.strokeStart>u.strokeFrames){this.strokeStart=null;this.strokeDir=null;this.setSwimPosture('swim');}
   if(this.glideStart!==null&&this.frame-this.glideStart>u.surgeGlide){this.glideStart=null;this.setSwimPosture('swim');}
-  if(this.swimDrawing!==0)return;
+  if(this.swimDrawing!==0||this.swimBearing!==0||this.swimFacing!==this.face)return;
   if(this.swimChargeReturn){
    if(this.frame-this.swimChargeReturn.start>=(this.swimChargeReturn.drawing+1)*u.surgeChargeFrameTicks)this.launchSwimMove();
    return;
@@ -113,37 +117,78 @@ class UnderwaterPool{
  }
  stepSwimDrawing(distance,dx,dy){
   const u=UNDERWATER;
-  if(!this.swimFree||this.swimPosture!=='swim'||this.stroke||this.glide||this.showSwimCharge()||this.transition||this.swimPostureStart===this.frame)return;
+  if(!this.swimFree||this.swimPosture!=='swim'||this.stroke||this.glide||this.showSwimCharge()||this.transition||this.swimBend||this.swimTurn||this.swimPostureStart===this.frame)return;
   this.swimHeldTicks++;this.swimTravel+=distance;
   const pending=this.holds.jump!==undefined||this.swimRequest!==null;
   // Finish the current cycle to streamline before queued jump or stop, even
   // once motion itself has decayed. In regular locomotion only real distance
   // (post-clamp displacement) advances the drawings.
-  const finish=this.swimDrawing!==0&&(pending||!dx&&!dy&&Math.hypot(this.vx,this.vy)<=u.swimStopSpeed);
+  const finish=this.swimDrawing!==0&&(pending||this.reversalRequested(dx)||this.swimTargetBearing(dx,dy)!==this.swimBearing||!dx&&!dy&&Math.hypot(this.vx,this.vy)<=u.swimStopSpeed);
   const step=u.swimCycleDistance/u.swimDrawings;
   if(this.swimHeldTicks>=u.swimMinHold&&(this.swimTravel>=step||finish)){
    this.swimDrawing=(this.swimDrawing+1)%u.swimDrawings;
    this.swimTravel=Math.min(step,Math.max(0,this.swimTravel-step));this.swimHeldTicks=0;
   }
  }
+ reversalRequested(dx){return !!dx&&Math.sign(dx)!==this.swimFacing;}
+ swimTargetBearing(dx,dy){
+  if(this.reversalRequested(dx)||this.holds.jump!==undefined||this.swimRequest||!dx&&!dy)return 0;
+  const angle=Math.atan2(dy,Math.abs(dx)),threshold=this.swimBearing===Math.sign(angle)?UNDERWATER.swimBearingExit:UNDERWATER.swimBearingEnter;
+  return Math.abs(angle)>=threshold?Math.sign(angle):0;
+ }
  updateSwimOrientation(dx,dy){
   const u=UNDERWATER;
-  // Use travel direction during a committed stroke/surge. On free swimming,
-  // the input anticipates the turn while acceleration catches up.
+  // The drawn direction supplies the large angular changes. Easing is used
+  // only for the residual fifteen degrees around the chest.
   let x=dx,y=dy;if(this.glide||this.stroke){x=this.vx;y=this.vy;}
   const horizontal=this.swimPosture!=='idle'||this.stroke||this.glide||this.showSwimCharge();
-  const target=horizontal&&(x||y)?clamp(Math.atan2(y,Math.abs(x)), -u.swimMaxTilt,u.swimMaxTilt):0;
+  let target=horizontal&&(x||y)?clamp(Math.atan2(y,Math.abs(x)),-u.swimMaxTilt,u.swimMaxTilt):0;
+  if(this.swimFree&&this.swimPosture==='swim'&&!this.stroke&&!this.glide&&!this.showSwimCharge()){
+   if(this.swimTurn)target=0;
+   else if(this.swimBend){const b=this.swimBend,p=clamp((this.frame-b.start)/u.swimBendTicks,0,1);target=bearingAngle(b.from+(b.to-b.from)*p);}
+   else if(this.reversalRequested(dx)||this.swimTargetBearing(dx,dy)!==this.swimBearing)target=bearingAngle(this.swimBearing);
+  }
   this.swimAngle+=(target-this.swimAngle)*u.swimAngleEase;
-  const turnTarget=this.face;this.swimFacing+=clamp(turnTarget-this.swimFacing,-2/u.swimTurnTicks,2/u.swimTurnTicks);
+  if(!this.swimFree||this.swimPosture!=='swim'){this.swimFacing=this.face;return;}
+  if(this.stroke||this.glide||this.showSwimCharge()||this.glideStart!==null||this.strokeStart!==null)return;
+  if(this.swimTurn){
+   if(this.frame-this.swimTurn.start>=u.swimTurnTicks){
+    this.swimFacing=this.swimTurn.to;this.swimTurn=null;this.swimAngle=0;this.setSwimPosture('swim');
+   }
+   return;
+  }
+  if(this.swimBend){
+   if(this.frame-this.swimBend.start>=u.swimBendTicks){
+    this.swimBearing=this.swimBend.to;this.swimBend=null;this.swimAngle=bearingAngle(this.swimBearing);this.setSwimPosture('swim');
+   }
+   return;
+  }
+  if(this.swimDrawing!==0||this.swimPostureStart===this.frame)return;
+  const bearing=this.swimTargetBearing(dx,dy);
+  if(bearing!==this.swimBearing){
+   // Up -> down goes through level, playing the existing bend backwards.
+   const to=this.swimBearing?0:bearing,kind=this.swimBearing||to;
+   this.swimBend={start:this.frame,from:this.swimBearing,to,kind};
+   return;
+  }
+  if(this.reversalRequested(dx)){
+   this.swimTurn={start:this.frame,from:this.swimFacing,to:Math.sign(dx),vx:this.vx,vy:this.vy};
+  }
  }
  swimRenderTransform(pose){
-  if(!swimVisual(pose.name))return {face:this.face,tilt:0};
-  // Passing edge-on over eight ticks reads as a turn, not a one-tick mirror.
-  const face=Math.sign(this.swimFacing||this.face)*Math.max(.12,Math.abs(this.swimFacing));
-  let amount=1;if(pose.name==='idle-to-swim')amount=clamp(pose.age/UNDERWATER.swimPostureFrames,0,1);
-  else if(pose.name==='swim-to-idle')amount=1-clamp(pose.age/UNDERWATER.swimPostureFrames,0,1);
-  else if(pose.name==='enter')amount=clamp(pose.age/UNDERWATER.transitionFrames,0,1);
-  return {face,tilt:this.swimAngle*amount};
+  if(!swimVisual(pose.name))return {face:this.face,tilt:0,pivotX:0,pivotY:0};
+  if(pose.name==='turn')return {face:pose.from,tilt:0,pivotX:0,pivotY:0};
+  const face=this.swimFacing||this.face;
+  const u=UNDERWATER;
+  // Move around the chest, approximately 42 atlas pixels forward of the
+  // waist. Keep the waist anchor used for physics and the atlas itself.
+  const nominal=swimLoop(pose.name)?bearingAngle(pose.name==='swim-up'?-1:pose.name==='swim-down'?1:0):swimBend(pose.name)?bearingAngle(pose.name==='bend-up'?-1:1)*(pose.drawing/5):0;
+  const posture=pose.name==='enter'||pose.name==='idle-to-swim'||pose.name==='swim-to-idle';
+  // A physical bend already supplies the rotation, including its start/end
+  // poses; don't add a conflicting pitch during the bend or posture art.
+  const tilt=posture||swimBend(pose.name)?0:clamp(this.swimAngle-nominal,-u.swimResidualTilt,u.swimResidualTilt);
+  const px=42*SPRITE_SCALE*Math.cos(nominal),py=(42*Math.sin(nominal)-9)*SPRITE_SCALE;
+  return {face,tilt,pivotX:px,pivotY:py};
  }
  // Input is consumed before tick(). Age zero survives the first tick so no drawing is skipped.
  swimAge(start){return Math.max(0,this.frame-start-1);}
@@ -298,7 +343,7 @@ class UnderwaterPool{
   if(this.frame-this.ko.start>=u.koFade&&!this.ko.reset){this.ko.reset=true;this.onDefeat();}
   return;
  }
- const [dx,dy]=this.hurtUntil>this.frame?[0,0]:this.direction(false);if(dx&&dx!==this.prevDir){if(dx===this.face){if(this.frame-this.lastTap<=u.doubleTap)this.doubleUntil=this.frame+u.doubleTap;this.lastTap=this.frame;}this.prevDir=dx;}else if(!dx)this.prevDir=0;if(dx&&!this.move&&!this.glide)this.face=Math.sign(dx);
+ const [dx,dy]=this.hurtUntil>this.frame?[0,0]:this.direction(false);if(dx&&dx!==this.prevDir){if(dx===this.face){if(this.frame-this.lastTap<=u.doubleTap)this.doubleUntil=this.frame+u.doubleTap;this.lastTap=this.frame;}this.prevDir=dx;}else if(!dx)this.prevDir=0;if(dx&&!this.move&&!this.glide&&!this.stroke)this.face=Math.sign(dx);
  if(!this.wet){this.x=clamp(this.x+dx*u.walkSpeed,64,this.zone.x1-35);if(this.x>=this.zone.x0){if(this.g.input.y<0){this.y=this.zone.surface+u.bodyHalf-8;this.vy=0;}else{this.vy+=.45;this.y+=this.vy;if(this.y-u.bodyHalf>=this.zone.surface)this.enter();}}else{this.y=this.zone.surface-78;this.vy=0;}}
  else{const charging=!this.move&&(this.palmChargeAge()!==null||this.arrowHold()!==null);if(charging){this.transition=null;this.clearSwimAction();}if(!this.move&&!charging&&this.swordOut&&!(this.hurtUntil>this.frame)){if(dx||dy||this.readySince!==null&&Object.keys(this.holds).length===0&&this.frame-this.readySince>=u.readyFrames)this.startSheathe();}const dodge=this.move&&isDodge(this.move.name);
  this.updateSwimPosture(dx,dy);this.updateSwimOrientation(dx,dy);
@@ -306,8 +351,14 @@ class UnderwaterPool{
   const age=this.swimAge(this.strokeStart),f=age===u.strokePullTick?u.strokeImpulse[1]:age===u.strokeKickTick?u.strokeImpulse[2]:0;
   if(f){this.vx+=this.strokeDir[0]*u.stroke*f;this.vy+=this.strokeDir[1]*u.stroke*f;}
  }
- const pulse=this.swimFree&&this.swimPosture==='swim'&&!this.stroke&&!this.glide&&!this.showSwimCharge()&&!this.transition?swimPulse(this.swimDrawing):1;
+ const pulse=this.swimFree&&this.swimPosture==='swim'&&!this.stroke&&!this.glide&&!this.showSwimCharge()&&!this.transition&&!this.swimBend&&!this.swimTurn&&!this.reversalRequested(dx)?swimPulse(this.swimDrawing):1;
  if(this.glide){this.glide--;this.vx*=.98;this.vy*=.98;}
+ else if(this.swimTurn){
+  const turn=this.swimTurn,age=this.frame-turn.start,half=u.swimTurnTicks/2;
+  if(age<half){const ease=Math.max(0,1-(age+1)/half);this.vx=turn.vx*ease;this.vy=turn.vy*ease;}
+  else{const p=clamp((age-half+1)/half,0,1);this.vx=turn.to*u.swimSpeed*p;this.vy=0;}
+ }
+ else if(this.swimFree&&this.swimPosture==='swim'&&!this.stroke&&!this.showSwimCharge()&&this.reversalRequested(dx)){this.vx*=u.swimTurnDrag;this.vy*=u.swimTurnDrag;}
  else if(this.move?.name==='dart'){const speed=DART_SPEED[this.move.age]||0;this.vx=this.move.dx*speed;this.vy=this.move.dy*speed;}
  else if(this.move?.name==='sway'){this.vx*=.55;this.vy*=.55;}
  else if(this.move?.name==='spin'||this.move?.name==='twister'){this.vx*=.82;this.vy*=.82;}
@@ -365,8 +416,10 @@ class UnderwaterPool{
  if(this.strokeStart!==null&&this.frame-this.strokeStart<=UNDERWATER.strokeFrames)return {name:'stroke',age:this.swimAge(this.strokeStart)};
  if(this.swordOut)return {name:'ready',age:this.readySince!==null?Math.max(0,this.frame-this.readySince):this.frame};
  if(this.swimTurning)return {name:this.swimPosture,age:this.frame-this.swimPostureStart};
- if(this.swimPosture==='swim')return {name:'swim',age:this.frame-this.swimPostureStart,drawing:this.swimDrawing};
- return {name:'tread',age:this.frame};}
+ if(this.swimTurn)return {name:'turn',age:this.frame-this.swimTurn.start,from:this.swimTurn.from};
+ if(this.swimBend){const b=this.swimBend,age=this.frame-b.start,i=Math.min(5,Math.floor(age/(UNDERWATER.swimBendTicks/6)));return {name:bendName(b.kind),age,drawing:b.to===0?5-i:i};}
+ if(this.swimPosture==='swim')return {name:bearingName(this.swimBearing),age:this.frame-this.swimPostureStart,drawing:this.swimDrawing};
+ return {name:'tread',age:this.frame-this.swimPostureStart};}
 }
 // Inclusive atlas ranges: discrete phases receive only the drawings assigned to them.
 function frameInRange(range,age,duration){
@@ -375,7 +428,8 @@ function frameInRange(range,age,duration){
 }
 function underwaterAtlasFrame(pose,d){
  const u=UNDERWATER;
- if(pose.name==='swim')return clamp(pose.drawing??0,0,d.frames-1);
+ if(swimLoop(pose.name)||swimBend(pose.name))return clamp(pose.drawing??0,0,d.frames-1);
+ if(pose.name==='turn')return frameInRange([0,d.frames-1],pose.age,u.swimTurnTicks);
  if(pose.name==='idle-to-swim'||pose.name==='swim-to-idle')return frameInRange([0,d.frames-1],pose.age,u.swimPostureFrames);
  if(pose.name==='stroke')return frameInRange([0,d.frames-1],pose.age,u.strokeFrames);
  if(pose.name==='surge'){
@@ -435,7 +489,7 @@ function underwaterAtlasFrame(pose,d){
   const roll=d.roll||[0,5],drift=d.drift||[6,11];
   return pose.age<u.koRollTicks?frameInRange(roll,pose.age,u.koRollTicks):frameInRange(drift,pose.age-u.koRollTicks,u.koFade-u.koRollTicks);
  }
- if(pose.name==='ready')return Math.floor(Math.max(0,pose.age)/(d.frameTicks||u.readyFrameTicks))%d.frames;
+ if(['idle','tread','ready'].includes(pose.name))return Math.floor(Math.max(0,pose.age)/(d.frameTicks||(pose.name==='ready'?u.readyFrameTicks:u.idleFrameTicks)))%d.frames;
  if(pose.name==='draw'||pose.name==='sheathe')return frameInRange([0,d.frames-1],pose.age,pose.name==='draw'?u.drawFrames:u.sheatheFrames);
  const move=u.moves[pose.name.replace(/-sheathed$/,'')],local=move?Math.min(11,Math.floor(pose.age/total(move)*12)):Math.floor(pose.age/3);
  return (local+(pose.index||0)*12)%d.frames;
@@ -452,14 +506,14 @@ function paintUnderwater(c,g,art){const a=g.underwaterTest,z=a.zone,t=a.frame;co
  // Test-pool cracked wall and treasure.
  if(!a.wall.broken){c.fillStyle='#536d73';c.fillRect(a.wall.x-15,a.wall.y-110,30,220);c.strokeStyle='#142d39';c.lineWidth=4;c.beginPath();c.moveTo(a.wall.x+12,a.wall.y-95);c.lineTo(a.wall.x-6,a.wall.y-38);c.lineTo(a.wall.x+10,a.wall.y+20);c.lineTo(a.wall.x-10,a.wall.y+85);c.stroke();}if(!a.treasure){c.fillStyle='#caaa5a';c.fillRect(a.wall.x+55,a.wall.y-18,38,26);c.fillStyle='#f9de8a';c.fillRect(a.wall.x+52,a.wall.y-21,44,8);}
  for(const e of a.enemies){if(e.hp<=0)continue;const dir=e.x>a.x?-1:1;c.save();c.translate(e.x,e.y);c.scale(dir,1);c.fillStyle=e.phase>7&&e.phase<26?'#f7b990':'#659caa';c.beginPath();c.ellipse(0,0,32,14,0,0,Math.PI*2);c.fill();c.beginPath();c.moveTo(-26,0);c.lineTo(-45,Math.sin(t*.15)*8-15);c.lineTo(-45,Math.sin(t*.15)*8+15);c.closePath();c.fill();c.fillStyle='#f6e5cb';c.beginPath();c.arc(21,-3,3,0,Math.PI*2);c.fill();c.restore();c.fillStyle='#193e4d';c.fillRect(e.x-22,e.y-25,44,4);c.fillStyle='#efaa78';c.fillRect(e.x-22,e.y-25,44*e.hp/60,4);}}
- const pose=a.pose;let entry=atlas[pose.name],overrideFrame=null;const transitioning=['draw','sheathe'].includes(pose.name);if(!entry&&(pose.name==='ready'||transitioning)){const drawn=pose.name==='ready'||(pose.name==='draw'?pose.age>=3:pose.age<3);if(drawn&&atlas.combo){entry=atlas.combo;overrideFrame=pose.name==='draw'?0:atlas.combo.d.frames-1;}else if(atlas.idle){entry=atlas.idle;overrideFrame=Math.floor(t/3)%entry.d.frames;}}let provisionalKO=0;
+ const pose=a.pose;let entry=atlas[pose.name],overrideFrame=null;const transitioning=['draw','sheathe'].includes(pose.name);if(!entry&&(pose.name==='ready'||transitioning)){const drawn=pose.name==='ready'||(pose.name==='draw'?pose.age>=3:pose.age<3);if(drawn&&atlas.combo){entry=atlas.combo;overrideFrame=pose.name==='draw'?0:atlas.combo.d.frames-1;}else if(atlas.idle){entry=atlas.idle;overrideFrame=Math.floor(t/UNDERWATER.idleFrameTicks)%entry.d.frames;}}let provisionalKO=0;
  if(!entry&&/^(hurt|knockback|ko-back|ko-front)-sheathed$/.test(pose.name)){
   const kind=pose.name.replace(/-sheathed$/,'');
   if(kind==='hurt'&&atlas['sway-sheathed']){entry=atlas['sway-sheathed'];overrideFrame=frameInRange([0,entry.d.frames-1],pose.age,UNDERWATER.hurtFrames);}
   else if(kind==='knockback'&&atlas['dart-sheathed']){entry=atlas['dart-sheathed'];overrideFrame=frameInRange([0,entry.d.frames-1],pose.age,UNDERWATER.knockbackFrames);}
-  else if(atlas.tread){entry=atlas.tread;overrideFrame=Math.floor(pose.age/4)%entry.d.frames;
+  else if(atlas.tread){entry=atlas.tread;overrideFrame=Math.floor(pose.age/UNDERWATER.idleFrameTicks)%entry.d.frames;
    provisionalKO=(kind==='ko-back'?-Math.PI/2:Math.PI/2)*clamp(pose.age/UNDERWATER.koRollTicks,0,1);}
- }else if(!entry&&pose.name.endsWith('-sheathed'))entry=atlas[pose.name.replace(/-sheathed$/,'')];if(!entry&&pose.name.endsWith('-drawn'))entry=atlas[pose.name.replace(/-drawn$/,'')];c.save();const visual=a.swimRenderTransform(pose);c.translate(a.x,a.y+idleBob(pose.name,t));c.scale(visual.face,1);const tilt=dartRotation(pose)||visual.tilt;if(tilt||provisionalKO)c.rotate(tilt||provisionalKO);
+ }else if(!entry&&pose.name.endsWith('-sheathed'))entry=atlas[pose.name.replace(/-sheathed$/,'')];if(!entry&&pose.name.endsWith('-drawn'))entry=atlas[pose.name.replace(/-drawn$/,'')];c.save();const visual=a.swimRenderTransform(pose);c.translate(a.x,a.y);c.scale(visual.face,1);const dartTilt=dartRotation(pose),tilt=dartTilt||visual.tilt;if(tilt||provisionalKO){const cx=!dartTilt&&!provisionalKO?visual.pivotX:0,cy=!dartTilt&&!provisionalKO?visual.pivotY:0;if(cx||cy)c.translate(cx,cy);c.rotate(tilt||provisionalKO);if(cx||cy)c.translate(-cx,-cy);}
  if((a.wet||pose.name==='exit')&&entry){const {d,cell,image,fx,fxPages}=entry,i=overrideFrame??underwaterAtlasFrame(pose,d),cols=d.cols||6,scale=SPRITE_SCALE;const draw=(img,w,h,index=i,columns=cols,pivot=[w/2,h/2])=>c.drawImage(img,index%columns*w,Math.floor(index/columns)*h,w,h,-pivot[0]*scale,-pivot[1]*scale,w*scale,h*scale);draw(image,...cell);if(overrideFrame===null||entry===atlas.idle){if(fx)draw(fx,...(d.fxCell||cell),i,cols,d.fxPivot);else if(fxPages){let local=i;for(const page of fxPages){if(local<page.frames){draw(page.image,...(d.fxCell||cell),local,page.cols,d.fxPivot);break;}local-=page.frames;}}}if(transitioning&&!atlas[pose.name]){const phase=1-Math.abs(pose.age-2.5)/3;c.strokeStyle='rgba(194,248,255,'+phase+')';c.lineWidth=2;c.beginPath();c.moveTo(-25,3);c.lineTo(14,-34);c.stroke();}}
  else {const fallback={combo:['hana0','hana1','hana2','hana3'],rising:['hien0','hien1','hien2'],palm:['sakura0','sakura1','sakura2'],shot:['shot0','shot1','shot2'],power:['power0','power1','power2'],dart:['dodge0','dodge1','dodge2'],sway:['dodge0','dodge1','dodge2'],spin:['tenku0','tenku1','tenku2'],twister:['shidare0','shidare1','shidare2'],hurt:['hurtTorso0','hurtTorso1','hurtTorso2'],knockback:['hurtTorso0','hurtTorso1','hurtTorso2']};const sequence=fallback[pose.name.replace(/-(sheathed|drawn)$/,'')],key=sequence?.[Math.min(sequence.length-1,Math.floor(pose.age/6))];const sprite=key&&a.wet&&art?.normal?.[key]||art?.[a.wet?'normal':g.currentGem()]?.idle||art?.normal?.idle;if(sprite?.image){const im=sprite.image,w=im.width||im.naturalWidth,h=im.height||im.naturalHeight,sc=166/h;c.save();if(a.wet){c.filter='hue-rotate(25deg) saturate(.8)';if(swimVisual(pose.name)&&pose.name!=='enter'){const t=pose.name==='idle-to-swim'?clamp(pose.age/UNDERWATER.swimPostureFrames,0,1):pose.name==='swim-to-idle'?1-clamp(pose.age/UNDERWATER.swimPostureFrames,0,1):1;c.rotate(Math.PI/2*t);}if(a.ko)c.rotate(a.ko.name==='ko-back'?-Math.PI/2:Math.PI/2);}c.drawImage(im,-w*sc/2,-83,w*sc,166);c.restore();}if(a.wet){c.strokeStyle='#86f3ffbb';c.lineWidth=2;c.beginPath();c.ellipse(0,0,pose.name==='swim'?100:52,pose.name==='swim'?46:91,0,0,Math.PI*2);c.stroke();}}
  c.restore();const m=a.move;if(m&&m.age>=0&&!(['combo','rising','palm','spin','twister'].includes(m.name)&&(entry?.fx||entry?.fxPages)&&(pose.name===m.name||pose.name==='palm-drawn'))){const d=UNDERWATER.moves[m.name],active=m.age>=d.windup&&m.age<d.windup+d.active;c.save();c.translate(a.x,a.y);c.strokeStyle=active?'#aafaff':'#65d8e899';c.lineWidth=active?5:2;const p=clamp(m.age/d.windup,0,1);if(m.name==='spin'){for(let i=0;i<4;i++){c.beginPath();c.ellipse(0,0,(35+i*28)*p,(18+i*19)*p,t*.07+i,0,Math.PI*2);c.stroke();}}else if(m.name==='twister'&&active){const len=twisterExtent(Math.max(0,(pose.age||0)-d.windup));for(let x=32;x<=len;x+=41){c.beginPath();c.ellipse(a.face*x,d.centerY,12,30+10*Math.sin(x/41+t*.13),0,0,Math.PI*2);c.stroke();}}else if(m.name==='palm'){c.beginPath();c.arc(a.face*(active?80:38),0,active?60:12+15*p,0,Math.PI*2);c.stroke();}else if(d.sword){c.beginPath();c.ellipse(a.face*46,0,83,60,0,-1.7,-1.7+Math.PI*(active?1.7:p*.55));c.stroke();}c.restore();}

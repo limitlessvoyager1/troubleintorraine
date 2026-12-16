@@ -17,7 +17,8 @@
       "frames": 12,
       "cols": 6,
       "loop": true,
-      "swordState": "sheathed"
+      "swordState": "sheathed",
+      "frameTicks": 8
     },
     "tread": {
       "file": "idle.png",
@@ -26,7 +27,8 @@
       "cols": 6,
       "loop": true,
       "swordState": "sheathed",
-      "aliasFor": "idle"
+      "aliasFor": "idle",
+      "frameTicks": 8
     },
     "swim": {
       "file": "swim.png",
@@ -619,7 +621,7 @@
       "cols": 6,
       "swordState": "drawn",
       "loop": true,
-      "frameTicks": 4
+      "frameTicks": 8
     },
     "hurt-sheathed": {
       "file": "hurt-sheathed.png",
@@ -687,6 +689,48 @@
       "loop": false,
       "short": true,
       "swordState": "sheathed"
+    },
+    "swim-up": {
+      "file": "swim-up.png",
+      "fx": "swim-up-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "swordState": "sheathed"
+    },
+    "swim-down": {
+      "file": "swim-down.png",
+      "fx": "swim-down-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "swordState": "sheathed"
+    },
+    "turn": {
+      "file": "turn.png",
+      "fx": "turn-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "swordState": "sheathed"
+    },
+    "bend-up": {
+      "file": "bend-up.png",
+      "fx": "bend-up-fx.png",
+      "frames": 6,
+      "cols": 6,
+      "loop": false,
+      "swordState": "sheathed",
+      "short": true
+    },
+    "bend-down": {
+      "file": "bend-down.png",
+      "fx": "bend-down-fx.png",
+      "frames": 6,
+      "cols": 6,
+      "loop": false,
+      "swordState": "sheathed",
+      "short": true
     }
   },
   "designReference": "art-briefs/reina-forms/underwater-approved.webp",

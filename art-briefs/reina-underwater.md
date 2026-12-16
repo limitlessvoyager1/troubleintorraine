@@ -16,11 +16,11 @@ A thin, shimmering skin of air wraps her whole body and everything she holds. It
 
 ### Swimming
 
-- **D-pad:** she swims slowly in the direction held, in any of eight directions, and drifts gently to a stop when it's released.
-- **Tap jump:** a swim stroke, a strong kick of her fins that pushes her a short distance in the direction held (forward if none). Tapping repeatedly is the fastest way to travel.
+- **D-pad:** she swims at about her land walking speed (2.0 px per frame) in any of eight directions, bends through climbs or dives, brakes through reversals, and drifts gently to a stop when input is released.
+- **Tap jump:** a swim stroke, a strong kick of her fins that adds 7.0 px per frame of impulse across the pull and kick in the direction held (forward if none). Tapping repeatedly is the fastest way to travel.
 - **Hold jump:** a surge. She draws her body in, then releases into a long, fast glide of about half the screen. It takes about 20 frames to build up and she can't attack until the glide slows, so it's for crossing open water, not for escaping an attack.
 - **At the surface:** holding up and tapping jump climbs her out of the water.
-- **Idle:** with nothing pressed she floats upright, unarmed, with the sword in its scabbard and both arms sculling gently. Right after a sword move she floats in a ready pose with the sword in hand instead; after about 3 seconds without attacking, she puts it away and returns to her normal idle.
+- **Idle:** with nothing pressed she floats upright, unarmed, with the sword in its scabbard and both arms sculling gently. Idle and ready loop over 96 frames (1.6 seconds). Right after a sword move she floats in a ready pose with the sword in hand instead; after about 3 seconds without attacking, she puts it away and returns to her normal idle.
 
 ### Sword sheathed while swimming
 
@@ -72,7 +72,7 @@ Underwater, the enemies are at home and Reina isn't. She should feel slightly ou
 
 **Her disadvantages:**
 
-- She swims at about 60% of her land walking speed and turns slowly. Enemies swim up to twice as fast.
+- She swims at about her land walking speed (2.0 px per frame) and turns slowly. Hostile water creatures keep their relative advantage (base speed about 3.97 px per frame).
 - Every sword move fights the water: slower windups, no early cancels, and a little drift after each swing.
 - No elemental powers, so no freezing, burning or shocking her way out of trouble.
 - Arrows travel only half as far and slow down in the water.
@@ -228,7 +228,7 @@ Use a breaststroke pull with a dolphin kick: both arms pull together and both le
 Read `AGENTS.md` first. Work on a branch, edit `dist/index.html` only with targeted replacements, and run `node --test tests/*.test.cjs` before every commit. Build the game side first; it should work with placeholder art (her current sprites, tinted blue, with simple drawn effects) until the underwater sheets exist, then switch to them automatically. Put every timing, speed and strength in one `UNDERWATER` object so it's easy to tune.
 
 1. **Water zones.** Let a level mark areas as deep water (`water:{x0,x1,surface,floor}`). When Reina's head goes below the surface she enters the underwater form; when it comes back above, she leaves it. Levels with no water zones are unaffected.
-2. **Swimming.** The d-pad moves her in eight directions with momentum: about 60% of her land walking speed, slow acceleration and a gentle drift when nothing is held. No gravity. Tapping jump is a stroke, an impulse in the held direction (forward if none). Holding jump charges a surge for about 20 frames and releases into a glide of about half the screen, during which she can't attack until it slows. Holding up and tapping jump at the surface climbs her out.
+2. **Swimming.** The d-pad moves her in eight directions with momentum: about her land walking speed (2.0 px per frame), slow acceleration and a gentle drift when nothing is held. No gravity. Tapping jump is a stroke, an impulse in the held direction (forward if none). Holding jump charges a surge for about 20 frames and releases into a glide of about half the screen, during which she can't attack until it slows. Holding up and tapping jump at the surface climbs her out.
 3. **Gems.** On entering, pause the active gem's timer and switch to the underwater moveset; on leaving, resume it. Block gem activation and fusions underwater.
 4. **Moves.** Add every move in the move list with its timing: the combo, Rising Current (forward, forward + attack, launching and stunning the enemy), the water palm (knockback and a short stun), arrows and powered arrows, the dart and the sway (each with its invulnerability window), Hurricane Spin (pulling enemies within range toward her before hitting) and Aqua Twister (holding enemies in its path and breaking walls marked `cracked`).
 5. **Water resistance.** Sword moves can't be cancelled until their recovery starts. Heavy swings move her forward a little and she drifts back during recovery. The palm and arrows can be cancelled into a dodge.
@@ -266,3 +266,14 @@ The approved lake footage exposed a flying/running motion, unstable body angle, 
 - **Game timing:** ordinary swim advances by real post-clamp distance (100 px per full cycle, at least four ticks per drawing). Pull/kick phases move faster than glide/recovery; normalized over distance to preserve average cruise speed. At a stop, finish to streamline before changing posture. Jump input is buffered until streamline, then a stroke or a full 20-tick surge charge plays; a short release during charge unwinds back into streamline. A stroke pulses at pull and kick; surge ends at swim 0.
 - **Orientation:** ease toward swim direction by 15% of remaining angle per tick, clamp to 35 degrees; a short eight-tick visual turn passes edge-on when reversing horizontal direction. Actual hit-facing semantics remain unchanged. Only true upright idle/ready use the small procedural bob; arrows originate at the matching non-bobbing wrist muzzle.
 - Preserve gem pause, U4–U11 move timing, dodge windows, injury/reset, cracked wall and every existing level. Run the full regression suite and sprite checker, inspect the onion-skin reviews and record a real engine traversal at 60fps before committing code.
+
+
+## Second Sunmirror Lake swim quality revision (December 16)
+
+The second review approved the new breaststroke but identified rigid turning, low cruise speed and jitter in the upright poses. This revision keeps the combat and surge design intact.
+
+- Directional swimming: `swim-up` and `swim-down` are twelve genuine curved drawings of the upward/downward breaststroke, with paired-fin dolphin kick. `bend-up` and `bend-down` have six articulated drawings each, with the same level and diagonal glide endpoints; play them backward to return to level. `turn` is twelve physical drawings from right-facing glide through tucked three-quarter/front view to left-facing glide, mirrored for the opposite reversal. Keep the left-hip scabbard and separate synchronized effects.
+- Cruise is 2.0 px/tick, acceleration 0.18, stroke impulse 7.0; surge remains 19.8 px/tick on launch. Hostile water speed is multiplied by 2/1.26. Noncombat wildlife retain their independent species-specific speeds.
+- A directional change finishes to a streamline, bends to the new bearing (using level as the intermediate between up/down), and uses the matching distance-driven twelve-drawing loop. A reversal first brakes and straightens, then plays all twelve turn drawings over 24 simulation ticks as velocity eases through zero. Only a residual ±15° pitch is applied around the chest, not the waist; vertical input uses a 45° drawn bearing plus residual tilt. No horizontal squash.
+- Idle/tread and ready each hold twelve drawings for eight ticks (96 ticks, 1.6 seconds); the centered sequence supplies the only gentle bob. Bubbles rise and fade on separate FX sheets. Charged/combat loops keep their explicit timing, and arrow projectile frames retain their flight timing.
+- Record actual lake traversal at 60 fps; test all directional atlas frames, reverse bends, turn directions, residual pitch, cruise/stroke/hostile speed and idle/ready holds. Preserve all earlier formations and levels.
