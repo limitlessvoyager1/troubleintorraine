@@ -79,7 +79,7 @@ summary{cursor:pointer;color:var(--light)}
  <fieldset>
   <legend>Starting setup</legend>
   <div class="grid">
-   <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="corrupted-glade">Corrupted Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option><option value="jungle">Stormwild Jungle</option><option value="treetops">Treetops</option><option value="duskrise">Duskrise Cliffs</option><option value="volcano">Volcano</option><option value="frost">Frostspire Mountain</option><option value="factory">Factory</option></select></label>
+   <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="corrupted-glade">Corrupted Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option><option value="jungle">Stormwild Jungle</option><option value="treetops">Treetops</option><option value="duskrise">Duskrise Cliffs</option><option value="volcano">Volcano</option><option value="frost">Frostspire Mountain</option><option value="factory">Factory</option><option value="underwater">Underwater Test Pool</option></select></label>
    <label class="control">Starting gem<select data-setting="gem"><option value="normal">Regular</option><option value="fire">Fire</option><option value="ice">Ice</option><option value="storm">Storm</option><option value="magnetic">Magnetic</option><option value="earth">Earth</option></select></label>
    <label class="control">Gem duration<select data-setting="gemTime"><option value="standard">Standard</option><option value="unlimited">Unlimited</option></select></label>
    <label class="control">Starting screen<select id="glade-start" data-setting="start"><option value="entry">Woodland Entrance</option><option value="arena">Streamside Clearing</option><option value="lake">Sunmirror Lake</option><option value="falls">Sunveil Falls</option></select></label>
@@ -165,6 +165,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="assets/playtest-134-art-02.js"></script>
 <script src="assets/playtest-134-art-03.js"></script>
 <script src="assets/playtest-134-art-04.js"></script>
+<script src="reina-underwater.js"></script>
 <script>
 /* BEGIN TORRAINE ELEMENTAL EFFECTS */
 (function(root){
@@ -1865,7 +1866,7 @@ class Glade{
  }
  reset(place=this.options.start){
   stopReinaBleed(this,'checkpoint');
-  this.ruins=null;
+  this.ruins=null;this.underwaterTest=null;
   this.startPlace=place;
   this.corruptedGlade=place==='corrupted-glade';
   this.encounterExitUntil=0;
@@ -1894,6 +1895,7 @@ class Glade{
   if(place==='volcano')this.ruins=new VolcanoRun(this,true);
   if(place==='frost')this.ruins=new FrostRun(this,true);
   if(place==='factory')this.ruins=new FactoryRun(this,true);
+  if(place==='underwater')this.underwaterTest=new UnderwaterPool(this);
  }
  hasEnemy(kind){return ['both','machine','airborne'].includes(this.options.practiceEnemy)||['moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel','caldera','oreman'].includes(this.options.practiceEnemy)&&kind==='dwarf'||this.options.practiceEnemy===kind;}
  spawnTroll(){this.t={...freshActor(HOME,420,-1),kind:'troll',next:0,rotation:0};}
@@ -2829,8 +2831,9 @@ class Glade{
  get raijinActive(){return this.p.hp>0&&this.p.surge>this.frame&&this.currentGem()==='storm';}
  stormStride(){return this.raijinActive?RAIJIN.speed:1;}
  get ragingFlames(){return this.p.infernal>this.frame&&this.currentGem()==='fire';}
- currentGem(){return this.gem.begun+this.gem.limit>this.frame?this.gem.type:'normal';}
+ currentGem(){if(this.underwaterTest?.wet)return 'normal';return this.gem.begun+this.gem.limit>this.frame?this.gem.type:'normal';}
  activate(type){
+  if(this.underwaterTest?.wet)return;
   const previous=this.gem?.type;
   if(type==='ice')stopReinaBleed(this,'ice');
   if(type==='fire')cureSnakeVenom(this,'fire');
@@ -2986,6 +2989,7 @@ class Glade{
   this.sound?.('stormGustBurst');
  }
  actionInput(kind,pressed,source='keyboard'){
+  if(this.underwaterTest){this.underwaterTest.action(kind,pressed);return;}
   if(pressed&&this.p.transform)this.p.transform=null;
   if(pressed&&this.ruins?.frost&&(this.ruins.passage||this.ruins.cast||kind==='unique'&&this.ruins.invoke(this)))return;
   if(pressed&&this.ruins?.chargingLift?.(this))return;
@@ -3182,6 +3186,7 @@ class Glade{
   }
  }
  command(cmd){
+  if(this.underwaterTest){this.underwaterTest.action(cmd,true);return;}
   if(optiInputBlocked(this,cmd))return;
   if(this.ruins?.possession||this.ruins?.respawn||this.p.spiritFall||this.p.spiritFrozen>this.frame||this.ruins?.hang&&cmd!=='jump')return;
   const p=this.p;
@@ -9621,6 +9626,7 @@ class Glade{
   const poisonedHP=this.p.poison?this.p.hp:Infinity;
   if(!visualAdvanced)this.visualFrame++;
   this.frame++;
+  if(this.underwaterTest){this.underwaterTest.tick();return;}
   if(this.ruins?.jungle&&this.ruins.mud){this.ruins.tick(this);return;}
   tickMarshMotion(this);this.p.speed=0;this.t.speed=0;
   this.d.speed=0;
@@ -17657,6 +17663,7 @@ function renderEnemyBehindHero(enemy,hero,heroInFront){
   Boolean(enemy.guardian)&&Math.abs(enemy.x-hero.x)<148&&Math.abs(enemy.y-hero.y)<168;
 }
 function paint(c,g,settings={}){
+ if(g.underwaterTest){paintUnderwater(c,g,art);return;}
  if(g.ruins?.jungle&&g.ruins.mud){c.save();paintRidgeEscape(c,g);c.restore();return;}
  const sanctuary=g.ruins?.sanctuary;
  const offset=sanctuary?g.ruins.scroll:g.room*W,atLake=g.room===LAKE.room;
@@ -18434,6 +18441,7 @@ const levelLink=typeof location==='undefined'?null:new URLSearchParams(location.
 if(levelLink==='glade')prefs.start=prefs.gladeStart;
 if(gladeStarts.includes(levelLink))prefs.start=prefs.gladeStart=levelLink;
 if(levelLink==='corrupted-glade')prefs.start='corrupted-glade';
+if(levelLink==='underwater')prefs.start='underwater';
 if(ruinsStarts.includes(levelLink))prefs.start=prefs.ruinsMode=levelLink;
 if(['marsh','treetops','volcano','frost','factory','jungle'].includes(levelLink))prefs.start=levelLink;
 if(levelLink==='frost')prefs.frostArea=clamp((Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,FROST_ROOMS.length-1);
@@ -18664,11 +18672,12 @@ window.addEventListener('keydown',unlockSakuraAudio);
 window.addEventListener('pointerdown',unlockSakuraAudio);
 const keys=new Set(),pending=[];
 function queueInput(cmd,pressed,source){
- if(cmd&&(pressed||HOLD_COMMANDS.has(cmd)))pending.push({cmd,pressed,source});
+ if(cmd&&(pressed||HOLD_COMMANDS.has(cmd)||g.underwaterTest&&cmd==='shot'))pending.push({cmd,pressed,source});
 }
 function consumeInput(){
  for(const {cmd,pressed,source} of pending.splice(0)){
-  if(cmd==='selectMetalNext'||cmd==='selectMetalPrevious')g.cycleManipulation(cmd==='selectMetalNext'?1:-1);
+  if(g.underwaterTest)g.underwaterTest.action(cmd,pressed);
+  else if(cmd==='selectMetalNext'||cmd==='selectMetalPrevious')g.cycleManipulation(cmd==='selectMetalNext'?1:-1);
   else if(HOLD_COMMANDS.has(cmd))g.actionInput(cmd,pressed,source);
   else if(pressed)g.command(cmd);
  }
@@ -18764,7 +18773,7 @@ for(const el of panel.querySelectorAll('[data-setting]')){
  else if(value!==undefined)el.value=value;
  el.addEventListener('change',()=>{
   if(key==='level'){
-   if(inCliffs||el.value==='duskrise'){
+   if(inCliffs||g.underwaterTest||el.value==='underwater'||el.value==='duskrise'){
     if(inCliffs&&el.value==='duskrise')return;
     const level=el.value==='ruins'?g.options.ruinsMode:el.value;
     location.search=new URLSearchParams({level}).toString();
@@ -18900,7 +18909,7 @@ function pads(time){
  }
  const note=pad?(isDualSense(pad)?'DualSense connected':'Controller connected')+(isPaused()?' · Gameplay paused':''):'Keyboard ready · DualSense optional';
  if(note!==lastPadText){$('#pad-state').textContent=note;lastPadText=note;}
- const levelName=g.corruptedGlade?'Corrupted Sunny Glade':g.ruins?(g.ruins.frost?'Frostspire Mountain':g.ruins.jungle?'Stormwild Jungle':g.ruins.factory?'Factory':g.ruins.volcano?'Volcano':g.ruins.treetops?'Treetops':g.ruins.marsh?'Mirkmire Marsh':'Overgrown Ruins'):g.room===3?'Sunveil Falls':g.room===LAKE.room?'Sunmirror Lake':'Sunny Glade';
+ const levelName=g.underwaterTest?'Underwater Test Pool':g.corruptedGlade?'Corrupted Sunny Glade':g.ruins?(g.ruins.frost?'Frostspire Mountain':g.ruins.jungle?'Stormwild Jungle':g.ruins.factory?'Factory':g.ruins.volcano?'Volcano':g.ruins.treetops?'Treetops':g.ruins.marsh?'Mirkmire Marsh':'Overgrown Ruins'):g.room===3?'Sunveil Falls':g.room===LAKE.room?'Sunmirror Lake':'Sunny Glade';
  if(levelName!==lastLevelName){
   lastLevelName=levelName;
   const heading=document.querySelector('header h1, h1');if(heading)heading.textContent=levelName;
@@ -19083,7 +19092,7 @@ function refresh(){
  if(jungleCheckpoint){jungleCheckpoint.disabled=!jungle;if(jungle)jungleCheckpoint.value=String(g.ruins.area);}
  if(factoryCheckpoint){factoryCheckpoint.disabled=!factory;if(factory)factoryCheckpoint.value=String(g.ruins.area);}
  if(volcanoCheckpoint){volcanoCheckpoint.disabled=!volcano;if(volcano)volcanoCheckpoint.value=String(g.ruins.area);}
- if(developerLevel)developerLevel.value=g.corruptedGlade?'corrupted-glade':frost?'frost':jungle?'jungle':factory?'factory':volcano?'volcano':treetops?'treetops':marsh?'marsh':inRuins?'ruins':'glade';
+ if(developerLevel)developerLevel.value=g.underwaterTest?'underwater':g.corruptedGlade?'corrupted-glade':frost?'frost':jungle?'jungle':factory?'factory':volcano?'volcano':treetops?'treetops':marsh?'marsh':inRuins?'ruins':'glade';
  if(treetopsCheckpoint){treetopsCheckpoint.disabled=!treetops;if(treetops)treetopsCheckpoint.value=String(g.ruins.area);}
  const marshCheckpoint=$('#marsh-checkpoint'),marshDifficulty=$('#marsh-difficulty');
  if(marshCheckpoint){marshCheckpoint.disabled=!marsh;if(marsh)marshCheckpoint.value=String(g.ruins.area);}
@@ -19222,6 +19231,7 @@ async function loadSprites(){
   loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;})
  ]);
  void loadReinaStage1();
+ void loadUnderwaterArt();
 }
 async function warmSprites(){
  const queue=Object.entries(ASSETS).flatMap(([form,entries])=>Object.keys(entries).map(key=>[form,key]));

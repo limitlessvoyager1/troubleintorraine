@@ -1,0 +1,722 @@
+{
+  "creature": "reina-underwater",
+  "cell": [
+    448,
+    448
+  ],
+  "centerX": 224,
+  "centerY": 224,
+  "pivot": "center",
+  "grounded": false,
+  "idleHeight": 216,
+  "wristLauncher": true,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "fx": "idle-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "swordState": "sheathed"
+    },
+    "tread": {
+      "file": "idle.png",
+      "fx": "idle-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "swordState": "sheathed",
+      "aliasFor": "idle"
+    },
+    "swim": {
+      "file": "swim.png",
+      "fx": "swim-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "swordState": "sheathed"
+    },
+    "stroke": {
+      "file": "stroke.png",
+      "fx": "stroke-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "fxCell": [
+        576,
+        448
+      ],
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        8
+      ],
+      "recover": [
+        9,
+        11
+      ],
+      "swordState": "sheathed"
+    },
+    "surge": {
+      "file": "surge.png",
+      "fx": "surge-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "fxCell": [
+        640,
+        448
+      ],
+      "loop": [
+        0,
+        5
+      ],
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "glide": [
+        8,
+        11
+      ],
+      "swordState": "sheathed"
+    },
+    "enter": {
+      "file": "enter.png",
+      "fx": "enter-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "fxCell": [
+        576,
+        576
+      ],
+      "swordState": "sheathed",
+      "loop": false
+    },
+    "exit": {
+      "file": "exit.png",
+      "fx": "exit-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "fxCell": [
+        576,
+        576
+      ],
+      "swordState": "sheathed",
+      "loop": false
+    },
+    "combo": {
+      "file": "combo.png",
+      "fx": "combo-fx.png",
+      "frames": 36,
+      "cols": 6,
+      "fxCell": [
+        576,
+        576
+      ],
+      "swordState": "drawn",
+      "loop": false,
+      "hits": [
+        [
+          0,
+          11
+        ],
+        [
+          12,
+          23
+        ],
+        [
+          24,
+          35
+        ]
+      ],
+      "comboPhases": [
+        {
+          "tell": [
+            0,
+            4
+          ],
+          "active": [
+            5,
+            7
+          ],
+          "recover": [
+            8,
+            11
+          ],
+          "hit": 6
+        },
+        {
+          "tell": [
+            12,
+            16
+          ],
+          "active": [
+            17,
+            19
+          ],
+          "recover": [
+            20,
+            23
+          ],
+          "hit": 18
+        },
+        {
+          "tell": [
+            24,
+            28
+          ],
+          "active": [
+            29,
+            31
+          ],
+          "recover": [
+            32,
+            35
+          ],
+          "hit": 30
+        }
+      ]
+    },
+    "rising": {
+      "file": "rising.png",
+      "fx": "rising-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "fxCell": [
+        448,
+        896
+      ],
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 7,
+      "swordState": "drawn",
+      "loop": false
+    },
+    "palm": {
+      "file": "palm.png",
+      "fx": "palm-fx.png",
+      "frames": 12,
+      "cols": 4,
+      "fxCell": [
+        896,
+        448
+      ],
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "swordState": "sheathed",
+      "loop": false
+    },
+    "palm-drawn": {
+      "file": "palm-drawn.png",
+      "fx": "palm-drawn-fx.png",
+      "frames": 12,
+      "cols": 4,
+      "fxCell": [
+        896,
+        448
+      ],
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "swordState": "drawn",
+      "loop": false
+    },
+    "shot": {
+      "file": "shot.png",
+      "fx": "shot-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        6
+      ],
+      "recover": [
+        7,
+        11
+      ],
+      "hit": 6,
+      "swordState": "sheathed",
+      "loop": false,
+      "muzzle": [
+        110.4,
+        -57.6
+      ]
+    },
+    "shot-drawn": {
+      "file": "shot-drawn.png",
+      "fx": "shot-drawn-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        6
+      ],
+      "recover": [
+        7,
+        11
+      ],
+      "hit": 6,
+      "swordState": "drawn",
+      "loop": false,
+      "muzzle": [
+        118.4,
+        -60.0
+      ]
+    },
+    "power": {
+      "file": "power.png",
+      "fx": "power-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        6
+      ],
+      "recover": [
+        7,
+        11
+      ],
+      "hit": 6,
+      "swordState": "sheathed",
+      "loop": [
+        3,
+        5
+      ],
+      "muzzle": [
+        107.2,
+        -56.8
+      ],
+      "aim": [
+        0,
+        2
+      ]
+    },
+    "power-drawn": {
+      "file": "power-drawn.png",
+      "fx": "power-drawn-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        6
+      ],
+      "recover": [
+        7,
+        11
+      ],
+      "hit": 6,
+      "swordState": "drawn",
+      "loop": [
+        3,
+        5
+      ],
+      "muzzle": [
+        109.6,
+        -62.4
+      ],
+      "aim": [
+        0,
+        2
+      ]
+    },
+    "dart": {
+      "file": "dart.png",
+      "fx": "dart-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        1
+      ],
+      "active": [
+        2,
+        9
+      ],
+      "recover": [
+        10,
+        11
+      ],
+      "loop": false,
+      "swordState": "drawn",
+      "fxCell": [
+        640,
+        448
+      ]
+    },
+    "dart-sheathed": {
+      "file": "dart-sheathed.png",
+      "fx": "dart-sheathed-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        1
+      ],
+      "active": [
+        2,
+        9
+      ],
+      "recover": [
+        10,
+        11
+      ],
+      "loop": false,
+      "swordState": "sheathed",
+      "fxCell": [
+        640,
+        448
+      ]
+    },
+    "sway": {
+      "file": "sway.png",
+      "fx": "sway-fx.png",
+      "frames": 6,
+      "cols": 6,
+      "tell": [
+        0,
+        0
+      ],
+      "active": [
+        1,
+        4
+      ],
+      "recover": [
+        5,
+        5
+      ],
+      "loop": false,
+      "swordState": "drawn",
+      "short": true
+    },
+    "sway-sheathed": {
+      "file": "sway-sheathed.png",
+      "fx": "sway-sheathed-fx.png",
+      "frames": 6,
+      "cols": 6,
+      "tell": [
+        0,
+        0
+      ],
+      "active": [
+        1,
+        4
+      ],
+      "recover": [
+        5,
+        5
+      ],
+      "loop": false,
+      "swordState": "sheathed",
+      "short": true
+    },
+    "spin": {
+      "file": "spin.png",
+      "frames": 36,
+      "cols": 6,
+      "fxCell": [
+        896,
+        896
+      ],
+      "fxPages": [
+        {
+          "file": "spin-fx-1.png",
+          "frames": 12,
+          "cols": 4
+        },
+        {
+          "file": "spin-fx-2.png",
+          "frames": 12,
+          "cols": 4
+        },
+        {
+          "file": "spin-fx-3.png",
+          "frames": 12,
+          "cols": 4
+        }
+      ],
+      "tell": [
+        0,
+        7
+      ],
+      "active": [
+        8,
+        23
+      ],
+      "loop": [
+        8,
+        23
+      ],
+      "recover": [
+        24,
+        35
+      ],
+      "swordState": "drawn"
+    },
+    "twister": {
+      "file": "twister.png",
+      "fx": "twister-fx.png",
+      "frames": 24,
+      "cols": 4,
+      "fxCell": [
+        896,
+        448
+      ],
+      "fxPivot": [
+        120,
+        224
+      ],
+      "tell": [
+        0,
+        7
+      ],
+      "active": [
+        8,
+        17
+      ],
+      "launch": [
+        8,
+        11
+      ],
+      "sustain": [
+        12,
+        17
+      ],
+      "recover": [
+        18,
+        23
+      ],
+      "swordState": "drawn",
+      "loop": false
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "fx": "hurt-fx.png",
+      "frames": 6,
+      "cols": 6,
+      "swordState": "drawn",
+      "loop": false,
+      "short": true
+    },
+    "knockback": {
+      "file": "knockback.png",
+      "fx": "knockback-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "swordState": "drawn",
+      "loop": false
+    },
+    "ko-back": {
+      "file": "ko-back.png",
+      "fx": "ko-back-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "swordState": "drawn",
+      "loop": false,
+      "roll": [
+        0,
+        5
+      ],
+      "drift": [
+        6,
+        11
+      ]
+    },
+    "ko-front": {
+      "file": "ko-front.png",
+      "fx": "ko-front-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "swordState": "drawn",
+      "loop": false,
+      "roll": [
+        0,
+        5
+      ],
+      "drift": [
+        6,
+        11
+      ]
+    },
+    "draw": {
+      "file": "draw.png",
+      "fx": "draw-fx.png",
+      "frames": 6,
+      "cols": 6,
+      "swordState": "transition",
+      "loop": false,
+      "short": true
+    },
+    "sheathe": {
+      "file": "sheathe.png",
+      "fx": "sheathe-fx.png",
+      "frames": 6,
+      "cols": 6,
+      "swordState": "transition",
+      "loop": false,
+      "short": true
+    },
+    "ready": {
+      "file": "ready.png",
+      "fx": "ready-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "swordState": "drawn",
+      "loop": true,
+      "frameTicks": 4
+    },
+    "hurt-sheathed": {
+      "file": "hurt-sheathed.png",
+      "fx": "hurt-sheathed-fx.png",
+      "frames": 6,
+      "cols": 6,
+      "swordState": "sheathed",
+      "loop": false,
+      "short": true
+    },
+    "knockback-sheathed": {
+      "file": "knockback-sheathed.png",
+      "fx": "knockback-sheathed-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "swordState": "sheathed",
+      "loop": false
+    },
+    "ko-back-sheathed": {
+      "file": "ko-back-sheathed.png",
+      "fx": "ko-back-sheathed-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "swordState": "sheathed",
+      "loop": false,
+      "roll": [
+        0,
+        5
+      ],
+      "drift": [
+        6,
+        11
+      ]
+    },
+    "ko-front-sheathed": {
+      "file": "ko-front-sheathed.png",
+      "fx": "ko-front-sheathed-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "swordState": "sheathed",
+      "loop": false,
+      "roll": [
+        0,
+        5
+      ],
+      "drift": [
+        6,
+        11
+      ]
+    }
+  },
+  "designReference": "art-briefs/reina-forms/underwater-approved.webp",
+  "projectiles": {
+    "arrow": {
+      "file": "arrow.png",
+      "frames": 6,
+      "cols": 6,
+      "cell": [
+        192,
+        96
+      ],
+      "pivot": [
+        128,
+        48
+      ],
+      "frameTicks": 2,
+      "loop": true
+    },
+    "arrow-power": {
+      "file": "arrow-power.png",
+      "frames": 6,
+      "cols": 6,
+      "cell": [
+        192,
+        96
+      ],
+      "pivot": [
+        128,
+        48
+      ],
+      "frameTicks": 2,
+      "loop": true
+    },
+    "arrow-hit": {
+      "file": "arrow-hit.png",
+      "frames": 6,
+      "cols": 6,
+      "cell": [
+        128,
+        128
+      ],
+      "pivot": [
+        64,
+        64
+      ],
+      "frameTicks": 2,
+      "loop": false
+    }
+  }
+}

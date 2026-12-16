@@ -31,17 +31,54 @@ def check(manifest_path):
     path = Path(manifest_path)
     m = json.loads(path.read_text())
     cell_w, cell_h = m['cell']
-    baseline, center_x, idle_h = m['baseline'], m['centerX'], m.get('idleHeight')
+    centered = m.get('pivot') == 'center' or m.get('grounded') is False
+    baseline, center_x, idle_h = m.get('baseline', cell_h // 2), m.get('centerX', cell_w // 2), m.get('idleHeight')
     problems, idle_heights = [], []
     moves = []
     for name, move in m['moves'].items():
         need = MIN_SHORT if move.get('short') else MIN_FRAMES
         if move['frames'] < need:
             problems.append(f'{name}: {move["frames"]} drawings, needs at least {need}')
+        if 'fxPivot' in move:
+            pivot = move['fxPivot']
+            cell = move.get('fxCell', [cell_w, cell_h])
+            if not (move.get('fx') or move.get('fxPages')) or not isinstance(pivot, list) or len(pivot) != 2 or not isinstance(cell, list) or len(cell) != 2 or any(not isinstance(v, (int, float)) or not isinstance(size, (int, float)) or not 0 <= v < size for v, size in zip(pivot, cell)):
+                problems.append(f'{name}: fxPivot must be inside the effects cell')
+        if move.get('fx'):
+            fxmove = dict(move, _fx=True)
+            moves.append((name + ' effects', fxmove, path.parent / move['fx']))
+        if 'fxPages' in move:
+            pages = move['fxPages']
+            if move.get('fx') or not isinstance(pages, list) or not pages:
+                problems.append(f'{name}: use either a single fx sheet or nonempty fxPages')
+            else:
+                total = 0
+                for j, page in enumerate(pages):
+                    if not isinstance(page, dict) or not isinstance(page.get('frames'), int) or page['frames'] < 1 or not isinstance(page.get('cols'), int) or page['cols'] < 1 or not isinstance(page.get('file'), str) or not page['file']:
+                        problems.append(f'{name}: invalid effects page {j + 1}')
+                        continue
+                    total += page['frames']
+                    fxmove = dict(move, _fx=True, _fxpage=True, frames=page['frames'], cols=page['cols'])
+                    moves.append((f'{name} effects page {j + 1}', fxmove, path.parent / page['file']))
+                if total != move['frames']:
+                    problems.append(f'{name}: fxPages cover {total} drawings, expected {move["frames"]}')
         if move.get('paired') and '{form}' not in move['file']:
             problems.append(f'{name}: paired art needs one sheet per Reina form; name it like "{name}-{{form}}.png"')
         files = [move['file'].replace('{form}', f) for f in FORMS] if '{form}' in move['file'] else [move['file']]
         moves += [(name if len(files) == 1 else f'{name} ({f})', move, path.parent / f) for f in files]
+    # Independent projectile grids use their own cell and pivot, not the
+    # character's scale check or grounded baseline. Each is a short animation.
+    for name, move in m.get('projectiles', {}).items():
+        if move['frames'] < MIN_SHORT:
+            problems.append(f'{name}: {move["frames"]} drawings, needs at least {MIN_SHORT}')
+        cell = move.get('cell')
+        pivot = move.get('pivot')
+        if not isinstance(cell, list) or len(cell) != 2 or any(not isinstance(v, int) or v <= 0 for v in cell):
+            problems.append(f'{name}: projectile requires a positive [width, height] cell')
+            continue
+        if not isinstance(pivot, list) or len(pivot) != 2 or any(not isinstance(v, (int, float)) or not 0 <= v < size for v, size in zip(pivot, cell)):
+            problems.append(f'{name}: projectile pivot must be inside its own cell')
+        moves.append((name, dict(move, _projectile=True), path.parent / move['file']))
     for name, move, file in moves:
         if not file.exists():
             problems.append(f'{name}: {file.name} is missing')
@@ -50,30 +87,37 @@ def check(manifest_path):
         if img.mode != 'RGBA':
             problems.append(f'{name}: {file.name} must be RGBA with a transparent background (it is {img.mode})')
             img = img.convert('RGBA')
+        cw, ch = move['cell'] if move.get('_projectile') else move.get('fxCell', [cell_w, cell_h]) if move.get('_fx') else (cell_w, cell_h)
         frames, cols = move['frames'], move.get('cols', 6)
         rows = -(-frames // cols)
-        if img.size != (cols * cell_w, rows * cell_h):
-            problems.append(f'{name}: sheet is {img.size[0]}x{img.size[1]}, expected {cols * cell_w}x{rows * cell_h} '
-                            f'({cols} columns x {rows} rows of {cell_w}x{cell_h} cells)')
+        if move.get('_fxpage') and max(cols * cw, rows * ch) > 4096:
+            problems.append(f'{name}: effects texture exceeds 4096px')
+        if img.size != (cols * cw, rows * ch):
+            problems.append(f'{name}: sheet is {img.size[0]}x{img.size[1]}, expected {cols * cw}x{rows * ch} '
+                            f'({cols} columns x {rows} rows of {cw}x{ch} cells)')
             continue
         airborne = set(move.get('airborne', []))
-        for i, cell in cell_boxes(img, cell_w, cell_h, cols, frames):
+        for i, cell in cell_boxes(img, cw, ch, cols, frames):
             alpha = cell.getchannel('A').point(lambda a: 255 if a > ALPHA else 0)
             box = alpha.getbbox()
             if not box:
+                if move.get('_fx'):
+                    continue
                 problems.append(f'{name} frame {i}: empty cell')
                 continue
             x0, y0, x1, y1 = box
-            if x0 < EDGE_MARGIN or y0 < EDGE_MARGIN or x1 > cell_w - EDGE_MARGIN or y1 > cell_h - EDGE_MARGIN:
+            if x0 < EDGE_MARGIN or y0 < EDGE_MARGIN or x1 > cw - EDGE_MARGIN or y1 > ch - EDGE_MARGIN:
                 problems.append(f'{name} frame {i}: art touches the cell edge {box}; keep {EDGE_MARGIN}px clear')
-            if i not in airborne and abs(y1 - baseline) > FOOT_TOLERANCE:
+            if move.get('_fx') or move.get('_projectile'):
+                continue
+            if not centered and i not in airborne and abs(y1 - baseline) > FOOT_TOLERANCE:
                 problems.append(f'{name} frame {i}: lowest point is y={y1}, baseline is {baseline} '
                                 f'(feet must sit on the baseline, or list the frame as airborne)')
-            if i in airborne and y1 > baseline + FOOT_TOLERANCE:
+            if not centered and i in airborne and y1 > baseline + FOOT_TOLERANCE:
                 problems.append(f'{name} frame {i}: airborne frame drops below the baseline')
-            if not move.get('shifts') and abs((x0 + x1) / 2 - center_x) > cell_w * .2:
+            if not centered and not move.get('shifts') and abs((x0 + x1) / 2 - center_x) > cell_w * .2:
                 problems.append(f'{name} frame {i}: body centre x={(x0 + x1) / 2:.0f} is far from centreX {center_x}')
-            if name in ('idle', 'walk') and not move.get('paired'):
+            if not centered and name in ('idle', 'walk') and not move.get('paired'):
                 idle_heights.append(y1 - y0)
         corner = img.getpixel((0, 0))
         if corner[3] > ALPHA:

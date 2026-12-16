@@ -2,7 +2,7 @@
 
 ## Overview
 
-When Reina dives into deep water she shifts into her **underwater form**: the look in the concept art (`art-briefs/reina-forms/underwater.png`), a dark, sleeveless bodysuit with cherry-blossom patterns, swim fins on her boots, the wrist launcher on her left forearm, and a scabbard on her left hip that holds the sword while she swims.
+When Reina dives into deep water she shifts into her **underwater form**: the look in the concept art (`art-briefs/reina-forms/underwater-approved.webp`), a dark, sleeveless bodysuit with cherry-blossom patterns, swim fins on her boots, the wrist launcher on her left forearm, and a scabbard on her left hip that holds the sword while she swims.
 
 A thin, shimmering skin of air wraps her whole body and everything she holds. It isn't a hard bubble: it clings to her like a second skin and flows along her sword, her ponytail and her legs, so nothing ever cuts through it. When she swings, the skin stretches along the blade and ripples back. Each arrow leaves wrapped in its own little skin of air.
 
@@ -110,7 +110,7 @@ To keep it dangerous:
 
 ## Art instructions for the art AI
 
-Read `AGENTS.md`, `ART-PIPELINE.md` and `art-briefs/reina.md` first; everything there applies here too (cells, scale, 12 drawings per move, the sword in her right hand, the wrist launcher on her left forearm, never a bow). Use `art-briefs/reina-forms/underwater.png` for her underwater look. Do one group per session, check it, commit it and stop.
+Read `AGENTS.md`, `ART-PIPELINE.md` and `art-briefs/reina.md` first; everything there applies here too (cells, scale, 12 drawings per move, the sword in her right hand, the wrist launcher on her left forearm, never a bow). Use `art-briefs/reina-forms/underwater-approved.webp` for her underwater look. Do one group per session, check it, commit it and stop.
 
 **Where the files go:** `dist/assets/reina/underwater/`, with a `manifest.json` like the other forms. Cell 448×448, idle height 216, same scale as on land.
 
