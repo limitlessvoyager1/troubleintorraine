@@ -72,7 +72,7 @@ Underwater, the enemies are at home and Reina isn't. She should feel slightly ou
 
 **Her disadvantages:**
 
-- She swims at about 60% of her land walking speed and turns slowly. Enemies swim up to twice as fast.
+- She swims at about her land walking speed, slower than everything that lives there, and turns slowly. Enemies swim up to twice as fast.
 - Every sword move fights the water: slower windups, no early cancels, and a little drift after each swing.
 - No elemental powers, so no freezing, burning or shocking her way out of trouble.
 - Arrows travel only half as far and slow down in the water.
@@ -223,12 +223,46 @@ Use a breaststroke pull with a dolphin kick: both arms pull together and both le
 5. **Remove the extra bob.** The painter adds a sine bob (`Math.sin(t*.1)*2`) to every pose. Keep it for the idle and ready poses only; while swimming the drawings already carry the motion.
 6. **Tests and check.** Add tests for the distance-driven cycle, the minimum hold, the speed pulse, the eased turn and the transitions. Then record Sunmirror Lake again at 60 frames per second and compare it with the old video before committing.
 
+## Fixes from the second swim video
+
+The stroke is much better. Three things are left: she turns like a flat board, she swims too slowly, and she shakes when idle.
+
+### She turns like a flat board
+
+Her swim drawings are a straight plank from her hands to her fins, and when she changes direction the game rotates that whole plank. Diving down or climbing up, she tips over stiffly with no bend at the hips, and her head doesn’t lead. A swimmer’s head and arms turn first, the body curves at the waist, and the legs follow along the curve.
+
+**Art (new sheets, 12 drawings each, plus effects):**
+
+- `swim-up` and `swim-down`: the same breaststroke cycle drawn at about 45° up and 45° down, with her body following a slight curve rather than a straight line.
+- `bend-up` and `bend-down` (6 drawings each): turning from level to 45°. Her head and arms tip into the new direction first, her waist bends, then her legs and fins swing into line behind her. Draw the reverse by playing them backwards.
+- `turn` (12): reversing direction. She tucks her knees, rolls through a three-quarter front view (we see her face and chest), and pushes off the other way with a kick. Drawn turning from facing right to facing left; the game mirrors it for the other way.
+- **A body wave in every swim cycle.** Add a gentle wave through her body on each kick: her hips rise a little and her legs and fins follow, so she’s never a rigid line, while her overall body stays level.
+
+**Game:**
+
+1. Pick the swim sheet from her direction (`swim`, `swim-up` or `swim-down`) and play the bend sheets when she moves between them. Rotate the drawing only up to ±15° to cover the angles in between.
+2. Rotate around her chest, not her waist, so her head leads and her legs trail.
+3. When she reverses left or right, play `turn` instead of mirroring or squashing the sprite; her speed eases through zero during the turn.
+
+### She swims too slowly
+
+Raise her swimming speed from 1.26 to about 2.0 pixels a frame (about her land walking speed), and the stroke impulse from 5.6 to about 7, keeping the surge as it is. The swim cycle follows distance, so the strokes speed up with her. Raise the water enemies’ speeds by the same proportion, so they stay faster than her as the design says, and update the move list and Balance numbers to match.
+
+### She shakes when idle
+
+- **Too fast.** The idle plays its 12 drawings at 2 frames each, a full loop every 0.4 seconds. Hold each drawing for about 8 frames, so one slow bob takes about 1.6 seconds. Do the same for `ready`, and check every other looping sheet for the 2-frame default.
+- **Drawings out of line.** Her head, shoulders and feet shift by several pixels between drawings. Redraw `idle` (and `ready`) so her waist stays on the centre point and she rises and sinks by no more than 4 pixels over the loop, following a smooth curve. Check it with an onion-skin sheet.
+- **Popping bubble.** A bubble appears and disappears in some idle drawings. Take bubbles out of her drawings and draw them in the effects sheet, rising steadily.
+- **One bob only.** Use either the bob drawn into the sheet or the painter’s sine bob, not both.
+
+**Check:** add tests for the hold times, the speed and the turn and bend sheets, then record Sunmirror Lake at 60 frames per second again and compare.
+
 ## Game instructions for the coding AI
 
 Read `AGENTS.md` first. Work on a branch, edit `dist/index.html` only with targeted replacements, and run `node --test tests/*.test.cjs` before every commit. Build the game side first; it should work with placeholder art (her current sprites, tinted blue, with simple drawn effects) until the underwater sheets exist, then switch to them automatically. Put every timing, speed and strength in one `UNDERWATER` object so it's easy to tune.
 
 1. **Water zones.** Let a level mark areas as deep water (`water:{x0,x1,surface,floor}`). When Reina's head goes below the surface she enters the underwater form; when it comes back above, she leaves it. Levels with no water zones are unaffected.
-2. **Swimming.** The d-pad moves her in eight directions with momentum: about 60% of her land walking speed, slow acceleration and a gentle drift when nothing is held. No gravity. Tapping jump is a stroke, an impulse in the held direction (forward if none). Holding jump charges a surge for about 20 frames and releases into a glide of about half the screen, during which she can't attack until it slows. Holding up and tapping jump at the surface climbs her out.
+2. **Swimming.** The d-pad moves her in eight directions with momentum: about her land walking speed (2.0 pixels a frame), slow acceleration and a gentle drift when nothing is held. No gravity. Tapping jump is a stroke, an impulse in the held direction (forward if none). Holding jump charges a surge for about 20 frames and releases into a glide of about half the screen, during which she can't attack until it slows. Holding up and tapping jump at the surface climbs her out.
 3. **Gems.** On entering, pause the active gem's timer and switch to the underwater moveset; on leaving, resume it. Block gem activation and fusions underwater.
 4. **Moves.** Add every move in the move list with its timing: the combo, Rising Current (forward, forward + attack, launching and stunning the enemy), the water palm (knockback and a short stun), arrows and powered arrows, the dart and the sway (each with its invulnerability window), Hurricane Spin (pulling enemies within range toward her before hitting) and Aqua Twister (holding enemies in its path and breaking walls marked `cracked`).
 5. **Water resistance.** Sword moves can't be cancelled until their recovery starts. Heavy swings move her forward a little and she drifts back during recovery. The palm and arrows can be cancelled into a dodge.
