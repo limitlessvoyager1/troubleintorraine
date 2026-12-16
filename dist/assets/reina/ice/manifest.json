@@ -109,6 +109,217 @@
         4,
         9
       ]
+    },
+    "charge": {
+      "file": "charge.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "fx": "charge-fx.png"
+    },
+    "slash": {
+      "file": "slash.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        9
+      ],
+      "recover": [
+        10,
+        11
+      ],
+      "hit": 7,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fx": "slash-fx.png"
+    },
+    "drop": {
+      "file": "drop.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 5,
+      "airborne": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "drop-kip": {
+      "file": "drop-kip.png",
+      "frames": 6,
+      "cols": 6,
+      "short": true,
+      "airborne": [
+        3
+      ]
+    },
+    "dodge": {
+      "file": "dodge.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        2
+      ],
+      "active": [
+        3,
+        8
+      ],
+      "recover": [
+        9,
+        11
+      ],
+      "loop": [
+        3,
+        8
+      ],
+      "fx": "dodge-fx.png"
+    },
+    "dragon": {
+      "file": "dragon.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        8
+      ],
+      "recover": [
+        9,
+        11
+      ],
+      "fx": "dragon-fx.png"
+    },
+    "hyper": {
+      "file": "hyper.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        2
+      ],
+      "active": [
+        3,
+        9
+      ],
+      "recover": [
+        10,
+        11
+      ],
+      "hit": 4,
+      "loop": [
+        3,
+        9
+      ],
+      "fx": "hyper-fx.png"
+    },
+    "spin": {
+      "file": "spin.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 5,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fx": "spin-fx.png"
+    },
+    "shot": {
+      "file": "shot.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6
+    },
+    "power": {
+      "file": "power.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "loop": [
+        3,
+        5
+      ]
     }
   },
   "wristLauncher": true
