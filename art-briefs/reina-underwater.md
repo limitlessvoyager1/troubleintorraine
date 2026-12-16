@@ -117,7 +117,16 @@ Read `AGENTS.md`, `ART-PIPELINE.md` and `art-briefs/reina.md` first; everything 
 **Drawing her underwater:**
 
 - **No floor.** She floats, so instead of a baseline every drawing is centred on her waist at the middle of the cell (224, 224). Set `"pivot": "center"` and `"grounded": false` in the manifest.
-- **The air skin.** On every drawing: a thin, clear, slightly iridescent film a few pixels outside her outline, around her body, hair, sword and fins. It stretches along the blade when she swings, bulges where the blade presses into the water and ripples where it bends. Keep it subtle so it never hides her silhouette.
+- **The air skin follows her shape in every drawing.** It's a thin, clear, slightly iridescent film that hugs her outline at an even gap of about 4–6 pixels at sprite size, drawn in her own sheet (not the effects sheet) so it always lines up with her. Keep it subtle so it never hides her silhouette. Check every drawing against these points:
+  - **It's redrawn for each pose.** It takes the shape of her pose in that drawing, not a shape copied from the idle or the concept art, and never a round bubble or a blob around her.
+  - **It wraps each part separately.** Each arm, leg, fin and strand of her ponytail has its own skin, and the gaps between her arms, legs and body stay open, with water showing through them.
+  - **It wraps what she carries.** The scabbard, the launcher and, when the sword is out, the whole blade, guard and grip in her hand. When the sword is sheathed, only the hilt sticking out of the scabbard is wrapped.
+  - **It moves with her.** From one drawing to the next it keeps the same gap and follows every bend, kick and turn. On fast moves (the stroke, the surge, the dart, every swing) it may trail a little behind the moving limb or blade for one or two drawings and stretch thin, then catch up; it never stays where her body was.
+  - **It reacts to the water.** It stretches along the blade during a swing, bulges and ripples where the blade or her palm pushes into the water, and wraps the spinning blade and her turning body during Hurricane Spin.
+  - **It reacts to hits.** It dents inward where she's struck, then bursts into bubbles at that spot. When she's knocked out it flickers and dims, but still follows her limp shape.
+  - **It never cuts or breaks** where the sword or arrows pass, except for the bursts when she's hit and when she surfaces.
+
+  Before committing any group, play each move's drawings in order and check that the skin follows her the whole way, with no drawing where it lags, keeps an old shape or swallows her limbs.
 - **Water resistance.** Show the effort in every sword move: a long pull back before the swing, her body leaning into it, her free arm and fins bracing, and the blade slowed at the start of the arc and fastest in the middle. Space the drawings so the windup reads as heavy.
 - **Hair and fins.** Her ponytail floats and trails behind her movement, slowly. Her fins flex on every kick.
 - **Faces.** Determined in attacks, a grimace on hits, and limp and hurt when knocked out.
