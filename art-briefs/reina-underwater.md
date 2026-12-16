@@ -2,7 +2,7 @@
 
 ## Overview
 
-When Reina dives into deep water she shifts into her **underwater form**: the look in the concept art (`art-briefs/reina-forms/underwater-approved.webp`), a dark, sleeveless bodysuit with cherry-blossom patterns, swim fins on her boots, the wrist launcher on her left forearm, and a scabbard on her left hip that holds the sword while she swims.
+When Reina dives into deep water she shifts into her **underwater form**: the look in the concept art (`art-briefs/reina-forms/underwater.png`), a dark, sleeveless bodysuit with cherry-blossom patterns, swim fins on her boots, the wrist launcher on her left forearm, and a scabbard on her left hip that holds the sword while she swims.
 
 A thin, shimmering skin of air wraps her whole body and everything she holds. It isn't a hard bubble: it clings to her like a second skin and flows along her sword, her ponytail and her legs, so nothing ever cuts through it. When she swings, the skin stretches along the blade and ripples back. Each arrow leaves wrapped in its own little skin of air.
 
@@ -110,7 +110,7 @@ To keep it dangerous:
 
 ## Art instructions for the art AI
 
-Read `AGENTS.md`, `ART-PIPELINE.md` and `art-briefs/reina.md` first; everything there applies here too (cells, scale, 12 drawings per move, the sword in her right hand, the wrist launcher on her left forearm, never a bow). Use `art-briefs/reina-forms/underwater-approved.webp` for her underwater look. Do one group per session, check it, commit it and stop.
+Read `AGENTS.md`, `ART-PIPELINE.md` and `art-briefs/reina.md` first; everything there applies here too (cells, scale, 12 drawings per move, the sword in her right hand, the wrist launcher on her left forearm, never a bow). Use `art-briefs/reina-forms/underwater.png` for her underwater look. Do one group per session, check it, commit it and stop.
 
 **Where the files go:** `dist/assets/reina/underwater/`, with a `manifest.json` like the other forms. Cell 448×448, idle height 216, same scale as on land.
 
@@ -176,6 +176,52 @@ Some underwater drawings show her hand as a clenched fist pasted on top of the h
 5. Run `python3 tools/check-sprite-sheet.py` on the manifest and make the zoomed review sheets again to confirm the fix. Commit as `Reina underwater art: fix sword grip (<sheets>)` and list the fixed drawings in the commit message.
 
 After this fix, check her grip the same way before committing any new group.
+
+## Fixes from the Sunmirror Lake swim video
+
+The swim recorded in Sunmirror Lake (Sunlit Shallows, Underwater Meadow, Sunken Ruins) isn’t smooth, and she doesn’t swim like a swimmer. Fix the art first, then the timing. Do it in two sessions: art in the first, game code in the second.
+
+### What’s wrong
+
+- **She flies instead of swimming.** In `swim.png` one arm stays stretched forward like a flying superhero while the other swings back and forth like a wing. Her arms never pull through the water together.
+- **Her legs run.** Her knees bend one at a time, like running or pedalling, instead of kicking from the hips with the fins together.
+- **Her body jumps between drawings.** Her angle changes by up to about 25° from one drawing to the next (nose up, then level, then up again), her size and head height shift, and the scabbard swings to different angles. Played in a loop it flickers.
+- **The cycle is far too fast.** The game plays the 12 swim drawings at 2 frames each, so a full cycle lasts 0.4 seconds whatever her speed. She flutters instead of gliding.
+- **The surge pops.** She jumps from swimming into a tight cannonball curl, then straight into a stretched glide with nothing in between. The glide drawings have a dark outline, no air skin and a different drawing style from the rest, and the burst of water floats apart from her fins.
+- **Swim and idle snap.** She flips from horizontal to upright (and back) in a single frame when she stops or starts swimming, and on diving in she goes from upright straight to horizontal.
+- **The air skin is a thick white outline** in the swim drawings, like a sticker, thicker in some drawings than others, and in places it fills the gap between her legs.
+
+### The swim stroke to draw
+
+Use a breaststroke pull with a dolphin kick: both arms pull together and both legs kick together, so it reads clearly from the side and suits the fins. Keep her body level (no more than 3–4° of change across the cycle), the same size in every drawing, her waist on the centre point and the scabbard flat against her left thigh. Her ponytail trails one or two drawings behind her body.
+
+| Drawings | What happens |
+| --- | --- |
+| 0–1 | Glide: body straight and level, both arms stretched forward together with hands close, legs together and fins pointed back. |
+| 2–4 | Pull: both arms sweep outward and back in a wide arc to beside her chest, palms pushing against the water; her chest lifts slightly. |
+| 5–6 | Finish: hands sweep in under her chest toward her hips; she surges forward; her knees start to bend, both together. |
+| 7–8 | Recover: hands slide forward close under her chest; knees bend and both fins rise together. |
+| 9–10 | Kick: both legs whip back together from the hips, fins flicking, as her arms shoot forward. |
+| 11 | Streamline, leading straight back into drawing 0. |
+
+**Stroke (tap jump):** one stronger version of the same cycle in 12 drawings, starting from drawing 0’s glide and ending in it, with a bigger pull and kick.
+
+**Surge (hold jump):** no cannonball. 0–5, the charge loop: she coils while staying mostly level, drawing her arms back to her chest and bending her knees, with water gathering around her. 6–7, the release: a big double kick as her arms thrust forward. 8–11, the glide: a long, tight streamline easing into swim drawing 0. Draw the glide in the same style as every other sheet, with the air skin, and draw the burst of water coming off her fins.
+
+**New transitions:** `swim-to-idle` and `idle-to-swim`, 6 drawings each, turning her between level and upright through the in-between angles. Make `enter` end on swim drawing 0 (or idle drawing 0 when she’s not moving), not on an upright land pose.
+
+**Air skin:** a thin, translucent film at an even 4–6 pixel gap, the same width in every drawing, with water showing between her arms, legs and body.
+
+**Checks before committing:** make an onion-skin sheet for each move (every drawing laid over the one before at the same centre point) and confirm her body stays level, the same size and smoothly spaced. Then play each sheet in a loop at game speed and look for any drawing that jumps.
+
+### Game fixes (reina-underwater.js)
+
+1. **Swim speed drives the cycle.** Step the swim drawings by distance travelled, not by the clock: one full cycle for about every 100 pixels she moves, and never faster than 4 frames per drawing. When she slows to a stop, finish the current stroke into the glide before going to idle.
+2. **Pulse her speed with the stroke.** Push her forward during the pull and the kick (drawings 2–6 and 9–10) and let her coast during the glide and recovery, so the movement matches the drawings. Keep the same average speed as now.
+3. **Turn smoothly.** Ease her body angle toward her swimming direction a little each frame (about 15% of the remaining turn, up to 35° up or down) instead of snapping, and flip left and right with a short turn rather than an instant mirror.
+4. **Use the transitions.** Play `swim-to-idle` and `idle-to-swim` when she stops and starts; start a stroke or surge from the glide drawing so it doesn’t reset mid-cycle; after the surge glide, continue at swim drawing 0.
+5. **Remove the extra bob.** The painter adds a sine bob (`Math.sin(t*.1)*2`) to every pose. Keep it for the idle and ready poses only; while swimming the drawings already carry the motion.
+6. **Tests and check.** Add tests for the distance-driven cycle, the minimum hold, the speed pulse, the eased turn and the transitions. Then record Sunmirror Lake again at 60 frames per second and compare it with the old video before committing.
 
 ## Game instructions for the coding AI
 
