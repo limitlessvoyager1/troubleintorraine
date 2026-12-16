@@ -111,6 +111,7 @@ Read `AGENTS.md`, `ART-PIPELINE.md` and `art-briefs/reina.md` first; everything 
 - **Hair and fins.** Her ponytail floats and trails behind her movement, slowly. Her fins flex on every kick.
 - **Faces.** Determined in attacks, a grimace on hits, and limp and hurt when knocked out.
 - **Facing right.** The game mirrors her for the left and rotates the dart for other directions.
+- **Her grip on the sword.** Follow the grip rule under "Fixing the sword grip" below in every drawing where she holds the sword.
 
 **Effects:** every sheet has a matching effects sheet (`<name>-fx.png`) with the same number of drawings, drawn on top of her in the game. That keeps her drawings clean and lets the effects glow and spread. Make them look powerful: layers of churning water, wakes, spirals, bursts of bubbles of different sizes, foam, light streaks and glints, in blues, teals and white, with the brightest flash on the drawing where the hit lands. An effects sheet can use bigger cells than hers when an effect spreads far (set `fxCell` for that move in the manifest), keeping her centre at the same spot. The Effects column of the move list says what each move's effects should show.
 
@@ -130,6 +131,29 @@ Read `AGENTS.md`, `ART-PIPELINE.md` and `art-briefs/reina.md` first; everything 
 | U10 | `hurt`, `knockback`, `ko-back`, `ko-front` | 42 + 42 | Hurt (6): struck, grimacing; effects: bubbles bursting from the skin. Knockback (12): tumbling backward and recovering, still wincing. Knocked out (12 each): going limp and rolling onto her back (`ko-back`) or her front (`ko-front`), then drifting with arms and hair floating, the sword loose in her hand and her face showing she's hurt; effects: a few last bubbles rising and the skin flickering and dimming. |
 
 That's 10 groups and 570 drawings: 276 of Reina, 276 of effects and 18 of arrows. Commit each group as `Reina underwater art U1: …` and so on.
+
+### Fixing the sword grip
+
+Some underwater drawings show her hand as a clenched fist pasted on top of the hilt: the knuckles face the viewer, no fingers wrap around the grip, and the hilt seems to run straight through the back of her hand. The hand is also paler than her arm, and a gold ring has appeared at the top of the hilt. Fix every drawing like this.
+
+**How she should hold it:**
+
+- **One-handed, fingers wrapped around the grip.** Her four fingers curl around the grip from one side and her thumb wraps around from the other, resting over her index and middle fingers. The grip disappears into her closed hand.
+- **Where the grip enters and leaves her hand.** The grip comes out between her thumb and index finger, next to the guard, and out again below her little finger, where a short end of the black-and-pink wrapped grip shows. It never runs across the back of her hand or her knuckles.
+- **Her hand sits just below the guard,** her index finger close to it. It doesn't slide up and down the grip from drawing to drawing.
+- **The wrist and the blade line up.** The back of her hand faces the same way as the outside of her forearm, and her knuckles run roughly along the blade's edge. When the blade tilts, her wrist bends with it; the hand doesn't stay facing the viewer while the sword turns.
+- **Her own hand.** The same skin tone and lighting as her arm, joined to her wrist below the bracer, and the same size as her other hand.
+- **The sword as in the concept art.** A black grip wrapped with pink diamonds, a round gold guard and a plain end. No ring or loop at the top of the hilt, and the same length in every drawing.
+
+**How to fix it:**
+
+1. Check every underwater sheet she holds the sword in. For each sheet, make a zoomed review sheet of her sword hand in all of its drawings, numbered, and look at each one.
+2. List each drawing that breaks any point above, with the sheet and drawing number.
+3. Redraw only her hand, the grip and the guard in those drawings. Keep her body, the blade's angle and position, the air skin and the timing as they are.
+4. Check all the drawings of the move together: her hand should stay in the same place on the grip, the grip the same length, and the hand turning smoothly with the blade.
+5. Run `python3 tools/check-sprite-sheet.py` on the manifest and make the zoomed review sheets again to confirm the fix. Commit as `Reina underwater art: fix sword grip (<sheets>)` and list the fixed drawings in the commit message.
+
+After this fix, check her grip the same way before committing any new group.
 
 ## Game instructions for the coding AI
 
