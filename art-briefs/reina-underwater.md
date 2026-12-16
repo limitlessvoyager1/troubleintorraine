@@ -2,7 +2,7 @@
 
 ## Overview
 
-When Reina dives into deep water she shifts into her **underwater form**: the look in the concept art (`art-briefs/reina-forms/underwater.png`), a dark, sleeveless bodysuit with cherry-blossom patterns, swim fins on her boots, the wrist launcher on her left forearm and the sword in her right hand.
+When Reina dives into deep water she shifts into her **underwater form**: the look in the concept art (`art-briefs/reina-forms/underwater.png`), a dark, sleeveless bodysuit with cherry-blossom patterns, swim fins on her boots, the wrist launcher on her left forearm, and a scabbard on her left hip that holds the sword while she swims.
 
 A thin, shimmering skin of air wraps her whole body and everything she holds. It isn't a hard bubble: it clings to her like a second skin and flows along her sword, her ponytail and her legs, so nothing ever cuts through it. When she swings, the skin stretches along the blade and ripples back. Each arrow leaves wrapped in its own little skin of air.
 
@@ -21,6 +21,17 @@ A thin, shimmering skin of air wraps her whole body and everything she holds. It
 - **Hold jump:** a surge. She draws her body in, then releases into a long, fast glide of about half the screen. It takes about 20 frames to build up and she can't attack until the glide slows, so it's for crossing open water, not for escaping an attack.
 - **At the surface:** holding up and tapping jump climbs her out of the water.
 - **Idle:** with nothing pressed she floats upright with the sword in her right hand, bobbing gently. Every move starts from and returns to this pose.
+
+### Sword sheathed while swimming
+
+She swims with both arms, so the sword goes into the scabbard on her left hip whenever she's swimming, and comes out only to attack.
+
+- **Sheathed** while she swims with the d-pad, strokes, surges, dives in and surfaces. Both arms are free: they pull through the water on each kick and reach forward in the surge.
+- **Drawing to attack.** When a sword move is pressed with the sword sheathed, she draws it as part of the move's windup (a quick 6-frame draw with a flash of light along the blade), then the attack plays. That makes the first swing a little slower, which fits the water's resistance: the player is better off drawing before an enemy closes in.
+- **Sheathing.** After a sword move she keeps the sword out. As soon as she starts swimming again (d-pad held, a stroke or a surge), she slides it back into the scabbard in 6 frames while she starts to move.
+- **Moves that don't need the sword.** The water palm uses her left hand and arrows use the launcher, so neither draws the sword. With the sword sheathed, both work at once.
+- **Dodges and getting hurt.** These play in whichever state she's in, so each has a sheathed version.
+- **Idle.** Floating upright with the sword in her right hand, as before. When she stops swimming, she stays sheathed and floats upright with both arms free (a sheathed idle) until she attacks; after an attack, she idles with the sword in hand.
 
 ### Water resistance
 
@@ -112,6 +123,7 @@ Read `AGENTS.md`, `ART-PIPELINE.md` and `art-briefs/reina.md` first; everything 
 - **Faces.** Determined in attacks, a grimace on hits, and limp and hurt when knocked out.
 - **Facing right.** The game mirrors her for the left and rotates the dart for other directions.
 - **Her grip on the sword.** Follow the grip rule under "Fixing the sword grip" below in every drawing where she holds the sword.
+- **The scabbard.** On her left hip in every underwater drawing, like the dark scabbard at her waist in the concept art: black lacquer matching the hilt, gold fittings matching the guard and a pink cord wound in diamonds. It's strapped to her belt angled back and down, lying flat against her thigh so it never gets in the way of her kicks, and it's inside the air skin. When the sword is sheathed, only the hilt and guard show above its mouth; when the sword is out, the scabbard is empty.
 
 **Effects:** every sheet has a matching effects sheet (`<name>-fx.png`) with the same number of drawings, drawn on top of her in the game. That keeps her drawings clean and lets the effects glow and spread. Make them look powerful: layers of churning water, wakes, spirals, bursts of bubbles of different sizes, foam, light streaks and glints, in blues, teals and white, with the brightest flash on the drawing where the hit lands. An effects sheet can use bigger cells than hers when an effect spreads far (set `fxCell` for that move in the manifest), keeping her centre at the same spot. The Effects column of the move list says what each move's effects should show.
 
@@ -119,9 +131,9 @@ Read `AGENTS.md`, `ART-PIPELINE.md` and `art-briefs/reina.md` first; everything 
 
 | Group | Sheets | Drawings (her + effects) | What to draw |
 | --- | --- | --- | --- |
-| U1 | `tread`, `swim` | 24 + 24 | Idle: floating upright with the sword in her right hand, bobbing gently with slow fin kicks, her free left arm sculling and her ponytail drifting; effects: a few rising bubbles. Swim: horizontal like the concept art, one full kick cycle; effects: a soft wake and bubbles from her fins. |
-| U2 | `stroke`, `surge` | 24 + 24 | Stroke: one strong fin kick, body stretching forward; effects: a burst of bubbles behind her. Surge: 0–5 drawing her body in (a loop held while charging), 6–7 the release, 8–11 the long glide with arms forward and hair streaming; effects: water gathering around her, then a big burst and a long trailing wake. |
-| U3 | `enter`, `exit` | 24 + 24 | Enter: the air skin spreading over her from head to toe as she dives in; effects: a splash and a rush of bubbles. Exit: the skin bursting as she surfaces; effects: a spray of bubbles and droplets. |
+| U1 | `tread`, `swim` | 24 + 24 | Idle: floating upright with the sword in her right hand, bobbing gently with slow fin kicks, her free left arm sculling and her ponytail drifting; effects: a few rising bubbles. Swim (sword sheathed): horizontal like the concept art, one full kick cycle, both arms pulling through the water; effects: a soft wake and bubbles from her fins and hands. |
+| U2 | `stroke`, `surge` | 24 + 24 | Stroke (sword sheathed): one strong fin kick with both arms sweeping back, body stretching forward; effects: a burst of bubbles behind her. Surge (sword sheathed): 0–5 drawing her body in (a loop held while charging), 6–7 the release, 8–11 the long glide with arms forward and hair streaming; effects: water gathering around her, then a big burst and a long trailing wake. |
+| U3 | `enter`, `exit` | 24 + 24 | Enter and exit with the sword sheathed. Enter: the air skin spreading over her from head to toe as she dives in; effects: a splash and a rush of bubbles. Exit: the skin bursting as she surfaces; effects: a spray of bubbles and droplets. |
 | U4 | `combo` | 36 + 36 | Three heavy slashes of 12 drawings each, with the long windups and the skin stretching along the blade; effects: a curved wake and bubble ribbon along each slash and a glint on contact. |
 | U5 | `rising`, `palm` | 24 + 24 | Rising Current: 0–5 dropping the blade low and pulling back, 6–7 the one-handed rising slice, 8–11 holding high and recovering; effects (tall cells, 448×896): a spiralling column of water erupting along the arc with a flash at the top. Palm: 0–5 drawing back with water gathering in her open left palm, 6–7 the thrust, 8–11 recovering; effects (wide cells, 896×448): a glowing spiral in her palm, then a flash, a ring-shaped shockwave and a big spray of droplets and foam. |
 | U6 | `shot`, `power`, arrows | 24 + 24, plus 18 | Shot and powered shot: raising her left forearm and firing the launcher, a small recoil; for the powered shot, 3–5 is a loop with water swirling and glowing at her wrist. Arrows, in their own sheets: `arrow.png` (6, the mini arrow in its skin of air with a thin bubble trail, looping), `arrow-power.png` (6, the bigger arrow with a spiralling bubble trail, looping) and `arrow-hit.png` (6, the skin bursting into bubbles with a flash and a ring). |
@@ -129,8 +141,9 @@ Read `AGENTS.md`, `ART-PIPELINE.md` and `art-briefs/reina.md` first; everything 
 | U8 | `spin` | 36 + 36 | 0–7 windup (pulling the sword back, coiling against the water), 8–23 the spin as a loop, 24–35 slowing down and settling back into the idle; effects (896×896 cells): a whirlpool of rushing rings, a funnel of bubbles and streaks of light from the blade, growing in the windup and fading in the slowdown. |
 | U9 | `twister` | 24 + 24 | 0–7 drawing back, 8–11 the thrust, 12–23 holding it and recovering; effects (896×448 cells): a spinning tunnel of water half the screen long with glowing edges, churning bubbles and a shockwave at the blade's tip. |
 | U10 | `hurt`, `knockback`, `ko-back`, `ko-front` | 42 + 42 | Hurt (6): struck, grimacing; effects: bubbles bursting from the skin. Knockback (12): tumbling backward and recovering, still wincing. Knocked out (12 each): going limp and rolling onto her back (`ko-back`) or her front (`ko-front`), then drifting with arms and hair floating, the sword loose in her hand and her face showing she's hurt; effects: a few last bubbles rising and the skin flickering and dimming. |
+| U11 | draw, sheathe, and the sheathed versions: tread-sheathed, dart-sheathed, sway-sheathed, hurt-sheathed, knockback-sheathed, ko-back-sheathed, ko-front-sheathed | 84 + 84 | Draw (6): her right hand going to the hilt at her left hip and pulling the sword out into her ready grip; effects: a flash of light running along the blade and a swirl of bubbles. Sheathe (6): sliding the sword back into the scabbard as her arms return to swimming; effects: a small puff of bubbles at the scabbard's mouth. The sheathed versions match the sword-out sheets drawing for drawing (tread 12, floating upright with both arms sculling; dart 12, sway 6, hurt 6, knockback 12, each knockout 12), with the sword in the scabbard and both hands empty. |
 
-That's 10 groups and 570 drawings: 276 of Reina, 276 of effects and 18 of arrows. Commit each group as `Reina underwater art U1: …` and so on.
+That's 11 groups and 738 drawings: 360 of Reina, 360 of effects and 18 of arrows. If U1–U3 were already drawn with the sword in her hand, redraw them with it sheathed. Commit each group as `Reina underwater art U1: …` and so on.
 
 ### Fixing the sword grip
 
@@ -166,11 +179,12 @@ Read `AGENTS.md` first. Work on a branch, edit `dist/index.html` only with targe
 5. **Water resistance.** Sword moves can't be cancelled until their recovery starts. Heavy swings move her forward a little and she drifts back during recovery. The palm and arrows can be cancelled into a dodge.
 6. **Arrows.** Underwater arrows travel half as far and slow down; the powered arrow pierces one enemy. Draw them with the arrow sheets, and play `arrow-hit` where they land.
 7. **Effects.** Draw each move's `-fx` sheet on top of her, frame for frame, using its own `fxCell` when the manifest sets one. Add a brief white flash and a small screen shake when the palm, Rising Current and the last hit of Hurricane Spin connect.
-8. **Getting hurt and knocked out.** Hits use `hurt` and `knockback`. When she's knocked out underwater, play `ko-back` if the blow came from in front of her and `ko-front` if it came from behind, let her drift limply, fade the screen to black over about 1.5 seconds, then send her back to the last checkpoint the way the game does on land.
-9. **Enemies.** Give water enemies a swimming speed up to twice hers, and let them approach from above and below.
-10. **Art hook.** When `dist/assets/reina/underwater/manifest.json` exists, load it like the Stage 1 atlases and use its sheets, centred on the cell middle (`pivot: center`) instead of a baseline. Update `tools/check-sprite-sheet.py` to accept `pivot: center`, effects sheets and `fxCell`.
-11. **Tests.** Cover entering and leaving the water, the gem timer pausing and resuming, gems blocked underwater, each move's timing and invulnerability, sword moves that can't be cancelled early, the palm's knockback, Rising Current's launch, the twister breaking cracked walls, arrows' shorter range, and both knockout poses leading back to the checkpoint.
-12. **Check in the game.** Build a small test pool in an existing level (behind a `?level=` test entry) with a few enemies and a cracked wall, and play it to check the feel. Don't judge it from a separate preview.
+8. **Getting hurt and knocked out.** Hits use `hurt` and `knockback`. When she's knocked out underwater, play `ko-back` if the blow came from in front of her and `ko-front` if it came from behind, let her drift limply, fade the screen to black over about 1.5 seconds, then send her back to the last checkpoint the way the game does on land. If she's hit with the sword sheathed, use the -sheathed versions of these sheets.
+9. **Sword sheathed or drawn.** Track whether the sword is out. Swimming (d-pad movement, stroke, surge, entering and leaving the water) sheathes it, playing `sheathe` over the first 6 frames of movement. A sword move pressed while sheathed plays `draw` (6 frames) first, then the move. The palm and arrows don't change the state. Idle, dodges and reactions use the `-sheathed` sheets while it's sheathed. Add tests for each of these.
+10. **Enemies.** Give water enemies a swimming speed up to twice hers, and let them approach from above and below.
+11. **Art hook.** When `dist/assets/reina/underwater/manifest.json` exists, load it like the Stage 1 atlases and use its sheets, centred on the cell middle (`pivot: center`) instead of a baseline. Update `tools/check-sprite-sheet.py` to accept `pivot: center`, effects sheets and `fxCell`.
+12. **Tests.** Cover entering and leaving the water, the gem timer pausing and resuming, gems blocked underwater, each move's timing and invulnerability, sword moves that can't be cancelled early, the palm's knockback, Rising Current's launch, the twister breaking cracked walls, arrows' shorter range, and both knockout poses leading back to the checkpoint.
+13. **Check in the game.** Build a small test pool in an existing level (behind a `?level=` test entry) with a few enemies and a cracked wall, and play it to check the feel. Don't judge it from a separate preview.
 
 ## Decisions and open questions
 
