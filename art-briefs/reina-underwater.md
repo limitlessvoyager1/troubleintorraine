@@ -90,7 +90,7 @@ Read `AGENTS.md`, `ART-PIPELINE.md` and `art-briefs/reina.md` first; everything 
 
 | Group | Sheet | Drawings | What to draw |
 | --- | --- | --- | --- |
-| U1 | `tread.png` | 12 | Treading water in place, upright, slow kicks, hair drifting. |
+| U1 | `tread.png` | 12 | Her idle: floating upright in the water with the sword held in her right hand, bobbing gently with slow fin kicks, her free left arm sculling to keep her steady and her ponytail drifting. Every other move starts from and returns to this pose. |
 | U1 | `swim.png` | 12 | Swimming forward, horizontal like the concept art, one full kick cycle. |
 | U1 | `enter.png` and `exit.png` | 12 each | The air skin spreading over her from head to toe as she dives in; and bursting into bubbles as she surfaces. |
 | U1 | stroke.png and surge.png | 12 each | Stroke (tap jump): one strong fin kick, body stretching forward. Surge (hold jump): 0–5 drawing her body in, a loop she holds while charging; 6–7 the release with a burst of bubbles from her fins; 8–11 the long glide, arms forward and hair streaming. |
