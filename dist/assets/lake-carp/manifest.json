@@ -1,0 +1,22 @@
+{
+  "creature": "lake-carp",
+  "cell": [
+    320,
+    256
+  ],
+  "centerX": 160,
+  "centerY": 128,
+  "pivot": "center",
+  "grounded": false,
+  "baseline": 236,
+  "idleHeight": 156,
+  "drawLength": 290,
+  "moves": {
+    "swim": {
+      "file": "swim.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    }
+  }
+}

@@ -2,9 +2,12 @@ const {test}=require('node:test');const assert=require('node:assert/strict');
 const {UNDERWATER:u,UnderwaterPool}=require('../dist/reina-underwater.js');
 function pool(wet=true){const game={input:{x:0,y:0},p:{hp:100},gem:{begun:0,limit:1800,type:'fire'},options:{heroHP:false},reset(place){this.resetPlace=place}};const p=new UnderwaterPool(game);p.enemies=[];p.x=350;p.y=300;if(wet)p.enter();return p;}
 const advance=(p,n)=>{for(let i=0;i<n;i++)p.tick();};
+function awaitPose(p,name,phase,max=160){for(let i=0;i<max;i++){if(p.pose.name===name&&(phase===undefined||p.pose.phase===phase))return i;p.tick();}assert.fail('Never reached '+name+' '+(phase||'')+' from '+p.pose.name);}
+function releasedStroke(p){p.action('jump',true);advance(p,2);p.action('jump',false);awaitPose(p,'stroke');assert.equal(p.pose.age,0);}
+function releasedSurge(p){p.action('jump',true);advance(p,u.surgeCharge);p.action('jump',false);awaitPose(p,'surge','release');assert.equal(p.pose.age,0);}
 test('deep water enters on head submersion; paused gem resumes at surface',()=>{let p=pool(false);p.y=100;advance(p,40);assert(p.wet);const begun=p.g.gem.begun;advance(p,20);assert.equal(p.g.gem.begun,begun+20);p.y=p.zone.surface+u.bodyHalf-1;p.g.input.y=-1;p.tick();assert(!p.wet);const b=p.g.gem.begun;advance(p,10);assert.equal(p.g.gem.begun,b);});
 test('eight direction locomotion is normalized and coasts to stop',()=>{let p=pool();p.g.input={x:1,y:1};advance(p,20);assert(Math.abs(p.vx-p.vy)<.00001);assert(p.x>350&&p.y>300);p.g.input={x:0,y:0};advance(p,45);assert(Math.hypot(p.vx,p.vy)<.05);});
-test('jump release strokes; hold then release surges and locks attacks',()=>{let p=pool();p.action('jump',true);advance(p,4);p.action('jump',false);assert.equal(p.stroke,12);assert(p.vx>0);p.action('jump',true);advance(p,20);p.action('jump',false);assert.equal(p.glide,u.surgeGlide);assert(!p.begin('combo'));});
+test('jump release strokes; hold then release surges and locks attacks',()=>{let p=pool();releasedStroke(p);assert.equal(p.stroke,u.strokeFrames-1);assert(p.vx>0);advance(p,u.strokeFrames);releasedSurge(p);assert.equal(p.glide,u.surgeGlide-1);assert(!p.begin('combo'));});
 test('sword commitment locks dodge until recovery; dart and sway i-frames',()=>{let p=pool();p.begin('rising');assert(!p.begin('dart'));advance(p,u.drawFrames+24);assert(p.begin('dart'));assert(!p.invulnerable());advance(p,2);assert(p.invulnerable());advance(p,9);assert(!p.invulnerable());advance(p,3);assert(p.begin('sway'));advance(p,2);assert(p.invulnerable());advance(p,6);assert(!p.invulnerable());});
 test('rising launch and water palm knockback have visible travel, not teleportation',()=>{let p=pool();const e={x:410,y:300,hp:100,stun:9999};p.enemies=[e];p.begin('rising');advance(p,u.drawFrames+u.moves.rising.windup+u.moves.rising.contactTick);assert.equal(e.hp,100);p.tick();assert.equal(e.hp,76);assert.equal(e.y,300);advance(p,u.risingLaunchFrames);assert(e.y<300);advance(p,48-u.moves.rising.windup-u.moves.rising.contactTick-1-u.risingLaunchFrames);e.x=p.x+50;e.y=p.y;e.stun=9999;const start=e.x;assert(p.begin('palm',24));advance(p,1);assert.equal(e.x,start);assert.equal(e.hp,67);advance(p,u.palmPushFrames);assert.equal(e.x,start+u.palmPush);});
 test('aqua twister breaks cracked wall; spin pulls nearby enemy',()=>{let p=pool();p.x=500;p.y=p.wall.y;p.begin('twister');advance(p,u.drawFrames+u.moves.twister.windup+1);assert(!p.wall.broken);advance(p,u.moves.twister.launchTicks-1);assert(p.wall.broken);advance(p,u.moves.twister.active-u.moves.twister.launchTicks+u.moves.twister.recover);const e={x:p.x+100,y:p.y,hp:100,stun:9999};p.enemies=[e];assert(p.begin('spin'));advance(p,25);assert(e.x<p.x+100&&e.hp<100);});
@@ -20,39 +23,35 @@ const {underwaterAtlasFrame,loadUnderwaterArt,paintUnderwater}=require('../dist/
 const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/reina/underwater/manifest.json'),'utf8'));
 function settledPool(){const p=pool();p.x=400;p.y=400;p.transition=null;p.g.underwaterTest=p;return p;}
 const drawFrame=pose=>underwaterAtlasFrame(pose,manifest.moves[pose.name]);
-test('stroke visits all twelve unique drawings after input-before-tick, then returns to swim',()=>{
- const p=settledPool();p.action('jump',true);advance(p,2);p.action('jump',false);
- const frames=[];for(let n=0;n<u.strokeFrames;n++){p.tick();assert.equal(p.pose.name,'stroke');frames.push(drawFrame(p.pose));}
- assert.deepEqual(frames,Array.from({length:12},(_,i)=>i));
- p.tick();assert.equal(p.pose.name,'swim');
+test('stroke starts at the glide after the posture transition, visits all twelve drawings, then returns to swim',()=>{
+ const p=settledPool();releasedStroke(p);const frames=[];
+ for(let n=0;n<u.strokeFrames;n++){assert.equal(p.pose.name,'stroke');frames.push(drawFrame(p.pose));p.tick();}
+ assert.deepEqual(frames,Array.from({length:12},(_,i)=>i));assert.equal(p.pose.name,'swim');assert.equal(drawFrame(p.pose),0);
 });
-test('surge charge uses only the manifest loop from input-relative age, not the global clock',()=>{
- const p=settledPool();p.frame=777;p.action('jump',true);
- advance(p,u.surgeChargePreview);assert.equal(p.pose.phase,'charge');assert.equal(drawFrame(p.pose),0);
- const seen=[];
- for(let n=0;n<6*u.surgeChargeFrameTicks*2;n++){seen.push(drawFrame(p.pose));p.tick();}
- assert.deepEqual([...new Set(seen)],[0,1,2,3,4,5]);assert.equal(drawFrame(p.pose),0);
- // Duplicate input while holding cannot reset the charge clock.
- const start=p.holds.jump;p.action('jump',true);assert.equal(p.holds.jump,start);
+test('surge charge plays all six gather drawings then breathes in the final coil, not a restart snap',()=>{
+ const p=settledPool();p.frame=777;p.action('jump',true);awaitPose(p,'surge','charge');assert.equal(drawFrame(p.pose),0);
+ const seen=[];for(let n=0;n<6*u.surgeChargeFrameTicks*2;n++){seen.push(drawFrame(p.pose));p.tick();}
+ assert.deepEqual([...new Set(seen)],[0,1,2,3,4,5]);assert(seen.slice(18).every(f=>f===4||f===5));
+ const start=p.holds.jump,charge=p.swimChargeStart;p.action('jump',true);assert.equal(p.holds.jump,start);assert.equal(p.swimChargeStart,charge);
 });
 test('surge release draws 6–7 exactly once, glide draws 8–11 in order, and preserves launch velocity and facing',()=>{
- const p=settledPool();p.g.input.x=-1;p.action('jump',true);advance(p,u.surgeCharge);p.action('jump',false);
- assert.equal(p.vx,-u.surge);assert.equal(p.face,-1);assert.equal(p.glide,u.surgeGlide);
- const release=[],glide=[];
- p.g.input.x=1;
+ const p=settledPool();p.g.input.x=-1;releasedSurge(p);
+ assert(Math.abs(p.vx+u.surge*.98)<1e-9);assert.equal(p.face,-1);assert.equal(p.glide,u.surgeGlide-1);
+ const release=[],glide=[];p.g.input.x=1;
  for(let n=0;n<u.surgeGlide;n++){
-  p.tick();assert.equal(p.pose.name,'surge');assert.equal(p.face,-1);
+  assert.equal(p.pose.name,'surge');assert.equal(p.face,-1);
   (p.pose.phase==='release'?release:glide).push(drawFrame(p.pose));
   if(n<u.surgeGlide-1)assert.equal(p.begin('combo'),false);
+  p.tick();
  }
  assert.equal(release.length,u.surgeRelease);assert.deepEqual(release,[6,6,6,7,7,7]);
  assert.equal(glide.length,u.surgeGlide-u.surgeRelease);assert.deepEqual([...new Set(glide)],[8,9,10,11]);
- p.tick();assert.notEqual(p.pose.name,'surge');
+ assert.equal(p.pose.name,'swim');assert.equal(drawFrame(p.pose),0);
 });
 test('charge/stroke art cancels on successful attack, injury or surfacing without leaking to the next dive',()=>{
- let p=settledPool();p.action('jump',true);advance(p,10);assert.equal(p.pose.phase,'charge');assert(p.begin('combo'));assert.equal(p.pose.name,'draw');assert.equal(p.holds.jump,undefined);
- p=settledPool();p.action('jump',true);p.action('jump',false);assert.equal(p.pose.name,'stroke');p.takeHit({x:500,y:400});assert.equal(p.stroke,0);assert.equal(p.strokeStart,null);assert.equal(p.pose.name,'hurt-sheathed');
- p=settledPool();p.action('jump',true);advance(p,20);p.action('jump',false);p.exit();assert.equal(p.glide,0);assert.equal(p.glideStart,null);p.enter();advance(p,u.transitionFrames);assert.notEqual(p.pose.name,'surge');
+ let p=settledPool();p.action('jump',true);awaitPose(p,'surge','charge');assert(p.begin('combo'));assert.equal(p.pose.name,'draw');assert.equal(p.holds.jump,undefined);
+ p=settledPool();releasedStroke(p);p.takeHit({x:500,y:400});assert.equal(p.stroke,0);assert.equal(p.strokeStart,null);assert.equal(p.pose.name,'hurt-sheathed');
+ p=settledPool();releasedSurge(p);p.exit();assert.equal(p.glide,0);assert.equal(p.glideStart,null);p.enter();advance(p,u.transitionFrames);assert.notEqual(p.pose.name,'surge');
 });
 test('transition artwork plays every drawing once in order, including while dry on exit',()=>{
  const d={frames:12};
@@ -80,11 +79,11 @@ test('real paintUnderwater selects the identical character/FX drawing across bot
    assert.equal(draws[0].args[2],448);
    assert.equal(draws[1].args[2],manifest.moves[p.pose.name].fxCell?.[0]||448);
   };
-  p.action('jump',true);advance(p,2);p.action('jump',false);
-  for(let i=0;i<12;i++){p.tick();capture(i);}
-  p.action('jump',true);advance(p,u.surgeChargePreview);capture(0);
-  advance(p,u.surgeCharge-u.surgeChargePreview);p.action('jump',false);
-  for(let i=0;i<u.surgeGlide;i++){p.tick();capture(drawFrame(p.pose));}
+  releasedStroke(p);
+  for(let i=0;i<12;i++){capture(i);p.tick();}
+  p.action('jump',true);awaitPose(p,'surge','charge');capture(0);
+  advance(p,u.surgeCharge);p.action('jump',false);awaitPose(p,'surge','release');
+  for(let i=0;i<u.surgeGlide;i++){capture(drawFrame(p.pose));p.tick();}
  }finally{global.fetch=savedFetch;global.Image=savedImage;}
 });
 
@@ -113,7 +112,7 @@ test('each press queues at most one additional slash; all 36 drawings play in or
 test('movement and strokes trigger sheathing, non-sword moves do not draw, and dodge uses current sword state',()=>{
  let p=settledPool();p.begin('palm',24);advance(p,24);assert(!p.swordOut);p.begin('shot');advance(p,19);assert(!p.swordOut);assert(p.begin('sway'));assert.equal(p.pose.name,'sway-sheathed');
  p=settledPool();p.begin('combo');advance(p,30);p.tick();assert(p.swordOut);p.begin('sway');assert.equal(p.pose.name,'sway');advance(p,10);p.g.input.x=1;p.tick();assert.equal(p.pose.name,'sheathe');assert(!p.swordOut);
- p=settledPool();p.begin('combo');advance(p,30);p.action('jump',true);advance(p,2);p.action('jump',false);assert.equal(p.pose.name,'sheathe');assert(!p.swordOut);advance(p,6);assert.equal(p.pose.name,'stroke');
+ p=settledPool();p.begin('combo');advance(p,30);p.action('jump',true);advance(p,2);p.action('jump',false);assert.equal(p.pose.name,'sheathe');assert(!p.swordOut);awaitPose(p,'stroke');assert.equal(drawFrame(p.pose),0);
 });
 test('ready sword attacks omit redraw and hit interruption / exits cannot leak unfinished moves',()=>{
  let p=settledPool();p.begin('combo');advance(p,30);assert(p.begin('combo'));assert.equal(p.pose.name,'combo');assert.equal(p.move.age,0);p.takeHit({x:500,y:400});assert.equal(p.pose.name,'hurt');assert(p.swordOut);p.exit();p.enter();assert(!p.swordOut);
@@ -219,7 +218,7 @@ test('U6 tap launches one regular arrow on drawing 6 from measured wrist muzzle 
    if(i===6){
     assert.equal(f,6);assert.equal(p.shots.length,1);const a=p.shots[0],scale=166/216;
     assert(Math.abs(a.x-(p.x+face*d.muzzle[0]*scale))<1e-7);
-    assert(Math.abs(a.y-(p.y+Math.sin(p.frame*.1)*2+d.muzzle[1]*scale))<1e-7);
+    assert(Math.abs(a.y-(p.y+d.muzzle[1]*scale))<1e-7);
     assert.equal(a.dist,0);assert.equal(a.power,false);
    }
   }
@@ -719,4 +718,79 @@ test('U11 cumulative underwater manifest covers all 11 groups and both weapons s
   if(name.endsWith('-sheathed'))assert.equal(d.swordState,'sheathed');
  }
  assert.equal(count,396);assert.equal(Object.values(manifest.projectiles).reduce((a,d)=>a+d.frames,0),18);
+});
+
+// Sunmirror Lake motion-quality revision: these use the real pool clocks,
+// real post-clamp displacement, and the actual atlas frame selector.
+function openSwim(){const p=settledPool();p.zone={x0:30,x1:20000,surface:10,floor:2000};p.wall.broken=true;p.x=500;p.y=600;p.vx=p.vy=0;return p;}
+test('distance-driven swim loop advances twelve drawings in order over 100px and never holds fewer than four ticks',()=>{
+ const p=openSwim();p.g.input.x=1;awaitPose(p,'swim');const ticks=[],distance=[],speeds={};let last=drawFrame(p.pose),start=p.x,prevFrame=p.frame,cycles=[];
+ for(let i=0;i<400;i++){
+  const x=p.x,f=drawFrame(p.pose);p.tick();const now=drawFrame(p.pose);(speeds[f]??=[]).push(p.x-x);
+  if(now!==last){assert.equal(now,(last+1)%12);ticks.push(p.frame-prevFrame);assert(p.frame-prevFrame>=u.swimMinHold);distance.push(p.x-x);prevFrame=p.frame;last=now;if(now===0){cycles.push(p.x-start);start=p.x;}}
+ }
+ assert(cycles.length>=4);assert(cycles.slice(1).every(d=>Math.abs(d-u.swimCycleDistance)<2.5),JSON.stringify(cycles));
+ const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+ assert(Math.abs(mean(Object.values(speeds).flat())-u.swimSpeed)<.1);
+ assert(mean(speeds[4])>mean(speeds[0])*1.25);assert(mean(speeds[9])>mean(speeds[7])*1.3);
+});
+test('distance cap also holds at high velocity, while a clamped stationary swimmer cannot cycle by the clock',()=>{
+ const p=openSwim();p.g.input.x=1;awaitPose(p,'swim');p.setSwimPosture('swim');const seq=[];
+ for(let i=0;i<24;i++){p.vx=8;p.tick();seq.push(drawFrame(p.pose));}
+ const changes=seq.flatMap((v,i)=>i>0&&v!==seq[i-1]?[i]:[]);
+ assert(changes.length>=3);for(let i=1;i<changes.length;i++)assert(changes[i]-changes[i-1]>=u.swimMinHold);
+ const q=openSwim();q.g.input.x=1;awaitPose(q,'swim');q.x=q.zone.x1-20;q.setSwimPosture('swim');advance(q,120);assert.equal(drawFrame(q.pose),0);
+});
+test('motion starts with the six upright-to-level drawings; stopping completes the cycle then uses six reverse posture drawings',()=>{
+ const p=openSwim();assert.equal(p.pose.name,'tread');p.g.input.x=1;const start=[];p.tick();
+ while(p.pose.name==='idle-to-swim'){start.push(drawFrame(p.pose));p.tick();}
+ assert.deepEqual(start,[0,0,1,1,2,2,3,3,4,4,5,5]);assert.equal(p.pose.name,'swim');assert.equal(drawFrame(p.pose),0);
+ while(drawFrame(p.pose)!==4)p.tick();p.g.input.x=0;let last=drawFrame(p.pose),sawGlide=false,stop=[];
+ for(let i=0;i<150;i++){p.tick();if(p.pose.name==='swim'){const f=drawFrame(p.pose);if(f!==last){assert.equal(f,(last+1)%12);last=f;if(!f)sawGlide=true;}}else if(p.pose.name==='swim-to-idle'){assert(sawGlide);stop.push(drawFrame(p.pose));}else if(p.pose.name==='tread')break;}
+ assert.deepEqual(stop,[0,0,1,1,2,2,3,3,4,4,5,5]);assert.equal(p.pose.name,'tread');
+});
+test('up/down tilt is eased by 15%, bounded to 35 degrees, and left/right turns take eight ticks',()=>{
+ const p=openSwim();p.g.input.x=1;awaitPose(p,'swim');advance(p,10);
+ p.g.input.x=0;p.g.input.y=-1;const old=p.swimAngle;p.tick();
+ assert(Math.abs(p.swimAngle-(old+(-u.swimMaxTilt-old)*u.swimAngleEase))<1e-9);assert(p.swimAngle<0);
+ advance(p,50);assert(p.swimAngle>=-u.swimMaxTilt&&p.swimAngle<-u.swimMaxTilt*.98);
+ p.g.input.y=1;p.tick();assert(p.swimAngle<0);advance(p,50);assert(p.swimAngle>u.swimMaxTilt*.98&&p.swimAngle<=u.swimMaxTilt);
+ p.g.input={x:-1,y:0};const values=[];for(let i=0;i<u.swimTurnTicks;i++){p.tick();values.push(p.swimFacing);}
+ assert.equal(p.face,-1);assert.equal(values[0],.75);assert.equal(values.at(-1),-1);assert(values.some(v=>Math.abs(v)<=.25));
+ assert.equal(p.swimRenderTransform({name:'combo',age:0}).face,-1);assert.equal(p.swimRenderTransform({name:'combo',age:0}).tilt,0);
+});
+test('a mid-pull tap buffers until streamline; a charged surge returns to swim zero without visual restart',()=>{
+ const p=openSwim();p.g.input.x=1;awaitPose(p,'swim');while(p.swimDrawing!==4)p.tick();
+ p.action('jump',true);p.tick();p.action('jump',false);assert.equal(p.pose.name,'swim');assert.equal(p.swimRequest.kind,'stroke');
+ const remaining=[];while(p.pose.name==='swim'){remaining.push(drawFrame(p.pose));p.tick();}
+ assert(remaining.includes(11));assert(remaining.includes(0));assert.equal(p.pose.name,'stroke');assert.equal(drawFrame(p.pose),0);
+ advance(p,u.strokeFrames);assert.equal(p.pose.name,'swim');assert.equal(drawFrame(p.pose),0);
+ while(p.swimDrawing!==5)p.tick();p.action('jump',true);advance(p,u.surgeCharge);p.action('jump',false);
+ const charge=[];awaitPose(p,'surge','charge');while(p.pose.phase==='charge'){charge.push(drawFrame(p.pose));p.tick();}
+ assert.deepEqual([...new Set(charge)],[0,1,2,3,4,5]);
+ assert.equal(p.pose.phase,'release');advance(p,u.surgeGlide);assert.equal(p.pose.name,'swim');assert.equal(drawFrame(p.pose),0);
+});
+test('no independent painter bob in swim, posture transitions, arrow or surge; only upright idle or ready bobs',async()=>{
+ const savedFetch=global.fetch,savedImage=global.Image;
+ global.fetch=async()=>({ok:true,json:async()=>manifest});global.Image=class{set src(v){this.url=v;queueMicrotask(()=>this.onload());}};
+ try{
+  await loadUnderwaterArt();const p=openSwim(),draws=[],translations=[];
+  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),translate:(x,y)=>translations.push([x,y]),drawImage:(im,...args)=>draws.push({url:im.url,args})},{get:(o,k)=>o[k]||(()=>{})});
+  function snap(){translations.length=draws.length=0;paintUnderwater(ctx,p.g,{});const pose=p.pose,hero=translations.find(v=>Math.abs(v[0]-p.x)<1e-6);
+   assert(hero);assert.equal(hero[1],p.y+(['tread','ready','idle'].includes(pose.name)?Math.sin(p.frame*.1)*2:0));
+   if(manifest.moves[pose.name]){const [b,f]=draws;assert.equal(b.url,'assets/reina/underwater/'+manifest.moves[pose.name].file);assert.equal(f.url,'assets/reina/underwater/'+manifest.moves[pose.name].fx);
+    const index=({args:[x,y,w,h]})=>x/w+6*y/h;assert.equal(index(b),index(f));}
+  }
+  advance(p,7);snap();p.g.input.x=1;p.tick();assert.equal(p.pose.name,'idle-to-swim');
+  for(let i=0;i<u.swimPostureFrames;i++){snap();p.tick();}assert.equal(p.pose.name,'swim');snap();
+  p.g.input.x=0;awaitPose(p,'swim-to-idle');for(let i=0;i<u.swimPostureFrames;i++){snap();p.tick();}
+  assert.equal(p.pose.name,'tread');snap();p.begin('shot');advance(p,3);snap();
+ }finally{global.fetch=savedFetch;global.Image=savedImage;}
+});
+
+test('releasing a short partial surge unwinds its tell toward glide before launching stroke',()=>{
+ const p=openSwim();p.g.input.x=1;awaitPose(p,'swim');p.action('jump',true);awaitPose(p,'surge','charge');advance(p,7);
+ assert(p.frame-p.holds.jump<u.surgeCharge);const at=drawFrame(p.pose);
+ p.action('jump',false);const back=[];while(p.pose.phase==='charge-return'){back.push(drawFrame(p.pose));p.tick();}
+ assert.equal(back[0],at);assert.equal(back.at(-1),0);assert(back.every((v,i)=>i===0||v<=back[i-1]));assert.equal(p.pose.name,'stroke');assert.equal(drawFrame(p.pose),0);
 });

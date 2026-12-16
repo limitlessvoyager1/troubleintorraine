@@ -669,6 +669,24 @@
         6,
         11
       ]
+    },
+    "idle-to-swim": {
+      "file": "idle-to-swim.png",
+      "fx": "idle-to-swim-fx.png",
+      "frames": 6,
+      "cols": 6,
+      "loop": false,
+      "short": true,
+      "swordState": "sheathed"
+    },
+    "swim-to-idle": {
+      "file": "swim-to-idle.png",
+      "fx": "swim-to-idle-fx.png",
+      "frames": 6,
+      "cols": 6,
+      "loop": false,
+      "short": true,
+      "swordState": "sheathed"
     }
   },
   "designReference": "art-briefs/reina-forms/underwater-approved.webp",

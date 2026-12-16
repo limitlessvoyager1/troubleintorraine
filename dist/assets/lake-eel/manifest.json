@@ -1,0 +1,22 @@
+{
+  "creature": "lake-eel",
+  "cell": [
+    320,
+    256
+  ],
+  "centerX": 160,
+  "centerY": 128,
+  "pivot": "center",
+  "grounded": false,
+  "baseline": 236,
+  "idleHeight": 64,
+  "drawLength": 296,
+  "moves": {
+    "swim": {
+      "file": "swim.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    }
+  }
+}

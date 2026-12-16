@@ -1,0 +1,22 @@
+{
+  "creature": "lake-snail",
+  "cell": [
+    320,
+    256
+  ],
+  "centerX": 160,
+  "centerY": 128,
+  "pivot": "ground",
+  "grounded": true,
+  "baseline": 236,
+  "idleHeight": 181,
+  "drawLength": 272,
+  "moves": {
+    "crawl": {
+      "file": "crawl.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    }
+  }
+}

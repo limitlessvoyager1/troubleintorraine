@@ -255,3 +255,14 @@ Still open:
 - Can she stand on the seabed, or does she always float?
 - Does the skin come from a story source (a gift from a water spirit, for example), or is it simply part of her power?
 - Should some very deep areas still need an air meter, as a later challenge?
+
+## Sunmirror Lake swim quality revision (December 16)
+
+The approved lake footage exposed a flying/running motion, unstable body angle, oversized air outline, abrupt posture changes and a discontinuous surge. This revision supersedes the original U1–U3 movement drawings, without replacing U4–U11 combat or sword-state art.
+
+- **Swim:** twelve sequential drawings, both hands reach and pull together in a breaststroke, both legs and fins bend/kick together. Glide 0–1; pull 2–4; finish 5–6; recovery 7–8; kick 9–10; streamline 11. The thin film follows the individual silhouette; no solid sticker outline.
+- **Stroke:** one stronger cycle, same streamline endpoints; matching separate wake aligned to the fins. **Surge:** level charge 0–5, double-fin release 6–7, glide 8–11; final drawing exactly matches swim 0. A long held charge breathes between the last two coil drawings instead of jumping back to a fully extended pose.
+- **In-betweens:** six drawings each of idle-to-swim and swim-to-idle; shared exact endpoint drawings. Enter ends on swim 0. If not moving, the swimmer then finishes easing into upright idle.
+- **Game timing:** ordinary swim advances by real post-clamp distance (100 px per full cycle, at least four ticks per drawing). Pull/kick phases move faster than glide/recovery; normalized over distance to preserve average cruise speed. At a stop, finish to streamline before changing posture. Jump input is buffered until streamline, then a stroke or a full 20-tick surge charge plays; a short release during charge unwinds back into streamline. A stroke pulses at pull and kick; surge ends at swim 0.
+- **Orientation:** ease toward swim direction by 15% of remaining angle per tick, clamp to 35 degrees; a short eight-tick visual turn passes edge-on when reversing horizontal direction. Actual hit-facing semantics remain unchanged. Only true upright idle/ready use the small procedural bob; arrows originate at the matching non-bobbing wrist muzzle.
+- Preserve gem pause, U4–U11 move timing, dodge windows, injury/reset, cracked wall and every existing level. Run the full regression suite and sprite checker, inspect the onion-skin reviews and record a real engine traversal at 60fps before committing code.

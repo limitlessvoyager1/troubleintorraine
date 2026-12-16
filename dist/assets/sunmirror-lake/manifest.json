@@ -1,0 +1,42 @@
+{
+  "screens": [
+    {
+      "file": "shallows.webp",
+      "name": "shallows"
+    },
+    {
+      "file": "meadow.webp",
+      "name": "meadow"
+    },
+    {
+      "file": "ruins.webp",
+      "name": "ruins"
+    }
+  ],
+  "plants": [
+    {
+      "file": "plant-0.png"
+    },
+    {
+      "file": "plant-1.png"
+    },
+    {
+      "file": "plant-2.png"
+    },
+    {
+      "file": "plant-3.png"
+    },
+    {
+      "file": "plant-4.png"
+    },
+    {
+      "file": "plant-5.png"
+    },
+    {
+      "file": "plant-6.png"
+    },
+    {
+      "file": "plant-7.png"
+    }
+  ]
+}

@@ -82,7 +82,7 @@ summary{cursor:pointer;color:var(--light)}
    <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="corrupted-glade">Corrupted Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option><option value="jungle">Stormwild Jungle</option><option value="treetops">Treetops</option><option value="duskrise">Duskrise Cliffs</option><option value="volcano">Volcano</option><option value="frost">Frostspire Mountain</option><option value="factory">Factory</option><option value="underwater">Underwater Test Pool</option></select></label>
    <label class="control">Starting gem<select data-setting="gem"><option value="normal">Regular</option><option value="fire">Fire</option><option value="ice">Ice</option><option value="storm">Storm</option><option value="magnetic">Magnetic</option><option value="earth">Earth</option></select></label>
    <label class="control">Gem duration<select data-setting="gemTime"><option value="standard">Standard</option><option value="unlimited">Unlimited</option></select></label>
-   <label class="control">Starting screen<select id="glade-start" data-setting="start"><option value="entry">Woodland Entrance</option><option value="arena">Streamside Clearing</option><option value="lake">Sunmirror Lake</option><option value="falls">Sunveil Falls</option></select></label>
+   <label class="control">Starting screen<select id="glade-start" data-setting="start"><option value="entry">Woodland Entrance</option><option value="arena">Streamside Clearing</option><option value="lake">Sunmirror Lake</option><option value="lake-dive">Sunmirror Lake — Underwater</option><option value="falls">Sunveil Falls</option></select></label>
    <label class="control">Ruins rules<select id="ruins-mode" data-setting="ruinsMode" disabled><option value="ruins-test">Playtest</option><option value="ruins">Story rules</option></select></label>
    <label class="control">Ruins playtest checkpoint<select id="ruins-checkpoint" data-setting="ruinsArea" disabled></select></label>
    <label class="control">Marsh checkpoint<select id="marsh-checkpoint" data-setting="marshArea" disabled><option value="0">Sedgebank Approach</option><option value="1">Drowned Cypress</option><option value="2">Lantern Reach</option><option value="3">Sulfur Flats</option><option value="4">Mangrove Narrows</option><option value="5">Driftwood Crossing</option><option value="6">Colossus Basin</option></select></label>
@@ -166,6 +166,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="assets/playtest-134-art-03.js"></script>
 <script src="assets/playtest-134-art-04.js"></script>
 <script src="reina-underwater.js"></script>
+<script src="sunmirror-lake.js"></script>
 <script>
 /* BEGIN TORRAINE ELEMENTAL EFFECTS */
 (function(root){
@@ -1879,13 +1880,13 @@ class Glade{
    {x:1884,y:0,kind:'axe',metal:true,angle:-.82},{x:1987,y:0,kind:'crate',metal:true},
    {x:2055,y:0,kind:'barrel',metal:true});
   this.otatsuFlights=[];this.tenraiFlash=-Infinity;
-  this.lake={progress:place==='falls'?1:0,frozen:place==='falls',crossed:place==='falls',splash:null};
-  this.p=freshActor(place==='falls'?W*3+65:place==='lake'?LAKE.marker-45:place==='arena'?1460:183,100,1);
+  this.lake={progress:place==='falls'?1:0,frozen:place==='falls',crossed:place==='falls',swum:false,splash:null};
+  this.p=freshActor(place==='falls'?W*3+65:(place==='lake'||place==='lake-dive')?LAKE.marker-45:place==='arena'?1460:183,100,1);
   this.p.isBleeding=false;
   this.p.stormEnergy=100;this.p.surge=0;this.p.surgeReady=0;
   this.p.engetsuMeter=ENGETSU.capacity;this.p.engetsuRefill=0;
   this.p.iceEnergy=USUGORI.capacity;this.p.iceEnergyUsed=-Infinity;this.p.shield=null;this.p.shieldReadyAt=0;
-  this.spawnEnemies(place);
+  this.spawnEnemies(place==='lake-dive'?'lake':place);
   this.activate(this.options.gem);
   this.input={x:0,y:0,run:false,guard:false,jumpHeld:false};
   if(place==='ruins'||place==='ruins-test')this.ruins=new RuinsRun(this,place==='ruins-test');
@@ -1896,6 +1897,7 @@ class Glade{
   if(place==='frost')this.ruins=new FrostRun(this,true);
   if(place==='factory')this.ruins=new FactoryRun(this,true);
   if(place==='underwater')this.underwaterTest=new UnderwaterPool(this);
+  if(place==='lake-dive')this.underwaterTest=new SunmirrorDive(this,{left:LAKE.marker,right:LAKE.right,checkpoint:this.options.lakeDiveArea||0});
  }
  hasEnemy(kind){return ['both','machine','airborne'].includes(this.options.practiceEnemy)||['moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel','caldera','oreman'].includes(this.options.practiceEnemy)&&kind==='dwarf'||this.options.practiceEnemy===kind;}
  spawnTroll(){this.t={...freshActor(HOME,420,-1),kind:'troll',next:0,rotation:0};}
@@ -3030,6 +3032,7 @@ class Glade{
    this.command('special');return;
   }
   if(kind==='jump'){
+   if(pressed&&this.beginLakeDive())return;
    this.stormJumpInput(pressed,source);return;
   }
   if(kind==='dodge'){
@@ -3142,6 +3145,12 @@ class Glade{
    else this.command('attack');
   }else if(kind==='arrowTrigger')this.command('shot');
  }
+ beginLakeDive(){
+  const p=this.p;if(this.ruins||this.room!==LAKE.room||this.lake.frozen||this.corruptedGlade||this.input.y<.5||p.hp<=0||p.move||heightAboveFloor(p)>2||p.down>this.frame||p.stagger>this.frame)return false;
+  const far=p.x>=LAKE.right&&p.x<=LAKE.right+95;
+  if(!far&&(p.x<LAKE.marker-95||p.x>LAKE.left+4))return false;
+  this.underwaterTest=new SunmirrorDive(this,{left:LAKE.marker,right:LAKE.right,far});return true;
+ }
  useLakeAction(){
   if(this.room!==LAKE.room||this.lake.frozen)return false;
   const p=this.p;
@@ -3163,13 +3172,14 @@ class Glade{
   const p=this.p,lake=this.lake;
   if(this.ruins)return;
   if(this.room===3){
-   if(!lake.frozen||!lake.crossed){p.x=lake.frozen?3*W-2:LAKE.right-1;return;}
+   if(!lake.swum&&(!lake.frozen||!lake.crossed)){p.x=lake.frozen?3*W-2:LAKE.right-1;return;}
    if(p.x>=WORLD-180&&onFloor(p)&&p.hp>0&&this.input.y<-.5){
     this.startPlace='ruins';this.ruins=new RuinsRun(this,false);
    }
    return;
   }
   if(this.room!==LAKE.room)return;
+  if(lake.swum&&p.x>=LAKE.right){if(p.x>=3*W-110&&onFloor(p)&&p.hp>0&&this.input.y<-.5){this.startPlace='ruins';this.ruins=new RuinsRun(this,false);}return;}
   if(lake.frozen){
    if(p.x>=LAKE.right&&p.y===0&&!lake.crossed){lake.crossed=true;this.log('Far shore reached');}
    if(lake.crossed&&p.x>=3*W-110&&onFloor(p)&&p.hp>0&&this.input.y<-.5){
@@ -3196,6 +3206,7 @@ class Glade{
   if(isTatsumaki(p.move)&&this.frame-p.move.start>=TATSUMAKI.action)p.move=null;
   if(this.manipulation||isUsugori(p.move)||isFubuki(p.move))return;
   if(cmd==='jump'){
+   if(this.beginLakeDive())return;
    if(isStormArrowCharge(this.chargeGesture)){this.chargeGesture=null;this.playerMove('dodge');}
    else this.jump();
    return;
@@ -17404,11 +17415,12 @@ function paintLakeHint(c,g){
   if(Math.abs(p.x-LAKE.marker)<=22&&p.y<=1){line='Freeze the lake';key='R2 / E';}
   else line='Reina  “I can freeze a path from that marker by the shore.”';
  }else if(Math.abs(p.x-LAKE.stone)<=39){line='Take the Ice Stone';key='R2 / E';}
- else line='Reina  “That’s too far to jump. Maybe I can freeze the surface.”';
+ else line='Reina  “I can dive below the surface, or freeze a crossing.”';
  c.font='16px sans-serif';
  const width=Math.max(260,Math.min(640,c.measureText(line).width+(key?122:50)));
  round(c,560-width/2,562,width,41,9,'#122c39ee');
  text(c,line,560-(key?29:0),588,16,'#ebfbfe','center',true);
+ if(!lake.frozen&&!g.corruptedGlade){text(c,'Down + Space / Circle at either shore to dive',560,549,13,'#e8fbff','center',true);}
  if(key){
   round(c,560+width/2-85,570,75,25,5,'#c8f5fc');
   text(c,key,560+width/2-47,588,13,'#153641','center',true);
@@ -18431,7 +18443,7 @@ function restore(){
 const prefs=restore();
 if(!GEM[prefs.gem])prefs.gem='normal';
 if(!['standard','unlimited'].includes(prefs.gemTime))prefs.gemTime='standard';
-const gladeStarts=['entry','arena','lake','falls'],ruinsStarts=['ruins-test','ruins'];
+const gladeStarts=['entry','arena','lake','lake-dive','falls'],ruinsStarts=['ruins-test','ruins'];
 if(![...gladeStarts,...ruinsStarts,'marsh','treetops','volcano','frost','factory','jungle','corrupted-glade'].includes(prefs.start))prefs.start='entry';
 prefs.gladeStart=gladeStarts.includes(prefs.start)?prefs.start:
  gladeStarts.includes(prefs.gladeStart)?prefs.gladeStart:'entry';
@@ -18442,6 +18454,7 @@ if(levelLink==='glade')prefs.start=prefs.gladeStart;
 if(gladeStarts.includes(levelLink))prefs.start=prefs.gladeStart=levelLink;
 if(levelLink==='corrupted-glade')prefs.start='corrupted-glade';
 if(levelLink==='underwater')prefs.start='underwater';
+if(levelLink==='lake-dive')prefs.lakeDiveArea=clamp((Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,2);
 if(ruinsStarts.includes(levelLink))prefs.start=prefs.ruinsMode=levelLink;
 if(['marsh','treetops','volcano','frost','factory','jungle'].includes(levelLink))prefs.start=levelLink;
 if(levelLink==='frost')prefs.frostArea=clamp((Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,FROST_ROOMS.length-1);
@@ -18909,7 +18922,7 @@ function pads(time){
  }
  const note=pad?(isDualSense(pad)?'DualSense connected':'Controller connected')+(isPaused()?' · Gameplay paused':''):'Keyboard ready · DualSense optional';
  if(note!==lastPadText){$('#pad-state').textContent=note;lastPadText=note;}
- const levelName=g.underwaterTest?'Underwater Test Pool':g.corruptedGlade?'Corrupted Sunny Glade':g.ruins?(g.ruins.frost?'Frostspire Mountain':g.ruins.jungle?'Stormwild Jungle':g.ruins.factory?'Factory':g.ruins.volcano?'Volcano':g.ruins.treetops?'Treetops':g.ruins.marsh?'Mirkmire Marsh':'Overgrown Ruins'):g.room===3?'Sunveil Falls':g.room===LAKE.room?'Sunmirror Lake':'Sunny Glade';
+ const levelName=g.underwaterTest?(g.underwaterTest.isSunmirror?'Sunny Glade · Sunmirror Lake':'Underwater Test Pool'):g.corruptedGlade?'Corrupted Sunny Glade':g.ruins?(g.ruins.frost?'Frostspire Mountain':g.ruins.jungle?'Stormwild Jungle':g.ruins.factory?'Factory':g.ruins.volcano?'Volcano':g.ruins.treetops?'Treetops':g.ruins.marsh?'Mirkmire Marsh':'Overgrown Ruins'):g.room===3?'Sunveil Falls':g.room===LAKE.room?'Sunmirror Lake':'Sunny Glade';
  if(levelName!==lastLevelName){
   lastLevelName=levelName;
   const heading=document.querySelector('header h1, h1');if(heading)heading.textContent=levelName;
@@ -19092,13 +19105,13 @@ function refresh(){
  if(jungleCheckpoint){jungleCheckpoint.disabled=!jungle;if(jungle)jungleCheckpoint.value=String(g.ruins.area);}
  if(factoryCheckpoint){factoryCheckpoint.disabled=!factory;if(factory)factoryCheckpoint.value=String(g.ruins.area);}
  if(volcanoCheckpoint){volcanoCheckpoint.disabled=!volcano;if(volcano)volcanoCheckpoint.value=String(g.ruins.area);}
- if(developerLevel)developerLevel.value=g.underwaterTest?'underwater':g.corruptedGlade?'corrupted-glade':frost?'frost':jungle?'jungle':factory?'factory':volcano?'volcano':treetops?'treetops':marsh?'marsh':inRuins?'ruins':'glade';
+ if(developerLevel)developerLevel.value=g.underwaterTest?(g.underwaterTest.isSunmirror?'glade':'underwater'):g.corruptedGlade?'corrupted-glade':frost?'frost':jungle?'jungle':factory?'factory':volcano?'volcano':treetops?'treetops':marsh?'marsh':inRuins?'ruins':'glade';
  if(treetopsCheckpoint){treetopsCheckpoint.disabled=!treetops;if(treetops)treetopsCheckpoint.value=String(g.ruins.area);}
  const marshCheckpoint=$('#marsh-checkpoint'),marshDifficulty=$('#marsh-difficulty');
  if(marshCheckpoint){marshCheckpoint.disabled=!marsh;if(marsh)marshCheckpoint.value=String(g.ruins.area);}
  if(marshDifficulty)marshDifficulty.disabled=!marsh;
  const marshDebug=$('#marsh-debug');if(marshDebug)marshDebug.disabled=!marsh;
- if(gladeStart){gladeStart.disabled=inRuins||g.corruptedGlade;gladeStart.value=g.options.gladeStart;}
+ if(gladeStart){gladeStart.disabled=inRuins||g.corruptedGlade;gladeStart.value=g.underwaterTest?.isSunmirror?'lake-dive':g.options.gladeStart;}
  if(ruinsMode){
   ruinsMode.disabled=!inRuins||marsh||treetops||volcano||frost||factory||jungle;
   ruinsMode.value=inRuins?(g.ruins.test?'ruins-test':'ruins'):g.options.ruinsMode;
@@ -19231,7 +19244,7 @@ async function loadSprites(){
   loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;})
  ]);
  void loadReinaStage1();
- void loadUnderwaterArt();
+ if(prefs.start==='lake-dive')await Promise.all([loadUnderwaterArt(),loadSunmirrorArt()]);else {void loadUnderwaterArt();void loadSunmirrorArt();}
 }
 async function warmSprites(){
  const queue=Object.entries(ASSETS).flatMap(([form,entries])=>Object.keys(entries).map(key=>[form,key]));
