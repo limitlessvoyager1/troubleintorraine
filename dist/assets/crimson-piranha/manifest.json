@@ -1,0 +1,74 @@
+{
+  "creature": "crimson-piranha",
+  "cell": [
+    384,
+    320
+  ],
+  "centerX": 192,
+  "centerY": 160,
+  "pivot": "center",
+  "grounded": false,
+  "drawLength": 300,
+  "moves": {
+    "swim": {
+      "file": "swim.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "snap": {
+      "file": "snap.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 7
+    },
+    "multi-bite": {
+      "file": "multi-bite.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        1
+      ],
+      "active": [
+        2,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": [
+        3,
+        5,
+        7
+      ]
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    }
+  }
+}

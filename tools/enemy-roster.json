@@ -28,6 +28,7 @@
     {"id": "a-type-900", "name": "A-Type-900 assassin", "where": "Factory", "code": "dist/factory-assassin.js", "legacy": "assassin-* (6 drawings)", "paired": []},
     {"id": "ice-golem", "name": "Ice Golem", "where": "Frostspire", "code": "dist/frostspire.js", "legacy": "frost-guard, frost-raise, frost-slam, frost-fallen (+ frost-vortex effect)", "paired": []},
     {"id": "frost-wolverine", "name": "Wolverine", "where": "Frostspire", "code": "dist/frost-critters.js", "legacy": "frost-wolverine-atlas (6 drawings per move)", "paired": ["latch"], "brief": "art-briefs/frost-critters.md"},
-    {"id": "frost-bear", "name": "Polar Bear", "where": "Frostspire", "code": "dist/frost-critters.js", "legacy": "frost-bear-atlas (6 drawings per move)", "paired": ["maul"], "brief": "art-briefs/frost-critters.md"}
+    {"id": "frost-bear", "name": "Polar Bear", "where": "Frostspire", "code": "dist/frost-critters.js", "legacy": "frost-bear-atlas (6 drawings per move)", "paired": ["maul"], "brief": "art-briefs/frost-critters.md"},
+    {"id": "crimson-piranha", "name": "Crimson Piranha", "where": "Sunny Glade — Sunmirror Lake", "code": "dist/crimson-piranha.js", "paired": [], "brief": "art-briefs/crimson-piranha.md"}
   ]
 }

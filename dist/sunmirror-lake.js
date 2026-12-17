@@ -7,6 +7,7 @@
 (function(root){
 'use strict';
 const {UnderwaterPool,UNDERWATER}=typeof module!=='undefined'?require('./reina-underwater.js'):root;
+const {makePiranha,updatePiranha,piranhaHit,loadPiranhaArt,paintPiranha}=typeof module!=='undefined'?require('./crimson-piranha.js'):root;
 const W=1120,H=630,STEP=940,SPAN=STEP*2+W,OVERLAP=W-STEP;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,f)=>a+(b-a)*f;
 const smooth=f=>{f=clamp(f,0,1);return f*f*(3-2*f);};
@@ -30,7 +31,7 @@ function screenAt(x){return clamp(Math.floor((x-OVERLAP/2)/STEP),0,2);}
 function cameraFor(x){return clamp(x-460,0,SPAN-W);}
 function loadImage(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(Error('Lake asset: '+src));i.src=src;});}
 async function loadSunmirrorArt(){
- if(art.ready)return art;
+ if(art.ready){await loadPiranhaArt();return art;}
  try{
   const get=async path=>{const r=await fetch(path);if(!r.ok)throw Error(path);return r.json();};
   const base='assets/sunmirror-lake/',m=await get(base+'manifest.json');
@@ -47,6 +48,7 @@ async function loadSunmirrorArt(){
    return [name,{manifest:d,move,image:await loadImage(dir+move.file)}];
   }));
   const plants=await Promise.all(m.plants.map(async p=>({...p,image:await loadImage(base+p.file)})));
+  await loadPiranhaArt();
   art.plates=plates;art.wildlife=Object.fromEntries(wildlife);art.plants=plants;art.ready=true;
  }catch(e){console.warn('Sunmirror Lake art was not loaded',e.message);}
  return art;
@@ -157,11 +159,15 @@ class SunmirrorDive extends UnderwaterPool{
   this.isSunmirror=true;this.landLeft=left;this.landRight=right;this.fromFar=far;this.checkpoint=clamp(Math.floor(checkpoint),0,2);
   this.x=far?SPAN-175:this.checkpoint?this.checkpoint*STEP+320:270;
   this.zone.surface=surfaceAt(this.x);this.y=this.zone.surface+94;this.face=far?-1:1;this.vx=far?-1:.75;
-  this.enemies=[];this.wall={x:Infinity,y:0,broken:true};this.treasure=true; // no test-only wall/chest or hostile fish
+  // Keep the developer idle-AI tour peaceful; live play has four hostile piranhas beyond the shallows.
+  this.enemies=game.options.ai==='idle'?[]:[[1465,265],[1790,440],[2260,270],[2625,430]].map(([x,y],i)=>makePiranha(x,y,i));
+  this.wall={x:Infinity,y:0,broken:true};this.treasure=true; // no test-only wall/chest
   this.wildlife=createWildlife();this.plants=createPlants();this.cameraX=cameraFor(this.x);
   this.exitShore=null;this.exitStart=null;this.scene=screenAt(this.x);
   this.enter();game.log?.('Entered Sunmirror Lake · '+SCREENS[this.scene]);
  }
+ updateEnemies(){for(const e of this.enemies)updatePiranha(e,this,surfaceAt,floorAt,this.enemies);}
+ hit(e,damage,kind){super.hit(e,damage,kind);piranhaHit(e,this.frame);}
  get shore(){return this.x<350?'left':this.x>SPAN-270?'right':null;}
  onDefeat(){this.g.reset(this.g.options.start==='lake-dive'?'lake-dive':'lake');}
  exit(){
@@ -202,6 +208,7 @@ class SunmirrorDive extends UnderwaterPool{
   this.paintLight(c);
   for(const p of this.plants)if(!p.front&&Math.abs(p.x-cam-W/2)<W/2+160)paintPlant(c,p,t);
   for(const f of this.wildlife)if(f.depth<.93&&Math.abs(f.x-cam-W/2)<W/2+170)paintAnimal(c,f);
+  for(const e of this.enemies)if(Math.abs(e.x-cam-W/2)<W/2+170)paintPiranha(c,e,t);
   this.paintParticles(c,false);
   c.restore();
  }

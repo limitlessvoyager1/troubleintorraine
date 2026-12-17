@@ -240,7 +240,7 @@ class UnderwaterPool{
   if(age>0&&age%2===0&&(Math.abs(e.x-x)+Math.abs(e.y-y)>.5))this.fx.push({x,y,t:0,type:'drag'});
   if(p>=1)delete e.waterKnock;return true;
  }
- takeHit(e){
+ takeHit(e,damage=UNDERWATER.enemyDamage){
   const u=UNDERWATER;if(!this.wet||this.ko||this.g.options.heroHP)return false;
   const [dx,dy]=norm(e.x-this.x,e.y-this.y);
   if(this.invulnerable()){
@@ -248,7 +248,7 @@ class UnderwaterPool{
   }
   // Local contact puff stays at the actual point struck; synchronized atlas
   // bubbles follow the recoiling body and the skin remains pose-specific.
-  this.g.p.hp=Math.max(0,this.g.p.hp-u.enemyDamage);
+  this.g.p.hp=Math.max(0,this.g.p.hp-damage);
   this.fx.push({x:this.x+dx*30,y:this.y+dy*24,t:0,type:'player-hit',angle:Math.atan2(dy,dx)});
   this.holds={};this.attackDown=false;this.move=null;this.moveRenderPose=null;
   this.settleSwordTransition();this.readySince=this.frame+u.hurtFrames+u.knockbackFrames;
@@ -329,6 +329,9 @@ class UnderwaterPool{
  else if(['combo','rising','palm'].includes(m.name)&&n>=(d.contactTick||0)){
  for(const e of this.enemies){if(e.hp<=0||m.hit.has(e))continue;const dx=(e.x-this.x)*this.face,dy=e.y-this.y,dist=Math.hypot(dx,dy);if(dx<-12||dist>d.reach)continue;m.hit.add(e);this.hit(e,Array.isArray(d.damage)?d.damage[m.index]:d.damage,m.name);}if(m.name==='combo'&&m.index===2)this.vx+=this.face*.36;if(m.name==='rising')this.vx+=this.face*.12;}}
  if(d.sword&&m.age>=d.windup+d.active)this.vx-=this.face*.045;m.age++;if(m.age>=total(d)){this.move=null;if(this.swordOut)this.readySince=this.frame;if(m.name==='combo'&&m.queued&&m.index<2){const last=this.moveRenderPose;this.begin('combo',0,m.index+1);this.move.queued=m.queued-1;this.moveRenderPose=last;}}}
+ updateEnemies(){const u=UNDERWATER;
+ for(const e of this.enemies){if(e.hp<=0)continue;if(this.updateWaterKnock(e)||e.stun>this.frame)continue;const [ex,ey]=norm(this.x-e.x,this.y-e.y),distance=Math.hypot(this.x-e.x,this.y-e.y);if(e.phase>0){e.phase++;if(e.phase===26&&distance<95)this.takeHit(e);if(e.phase>52)e.phase=0;else if(e.phase>16&&e.phase<30){e.x+=ex*u.enemySpeed*2;e.y+=ey*u.enemySpeed*2;}else if(e.phase>=30){e.x-=ex*u.enemySpeed;e.y-=ey*u.enemySpeed;}}else if(distance<130)e.phase=1;else{e.x+=ex*u.enemySpeed*.66;e.y+=ey*u.enemySpeed*.66;}e.x=clamp(e.x,this.zone.x0+40,this.wall.broken?this.zone.x1-20:this.wall.x-25);e.y=clamp(e.y,this.zone.surface+35,this.zone.floor-25);}
+ }
  tick(){const u=UNDERWATER;this.frame++;this.moveRenderPose=null;if(this.wet&&Number.isFinite(this.g.gem?.limit))this.g.gem.begun++;if(this.ko){
   // The defeat animation drifts with momentum but respects the pool and
   // cracked wall. Age bubbles during the fade rather than freezing them.
@@ -373,7 +376,7 @@ class UnderwaterPool{
  this.y=nextY;this.stepSwimDrawing(Math.hypot(this.x-prevX,this.y-prevY),dx,dy);
  if(!dodge&&this.y-u.bodyHalf<this.zone.surface&&dy<0){this.y=this.zone.surface+u.bodyHalf-8;this.exit();}
  this.updateMove();if(this.stroke)this.stroke--;this.energy=Math.min(100,this.energy+.055);
- for(const e of this.enemies){if(e.hp<=0)continue;if(this.updateWaterKnock(e)||e.stun>this.frame)continue;const [ex,ey]=norm(this.x-e.x,this.y-e.y),distance=Math.hypot(this.x-e.x,this.y-e.y);if(e.phase>0){e.phase++;if(e.phase===26&&distance<95)this.takeHit(e);if(e.phase>52)e.phase=0;else if(e.phase>16&&e.phase<30){e.x+=ex*u.enemySpeed*2;e.y+=ey*u.enemySpeed*2;}else if(e.phase>=30){e.x-=ex*u.enemySpeed;e.y-=ey*u.enemySpeed;}}else if(distance<130)e.phase=1;else{e.x+=ex*u.enemySpeed*.66;e.y+=ey*u.enemySpeed*.66;}e.x=clamp(e.x,this.zone.x0+40,this.wall.broken?this.zone.x1-20:this.wall.x-25);e.y=clamp(e.y,this.zone.surface+35,this.zone.floor-25);}
+ this.updateEnemies();
  if(this.wall.broken&&this.x>this.wall.x+25&&Math.abs(this.y-this.wall.y)<95)this.treasure=true;}
  for(const q of this.shots)this.updateArrow(q);
  this.shots=this.shots.filter(q=>!q.dead&&q.dist<u.arrowRange&&Math.abs(q.vx)>1);this.fx=this.fx.filter(f=>++f.t<(f.type==='arrow-hit'?u.arrowHitFrames+1:f.type==='evade'?13:30));this.g.p.x=this.x;this.g.p.y=0;}
