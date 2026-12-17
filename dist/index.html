@@ -3994,7 +3994,8 @@ class Glade{
   const previous=fireMove?this.effects.findLast(f=>f.kind==='number'&&f.which===which&&f.start===this.frame):null;
   const chainNumbers=this.ruins?.marsh||!this.ruins&&!target.snake&&!source?.snake;
   if(fireMove&&!chainNumbers)this.effects=this.effects.filter(f=>f.kind!=='number'||f.which!==which||f.anchor);
-  if(chainNumbers)marshDamageNumber(this,target,amount,which);
+  if(this.ruins?.moonveil&&amount>0)this.fx('number',target.x,target.y+188,{amount,which,life:30});
+  else if(chainNumbers)marshDamageNumber(this,target,amount,which);
   else if(target.snake||source?.snake)snakeDamageNumber(this,target,amount,which,snakeDamageTop);
   else this.fx('number',target.x,target.y+(which==='hero'?113:enemyHeight(target)),
    {amount:previous?Math.round((previous.amount+amount)*100)/100:amount,which,life:43});
@@ -10646,7 +10647,7 @@ function reinaRestPose(g,form){
  const p=g.p,f=g.frame;
  if(p.restSeen!==f&&p.restSeen!==f-1||p.restForm!==form)p.restFrom=f;
  p.restSeen=f;p.restForm=form;
- const busy=g.input?.x||g.input?.y||g.input?.guard||g.input?.jumpHeld||
+ const busy=g.ruins?.raft||g.ruins?.onDock?.(p)||p.movingPlatform||g.ruins?.stone?.some(s=>s.kind==='tide'&&p.x-1120>=s.left&&p.x-1120<=s.right&&Math.abs(p.floorY-s.top)<2)||g.input?.x||g.input?.y||g.input?.guard||g.input?.jumpHeld||
   g.enemies?.().some(e=>e.hp>0&&Math.abs(e.x-p.x)<REINA_REST.clear);
  if(busy){p.restFrom=f;return null;}
  const t=f-p.restFrom-REINA_REST.delay;
@@ -10889,7 +10890,7 @@ const REINA_ATLAS_ARC={
 function reinaStage23Frame(g,form,pose){
  const p=g.p,m=p.move;
  if(m){
-  if(m.form===form&&form!=='normal'){
+  if(m.form===form&&(form!=='normal'||m.id==='combo')){
    let moveName=m.id,age=Math.max(0,g.frame-m.start);
    if(form==='ice'&&m.id==='drop'&&m.landedAt!==undefined&&g.frame-m.landedAt>=NADARE.kipStart&&
     art.ice?.stage23Moves?.['drop-kip']){
@@ -10900,9 +10901,10 @@ function reinaStage23Frame(g,form,pose){
     let i;
     if(moveName==='drop-kip')i=Math.floor(clamp(age/Math.max(1,NADARE.kipEnd-NADARE.kipStart),0,.999999)*def.frames);
     else if(moveName==='combo'&&def.frames>12){
-     const remote=m.remote,step=remote?.step??m.comboIndex??0;
+     const remote=m.remote,step=remote?.step??m.comboIndex??m.index??0;
      const hitCount=Math.max(1,Math.floor(def.frames/6)),base=clamp(step,0,hitCount-1)*6;
      let phaseAge=age,window=m.def.windows?.[0];
+     if(form==='earth'){const hit=EARTH_COMBO[step];window={first:hit.start,last:hit.start+hit.active-1};}
      if(remote){phaseAge=Math.max(0,g.frame-remote.since);window=KUGUTSU.hits[step];}
      const tellEnd=window?.start??window?.first??Math.floor((m.def.length??18)/3);
      const activeEnd=window?.last!==undefined?window.last+1:window?.start!==undefined?window.start+window.active:(m.def.length??18)*.55;
@@ -10953,20 +10955,40 @@ function reinaStage23Frame(g,form,pose){
   }
   return 'stage23_'+m.id+'_'+clamp(i,0,11);
  }
- if(form==='normal'||g.chargeGesture||p.double&&!onFloor(p))return null;
+ if(form==='normal'&&!art.normal?.stage23Moves?.jump||g.chargeGesture)return null;
+ // Stay on this form's compact apex drawing throughout the rotating second jump.
+ if(p.double&&(!onFloor(p)||p.vy>0)&&p.tuck>g.frame)return 'stage23_jump_6';
  const pending=p.leap&&!p.leap.launched&&p.leap.form===form;
- const airborne=heightAboveFloor(p)>1&&['jump0','jump3','earthJump','fireAir7','aerial9','aerial7'].includes(pose);
- const landing=g.frame-p.reinaJumpLandAt;
+ const airborne=heightAboveFloor(p)>1&&!p.ringoStuck&&(p.double||!p.gust&&(/^(jump|aerial|fireAir|earthJump|idle|walk|run)/.test(pose)||p.leap?.launched));
+ const landing=g.frame-Math.max(p.reinaJumpLandAt??-Infinity,form==='normal'?p.normalLandAt??-Infinity:-Infinity);
  if(pending)return 'stage23_jump_'+Math.min(2,Math.floor((g.frame-p.leap.takeoff)/Math.max(1,p.leap.launch-p.leap.takeoff)*3));
  if(airborne){
   const takeoffAge=g.frame-p.jumpStart;
-  if(form!=='fire'&&takeoffAge>=0&&takeoffAge<3)return 'stage23_jump_'+takeoffAge;
+  if(!p.double&&!p.leap?.launched&&form!=='fire'&&takeoffAge>=0&&takeoffAge<3)return 'stage23_jump_'+takeoffAge;
   const u=clamp(heightAboveFloor(p)/REINA_JUMP.height,0,1);
   const i=p.vy>0?3+Math.min(3,Math.floor(u*4)):6+Math.min(3,Math.floor((1-u)*4));
   return 'stage23_jump_'+i;
  }
- if(landing>=0&&landing<4&&/^(idle|walk\d*|run\d*|earth(?:Idle|Walk|Run)\d*)$/.test(pose))
+ if(landing>=0&&landing<4&&/^(aerial10|idle|walk\d*|run\d*|earth(?:Idle|Walk|Run)\d*)$/.test(pose))
   return 'stage23_jump_'+(landing<2?10:11);
+ return null;
+}
+function reinaImpactFrame(g,reaction){
+ const p=g.p,f=g.frame;
+ if(reaction){
+  if(reaction.rise>0)return 'stage23_getup_'+Math.min(5,Math.floor((1-(p.down-f)/REACTION_RECOVERY)*6));
+  if(reaction.air)return 'stage23_knockdown_'+Math.min(3,Math.floor(reaction.age/4));
+  const impact=Math.max(p.fallAt??-Infinity,p.downStart??-Infinity,p.defeatAt??-Infinity);
+  if(p.reinaImpact?.impact!==impact)p.reinaImpact={impact,at:f};
+  return 'stage23_knockdown_'+Math.min(11,4+Math.floor((f-p.reinaImpact.at)/2));
+ }
+ const flinch=f-(p.ruinsFlinch?.start??-Infinity),age=f-(p.hurtAt??-Infinity);
+ if(p.move&&!(p.stagger>f))return null;
+ if(flinch>=0&&flinch<13&&flinch<=age)return 'stage23_stagger_'+Math.floor(flinch*6/13);
+ if(p.stagger>f||p.flash>f&&age<12){
+  if(!Number.isFinite(age)||age>=16)return 'stage23_stagger_'+Math.min(5,Math.max(0,Math.floor((age-16)/3)));
+  return 'stage23_hurt-'+(p.hurtZone==='leg'?'leg':'torso')+'_'+Math.min(5,Math.floor(age*6/Math.max(6,Math.min(16,(p.stagger-p.hurtAt)||12))));
+ }
  return null;
 }
 // Stage 1 atlases: idle runs on the clock; walk and run follow the distance travelled so her feet
@@ -10976,12 +10998,33 @@ function reinaStage1Frame(g,form,pose){
  if(p.move)return null;
  const name=/^(idle|walk|run)\d*$/.exec(pose)?.[1]??/^earth(Idle|Walk|Run)\d*$/.exec(pose)?.[1]?.toLowerCase();
  if(!name)return null;
- if(name==='idle')return 'stage1_idle_'+Math.floor(g.visualFrame/5)%12;
- return 'stage1_'+name+'_'+Math.floor(p.distance/(name==='walk'?8:10.5))%12;
+ const idle='stage1_idle_'+Math.floor(g.visualFrame/5)%12;
+ // The ankle travels 84 / 120 source pixels over one support phase.
+ const stride=motion=>(motion==='walk'?84:120)*166/216/6;
+ if(!Number.isFinite(g.frame))return name==='idle'?idle:'stage1_'+name+'_'+Math.floor(p.distance/stride(name))%12;
+ let a=p.reinaStride;
+ if(a&&g.frame-a.at>6)a=p.reinaStride=null;
+ if(name==='idle'&&!a)return idle;
+ if(!a)a=p.reinaStride={at:g.frame,d:p.distance,phase:0,name};
+ if(name!=='idle'){
+  a.phase=(a.phase+Math.max(0,p.distance-a.d)/stride(name))%12;
+  a.name=name;a.stop=null;
+ }else{
+  if(a.stop==null)a.stop=Math.ceil(Math.floor(a.phase)/6)*6;
+  if(a.phase===a.stop&&g.frame>a.at){p.reinaStride=null;return idle;}
+  a.phase=Math.min(a.stop,a.phase+(g.frame-a.at)*.65);
+ }
+ a.at=g.frame;a.d=p.distance;
+ return 'stage1_'+a.name+'_'+Math.floor(a.phase)%12;
 }
 function heroPlacement(g,offset){
  const p=g.p,x=p.x-offset,y=FLOOR-p.y;
  const form=p.defeatForm??g.ruins?.possession?.form??p.spiritFall?.form??p.move?.form??(reinaTransformKey(g)?p.transform.form:null)??g.currentGem(),reaction=knockdownMotion(p,g.frame);
+ const impact=reinaImpactFrame(g,reaction);
+ if(impact&&art[form]?.[impact]&&!p.spiritFall&&!g.ruins?.possession&&!ramFallActive(p,g.frame)&&!(p.snakeTripAt!=null&&p.snakeTripAt===p.fallAt)){
+  p.reinaStride=null;
+  return {key:art[form][impact],pose:impact,form,placedY:y,x,y,mirror:p.face<0,tilt:g.ruins?.raft&&onFloor(p)?g.ruins.raft.angle:0,compression:1};
+ }
  const terrorHurt=terrorHurtPose(g,form,reaction);
  if(terrorHurt){
   const key=art[form][terrorHurt],mirror=p.face<0;
@@ -10995,8 +11038,13 @@ function heroPlacement(g,offset){
  const wade=!reaction&&!sneeze&&!clutch&&!consume&&marshWadePose(g,form);
  const basePose=sneeze?(!amnesia&&sneezeFrame(g,form))||SNEEZE_ART[form]:clutch||consume?SNEEZE_ART[form]:wade?.pose??heroKey(g);
  const ordinary=!reaction&&!sneeze&&!clutch&&!consume&&!wade;
- const stage23=ordinary&&reinaStage23Frame(g,form,basePose);
- const stage1=ordinary&&reinaStage1Frame(g,form,basePose);
+ const raftBalance=ordinary&&g.ruins?.moonveil&&(g.ruins.raft||g.ruins.onDock?.(p))&&onFloor(p)&&!p.move&&!p.leap&&Math.abs(p.speed)<25;
+ const slope=g.ruins?.raft?.angle??0;
+ const balance=Math.sin(g.visualFrame*.046)*.32+clamp(slope*p.face*12,-.68,.68);
+ const raftCel=raftBalance?'stage23_raft_'+Math.round(5.5+5.5*balance):null;
+ const stage23=raftCel&&art[form]?.[raftCel]?raftCel:ordinary&&reinaStage23Frame(g,form,basePose);
+ if(!ordinary||stage23||p.move)p.reinaStride=null;
+ const stage1=ordinary&&!stage23&&reinaStage1Frame(g,form,basePose);
  const pose=stage23&&art[form]?.[stage23]?stage23:stage1&&art[form]?.[stage1]?stage1:basePose;
  const lender=REINA_REACTIONS[form]?.borrow;
  const borrowed=Boolean(lender&&!art[form]?.[pose]&&BORROWED_REACTION_POSES.has(pose)&&art[lender]?.[pose]);
@@ -11007,9 +11055,11 @@ function heroPlacement(g,offset){
   reinaSprite(borrowed?lender:form,native||pose==='unarmedKick'?pose:fallback,asset);
  if(!reaction&&!sneeze&&!clutch&&!consume&&doubleJumpTuck(g)){
   const u=clamp(1-(p.tuck-g.frame)/DOUBLE_JUMP_TUCK,0,1),tuck=Math.sin(Math.PI*clamp(u*1.14,0,1))**.35;
-  // The drawn tuck supplies the more compact silhouette. Rotate the calibrated
-  // sprite around its center without scaling or squeezing the body.
-  return {key:{...key,px:key.image.width*.5,py:key.image.height*.5},
+  // The shared atlas crop includes the full jump arc. Pivot around the tucked
+  // body instead of the transparent padding, keeping entry and exit continuous.
+  const atlas=pose==='stage23_jump_6';
+  const pivot=atlas?{px:key.px,py:key.py-67/key.scale}:{px:key.image.width*.5,py:key.image.height*.5};
+  return {key:{...key,...pivot},
    pose,form,placedY:y-67,x,y,mirror:p.face<0,tilt:p.face*Math.PI*2*reactionEase(u),tuck};
  }
  if((sneeze||clutch||consume||wade?.heavy&&pose===wade.brace)&&pose===SNEEZE_ART[form]){
@@ -11055,6 +11105,7 @@ function heroPlacement(g,offset){
  let tilt=stormDive|| (fireTilt?fireTilt*p.face:(form==='ice'&&!p.move&&pose==='charge3')?.017*p.face:
   !native&&pose==='knockAir'?-.62*p.face:!native&&pose==='knockGround'?-1.35*p.face:
   !native&&pose==='stagger'?-.12*p.face:0);
+ if(raftBalance&&pose.startsWith('stage23_raft_'))tilt=slope;
  if(p.ringoStuck&&!p.move)tilt=sapStruggleTilt(g)*p.face;
  // Project the visible silhouette about the character pivot before placing it on the ground.
  const stormSpin=isOtatsu(p.move)&&airAge>=OTATSU.windup&&airAge<OTATSU.release;
@@ -17181,6 +17232,11 @@ function effects(c,g,offset){
   const a=effectAge(g,f)/f.life,alpha=1-a,x=f.x-offset,y=FLOOR-f.y,color=GEM[f.form??'earth'].color,dir=f.dir??1;
   if(f.kind.startsWith('raijin')||f.kind.startsWith('raiko')||f.kind.startsWith('denko')||f.kind.startsWith('stormAir')||f.kind.startsWith('tatsu')||f.kind.startsWith('shippu')||f.kind.startsWith('iceArrow')||f.kind.startsWith('shimo')||f.kind.startsWith('nadare')||f.kind.startsWith('hyochu')||f.kind.startsWith('hyoka')||f.kind.startsWith('hyakka')||f.kind.startsWith('engetsu')||f.kind.startsWith('kasha'))continue;
   if(f.kind==='number'){
+   if(g.ruins?.moonveil){
+    const hero=f.which==='hero';c.save();c.globalAlpha*=clamp(1-a*a,0,1);
+    text(c,f.label??((hero?'−':'')+Math.round(f.amount*100)/100),x,Math.max(20,y-32*a),f.label?14:20,hero?'#ff7777':'#ffe69b','center',true);
+    c.restore();continue;
+   }
    if(f.marshTarget){paintMarshDamageNumber(c,g,f,offset);continue;}
    const point=f.anchor?{x:f.anchor.x-offset+f.side,y:FLOOR-f.anchor.y-f.vertical-f.rise}:null;
    text(c,'−'+f.amount,point?.x??x,(point?.y??y)-24*a,24,f.which==='hero'?'#ffe9d0':'#fff3c1','center',true);
@@ -17840,7 +17896,7 @@ function paint(c,g,settings={}){
  paintDenjiBody(c,g,offset,false);
  paintSpiritPossession(c,g,offset,false);
  c.restore();c.save();
- if(!sanctuary&&g.ruins?.protected>g.frame&&Math.floor(g.frame/6)%2)c.globalAlpha=.38;
+ if(!sanctuary&&g.ruins?.protected>g.frame)c.globalAlpha=g.ruins.moonveil?.91+.07*Math.cos(g.frame*.19):Math.floor(g.frame/6)%2?.38:1;
  if(g.p.spiritFrozen>g.frame)c.filter='brightness(1.38) saturate(.62)';
  if(g.ruins?.possession?.e.spirit.type==='hollow'&&!g.ruins.possession.rejected){
   c.globalAlpha=.7+Math.sin(g.frame*1.12)*.19;c.filter='grayscale(.9)';
@@ -19173,6 +19229,8 @@ function reinaStage1FallbackManifest(form){
  return {cell:[448,448],baseline:432,centerX:224,idleHeight:216,wristLauncher:true,moves:{
   idle:move('idle',12),walk:move('walk',12,form==='earth'),run:{...move('run',12,form==='earth'),airborne:[3,4,9,10]},
   rest:{...move('rest',24,['ice','storm','magnetic','earth'].includes(form)),tell:[0,5],active:[6,17],recover:[18,23]},
+  raft:move('raft',12),jump:move('jump',12),combo:move('combo',({normal:30,fire:18,ice:24,storm:36,magnetic:18,earth:30})[form]),
+  knockdown:move('knockdown',12),...Object.fromEntries(['getup','hurt-leg','hurt-torso','stagger'].map(k=>[k,move(k,6)])),
   'willow-grab':{...move('willow-grab',12,false),...REINA_WILLOW_FALLBACK[form]['willow-grab']},'willow-swing':{...move('willow-swing',12,false),...REINA_WILLOW_FALLBACK[form]['willow-swing']},
   ...Object.fromEntries((form==='normal'?['slash','drop','dodge','shot','power']:['jump']).map(name=>[name,move(name,12,false)]))
  }};
@@ -19209,7 +19267,7 @@ async function loadReinaStage1(){
    const [cellWidth,cellHeight]=manifest.cell;
    const scale=REINA_STANDING_HEIGHT/manifest.idleHeight;
    art[form].stage23Moves=manifest.moves;
-   await Promise.all(Object.entries(manifest.moves).filter(([move])=>['idle','walk','run','rest','willow-grab','willow-swing'].includes(move)||
+   await Promise.all(Object.entries(manifest.moves).filter(([move])=>['idle','walk','run','rest','willow-grab','willow-swing','raft','combo','jump','knockdown','getup','hurt-leg','hurt-torso','stagger'].includes(move)||
     (form==='normal'?['slash','drop','dodge','shot','power'].includes(move):
      ['jump','combo','charge','flying','slash','drop','drop-kip','dodge','dragon','hyper','spin','shot','power'].includes(move))).map(async ([move,def])=>{
     const sheet=await loadImage('assets/reina/'+form+'/'+def.file);
@@ -19225,9 +19283,12 @@ async function loadReinaStage1(){
     for(let i=0;i<def.frames;i++){
      const x=(i%def.cols)*cellWidth,y=Math.floor(i/def.cols)*cellHeight;
      const px=manifest.centerX-box.x,py=manifest.baseline-box.y-(REINA_ATLAS_ARC[move]?.[i]??0);
-     const asset={image:cut(sheet,x,y),px,py,scale,exact:true,wristLauncher:Boolean(manifest.wristLauncher),renderHeight:manifest.idleHeight,support:[[px,py]]};
+     // Normal's fully extended landing is 235 source pixels high versus 217
+     // in idle. Use one calibration for the whole cycle, preserving the tuck.
+     const drawScale=form==='normal'&&move==='jump'?scale*217/235:scale;
+     const asset={image:cut(sheet,x,y),px,py,scale:drawScale,exact:true,wristLauncher:Boolean(manifest.wristLauncher),renderHeight:manifest.idleHeight,support:[[px,py]]};
      if(fx)asset.effectSource=cut(fx,x,y);
-     if(['idle','walk','run'].includes(move)&&!(def.airborne??[]).includes(i)){
+     if(['idle','walk','run','raft'].includes(move)&&!(def.airborne??[]).includes(i)){
       // Actual opaque foot contact. The atlas baseline permits ±4 pixels;
       // compensate that small variance in Moonveil's ground-contact pass.
       const data=asset.image.getContext('2d').getImageData(0,0,box.w,box.h).data;
@@ -19241,9 +19302,33 @@ async function loadReinaStage1(){
      const key=stage+move+'_'+i;art[form][key]=asset;
      if(move==='rest')art[form]['rest'+i]=asset;
     }
+    // The cropped canvases own their pixels. Release the large decoded atlases.
+    for(const file of [def.file,def.fx])if(file)imageCache.delete('assets/reina/'+form+'/'+file);
    }));
   }catch(error){console.warn('Reina '+form+' atlas art was not loaded',error.message);}
  }));
+}
+// Only pre-atlas Reina assets go through this loader. Keep alpha and magic highlights.
+function reinaLegacyPalette(form,key,image){
+ if(!REINA_STAGE1_FORMS.includes(form)||/fx|effect|bolt|wave|projectile|aura|trail|beam|spark/i.test(key))return image;
+ const c=document.createElement('canvas');c.width=image.width;c.height=image.height;
+ const ctx=c.getContext('2d');ctx.drawImage(image,0,0);
+ const pixels=ctx.getImageData(0,0,c.width,c.height),a=pixels.data;
+ for(let i=0;i<a.length;i+=4){
+  if(!a[i+3])continue;
+  const r=a[i],g=a[i+1],b=a[i+2];
+  if(b>85&&b>r*1.45&&b>g*1.25&&g<166){
+   a[i]=r*.45+12;a[i+1]=g*.38+12;a[i+2]=b*.39+8;
+  }else if(r>56&&r<208&&Math.max(r,g,b)-Math.min(r,g,b)<28){
+   a[i]*=.74;a[i+1]*=.74;a[i+2]*=.8;
+  }
+ }
+ ctx.putImageData(pixels,0,0);return c;
+}
+function legacySpriteAsset(form,key,def,source){
+ // Only materialize corrected legacy cels on first use.
+ let image;
+ return {...def,get image(){return image??=reinaLegacyPalette(form,key,source);}};
 }
 async function loadSprite(form,key){
  const def=ASSETS[form][key];
@@ -19251,7 +19336,7 @@ async function loadSprite(form,key){
  if(def.alias){
   await loadSprite(form,def.alias);
   art[form][key]=art[form][def.alias];
- }else art[form][key]={...def,image:await loadImage(def.src)};
+ }else art[form][key]=legacySpriteAsset(form,key,def,await loadImage(def.src));
 }
 async function loadSprites(){
  for(const form of Object.keys(ASSETS))art[form]={};

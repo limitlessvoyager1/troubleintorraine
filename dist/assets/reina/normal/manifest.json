@@ -18,7 +18,8 @@
       "file": "walk.png",
       "frames": 12,
       "cols": 6,
-      "loop": true
+      "loop": true,
+      "ankleSpan": 84
     },
     "run": {
       "file": "run.png",
@@ -30,7 +31,8 @@
         4,
         9,
         10
-      ]
+      ],
+      "ankleSpan": 120
     },
     "rest": {
       "file": "rest.png",
@@ -391,6 +393,37 @@
         419
       ],
       "loop": true
+    },
+    "raft-balance": {
+      "file": "raft-balance.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "raft": {
+      "file": "raft.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "combo": {
+      "file": "combo.png",
+      "frames": 30,
+      "cols": 6
+    },
+    "jump": {
+      "file": "jump.png",
+      "frames": 12,
+      "cols": 6,
+      "airborne": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
     }
   },
   "wristLauncher": true

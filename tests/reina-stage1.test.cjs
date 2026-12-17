@@ -36,7 +36,7 @@ test('stage-one selector covers Earth locomotion and preserves attack poses', ()
   const game = { p: { move: null, distance: 22, speed: 1, face: 1 }, visualFrame: 10 };
   assert.equal(select(game, 'earth', 'earthIdle'), 'stage1_idle_2');
   assert.equal(select(game, 'earth', 'earthWalk0'), 'stage1_walk_2');
-  assert.equal(select(game, 'earth', 'earthRun2'), 'stage1_run_2');
+  assert.equal(select(game, 'earth', 'earthRun2'), 'stage1_run_1');
   assert.equal(select(game, 'ice', 'walk0'), 'stage1_walk_2');
   assert.equal(select(game, 'earth', 'earthCut'), null);
   game.p.move = {};

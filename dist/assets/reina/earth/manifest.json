@@ -19,7 +19,8 @@
       "fx": "walk-fx.png",
       "frames": 12,
       "cols": 6,
-      "loop": true
+      "loop": true,
+      "ankleSpan": 84
     },
     "run": {
       "file": "run.png",
@@ -32,7 +33,8 @@
         4,
         9,
         10
-      ]
+      ],
+      "ankleSpan": 120
     },
     "rest": {
       "file": "rest.png",
@@ -240,6 +242,60 @@
         419,
         419
       ],
+      "loop": true
+    },
+    "raft-balance": {
+      "file": "raft-balance.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "combo": {
+      "file": "combo.png",
+      "frames": 30,
+      "cols": 6
+    },
+    "hurt-torso": {
+      "file": "hurt-torso.png",
+      "frames": 6,
+      "cols": 6,
+      "short": true
+    },
+    "hurt-leg": {
+      "file": "hurt-leg.png",
+      "frames": 6,
+      "cols": 6,
+      "short": true
+    },
+    "stagger": {
+      "file": "stagger.png",
+      "frames": 6,
+      "cols": 6,
+      "short": true
+    },
+    "knockdown": {
+      "file": "knockdown.png",
+      "frames": 12,
+      "cols": 6,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        6,
+        7
+      ]
+    },
+    "getup": {
+      "file": "getup.png",
+      "frames": 6,
+      "cols": 6,
+      "short": true
+    },
+    "raft": {
+      "file": "raft.png",
+      "frames": 12,
+      "cols": 6,
       "loop": true
     }
   },

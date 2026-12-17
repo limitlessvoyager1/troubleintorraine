@@ -6,7 +6,7 @@ const out=path.resolve(process.argv[2]||'moonveil-review');fs.mkdirSync(out,{rec
 const html=fs.readFileSync(path.join(dist,'index.html'),'utf8'),context={Math:Object.create(Math),console,location:{protocol:'http:'},document:{createElement(n){assert.equal(n,'canvas');return createCanvas(1,1);}},Image:class extends Image{set src(v){super.src=v.startsWith('data:')?Buffer.from(v.split(',')[1],'base64'):fs.readFileSync(path.join(dist,v));}},fetch:async src=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(dist,src),'utf8'))})};
 const src=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>fs.readFileSync(path.join(dist,m[1]),'utf8')).join('\n')+'\n'+html.split('<script>')[1].split('</script>')[0];
 const atlasCode=src.slice(src.indexOf('const imageCache=new Map();'),src.indexOf('async function loadSprite(form,key)'));
-vm.runInNewContext(src.split("const $=q=>")[0]+'\n'+atlasCode+'\nthis.api={Glade,paint,ASSETS,art,MOONVEIL_AREAS,loadPiranhaArt,loadUnderwaterArt,loadReinaStage1,loadMoonSpiritManifests,UNDERWATER,moonWillowPlacement,moonWillowReleasePlacement,moonWillowCel,heroPlacement,moonWillowCameraShift,moonSpriteHorizontalBounds};',context);
+vm.runInNewContext(src.split("const $=q=>")[0]+'\n'+atlasCode+'\nthis.api={legacySpriteAsset,Glade,paint,ASSETS,art,MOONVEIL_AREAS,loadPiranhaArt,loadUnderwaterArt,loadReinaStage1,loadMoonSpiritManifests,UNDERWATER,moonWillowPlacement,moonWillowReleasePlacement,moonWillowCel,heroPlacement,moonWillowCameraShift,moonSpriteHorizontalBounds,spiritDamage,moonSpiritFrame,startSpiritMove,SPIRIT};',context);
 const a=context.api;
 async function initArt(){
  for(const form of Object.keys(a.ASSETS))a.art[form]={};
@@ -16,7 +16,7 @@ async function initArt(){
   if(a.art[form][key])return a.art[form][key];
   if(d.alias){const v=await load(form,d.alias);return a.art[form][key]=v;}
   const img=new context.Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=d.src;});
-  return a.art[form][key]={...d,image:img};
+  return a.art[form][key]=a.legacySpriteAsset(form,key,d,img);
  }
  // All form cels and the real environment assets are decoded before drawing.
  for(const form of groups)await Promise.all(Object.keys(a.ASSETS[form]??{}).map(k=>load(form,k)));
@@ -83,6 +83,112 @@ async function main(){
   }
   fs.writeFileSync(path.join(out,'willow-pendulum-review.json'),JSON.stringify({report,worstWillowMargin,recordedFrames:n},null,2));
   console.log('PASS',report.length,'natural pendulum and current-atlas release clips;',n,'recorded frames; minimum camera margin',worstWillowMargin);return;
+ }
+ if(process.argv.includes('--jump-check')){
+  for(const form of ['normal','fire','ice','storm','magnetic','earth'])for(const face of [1,-1]){
+   const g=new a.Glade({start:'moonveil',moonveilArea:4,gem:form,gemTime:'unlimited',heroHP:true,ai:'idle'});
+   const r=g.ruins,x=560,y=r.ledgeTop(r.surfaceAt(g,x),x);
+   Object.assign(g.p,{x:1120+x,y,floorY:y,face});
+   const label=form+(face===1?'-single':'-double'),seen=new Set();let spins=0;
+   for(let i=0;i<114;i++){
+    if(i===14||face===-1&&i===34)g.command('jump');
+    g.tick();const q=a.heroPlacement(g,1120);seen.add(q.pose);
+    if(q.tuck!==undefined){assert.equal(q.pose,'stage23_jump_6');spins++;}
+    if(i%2===0)take(g,label+'-'+i,[8,24,42,48,60,90].includes(i));
+   }
+   summary.push({label,spins,poses:[...seen]});console.log(label,spins,[...seen].filter(k=>!/^stage(1_idle|23_jump)_/.test(k)));
+  }
+  fs.writeFileSync(path.join(out,'jumps.json'),JSON.stringify(summary,null,2));return;
+ }
+ if(process.argv.includes('--second-review')){
+  const make=(area,gem='normal',ai='idle')=>new a.Glade({start:'moonveil',moonveilArea:area,gem,gemTime:'unlimited',heroHP:true,ai});
+  const press=(g,k)=>{g.actionInput(k,true);g.actionInput(k,false);};
+  const clip=(g,label,steps,control,still=12)=>{
+   const poses=new Set(),start=n;
+   for(let i=0;i<steps;i++){
+    control?.(g,i);g.tick();
+    if(i%2)continue;
+    if(!g.underwaterTest)poses.add(a.heroPlacement(g,1120).pose);
+    if(record||i===still)take(g,label,i===still);
+   }
+   const names=[...new Set([...poses].map(p=>p.replace(/_\d+$/,'')))];
+   if(label.endsWith('-jump')||label==='mirror')assert(!names.includes('aerial10'),label);
+   if(label.endsWith('-fall'))assert(names.includes('stage23_knockdown')&&names.includes('stage23_getup'),label);
+   if(label.endsWith('-hit'))assert(names.some(name=>name.startsWith('stage23_hurt-')),label);
+   if(label.includes('-raft-'))assert(names.includes('stage23_raft')&&!names.some(n=>n.startsWith('rest')),label);
+   summary.push({label,start,end:n,names,poses:[...poses]});console.log(label,n,...names);return names;
+  };
+  const right=g=>g.input.x=1;
+  clip(make(0,'normal','live'),'ferry',160,right,132);
+  const pool=make(2);clip(pool,'mirror',144,(g,i)=>{if(i===24)press(g,'attack');if(i===70)press(g,'jump');g.input.x=i>=70&&i<135?1:0;},96);
+  const forms=['normal','fire','ice','storm','magnetic','earth'];
+  for(const f of forms){
+   const g=make(4,f);
+   clip(g,f+'-steps',142,(g,i)=>{g.input.x=i<60?1:i<78?-1:i<86?0:i<126?1:0;g.input.run=i>=86&&i<126;},44);
+   press(g,'jump');clip(g,f+'-jump',76,null,28);
+   press(g,'attack');clip(g,f+'-strike',60,null,8);
+   const h=make(4,f);for(let i=0;i<58;i++){right(h);h.tick();}h.input.x=0;
+   h.applyDamage('hero',12,115,-1,'Spirit strike',0,'normal');
+   clip(h,f+'-hit',36,null,4);
+   h.applyDamage('hero',18,f==='earth'?860:550,-1,'Spirit gust',170,'normal');
+   clip(h,f+'-fall',68,null,28);
+  }
+  clip(make(7),'silent-depths',276,(g,i)=>{g.input.x=i<165||i>208?1:-1;g.input.y=i<84?.45:i>160?-.36:0;},146);
+  for(const area of [8,9])for(const f of forms){
+   const g=make(area,f);
+   clip(g,f+'-raft-'+area,area===8&&f==='normal'?192:74,null,46);
+  }
+  clip(make(10),'dock',164,(g,i)=>g.input.x=i<48?0:1,26);
+  clip(make(11),'bridge',210,right,142);
+  clip(make(12,'storm','live'),'spirits',184,(g,i)=>{g.input.x=i<68?1:0;if([72,96,120].includes(i))press(g,'attack');},112);
+  fs.writeFileSync(path.join(out,'review.json'),JSON.stringify(summary,null,2));return;
+ }
+ if(process.argv.includes('--supplement')){
+  const make=(area,gem)=>new a.Glade({start:'moonveil',moonveilArea:area,gem,gemTime:'unlimited',heroHP:true,ai:'idle'});
+  // Exact main video raft retakes: 78 frames per checkpoint including endpoints.
+  for(const [area,label] of [[8,'rapids'],[9,'undercroft']]){
+   const g=make(area,'normal'),r=g.ruins,x=430,y=r.ledgeTop(r.surfaceAt(g,x),x);Object.assign(g.p,{x:1120+x,y,floorY:y});
+   for(let i=0;i<12;i++)g.tick();take(g,label+'-before',true);g.options.ai='live';
+   for(let i=0;i<151;i++){g.tick();if(i%2===0)take(g,label);}
+   take(g,label+'-after',true);
+  }
+  assert.equal(n,156);
+  const g=make(6,'magnetic');for(let i=0;i<60;i++)g.tick();g.actionInput('unique',true);g.actionInput('unique',false);
+  for(let i=0;i<150;i++){g.tick();if(i%2===0)take(g,'shrine');}
+  for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+   const g=make(8,form);for(let i=0;i<45;i++)g.tick();
+   for(const face of [1,-1]){g.p.face=face;for(let i=0;i<45;i++){g.ruins.raft.hazards=[];g.tick();const q=a.heroPlacement(g,1120);assert(q.pose.startsWith('stage23_raft_'),'current form balance pose '+form+' '+q.pose);assert(Math.abs(q.key.scale-166/216)<.001);if(i%2===0)take(g,'raft-'+form);}}
+   console.log('PASS balance',form);
+  }
+  console.log('PASS shrine and six form balance preview',n);return;
+ }
+ if(process.argv.includes('--remaining')){
+  const make=(area,gem='normal',x=72,ai='idle')=>{const g=new a.Glade({start:'moonveil',moonveilArea:area,gem,gemTime:'unlimited',heroHP:true,ai}),r=g.ruins;const y=r.ledgeTop(r.surfaceAt(g,x),x);Object.assign(g.p,{x:1120+x,y,floorY:y});return g;};
+  const snap=(g,label)=>{take(g,label,true);summary.push({label,area:g.ruins.area,frame:g.frame,x:g.p.x-1120,y:g.p.y,pose:a.heroPlacement(g,1120).pose});};
+  const advance=(g,n,control,label)=>{for(let i=0;i<n;i++){control?.(g,i);g.tick();if(record&&i%2===0)take(g,label);}};
+  const press=(g,k)=>{g.actionInput(k,true);g.actionInput(k,false);};
+  // Placement and atmospheric review. Every clip runs the actual game clock.
+  for(const [area,x,label] of [[0,190,'landing'],[2,300,'mirror'],[3,330,'willow'],[5,135,'falls'],[8,430,'rapids'],[9,430,'undercroft'],[11,500,'bridge'],[12,270,'arena']]){
+   const g=make(area,area===5?'ice':'normal',x,area===12?'live':'idle');for(let n=0;n<12;n++)g.tick();snap(g,label+'-before');
+   if(area===3){g.input.y=-1;g.tick();g.input.y=0;g.input.x=1;advance(g,110,null,label);g.input.x=0;press(g,'jump');advance(g,35,null,label);}
+   else if(area===5){advance(g,54,null,label);press(g,'unique');advance(g,100,null,label);}
+   else if(area===8||area===9){g.options.ai='live';advance(g,151,null,label);}
+   else if(area===2){advance(g,65,null,label);press(g,'jump');advance(g,35,g=>{g.input.x=1;},label);g.input.x=0;advance(g,48,null,label);}
+   else{advance(g,90,g=>{g.input.x=area===12?0:.55;},label);g.input.x=0;advance(g,24,null,label);}
+   snap(g,label+'-after');console.log('recorded',label,n);
+  }
+  {
+   const g=new a.Glade({start:'moonveil',moonveilArea:7,gem:'normal',heroHP:true,ai:'live'});
+   g.input.x=1;advance(g,180,()=>assert.equal(g.underwaterTest.enemies.length,0),'depths');take(g,'depths',true);
+  }
+  for(const type of ['fire','ice','storm','earth','hollow']){
+   const g=make(4,'storm',435);for(let i=0;i<70;i++)g.tick();const e=g.ruins.spawn(g,{x:590,type});g.options.ai='idle';
+   advance(g,a.SPIRIT.spawn+1,null,type);const started=a.startSpiritMove(g,e,'lob');assert(started);advance(g,Math.max(1,e.spirit.move.tell-5),null,type);snap(g,'spirit-'+type+'-tell');advance(g,28,null,type);snap(g,'spirit-'+type+'-attack');
+   g.applyDamage(e,8,20,1,'Review hit',0,'normal');advance(g,8,null,type);snap(g,'spirit-'+type+'-hurt');
+   g.applyDamage(e,e.hp*3,0,1,'Review defeat',0,'normal');advance(g,36,null,type);snap(g,'spirit-'+type+'-defeat');
+   console.log('recorded spirit',type,n);
+  }
+  fs.writeFileSync(path.join(out,'groups-3-5-review.json'),JSON.stringify({summary,frames:n},null,2));console.log('PASS groups 3-5 live game review',n);return;
  }
  if(process.argv.includes('--group2')){
   // Group 2 checkpoint tour: staged initial spawn, followed by the real

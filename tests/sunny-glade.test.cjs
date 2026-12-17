@@ -7783,3 +7783,28 @@ test('a drawn sneeze steps through tickle, inhale, sneeze and recovery',()=>{
   assert.equal(at(SNEEZE.duration-1),'sneeze11');
  });
 });
+
+test('The current jump atlas stays selected during the double jump spin and descent in both directions',()=>{
+ for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+  const saved=art[form];
+  try{
+   art[form]={stage23Moves:{jump:{frames:12}}};
+   for(let i=0;i<12;i++)art[form]['stage23_jump_'+i]={image:{width:226,height:339},px:104,py:280,exact:true,scale:.75,support:[[104,280]]};
+   for(const face of [-1,1]){
+    const g=practice(form,650);
+    g.p.face=face;g.command('jump');ticks(g,20);g.command('jump');
+    for(let i=0;i<24;i++){
+     const q=heroPlacement(g,0);
+     assert.equal(q.pose,'stage23_jump_6',form+' spin '+i);
+     assert.equal(q.key.image,art[form].stage23_jump_6.image);
+     assert.equal(q.key.px,104);assert.equal(q.mirror,face<0);
+     assert(Math.abs((q.key.py-280)*q.key.scale+67)<1e-5);
+     g.tick();
+    }
+    while(g.p.y>1&&g.frame<140){
+     assert.match(heroPlacement(g,0).pose,/^stage23_jump_[3-9]$/,form+' descent');g.tick();
+    }
+   }
+  }finally{art[form]=saved;}
+ }
+});

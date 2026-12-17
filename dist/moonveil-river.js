@@ -12,32 +12,38 @@ const MOONVEIL_AREAS=[
  {id:'shrine',name:'Drowned Shrine',hint:'Wait for low water or use Magnetic / Earth + R2 to raise footholds.',floor:-16,water:[305,535],gem:'magnetic',alternate:'earth'},
  {id:'depths',name:'The Silent Depths',hint:'Swim toward the far arch. Up at the far opening to surface.',underwater:true},
  {id:'rapids',name:'Rapids Run',hint:'Stay on the raft! Jump over rocks and duck / dodge falling trees.',raft:true,water:[270,610]},
- {id:'undercroft',name:'Glowcap Undercroft',hint:'The raft drifts through the dark. Watch for hostile wisps and hidden rocks.',raft:true,water:[370,575],dark:true},
+ {id:'undercroft',name:'Glowcap Undercroft',hint:'The raft drifts through the dark. Watch for spirits and hidden rocks.',raft:true,water:[370,575],dark:true},
  {id:'riverside',name:'Moonlit Riverside',hint:'Disembark beneath luminous fruit trees and follow the river bank.',floor:-18,water:[350,505]},
  {id:'bridge',name:'Moonlit Bridge',hint:'Cross the old bridge to reach the clearing.',floor:195,water:[455,600]},
- {id:'arena',name:'Moonlit Riverside · Boss Arena',hint:'The moonlit clearing is ready for its future boss. Defeat the guardian spirits.',floor:19,water:[340,490],arena:true}
+ {id:'arena',name:'Moonlit Riverside · Clearing',hint:'Defeat the three guardian spirits to clear Moonveil River.',floor:19,water:[340,490],arena:true}
 ].map((a,i)=>({...a,screen:i+1,exit:a.floor??0,stone:[]}));
 const MOONVEIL_ART=Object.fromEntries(MOONVEIL_AREAS.map(a=>[a.id,{src:'assets/moonveil-river/'+a.id+'.webp'}]));
 Object.assign(MOONVEIL_ART,{riverBoulder:{src:'assets/moonveil-river/river-boulder.webp'},reedFlame:{src:'./fx-ground-burn.webp'},reedFlameTongue:{src:'./fx-flame-stream.webp'},reedsChannel:{src:'assets/moonveil-river/reeds-channel.webp'},fallsFrozen:{src:'assets/moonveil-river/falls-frozen.webp'},rapidsChannel:{src:'assets/moonveil-river/rapids-channel.webp'},undercroftChannel:{src:'assets/moonveil-river/undercroft-channel.webp'},boat:{src:'./marsh-prop-boat.webp'},log:{src:'./marsh-prop-log.webp'},reedProp:{src:'assets/moonveil-river/reed-prop.webp'},raftProp:{src:'assets/moonveil-river/raft-prop.webp'},bellProp:{src:'assets/moonveil-river/bell-prop.webp'},gateProp:{src:'assets/moonveil-river/gate-prop.webp'},iceProp:{src:'assets/moonveil-river/ice-prop.webp'},stoneProp:{src:'assets/moonveil-river/stone-prop.webp'},root:{src:'assets/jungle-trunk.webp'},rock:{src:'assets/jungle-rock0.webp'}});
 const MOON_SPIRIT_TYPES=['fire','ice','storm','earth','hollow'];
 const MOON_SPIRIT_MANIFESTS={};
 const moonSpiritDirectory=type=>'assets/moonveil-'+type+'-spirit/';
-for(const type of MOON_SPIRIT_TYPES)MOONVEIL_ART['spiritIdle_'+type]={src:moonSpiritDirectory(type)+'idle.png'};
+for(const type of MOON_SPIRIT_TYPES)for(const move of ['idle','attack','hurt','defeat'])MOONVEIL_ART['spirit'+move[0].toUpperCase()+move.slice(1)+'_'+type]={src:moonSpiritDirectory(type)+move+'.png'};
 async function loadMoonSpiritManifests(){
  await Promise.all(MOON_SPIRIT_TYPES.map(async type=>{
   // File mode mirrors the packaged manifest, like Reina's offline atlas.
   const manifest=typeof location!=='undefined'&&location.protocol==='file:'?
-   {cell:[256,256],baseline:236,centerX:128,idleHeight:172,moves:{idle:{file:'idle.png',frames:12,cols:6,loop:true}}}:
+   {cell:[256,256],baseline:236,centerX:128,idleHeight:172,moves:Object.fromEntries(['idle','attack','hurt','defeat'].map(name=>[name,{file:name+'.png',frames:name==='hurt'?6:12,cols:6,loop:name==='idle'}]))}:
    await fetch(moonSpiritDirectory(type)+'manifest.json').then(r=>{if(!r.ok)throw Error('Moonveil spirit manifest '+type);return r.json();});
   MOON_SPIRIT_MANIFESTS[type]=manifest;
  }));
 }
 function moonSpiritFrame(g,s){
  if(!g.ruins?.moonveil)return null;
- const image=art.moonveil?.['spiritIdle_'+s.type]?.image,manifest=MOON_SPIRIT_MANIFESTS[s.type];
- if(!image||!manifest)return null;
- const move=manifest.moves.idle,[cellW,cellH]=manifest.cell,age=Math.max(0,g.visualFrame-s.born),i=Math.floor(age/5)%move.frames,previous=(i+move.frames-1)%move.frames;
- return {image,sx:(i%move.cols)*cellW,sy:Math.floor(i/move.cols)*cellH,previousX:(previous%move.cols)*cellW,previousY:Math.floor(previous/move.cols)*cellH,mix:age%5<1&&age>=5?.18:0,cellW,cellH,scale:SPIRIT.height/manifest.idleHeight,baseline:manifest.baseline,centerX:manifest.centerX};
+ const manifest=MOON_SPIRIT_MANIFESTS[s.type];if(!manifest)return null;
+ const m=s.move,f=g.frame;
+ const name=s.death?'defeat':s.stun>f?'hurt':m&&['lob','slap','drain','possess'].includes(m.id)?'attack':'idle';
+ const move=manifest.moves[name]??manifest.moves.idle,image=art.moonveil?.['spirit'+name[0].toUpperCase()+name.slice(1)+'_'+s.type]?.image??art.moonveil?.['spiritIdle_'+s.type]?.image;
+ if(!image)return null;
+ const [cellW,cellH]=manifest.cell,age=Math.max(0,g.visualFrame-s.born);
+ const elapsed=m?f-m.start:0;
+ const i=name==='idle'?Math.floor(age/5)%move.frames:name==='defeat'?Math.min(move.frames-1,Math.floor((f-s.death.at)/3)):name==='hurt'?Math.min(move.frames-1,Math.floor((f-(s.hurtAt??f))/2)):elapsed<m.tell?Math.min(3,Math.floor(elapsed/Math.max(1,m.tell)*4)):4+Math.min(7,Math.floor((elapsed-(m.tell??0))/Math.max(1,(m.end??f+30)-m.start-(m.tell??0))*8));
+ const previous=(i+move.frames-1)%move.frames;
+ return {image,sx:(i%move.cols)*cellW,sy:Math.floor(i/move.cols)*cellH,previousX:(previous%move.cols)*cellW,previousY:Math.floor(previous/move.cols)*cellH,mix:name==='idle'&&age%5<1&&age>=5?.18:0,cellW,cellH,scale:SPIRIT.height/manifest.idleHeight,baseline:manifest.baseline,centerX:manifest.centerX,name,i};
 }
 const moonRand=n=>{const x=Math.sin(n*127.19+28.41)*43758.5453;return x-Math.floor(x);};
 const moonTide=t=>Math.sin(t*Math.PI*2/540)*52;
@@ -48,7 +54,8 @@ const MOON_GROUND_CONTACT={
  reeds:[[0,500],[120,503],[480,507],[850,502],[1120,503]],
  willow:[[0,495],[270,497],[575,494],[850,493],[1120,495]],
  bamboo:[[0,460],[180,455],[360,451],[600,446],[870,439],[1120,432]],
- riverside:[[0,492],[185,498],[340,510],[540,539],[750,552],[960,560],[1120,558]],
+ riverside:[[0,462],[185,462],[340,462],[485,462],[540,539],[750,552],[960,560],[1120,558]],
+ bridge:[[0,425],[72,365],[135,310],[200,294],[285,289],[480,283],[690,284],[880,290],[1120,298]],
  arena:[[0,465],[200,463],[410,455],[650,455],[870,460],[1120,465]]
 };
 const moonContour=(profile,x)=>{
@@ -241,9 +248,10 @@ class MoonveilRun extends RuinsRun{
   // Reset the actual existing spirit/projectile systems, not a parallel combat simulation.
   setupRuinsSpirits(g,this,-1);this.spirits=[];this.lanterns=[];
   setupRuinsGuardians(g,this,-1);this.guardians=[];setupRuinsSnakes(g,this,-1,false);
+  g.p.transform=null;
   const a=this.areaInfo;this.started=g.frame;this.time=0;this.tide=0;this.off=0;this.burned=new Map();this.electrified=-1;
   this.ice=false;this.iceAt=Infinity;this.metal=0;this.metalAt=[];this.earth=false;this.swing=null;this.willowRelease=null;this.slipping=0;this.raft=null;
-  this.wisps=moonWildlife(a.dark?20:72,index+1);this.events=[];this.lastMove=null;this.lastAction=-Infinity;
+  this.wisps=moonWildlife(a.dark?30:66,index+1);this.boardSplashes=[];this.immuneUntil=0;this.events=[];this.lastMove=null;this.lastAction=-Infinity;
   this.stone=[];this.ledger=[];this.pending=[];this.done=false;this.up=false;this.protected=g.frame+45;
   const base=a.floor??0;
   const ground=(l=0,r=W,y=base)=>({...moonStone(l,r,y,'ground'),profile:l===0&&r===W?MOON_GROUND_CONTACT[a.id]:null});
@@ -255,7 +263,7 @@ class MoonveilRun extends RuinsRun{
   }else if(a.id==='shrine'){
    this.stone=[ground(0,240),ground(940,W),moonStone(230,380,-18,'tide'),moonStone(466,596,-38,'tide'),moonStone(688,838,-15,'tide')];
   }else if(a.id==='bridge'){
-   this.stone=[ground(0,135,143),moonStone(115,210,169),moonStone(200,285,195),ground(280,1088,195),ground(1080,W,195)];
+   this.stone=[ground()];
   }else if(a.raft){
    this.raft={...moonRaftPose(0,a.dark),travel:0,events:[],next:1,hazards:[]};
    this.stone=[moonStone(300,820,25,'raft')];entryX=430;
@@ -266,7 +274,7 @@ class MoonveilRun extends RuinsRun{
   if(a.id==='bamboo')this.pending=[{x:530,type:'earth',reveal:230},{x:875,type:'storm',reveal:160}];
   if(a.id==='shrine')this.pending=[{x:780,type:'hollow',reveal:220}];
   if(a.id==='bridge')this.pending=[{x:760,type:'storm',reveal:190}];
-  if(a.arena)this.pending=[{x:570,type:'hollow',reveal:500},{x:760,type:'ice',reveal:540},{x:955,type:'earth',reveal:540}];
+  if(a.arena)this.pending=[{x:570,type:'hollow',reveal:W},{x:760,type:'ice',reveal:W},{x:955,type:'earth',reveal:W}];
   if(g.options.ai==='idle'||this.cleared.has(index))this.pending=[];
   for(const e of this.pending)e.seen=null;
   const s=this.solids(g).find(s=>entryX>=s.left&&entryX<=s.right);
@@ -274,7 +282,16 @@ class MoonveilRun extends RuinsRun{
   this.entry=this.safe={x:g.p.x,y:g.p.y};
   if(a.underwater){g.underwaterTest=new MoonveilDive(g,this);return;}
  }
+ immune(g,element,owner){
+  if(!ruinsElement[g.currentGem()]?.includes(element))return false;
+  if((this.immuneUntil??0)<=g.frame){
+   const actor=owner??g.p;this.immuneUntil=g.frame+30;
+   g.fx('number',actor.x,actor.y+(actor===g.p?185:SPIRIT.height+19),{label:'IMMUNE',life:30,which:'immune'});
+  }
+  return true;
+ }
  get floorHeight(){return this.areaInfo.floor??0;}
+ onDock(p){return this.areaInfo.id==='riverside'&&ruinsLocal(p.x)<=485;}
  ledgeTop(s,x){return s.kind==='raft'&&this.raft?moonRaftDeck(this.raft,x):s.profile?moonContour(s.profile,x):s.top;}
  surfaceAt(g,x,y=Infinity){return this.solids(g).filter(s=>x>=s.left-.01&&x<=s.right+.01&&this.ledgeTop(s,x)<=y+.6).sort((a,b)=>this.ledgeTop(b,x)-this.ledgeTop(a,x))[0];}
  floor(g,p,next){
@@ -370,8 +387,9 @@ class MoonveilRun extends RuinsRun{
   this.willowRelease=p.hp>0&&p.stagger<=g.frame?{started:g.frame,duration,face:s.face,tilt:q.tilt,i:q.i,name:q.grab?'willow-grab':'willow-swing',lastGrab:q.grab?q.i:11,edgeOffset:q.x-ruinsLocal(p.x)}:null;
  }
  spawn(g,q){
+  if(q.creature||!MOON_SPIRIT_TYPES.includes(q.type))return null;
   const e=makeSpirit(g,q.type,ruinsWorld(q.x),q.y??(this.areaInfo.floor??0)+45);
-  if(this.raft){e.y=-80;e.spirit.home=75;e.spirit.born=g.frame-SPIRIT.spawn+32;e.moonBoard={start:g.frame,x:e.x,dir:q.x>560?-1:1};}
+  if(this.raft){e.y=-80;e.spirit.home=moonRaftDeck(this.raft,q.x)+12;e.spirit.born=g.frame-SPIRIT.spawn;e.moonBoard={start:g.frame,x:e.x,dir:q.x>560?-1:1};}
   this.spirits.push(e);this.ledger.push({frame:g.frame,type:q.type,x:q.x});g.sound?.('spiritWhisper');return e;
  }
  updateAmbush(g){
@@ -400,9 +418,11 @@ class MoonveilRun extends RuinsRun{
   if(grounded){p.x+=r.x-oldX;p.y+=moonRaftDeck(r,ruinsLocal(p.x))-oldDeck;p.floorY=p.y;}
   if(tickSpiritPossession(g))return;
   update();p.x=clamp(p.x,ruinsWorld(r.x-248),ruinsWorld(r.x+248));
-  for(const e of this.spirits){const b=e.moonBoard;if(b&&f-b.start<45){const u=(f-b.start)/45;e.x=b.x+b.dir*u*175;e.y=-55+Math.sin(u*Math.PI*.76)*160;}else if(b)e.moonBoard=null;}
+  moonSpaceSpirits(g);
+  for(const e of this.spirits)if(!e.moonBoard&&e.hp>0){e.x=clamp(e.x,ruinsWorld(r.x-235),ruinsWorld(r.x+235));e.spirit.home=moonRaftDeck(r,ruinsLocal(e.x))+10;}
+  this.boardSplashes=this.boardSplashes.filter(q=>f-q.at<32);
   if(this.time%190===80&&g.options.ai!=='idle'){
-   const q={x:(r.next%2?840:282),type:['hollow','ice','storm'][r.next%3],y:-65};r.next++;this.spawn(g,q);
+   const q={x:(r.next%2?930:190),type:['hollow','ice','storm'][r.next%3],y:-65};r.next++;this.spawn(g,q);
    this.notice(g,'A SPIRIT LEAPS ABOARD');
   }
   if(this.time%155===60)r.hazards.push({x:W+130,type:r.next++%2?'rock':'log',hit:false,warn:f});
@@ -475,7 +495,7 @@ class MoonveilRun extends RuinsRun{
   if(a.id==='reeds'&&moonReedPatches.some(q=>moonReedAge(this,q)===MOON_REED_BURN))this.notice(g,'REEDS BURNED · PATH OPEN');
   if(a.id==='falls'&&this.ice&&this.time-this.iceAt===MOON_FREEZE_TICKS)this.notice(g,'FALLS FROZEN · NEW STEPS');
   if(a.id==='shrine')for(let i=0;i<this.metal;i++)if(this.time-this.metalAt[i]===MOON_METAL_RISE)this.notice(g,i===1?'SUNKEN GATE RAISED':'BRONZE BELL RAISED');
-  this.updateAmbush(g);
+  this.updateAmbush(g);moonSpaceSpirits(g);
   const exit=MOON_GROUND_CONTACT[a.id]?moonContour(MOON_GROUND_CONTACT[a.id],1052):a.id==='falls'?212:a.id==='bridge'?180:a.floor??0;
   if(a.arena){
    if(!this.done&&this.pending.every(q=>q.fired)&&!this.spirits.some(e=>e.hp>0)){
@@ -488,16 +508,15 @@ class MoonveilRun extends RuinsRun{
 }
 // The actual UnderwaterPool state machine (Reina's existing swim/draw/combat
 // sheets, HP, hit reactions, projectiles, spin and Aqua Twister) is reused.
-const MOON_DIVE_SPAN=2040,MOON_DIVE_AMBIENT_MASK=.56,moonDiveSurface=()=>28,moonDiveFloor=()=>590;
+const MOON_DIVE_SPAN=2040,MOON_DIVE_AMBIENT_MASK=.56;
 class MoonveilDive extends UnderwaterPool{
  constructor(g,owner){
   super(g,{x0:40,x1:MOON_DIVE_SPAN-45,surface:28,floor:590});
   this.owner=owner;this.isMoonveil=true;this.x=120;this.y=340;this.cameraX=0;this.face=1;this.wet=false;this.wall={broken:true,x:Infinity,y:0};this.treasure=true;
-  this.enemies=g.options.ai==='idle'?[]:[[680,300],[1220,420],[1650,275]].map(([x,y],i)=>makePiranha(x,y,i));
+  this.enemies=[]; // Quiet lantern passage. Sunmirror Lake owns its own predators.
   this.enter();this.g.p.x=ruinsWorld(72);
  }
- updateEnemies(){for(const e of this.enemies)updatePiranha(e,this,moonDiveSurface,moonDiveFloor,this.enemies);}
- hit(e,d,k){super.hit(e,d,k);piranhaHit(e,this.frame);}
+ updateEnemies(){}
  exit(){if(this.x<MOON_DIVE_SPAN-225){this.y=Math.max(this.y,28+UNDERWATER.bodyHalf);return;}if(!this.exitAt){this.exitAt=this.frame;super.exit();this.vx=this.vy=0;}}
  action(k,b){if(!this.exitAt)super.action(k,b);}
  onDefeat(){const g=this.g;g.p.hp=g.p.max;g.underwaterTest=null;this.owner.enter(g,MOONVEIL_DEPTHS);}
@@ -525,7 +544,6 @@ class MoonveilDive extends UnderwaterPool{
    c.drawImage(this.cavern,0,0);
   }
   else{c.fillStyle='#15323a';c.fillRect(cam,0,W,H);}
-  for(const e of this.enemies)paintPiranha(c,e,this.frame);
   for(let i=0;i<120;i++){const x=moonRand(i+571)*MOON_DIVE_SPAN+Math.sin(this.frame*.013+i)*17,y=60+(moonRand(i+291)*500-this.frame*.16+50000)%500;c.fillStyle='#b6d9ce77';c.beginPath();c.arc(x,y,.7+moonRand(i+2)*1.5,0,Math.PI*2);c.fill();}
   c.restore();
  }
@@ -550,8 +568,6 @@ class MoonveilDive extends UnderwaterPool{
   const g=c.createLinearGradient(0,0,range,0);g.addColorStop(0,'#fff2ae30');g.addColorStop(.6,'#fadca705');g.addColorStop(1,'#f8d98a00');
   c.fillStyle=g;c.beginPath();c.moveTo(1,-3);c.lineTo(range,-range*.29);c.lineTo(range,range*.29);c.lineTo(1,3);c.closePath();c.fill();
   c.fillStyle='#554737';c.fillRect(-7,-7,12,14);c.fillStyle='#d7b06f';c.fillRect(1,-8,5,16);c.fillStyle='#fff5c2';c.fillRect(5,-5,4,10);c.restore();
-  // Distant eyes hint at approaching predators, never illuminate their bodies.
-  for(const e of this.enemies){const d=Math.hypot(e.x-this.x,e.y-this.y);if(e.hp>0&&d>185&&d<480){const f=.25+.25*Math.sin(t*.071+e.id);c.fillStyle='rgba(165,202,206,'+Math.max(.12,f)+')';c.fillRect(e.x-4,e.y-3,2,2);c.fillRect(e.x+5,e.y-3,2,2);}}
  }
  paintLakeHUD(c){
   moonPaintHUD(c,this.g,this);
@@ -597,19 +613,16 @@ function moonRipples(c,r,t){
  c.restore();
 }
 function moonWisps(c,r,t,front){
+ if(front)return;
  for(let i=0;i<r.wisps.length;i++){
-  const w=r.wisps[i];if((i%3===0)!==front)continue;
-  const x=(w.home+Math.sin(t*.008+w.seed)*64+t*w.speed+W*10000)%W,y=w.y+Math.sin(t*.022+w.seed)*32+Math.cos(t*.009+w.seed)*14;
-  if(w.kind==='firefly'){
-   const a=.16+.6*Math.pow(Math.max(0,Math.sin(t*.046+w.seed)),2);
-   if(a<.19)continue;
-   moonGlow(c,x,y,8,'231,226,124',a*.5);c.fillStyle='rgba(240,255,152,'+a+')';c.beginPath();c.arc(x,y,1.15,0,Math.PI*2);c.fill();
-  }else{
-   const evil=w.kind==='ominous',color=evil?'190,124,240':'116,220,231',a=.26+.17*Math.sin(t*.032+w.seed);
-   moonGlow(c,x,y,17,color,a);c.strokeStyle='rgba('+color+','+a+')';c.lineWidth=1.1;
-   for(let k=0;k<3;k++){c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x-10-k*2,y+Math.sin(t*.09+k+w.seed)*9,x-20-k*5,y-8+k*7);c.stroke();}
-   c.fillStyle='rgba('+color+',.72)';c.beginPath();c.ellipse(x,y,2.7,4.5,Math.sin(t*.021+w.seed)*.4,0,Math.PI*2);c.fill();
-  }
+  const w=r.wisps[i],dark=r.areaInfo.dark;
+  const x=(w.home+Math.sin(t*.008+w.seed)*44+t*w.speed+W*10000)%W;
+  const y=dark?70+(w.y+t*(.19+i%4*.06))%460:w.y+Math.sin(t*.022+w.seed)*24;
+  const a=dark?.18+.17*Math.sin(t*.026+w.seed):.09+.77*Math.max(0,Math.sin(t*.046+w.seed))**3;
+  if(a<.14)continue;
+  const color=dark?'117,207,215':'238,239,145',radius=dark?5:7;
+  moonGlow(c,x,y,radius,color,a*.5);c.fillStyle='rgba('+color+','+a+')';c.beginPath();c.arc(x,y,dark?.8:1.2,0,Math.PI*2);c.fill();
+  if(dark&&i%9===0){c.strokeStyle='rgba(155,213,230,.36)';c.beginPath();c.moveTo(x,y-7);c.lineTo(x+.5,y+2);c.stroke();}
  }
 }
 function moonEyes(c,r,t){
@@ -680,22 +693,34 @@ function moonReeds(c,r,t,front){
  }
 }
 function moonBranch(c,b,r,t){
- const s=r.swing?.branch===b?r.swing.angle:Math.sin(t*.022+b.x)*.10;
+ const active=r.swing?.branch===b,s=active?r.swing.angle:Math.sin(t*.022+b.x)*.10;
  const x=b.x+Math.sin(s)*b.len,y=b.y+Math.cos(s)*b.len;
- const g=c.createLinearGradient(b.x,b.y,x,y);g.addColorStop(0,'#252d22');g.addColorStop(.56,'#7b9771');g.addColorStop(1,'#a6c998');
- c.strokeStyle=g;c.lineWidth=5;c.beginPath();c.moveTo(b.x,b.y);c.quadraticCurveTo(b.x+Math.sin(s)*b.len*.56,b.y+b.len*.5,x,y);c.stroke();
- for(let i=0;i<9;i++){const u=(i+1)/10,px=b.x+(x-b.x)*u,py=b.y+(y-b.y)*u;const dx=Math.sin(t*.036+i+b.x)*10;
-  c.strokeStyle='#9fc890a0';c.lineWidth=1.3;c.beginPath();c.moveTo(px,py);c.quadraticCurveTo(px+dx,py+8,px+dx+(i%2?15:-15),py+20);c.stroke();if(i%3===0)moonGlow(c,px+dx,py+15,9,'161,238,177',.27);
+ const bend=active?Math.sin(s)*24+13:Math.sin(t*.023+b.x)*11+16;
+ const pt=u=>[b.x+(x-b.x)*u+bend*Math.sin(Math.PI*u),b.y+(y-b.y)*u+8*Math.sin(Math.PI*u)];
+ c.save();c.lineCap='round';
+ // Tapered bark, a dark trailing root and tiny paired leaves, all following the loaded branch.
+ for(let pass=0;pass<3;pass++)for(let i=0;i<23;i++){
+  const u=i/23,v=(i+1)/23,[ax,ay]=pt(u),[bx,by]=pt(v);
+  c.strokeStyle=pass===0?'#15281d':pass===1?'#5c6840':'#92a675';
+  c.lineWidth=(pass===0?10:pass===1?6:1.4)*(1-.58*u);
+  c.beginPath();c.moveTo(ax+(pass===2?-1.7:0),ay);c.lineTo(bx+(pass===2?-1.7:0),by);c.stroke();
  }
+ for(let i=0;i<14;i++){
+  const u=(i+1)/16,[px,py]=pt(u),side=i%2?1:-1,dx=side*(9+moonRand(i+b.x)*10);
+  c.strokeStyle='#657b47';c.lineWidth=1.3;c.beginPath();c.moveTo(px,py);c.quadraticCurveTo(px+dx*.7,py+5,px+dx,py+15);c.stroke();
+  c.fillStyle=i%3===0?'#a2c784':'#62865b';c.beginPath();c.ellipse(px+dx,py+15,2.4,8,side*-.65+Math.sin(t*.04+i)*.15,0,Math.PI*2);c.fill();
+  if(i%4===0)moonGlow(c,px+dx,py+15,10,'159,218,164',.27);
+ }
+ c.restore();
 }
 function moonPlatform(c,s,t){
  const y=FLOOR-s.top,w=s.right-s.left,x=s.left;
  if(s.kind==='ground'||s.kind==='raft')return;
  if(s.kind==='reflection'){
   const im=art.moonveil?.stoneProp?.image;
-  if(im){c.save();c.globalAlpha=.58;c.translate(x,y+78);c.scale(1,-1);c.drawImage(im,0,0,w,38);c.restore();return;}
-  c.save();c.fillStyle='#77b0c13a';c.strokeStyle='#a1d9dc83';c.lineWidth=1.3;c.beginPath();c.moveTo(x+5,y+45);c.lineTo(x+w-4,y+45);c.lineTo(x+w-14,y+72);c.lineTo(x+20,y+76);c.closePath();c.fill();c.stroke();
-  for(let i=0;i<4;i++){c.strokeStyle='#a0dce137';c.beginPath();c.moveTo(x+10,y+52+i*5);c.lineTo(x+w-20,y+52+i*5);c.stroke();}c.restore();return;
+  if(im){c.save();c.globalAlpha=.58;c.translate(x,y-4);c.drawImage(im,0,0,w,38);c.restore();return;}
+  c.save();c.fillStyle='#77b0c13a';c.strokeStyle='#a1d9dc83';c.lineWidth=1.3;c.beginPath();c.moveTo(x+5,y);c.lineTo(x+w-4,y);c.lineTo(x+w-14,y+27);c.lineTo(x+20,y+31);c.closePath();c.fill();c.stroke();
+  for(let i=0;i<4;i++){c.strokeStyle='#a0dce137';c.beginPath();c.moveTo(x+10,y+7+i*5);c.lineTo(x+w-20,y+7+i*5);c.stroke();}c.restore();return;
  }
  const key=s.kind==='ice'?'iceProp':s.kind==='bell'||s.kind==='gate'?'gateProp':'stoneProp',prop=art.moonveil?.[key]?.image;
  if(prop){
@@ -887,7 +912,7 @@ function moonPaintBackdrop(c,g){
   c.save();c.globalAlpha=.24;const line=FLOOR-g.p.floorY;c.translate(0,2*line+2);c.scale(1,-1);paintHero(c,g,W);c.restore();
  }
  if(r.raft)moonRaft(c,r,t);
- if(a.id==='riverside') {c.save();c.translate(-290,10);moonRaft(c,{raft:{x:560,top:25+Math.sin(t*.025)*2,hazards:[]}},t);c.restore();}
+ if(a.id==='riverside') {c.save();c.translate(-290,10);moonRaft(c,{raft:{x:560,top:25,hazards:[]}},t);c.restore();}
  if(a.gem&&a.gem!=='normal'){paintElementGem(c,a.gem,112,FLOOR-r.floorHeight-16,45);if(a.alternate)paintElementGem(c,a.alternate,202,FLOOR-r.floorHeight-16,45);}
  moonEyes(c,r,t);moonWisps(c,r,t,false);
  if(r.electrified>g.frame){
@@ -917,15 +942,20 @@ function moonPaintFront(c,g){
   const q=moonWillowPlacement(g,r.swing);
   if(q.attached){const [x,y]=q.tip;c.save();c.strokeStyle='#9eb989';c.lineWidth=3;c.beginPath();c.arc(x,y-1,3.5,.1,Math.PI*1.25);c.stroke();c.restore();}
  }
- if(r.raft)moonRaftSpray(c,r,t);
+ if(a.id==='bridge')moonBridgeRail(c);
+ if(r.raft){
+  moonRaftSpray(c,r,t);
+  for(const q of r.boardSplashes??[]){const u=(g.frame-q.at)/32,x=q.x,y=FLOOR-moonRaftDeck(r.raft,x);
+   c.save();c.strokeStyle='rgba(191,234,247,'+(.58*(1-u))+')';c.beginPath();c.ellipse(x,y,9+u*37,2+u*6,0,0,Math.PI*2);c.stroke();
+   for(let i=0;i<9;i++){const dx=(i-4)*u*10;c.fillStyle='rgba(210,242,252,'+(.7*(1-u))+')';c.fillRect(x+dx,y-Math.sin(u*Math.PI)*(16+moonRand(i)*31),2,3);}c.restore();
+  }
+ }
  moonWisps(c,r,t,true);
  if(a.dark){
   const shade=c.createRadialGradient(W/2,420,80,W/2,370,660);shade.addColorStop(0,'#02081508');shade.addColorStop(1,'#0105109e');c.fillStyle=shade;c.fillRect(0,0,W,H);
   for(const [x,y] of [[120,230],[890,282],[1020,458],[240,467]])moonGlow(c,x,y,58,'73,196,227',.12+.045*Math.sin(t*.038+x));
  }
- if(a.id==='riverside'||a.id==='bridge'||a.arena){
-  for(let i=0;i<12;i++){const x=30+i*94,y=55+moonRand(84+i)*105;moonGlow(c,x,y,18,'244,235,152',.08+.06*Math.sin(t*.023+i));}
- }
+
 }
 function moonHUDState(g,dive=null){
  const p=g.p,form=dive?'normal':g.currentGem();
@@ -938,10 +968,53 @@ function moonPaintHUD(c,g,dive=null){
  const r=g.ruins,p=g.p,a=r.areaInfo,{form,hp,special,section,total}=moonHUDState(g,dive);
  round(c,19,16,246,89,7,'#0a1929ed');text(c,'REINA',34,37,13,'#e3edf4','left',true);bar(c,34,47,214,hp,'#b6d7a7');text(c,Math.ceil(p.hp)+' / '+p.max+' HP',34,71,12,'#e0edf1');text(c,GEM[form].name??form,247,71,12,GEM[form].color,'right');
  text(c,'SPECIAL',34,92,11,'#b5dce7','left',true);bar(c,103,85,145,special,'#83cae4');
- round(c,306,16,508,67,7,'#0a1929e8');text(c,'MOONVEIL RIVER · '+section+' / '+total,W/2,37,11,'#a9c8e4','center',true);
- text(c,r.done?'Moonveil River cleared':a.name,W/2,64,23,'#e5f3fd','center',true);
- if(a.id==='shrine'){round(c,886,18,213,49,6,'#071828ef');text(c,'TIDE · '+(r.tide>15?'HIGH':r.tide<-16?'LOW':'TURNING'),992,39,12,'#c8e8ef','center',true);bar(c,899,50,187,(r.tide+52)/104,'#76b5c8');}
- if(r.raft){round(c,883,18,217,49,6,'#071828ef');text(c,a.dark?'CAVE PASSAGE':'RAFT RUN',992,38,12,'#c8e8ef','center',true);bar(c,895,51,191,clamp(r.time/(a.dark?780:1140),0,1),'#c7dcb7');}
- if(dive){round(c,883,18,217,49,6,'#071828ef');text(c,'DIVE PROGRESS',992,38,12,'#c8e8ef','center',true);bar(c,895,51,191,clamp(dive.x/(MOON_DIVE_SPAN-100),0,1),'#83cae4');}
+ const tx=943,tw=326;
+ round(c,tx-tw/2,16,tw,67,7,'#0a1929e8');text(c,'MOONVEIL RIVER · '+section+' / '+total,tx,37,11,'#a9c8e4','center',true);
+ text(c,r.done?'Moonveil River cleared':a.name,tx,64,a.arena?17:23,'#e5f3fd','center',true);
+ if(a.id==='shrine'){round(c,886,92,213,49,6,'#071828ef');text(c,'TIDE · '+(r.tide>15?'HIGH':r.tide<-16?'LOW':'TURNING'),992,113,12,'#c8e8ef','center',true);bar(c,899,124,187,(r.tide+52)/104,'#76b5c8');}
+ if(r.raft){round(c,883,92,217,49,6,'#071828ef');text(c,a.dark?'CAVE PASSAGE':'RAFT RUN',992,112,12,'#c8e8ef','center',true);bar(c,895,125,191,clamp(r.time/(a.dark?780:1140),0,1),'#c7dcb7');}
+ if(dive){round(c,883,92,217,49,6,'#071828ef');text(c,'DIVE PROGRESS',992,112,12,'#c8e8ef','center',true);bar(c,895,125,191,clamp(dive.x/(MOON_DIVE_SPAN-100),0,1),'#83cae4');}
  const hint=dive?(dive.x>MOON_DIVE_SPAN-225?'UP · SURFACE TO THE RAFT':'Swim toward the far arch · lantern follows direction'):r.flash?.until>g.frame?r.flash.text:a.hint;round(c,110,579,900,34,7,'#081b29e7');text(c,hint,W/2,601,14,'#e6eef2','center',true);
+}
+
+function moonBridgeRail(c){
+ const im=art.moonveil?.bridge?.image;if(!im)return;
+ c.save();c.beginPath();
+ const rail=[[205,268],[255,251],[370,245],[475,242],[575,241],[680,240],[780,243],[880,247],[1010,252],[1120,260]];
+ for(const [x,y] of rail){c.rect(x-5,y-14,10,43);}
+ const band=(offset,depth)=>{for(let i=1;i<rail.length;i++){
+  const [x,y]=rail[i-1],[z,w]=rail[i];c.moveTo(x,y+offset);c.lineTo(z,w+offset);c.lineTo(z,w+offset+depth);c.lineTo(x,y+offset+depth);c.closePath();
+ }};
+ band(-1,7);band(20,7);
+ for(const [x,y] of [[206,252],[255,236],[373,232],[465,229],[568,227],[667,226],[768,230],[870,233],[970,237],[1063,242]])c.rect(x-7,y,14,48);
+ c.clip();c.drawImage(im,0,0,W,H);c.restore();
+}
+
+function moonBoardUpdate(g,e){
+ const r=g.ruins,b=e.moonBoard;if(!b||!r.raft)return false;
+ const u=clamp((g.frame-b.start)/42,0,1),end=ruinsWorld(r.raft.x-b.dir*160);
+ e.x=b.x+(end-b.x)*u;
+ const deck=moonRaftDeck(r.raft,ruinsLocal(e.x));
+ e.y=-65+(deck+65)*u+Math.sin(Math.PI*u)*158;
+ e.face=b.dir;
+ if(u===1){
+  e.moonBoard=null;e.y=deck+10;e.spirit.home=e.y;e.spirit.decision=g.frame+16;
+  r.boardSplashes.push({at:g.frame,x:ruinsLocal(e.x)});g.sound?.('spiritWhisper');
+ }
+ return true;
+}
+
+// Resolve body contact after attacks have evaluated their swept hitboxes.
+// Possession hides its owner. Keep that intentional transition intact.
+function moonSpaceSpirits(g){
+ const r=g.ruins,p=g.p,raft=r.raft;
+ const left=ruinsWorld(raft?raft.x-235:45),right=ruinsWorld(raft?raft.x+235:W-45);
+ for(const e of r.spirits){
+  if(!e.hp||e.spirit.inside||e.moonBoard||e.y>p.y+150||e.y+SPIRIT.height<p.y+10)continue;
+  const minGap=72;
+  if(Math.abs(e.x-p.x)>=minGap)continue;
+  let side=Math.sign(e.x-p.x)||-e.face||1;
+  if(p.x+side*minGap<left||p.x+side*minGap>right)side=-side;
+  e.x=clamp(p.x+side*minGap,left,right);
+ }
 }

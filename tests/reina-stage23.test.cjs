@@ -90,3 +90,23 @@ test('all Stage 5 and 6 attack sheets are wired for runtime loading',()=>{
  assert.match(html,/art\[form\]\.stage23Moves=manifest\.moves/);
  assert.match(html,/stage23Moves\?\.\[moveName\]/);
 });
+test('Normal never restarts anticipation after launch or flashes old aerial art on landing',()=>{
+ const loaded={normal:{stage23Moves:{jump:{frames:12}}}};
+ const frame=new Function('art','clamp','heightAboveFloor','onFloor','REINA_JUMP',html.slice(start,end)+';return reinaStage23Frame;')(
+  loaded,(v,a,b)=>Math.min(b,Math.max(a,v)),p=>p.y,p=>!p.y,{height:126});
+ const g={frame:21,p:{leap:{form:'normal',launched:true},jumpStart:20,vy:40,y:10}};
+ assert.equal(frame(g,'normal','aerial7'),'stage23_jump_3');
+ Object.assign(g.p,{leap:null,normalLandAt:60,y:0,vy:0});
+ g.frame=60;assert.equal(frame(g,'normal','aerial10'),'stage23_jump_10');
+ g.frame=62;assert.equal(frame(g,'normal','aerial10'),'stage23_jump_11');
+});
+test('legacy palette is scoped to Reina and preserves alpha and effect assets',()=>{
+ const code=html.slice(html.indexOf('function reinaLegacyPalette('),html.indexOf('async function loadSprite(form,key)'));
+ const pixels=new Uint8ClampedArray([30,65,230,201,166,166,166,124,255,40,5,230]);
+ const ctx={drawImage(){},getImageData(){return {data:pixels}},putImageData(){}};
+ const filter=new Function('document','REINA_STAGE1_FORMS',code+';return reinaLegacyPalette;')({createElement:()=>({getContext:()=>ctx})},['normal']);
+ const raw={width:3,height:1};
+ assert.equal(filter('normal','bolt',raw),raw);assert.equal(filter('spirit','idle',raw),raw);
+ filter('normal','charge0',raw);assert(pixels[2]<110);assert(pixels[4]<150);
+ assert.equal(pixels[3],201);assert.equal(pixels[7],124);assert.equal(pixels[8],255);
+});

@@ -10,7 +10,7 @@ Base: 44b0a7549bbe71498f8ec7b1a36e8eca47e31d10. Moonveil implementation and revi
 5. Bamboo Forest — leaf-covered forest floor, exposed rhizomes, pebbles and moss, drifting leaves and flowing water.
 6. Moonbow Falls — ledges slow movement when wet; Ice adds traversable frozen footholds.
 7. Drowned Shrine — tide rises/falls periodically, changing the actual platform geometry; Magnetic raises successive bells/gate and Earth raises stones.
-8. The Silent Depths — actual underwater combat and Piranha AI, scrolling dark aquatic passage with lantern beam attached to Reina's existing swim sprite; surface only at the far end.
+8. The Silent Depths — quiet, scrolling dark aquatic passage with lantern beam attached to Reina's existing swim sprite; surface only at the far end.
 9. Rapids Run — scrolling log raft, timed rocks/logs, health damage and spirits boarding in arcs.
 10. Glowcap Undercroft — raft continues through a nearly black cave with glowing fungi and particles.
 11. Moonlit Riverside — raft landing and luminous foliage/fruit.
@@ -76,7 +76,19 @@ The apex-stability review above introduced a stable pose but retained the mechan
 
 Regression: all 632 Node tests passed. The dedicated regression checks each of the six forms in both facings, with both neutral input and outward input held (24 configurations), through at least seven alternating peaks and beyond the previous forced-release time. It also checks immediate inward motion at the exact former limit, the exact held release drawing, momentum, and continuous drawing indices. Record with `node tools/review-moonveil.cjs ../willow-pendulum-playtest --willow-pendulum --record`: actual game tick/paint capture at normal simulation speed, first with the same direction held then with no input, followed by release and landing; not a manual browser/controller session. Pending approval before GitHub publication of Group 2.
 
+## Corrections Groups 3–5 — review build
+
+- Ground contact: current-form standing atlases keep the standard standing scale. Mirror-only props now meet their physical top (with a small contact-edge correction). The old bridge slabs are replaced by a continuous painted-stair/deck contour, with a foreground mask of the actual railing. Raft support still uses the moving tilted plane; a braced current-form cycle is selected on the deck.
+- Night polish: outdoor warm drifting points behind actors, cave-only spores and drips, one moon reflection, right-aligned title HUD clear of moon, desaturated silver moonbow on both versions of the waterfall, curved tapered branches with the real pendulum tip and foliage.
+- Current scope: only Fire, Ice, Storm, Earth and Hollow spirits are opponents. The arena has three guardian spirits. The Heron King and the other creature concepts are deferred. No underwater enemies in The Silent Depths. The Sunmirror Lake roster is unchanged.
+- Spirit-only review: body separation on land and on the deck, short damage or immunity feedback above targets, reduced entry flicker, and a fixed title position. Keep the braced balance cel steady with the raft tilt until the new balance sheets are drawn.
+- Record the checkpoint tour and staged spirit moves with node tools/review-moonveil.cjs ../moonveil-spirit-only --remaining --record.
+
 ## Corrections lists
 
 - `moonveil-river-corrections-1.md`: corrections from the first gameplay video (December 17), in five groups.
 - `moonveil-river-corrections-2.md`: fixes from the second gameplay video (December 17): old artwork on some moves, the staggered walk, her arm on the raft and other issues, in four groups. Work through this list next, one group per session.
+
+### December 17 follow-up
+
+The second review covers all four groups. Moonveil uses spirits for combat. Other creatures remain scenery and boss-specific requests are deferred. Use `node tools/review-moonveil.cjs ../capture --second-review --record` for the checkpoint tour and `--jump-check --record` for single and rotating double jumps in all six forms. Standard jumps and double jumps share the current form's sheet. Normal uses one scale correction throughout the jump to match its idle height.

@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const dist=path.resolve(__dirname,'../dist'),html=fs.readFileSync(path.join(dist,'index.html'),'utf8'),context={Math:Object.create(Math)};
 const script=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>fs.readFileSync(path.join(dist,m[1]),'utf8')).join('\n')+'\n'+html.split('<script>')[1].split('</script>')[0];
-vm.runInNewContext(script.split("const $=q=>")[0]+'\nthis.api={Glade,MOONVEIL_AREAS,moonDockLights,moonReedPatches,moonTide,UNDERWATER,moonReflection,art,MOON_SPIRIT_TYPES,MOON_SPIRIT_MANIFESTS,moonSpiritFrame,moonWillowCameraShift,moonSpriteHorizontalBounds,moonWillowPlacement,moonWillowReleasePlacement,moonWillowCel,moonWillowReady,moonWillowAsset,moonSwingAdvance,moonSwingFrame,moonWillowMatte,moonWillows,moonHUDState,MOON_DIVE_AMBIENT_MASK,moonReedAge,moonReedCleared,moonFreezeFront,moonIceSteps,moonMetalSteps,moonMetalProgress,moonRaftDeck,MOON_REED_BURN,MOON_FREEZE_TICKS,MOON_METAL_RISE};',context);
+vm.runInNewContext(script.split("const $=q=>")[0]+'\nthis.api={Glade,MOONVEIL_AREAS,moonDockLights,moonReedPatches,moonTide,UNDERWATER,moonReflection,art,MOON_SPIRIT_TYPES,MOON_SPIRIT_MANIFESTS,moonSpiritFrame,moonWillowCameraShift,moonSpriteHorizontalBounds,moonWillowPlacement,moonWillowReleasePlacement,moonWillowCel,moonWillowReady,moonWillowAsset,moonSwingAdvance,moonSwingFrame,moonWillowMatte,moonWillows,moonHUDState,MOON_DIVE_AMBIENT_MASK,moonReedAge,moonReedCleared,moonFreezeFront,moonIceSteps,moonMetalSteps,moonMetalProgress,moonRaftDeck,MOON_REED_BURN,MOON_FREEZE_TICKS,MOON_METAL_RISE,moonSpaceSpirits,MOONVEIL_ART,reinaRestPose,moonBoardUpdate,spiritDamage,updateSpirit,enemyHeight,enemyRadius};',context);
 const {Glade,MOONVEIL_AREAS,moonDockLights,moonReedPatches,moonTide,UNDERWATER}=context.api;
 const make=(area,gem='normal',ai='live')=>new Glade({start:'moonveil',moonveilArea:area,gem,gemTime:'unlimited',ai,heroHP:true});
 const tick=(g,n)=>{for(let i=0;i<n;i++)g.tick()};
@@ -33,8 +33,8 @@ test('Ice opens new footholds; shrine tide exposes paths and forms raise physica
  tick(h,135);assert(!s.solids(h).some(q=>q.kind==='tide'));h.actionInput('unique',true);assert(!s.solids(h).some(q=>q.kind==='bell'));tick(h,60);assert(s.solids(h).some(q=>q.kind==='bell'));h.actionInput('unique',true);assert(!s.solids(h).some(q=>q.kind==='gate'));tick(h,60);assert(s.solids(h).some(q=>q.kind==='gate'));
  tick(h,40);h.activate('earth');h.actionInput('unique',true);assert(s.solids(h).some(q=>q.kind==='earth'));
 });
-test('actual dive blocks premature exit, uses real swim and piranha combat, surfaces into raft',()=>{
- const g=make(7),p=g.underwaterTest;assert(p.isMoonveil&&p.wet);assert(p.enemies.every(e=>e.kind==='crimson-piranha'));p.exit();assert(p.wet);
+test('actual dive blocks premature exit, uses the swim engine without predators, surfaces into raft',()=>{
+ const g=make(7),p=g.underwaterTest;assert(p.isMoonveil&&p.wet);assert.equal(p.enemies.length,0);p.exit();assert(p.wet);
  g.input.x=1;tick(g,40);assert(p.x>120);g.input.x=0;p.x=1900;p.y=100;g.input.y=-1;tick(g,100);assert(!g.underwaterTest);assert.equal(g.ruins.area,8);
 });
 test('raft scrolls, hazards advance and the two timed courses flow into landing',()=>{
@@ -333,4 +333,104 @@ test('Normal willow matte discards pale translucent backdrop pixels but keeps op
  assert(d[23]>=180,'silver edge next to its opaque core retained');
  assert.equal(d[35],130);assert.equal(d[39],76);
  assert(d[43]<20,'pale fringe attenuated');
+});
+
+test('Moonveil Group 3 bridge follows continuous painted deck instead of loose slabs',()=>{
+ const g=make(11,'normal','idle'),r=g.ruins;
+ assert.equal(r.solids(g).length,1);assert.equal(r.solids(g)[0].kind,'ground');
+ const deck=x=>r.ledgeTop(r.solids(g)[0],x);
+ assert(deck(250)>deck(75));assert(Math.abs(deck(550)-194)<8);
+});
+test('live Moonveil encounters only use spirits and the clearing waits for all three',()=>{
+ for(let i=0;i<13;i++){
+  const g=make(i),r=g.ruins;
+  assert(r.pending.every(q=>!q.creature&&context.api.MOON_SPIRIT_TYPES.includes(q.type)));
+  assert.equal(r.spawn(g,{x:575,type:'hollow',creature:'heron-king'}),null);
+  if(i===7){tick(g,120);assert.equal(g.underwaterTest.enemies.length,0);}
+  if(r.raft){tick(g,125);assert.equal(r.spirits.length,1);assert(!r.spirits[0].moonBoard);assert(r.spirits.every(e=>e.spirit&&!e.moonCreature));}
+ }
+ assert(!Object.keys(context.api.MOONVEIL_ART).some(k=>k.startsWith('creature_')));
+ const g=make(12),r=g.ruins;tick(g,105);assert.equal(r.spirits.length,3);assert(!r.done);
+ for(const e of r.spirits){assert(!r.done);assert(g.applyDamage(e,9999,0,1,'Test strike',0,'normal'));tick(g,1);}
+ assert(r.done);
+});
+test('Moonveil spirit spacing respects both edges and immune text preserves the hint',()=>{
+ const g=make(8,'storm','idle'),r=g.ruins;tick(g,50);
+ const e=r.spawn(g,{x:930,type:'storm'});tick(g,45);
+ for(const x of [r.raft.x-225,r.raft.x+225,r.raft.x]){
+  g.p.x=1120+x;e.x=g.p.x;e.y=g.p.y;
+  context.api.moonSpaceSpirits(g);assert(Math.abs(e.x-g.p.x)>=72);assert(Math.abs(e.x-1120-r.raft.x)<=235);
+ }
+ const old=r.flash;assert(r.immune(g,'lightning',e));assert.equal(r.flash,old);
+ assert(g.effects.some(f=>f.label==='IMMUNE'&&f.x===e.x&&f.life===30));
+});
+test('Boarding follows a single playable arc and splashes at the moving raft deck',()=>{
+ const g=make(8,'normal','idle'),r=g.ruins;tick(g,50);const e=r.spawn(g,{x:930,type:'hollow'});
+ assert(e.moonBoard);const initial=e.x;tick(g,20);assert(e.x<initial&&e.y>40);
+ assert(!g.visibleEnemies().includes(e));tick(g,24);
+ assert(!e.moonBoard&&r.boardSplashes.length===1);assert(g.visibleEnemies().includes(e));
+ assert(Math.abs(e.y-context.api.moonRaftDeck(r.raft,e.x-1120))<35);
+});
+test('Moonveil spirit damage shows a short gold number above the target',()=>{
+ const g=make(4,'normal','idle'),r=g.ruins,e=r.spawn(g,{x:530,type:'hollow'});tick(g,80);
+ assert(g.applyDamage(e,12,0,1,'Test strike',0,'normal'));assert(g.effects.some(f=>f.kind==='number'&&f.amount===6&&f.which==='spirit'&&f.life===30&&f.y>e.y+132));
+});
+test('all six forms keep their own raft artwork',()=>{
+ for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+  const dir=path.join(dist,'assets','reina',form),m=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json')));
+  assert.equal(m.moves['raft'].frames,12);assert(fs.existsSync(path.join(dir,'raft.png')));
+ }
+});
+
+test('Reina starts on contact, turns in phase, then completes her step',()=>{
+ const gait=vm.runInContext('reinaStage1Frame',context),g={p:{distance:477,face:1},frame:1,visualFrame:1};
+ const pose=key=>gait(g,'normal',key);
+ assert.equal(pose('walk0'),'stage1_walk_0');
+ g.p.distance+=84*166/216*.53;g.frame+=4;g.p.face=-1;
+ assert.equal(pose('walk1'),'stage1_walk_3');
+ let seen=[];for(let i=0;i<9;i++){g.frame++;seen.push(pose('idle'));}
+ assert(seen.includes('stage1_walk_6'));assert.match(seen.at(-1),/^stage1_idle/);
+ assert.equal(pose('run0'),'stage1_run_0');
+ g.frame+=4;g.p.distance+=120*166/216*.51;assert.equal(pose('run1'),'stage1_run_3');
+});
+test('All six forms supply calibrated first jumps, combos and standard hit reactions',()=>{
+ const impact=vm.runInContext('reinaImpactFrame',context);
+ for(const [form,hits] of Object.entries({normal:5,fire:3,ice:4,storm:6,magnetic:3,earth:5})){
+  const dir=path.join(dist,'assets/reina',form),moves=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json'))).moves;
+  assert.equal(moves.combo.frames,hits*6);assert.equal(moves.walk.ankleSpan,84);assert.equal(moves.run.ankleSpan,120);
+  for(const name of ['jump','combo','hurt-leg','hurt-torso','stagger','knockdown','getup','raft'])assert(fs.existsSync(path.join(dir,moves[name].file)));
+  const g=make(4,form,'idle');tick(g,60);
+  g.applyDamage('hero',12,115,-1,'Spirit strike',0,'normal');
+  assert.match(impact(g,null),/^stage23_hurt-/);
+  assert.equal(impact(g,{air:true,age:4}),'stage23_knockdown_1');
+  g.p.down=g.frame+6;assert.equal(impact(g,{rise:.5}),'stage23_getup_3');
+ }
+});
+test('Riverside holds the balance pose until Reina walks off the moored deck',()=>{
+ const g=make(10,'normal','idle');assert(g.ruins.onDock(g.p));assert.equal(g.p.floorY,15);
+ for(let i=0;i<250;i++){g.tick();assert.equal(context.api.reinaRestPose(g,'normal'),null);}
+ place(g,625);assert(!g.ruins.onDock(g.p));
+});
+
+test('Every combo link selects its own six drawings with the strike inside the active window',()=>{
+ const select=vm.runInContext('reinaStage23Frame',context),art=context.api.art;
+ const earth=vm.runInContext('EARTH_COMBO',context),remote=vm.runInContext('KUGUTSU.hits',context);
+ for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+  const saved=art[form];
+  const moves=JSON.parse(fs.readFileSync(path.join(dist,'assets/reina',form,'manifest.json'))).moves;
+  try{
+   art[form]={stage23Moves:moves};
+   for(let i=0;i<moves.combo.frames/6;i++){
+    const first=form==='earth'?earth[i].start:form==='magnetic'?remote[i].start:7;
+    const move={id:'combo',form,start:0,def:{windows:[{first,last:first+3}],length:first+15}};
+    if(form==='earth'){move.index=i;move.def.windows=[];}
+    else if(form==='magnetic')move.remote={step:i,since:0};
+    else move.comboIndex=i;
+    const key=frame=>select({p:{move},frame},form,'idle');
+    assert.equal(key(0),'stage23_combo_'+i*6,form+' tell '+i);
+    assert.equal(key(first),'stage23_combo_'+(i*6+2),form+' strike '+i);
+    assert.equal(key(70),'stage23_combo_'+(i*6+5),form+' recovery '+i);
+   }
+  }finally{art[form]=saved;}
+ }
 });

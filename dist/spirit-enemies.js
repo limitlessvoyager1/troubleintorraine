@@ -40,7 +40,7 @@ const spiritAbsorbs=(s,element)=>s.type!=='hollow'&&(element===s.spec.element||
  s.type==='storm'&&['storm','wind','lightning'].includes(element));
 const spiritUntouchable=(e,f)=>{
  const s=e.spirit,m=s?.move;
- return Boolean(s&&(s.born+SPIRIT.spawn>f||s.inside||m?.id==='fade'&&f<m.end-6));
+ return Boolean(e.moonBoard||s&&(s.born+SPIRIT.spawn>f||s.inside||m?.id==='fade'&&f<m.end-6));
 };
 const spiritProfile=g=>SPIRIT_DIFFICULTY[g.options.spiritDifficulty]??SPIRIT_DIFFICULTY.normal;
 const spiritBound=x=>clamp(x,W+45,ARENA_END-49);
@@ -60,6 +60,7 @@ function spiritEffect(g,kind,x,y,s,extras={}){
  g.fx('spirit-'+kind,x,y,{color:s?.spec.color??'222,235,236',life:28,...extras});
 }
 function spiritDamage(g,e,raw,force,dir,name,launch,element,source){
+ if(e.moonBoard)return false;
  const s=e.spirit,f=g.frame;
  if(e.hp<=0)return false;
  const denji=source?.denji||/Denji Arashi/.test(name);
@@ -74,6 +75,7 @@ function spiritDamage(g,e,raw,force,dir,name,launch,element,source){
   s.absorb=f+12;spiritEffect(g,'absorb',e.x,e.y+85,s,{life:36});
   g.sound?.('spiritAbsorb');g.log(s.spec.name+' absorbed '+element,{who:'spirit',move:name,healed});return false;
  }
+ if(g.ruins?.moonveil&&amount>0)g.fx('number',e.x,e.y+SPIRIT.height+20,{amount,which:'spirit',life:30});
  if(!g.options.trollHP)e.hp=Math.max(0,Math.round((e.hp-amount)*100)/100);
  if(e.hp<=0){
   s.death={at:f,ice:element==='ice'};s.move=null;
@@ -81,7 +83,7 @@ function spiritDamage(g,e,raw,force,dir,name,launch,element,source){
   g.sound?.('spiritDeath');g.log(s.spec.name+' defeated',{who:'spirit',move:name,damage:amount});
   return true;
  }
- s.hits.push(f);s.hits=s.hits.filter(at=>f-at<=72);
+ s.hurtAt=f;s.hits.push(f);s.hits=s.hits.filter(at=>f-at<=72);
  s.stun=Math.max(s.stun??0,f+SPIRIT.hitstun);
  s.move=null;s.state='hurt';s.push=clamp(force*.24,32,144)*dir;
  s.lift=Math.max(s.lift??0,Math.min(190,launch*.67));e.flash=f+8;
@@ -279,6 +281,7 @@ function tickSpiritAction(g,e,m){
  if(t>=length+recovery)s.move=null;
 }
 function updateSpirit(g,e){
+ if(e.moonBoard&&moonBoardUpdate(g,e))return;
  const s=e.spirit,p=g.p,f=g.frame;
  if(s.death){
   if(!s.dropped&&f>=s.death.at+(s.death.ice?36:40)){
@@ -351,7 +354,7 @@ function spiritPlayerHit(g,e,name,damage,dir,force=0,shot={}){
  if(g.ruins.respawn||g.ruins.protected>f||g.ruins.possession||p.spiritFall||p.hp<=0)return false;
  const source={...shot,owner:e,projectileType:c.energy?'energy':'physical',spiritNoFlinch:s.type==='hollow'&&!shot.last};
  if(isHanpatsu(p.move)&&hanpatsuActive(p.move,f)&&g.blockHanpatsu(dir,name,c.element,source))return true;
- if(s.type!=='hollow'&&g.ruins.immune(g,c.element))return true;
+ if(s.type!=='hollow'&&g.ruins.immune(g,c.element,e))return true;
  const hp=p.hp,previous=p.stagger;
  const hit=g.applyDamage('hero',p.max*damage,force,dir,name,0,c.element,0,source);
  if(hit&&(p.hp<hp||p.stagger>previous)){
@@ -495,7 +498,7 @@ function paintSpirit(c,g,offset,e){
  const moonFrame=g.ruins?.moonveil?moonSpiritFrame(g,s):null;
  const image=moonFrame?.image??art.spirit?.[s.type]?.image;
  if(!image)return;
- if(s.death&&f-s.death.at>=20)return;
+ if(s.death&&f-s.death.at>=(moonFrame?36:20))return;
  let opacity=clamp(age/SPIRIT.spawn,0,1)*(moonFrame?1:e.hp/e.max<.25?.49:e.hp/e.max<.5?.71:.93);
  const moveAge=m?f-m.start:0;
  if(m?.id==='fade'){
@@ -519,7 +522,7 @@ function paintSpirit(c,g,offset,e){
  else if(charge)c.filter='brightness('+(1+charge*1.25)+') saturate('+(1+charge*.52)+')';
  else if(e.flash>f)c.filter='brightness(1.37)';
  const stretch=m?.id==='slap'?(telling?.88:moveAge<m.tell+SPIRIT.slap.dash?1.18:1):telling&&m.id==='possess'?1+moveAge/m.tell*.22:1;
- if(s.death&&!s.death.ice){const u=1-(f-s.death.at)/24;c.scale(u,u);}
+ if(s.death&&!s.death.ice&&!moonFrame){const u=1-(f-s.death.at)/24;c.scale(u,u);}
  if(charge){c.shadowColor=rgb(s.spec.color,charge);c.shadowBlur=8+charge*25;}
  if(moonFrame){
   const {sx,sy,previousX,previousY,mix,cellW,cellH,scale,baseline,centerX}=moonFrame;
@@ -537,7 +540,7 @@ function paintSpirit(c,g,offset,e){
   core.addColorStop(0,rgb('255,253,237',charge*.93));core.addColorStop(.28,rgb(s.spec.color,charge*.81));core.addColorStop(1,rgb(s.spec.color,0));
   ellipse(c,hx,hy,42,38,core);
  }
- if(!s.death&&(!m||m.id!=='fade')&&age>=SPIRIT.spawn&&age<SPIRIT.spawn+115){
+ if(!g.ruins?.moonveil&&!s.death&&(!m||m.id!=='fade')&&age>=SPIRIT.spawn&&age<SPIRIT.spawn+115){
   const visibility=clamp((SPIRIT.spawn+115-age)/24,0,1);
   text(c,s.spec.name,x,y-SPIRIT.height-12,11,rgb('243,235,216',visibility*.96),'center',true);
  }

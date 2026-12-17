@@ -14,6 +14,25 @@
       "frames": 12,
       "cols": 6,
       "loop": true
+    },
+    "attack": {
+      "file": "attack.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 6,
+      "cols": 6,
+      "loop": false,
+      "short": true
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
     }
   }
 }
