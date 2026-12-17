@@ -1,0 +1,457 @@
+sheet,frame,changed,swordState,action,oldProjection,newProjection,hipRoot,pixelSHA256
+idle,0,0,sheathed,"V7 retained, reviewed",,,"[251, 219]",4b1bf0a41bca6e7dd14d48191a187cab7b569115cfc3f318a8c7975e63e368bc
+idle,1,0,sheathed,"V7 retained, reviewed",,,"[254, 219]",825d1c06ff7812333d6a9db89783b2d57fb19b55b0cf17f40f1736b94aa8e375
+idle,2,0,sheathed,"V7 retained, reviewed",,,"[254, 219]",78dac42e2490fb7806afc1b1b0270456bbd30555134489b563be9bead0b8bb42
+idle,3,0,sheathed,"V7 retained, reviewed",,,"[252, 219]",bf4f33b7522f71dcb17e155b836aface0b6b8279c44a53c5fcd6b7f54f53b3d0
+idle,4,0,sheathed,"V7 retained, reviewed",,,"[253, 220]",5dc6a2b9c85b2fe2fb21774c5b73d14c0b41fae81f52e2980cf0b4750adf3496
+idle,5,0,sheathed,"V7 retained, reviewed",,,"[253, 218]",67b79763b0dd8d70927eb971c82aaf55c66edb48c6713149296e90e9ea52a305
+idle,6,0,sheathed,"V7 retained, reviewed",,,"[255, 218]",b487c77f8e3f0cd138347c0f6dbfdc87d593a94720a89b7c0f90b9c78042cbd3
+idle,7,0,sheathed,"V7 retained, reviewed",,,"[254, 216]",3b258f65e2b151821c813ccf05a9fcc1fea9aeb301c48f74d6dbe8ca15d512be
+idle,8,0,sheathed,"V7 retained, reviewed",,,"[256, 216]",1f7e92a4996897fc4160d2431a454d4073020cfbaf3ded78ab15039fc94f153c
+idle,9,0,sheathed,"V7 retained, reviewed",,,"[254, 216]",7a05b2c153ccde800d0b4fabb0e514a32d284945b777fc09f45c42a75a87b36d
+idle,10,0,sheathed,"V7 retained, reviewed",,,"[255, 216]",402ffe37580e9f51ff285b9fcf6d00e332f749029a20bad2e7fc689a5eaefc3b
+idle,11,0,sheathed,"V7 retained, reviewed",,,"[255, 217]",926702520e7db3948730f21eb12ba95ab8537e5e79460fbfe30437ae77894c08
+swim,0,1,sheathed,headward projection,32.0,-10.0,"[231.09, 235.44]",540ebf99c385150923e44a20e0615f3d61ad0dd2b1882d9122aa40a60ad57e21
+swim,1,1,sheathed,headward projection,32.0,-10.0,"[231.09, 235.44]",b369868cfc7752f31027f6214e1b13a80f247aa6d51b4b0af3dafb793f5f4a18
+swim,2,1,sheathed,headward projection,32.0,-10.0,"[231.09, 235.44]",e8b04e560308da316c86f4569674bb3630c883c9ce09ba126ad787133d95dc9b
+swim,3,1,sheathed,headward projection,32.0,-10.0,"[231.09, 235.44]",ebbc3f66ec9d90893c3ef98d9f35731343d6c4dad50f7d7573be780de24bf466
+swim,4,1,sheathed,headward projection,32.0,-10.0,"[230.75, 233.47]",a1debe201924cb99c6c7aecbb4b3540a82779f50c843301875f373fef4f395b8
+swim,5,1,sheathed,headward projection,32.0,-10.0,"[230.75, 233.47]",bf7548024671fda03e640325684fa10546b89bbce0ff5c939516c4836848e016
+swim,6,1,sheathed,headward projection,32.0,-10.0,"[230.75, 233.47]",4c5944e837f2b5408f40732268dce05b9ee52d914a37bbfbdaa65530e85d340b
+swim,7,1,sheathed,headward projection,32.0,-10.0,"[229.71, 227.56]",2213dd07d98f06a5aee079143130200e19a74eb896e2c4a56419f74d63edb000
+swim,8,1,sheathed,headward projection,32.0,-10.0,"[229.36, 225.59]",40fa7db20c4560d73a03feaa3586644ec2b2b26f9464976584d9b78423acf214
+swim,9,1,sheathed,headward projection,32.0,-10.0,"[230.23, 230.52]",32fb392c85034208493fd9526b16b5b10cb52cece29dfdd8ef63fccc5d196c30
+swim,10,1,sheathed,headward projection,32.0,-10.0,"[230.05, 229.53]",fe0382e640dcd756c5adb207ed816962b33d59e314daec6b68a6ca35bd5c6c50
+swim,11,1,sheathed,headward projection,32.0,-10.0,"[230.23, 230.52]",27b813e0d773c80767a5ff0964c49b7508c26d10916050356e92946e03144d57
+stroke,0,1,sheathed,exact endpoint swim:0,32.0,-10.0,"[231.09, 235.44]",540ebf99c385150923e44a20e0615f3d61ad0dd2b1882d9122aa40a60ad57e21
+stroke,1,1,sheathed,headward projection,28.0,-14.0,"[229.7, 226.19]",f81b12eb8cf0fc6c88d4c757a4eacc4960f26e9dd91a221555a8c6cfb5c707ce
+stroke,2,1,sheathed,headward projection,25.0,-17.0,"[230.97, 229.71]",787c837db20f67271ce18c9053a328323d7c5679e02ca22e8870193ea5670b97
+stroke,3,1,sheathed,headward projection,23.0,-19.0,"[232.47, 233.25]",2aff02f30017de630f72f9212e8e3ac2d02851fce902a91d8147e477eee5f787
+stroke,4,1,sheathed,headward projection,24.0,-18.0,"[233.24, 236.25]",5cd89a36b93591e22673b7327389503b9bdbbeb6e11c856fa9fac840556135ae
+stroke,5,1,sheathed,headward projection,25.0,-17.0,"[232.44, 234.49]",cb1bd56aa984eedaa8b4de930258c1761acd802d2a405f3fbd1833008ef2107f
+stroke,6,1,sheathed,headward projection,26.0,-16.0,"[230.87, 229.83]",f4c5688e9c6f6a4333d614773a6f6a125d1f79f52a6595c544d1bae12d94d3e5
+stroke,7,1,sheathed,headward projection,26.0,-16.0,"[231.15, 230.79]",23f24892c7674fe9f16c543376317767f9ee4d26c4e95c39624ad042ef6aab25
+stroke,8,1,sheathed,headward projection,23.0,-19.0,"[231.49, 230.41]",14b5991ff6b9f88c2828c92b0f33e4ac86cc24d8f15b389eec69190c32634eff
+stroke,9,1,sheathed,headward projection,28.0,-14.0,"[230.91, 231.04]",fc8e23030056627545a3b6f1f20f61747ef63270bf6abbfab2e5552475fbd23f
+stroke,10,1,sheathed,headward projection,30.0,-12.0,"[229.41, 225.41]",b7d541f592a9c4a4534456990fddee88920d925d499a03b91ba53b72cff100c6
+stroke,11,1,sheathed,exact endpoint swim:11,32.0,-10.0,"[230.23, 230.52]",27b813e0d773c80767a5ff0964c49b7508c26d10916050356e92946e03144d57
+surge,0,1,sheathed,headward projection,29.0,-13.0,"[231.46, 234.08]",6d1830f969605b6109424d501e05b1a83ae0b51c34a7f6069b08f8d3a9a46689
+surge,1,1,sheathed,headward projection,28.0,-14.0,"[230.91, 231.04]",702393e916137f32ecfeca623d927c0cc7a4c0a888ae1557c243fd0f85cfc441
+surge,2,1,sheathed,headward projection,25.0,-17.0,"[231.85, 232.58]",459c666a928dd9f7198efb80680d3e41d982e1c857672c82d2b0bb5cc9d80095
+surge,3,1,sheathed,headward projection,22.0,-20.0,"[231.26, 229.34]",6f0de23abc9bbf335e599ea7ae73709cef3e5b2f22157d9e9b502bb117e34668
+surge,4,1,sheathed,headward projection,20.0,-22.0,"[230.7, 227.23]",4395cde3308deeb335d99566547b5afb1bfabaaed0300b74d0689d5d7330cc33
+surge,5,1,sheathed,headward projection,20.0,-22.0,"[229.95, 225.37]",26881d5519964f724643c2c836b9d35645029fb7fa79802529f30d336ac551cc
+surge,6,1,sheathed,headward projection,21.0,-21.0,"[231.0, 228.28]",79d824aa5d3a2a38ea29c91dafd9aa0eab5126d07c40b67b41b2c4406c55971b
+surge,7,1,sheathed,headward projection,24.0,-18.0,"[232.93, 235.29]",9eb8e555946218c1bc8005fd2f8b620519028ed0da3fdd06170a98f78016c9ee
+surge,8,1,sheathed,headward projection,26.0,-16.0,"[232.8, 236.56]",4cdccfd70ede81aeb38bc488c685cf1220b49b680499fc8e41f9851c03bbbeb2
+surge,9,1,sheathed,headward projection,28.0,-14.0,"[232.12, 235.89]",397eb3d9bc68388252216aa7d4313b4b2d0e465961c98bfc77bb3989b2eb96c7
+surge,10,1,sheathed,headward projection,30.0,-12.0,"[230.24, 229.32]",bdd3a9fc84dc94bbc1207dc3ca7a7e0cfcbd874690e22e32716ba09562e9b360
+surge,11,1,sheathed,exact endpoint swim:0,32.0,-10.0,"[231.09, 235.44]",540ebf99c385150923e44a20e0615f3d61ad0dd2b1882d9122aa40a60ad57e21
+enter,0,1,sheathed,headward projection,-30.0,-46.8,"[245.04, 225.58]",8fac994333737a921439ad29d7e1eeab5257bdfdfd1655a2fc7a28d790cb3ea7
+enter,1,1,sheathed,headward projection,-21.0,-46.2,"[248.1, 230.67]",2ff62de062b79df2cd898d356102964733f606a5db61ee1ebaae68d6b1fa073b
+enter,2,1,sheathed,headward projection,-15.0,-45.8,"[247.27, 233.15]",30ddd8a9a9cc768ac7ee22ed3bdc8d0815ba767b98f2f1999e02e458dfd3553b
+enter,3,1,sheathed,headward projection,-2.0,-44.0,"[243.92, 237.43]",8c778cf62760d53e2b8b71470e4d11097edaf1e846ae29dc75f243a317aed987
+enter,4,1,sheathed,headward projection,10.0,-32.0,"[241.75, 242.98]",7377eaf3732a6af7d80cde4d951ec3cb6af3b3e3834583836dba2cf5a6c7d19e
+enter,5,1,sheathed,headward projection,18.0,-24.0,"[237.72, 242.52]",6eaf4089766f6bba65fc3e976c0f592e4fbddc348bc39115e01fad4d494e22fc
+enter,6,1,sheathed,headward projection,25.0,-17.0,"[233.9, 239.27]",4fdc305f896b41e484c92d3fd29e5656c2194742e0d9d42c28d6a495c5353331
+enter,7,1,sheathed,headward projection,29.0,-13.0,"[232.81, 239.93]",e809e85131067931c41964e50c175fd14361fce5f19da1c589b2f8bbff317f77
+enter,8,1,sheathed,headward projection,32.0,-10.0,"[231.62, 238.4]",58c257d5955bcc103fb5d8f6b60689f04a3b119987344b891b9ef645b23e6807
+enter,9,1,sheathed,headward projection,32.0,-10.0,"[231.44, 237.41]",cbd625ef4db89f8b7f0cc449debabb1d94ebc2a678ae1ff4527208fc698574e4
+enter,10,1,sheathed,exact endpoint swim:1,32.0,-10.0,"[231.09, 235.44]",b369868cfc7752f31027f6214e1b13a80f247aa6d51b4b0af3dafb793f5f4a18
+enter,11,1,sheathed,exact endpoint swim:0,32.0,-10.0,"[231.09, 235.44]",540ebf99c385150923e44a20e0615f3d61ad0dd2b1882d9122aa40a60ad57e21
+exit,0,1,sheathed,headward projection; generated single-grip exit repair,25.0,,"[231.0, 231.0]",37fff1db7ec062fa6193ca95a5a73609511296ad9b7ba32654634b3008b079b8
+exit,1,1,sheathed,headward projection; generated single-grip exit repair,13.0,,"[230.0, 226.0]",dbd7f5fce5999426f7ce09d7dc76e7ccb5e4d255728ed4ed9e93d9cb83741b4f
+exit,2,1,sheathed,headward projection; generated single-grip exit repair,-3.0,,"[225.0, 221.0]",4a676c65ddb4567bbbc0b742dcb85851d93ea437b5f27f5ce7a85ff02e118d6b
+exit,3,1,sheathed,headward projection; generated single-grip exit repair,-17.0,,"[220.0, 223.0]",f11019a21375d9a4b2fcc4cd296ce94f047b2a24d117f44af97705bd1deb0f30
+exit,4,1,sheathed,headward projection; generated single-grip exit repair,-23.0,,"[222.0, 220.0]",48a1e690c75d32acfd39364459db7517a6917c4dce336a5e3f80f34183ea622f
+exit,5,1,sheathed,headward projection; generated single-grip exit repair,-32.0,,"[229.0, 218.0]",3799776dac48ae30311e73392426e9b9b897bf2ac1902afef2a31f411a1b7400
+exit,6,1,sheathed,headward projection; generated single-grip exit repair,-43.0,,"[229.0, 220.0]",13f187eecdb7595bbfcf1be41c36b120e5879954a622e3ced1822995dbf08801
+exit,7,1,sheathed,upright or occluded reference retained; generated single-grip exit repair,-48.0,,"[229.0, 220.0]",0d098e6b40e7331664d7c117857716d6e9bfb8c42931f20f4d7893454f775d97
+exit,8,1,sheathed,upright or occluded reference retained; generated single-grip exit repair,-49.0,,"[235.0, 224.0]",434d11f2656018655cc66a9d96a7fc9559476178b8b098251ef10cc1e5e1cdd5
+exit,9,1,sheathed,upright or occluded reference retained; generated single-grip exit repair,-48.0,,"[239.0, 225.0]",28ce6ffffbb31f63c9eaaeef3a3ac74d8e4064fb9551e937b7d4036ad0cb22d1
+exit,10,1,sheathed,upright or occluded reference retained; generated single-grip exit repair,-48.0,,"[236.0, 222.0]",306c03ed481363aed8c9b4e0a883112505d405f2af10c2b81a75d8b984a31c89
+exit,11,1,sheathed,upright or occluded reference retained; generated single-grip exit repair,-48.0,,"[242.0, 222.0]",3c5c691912c0bd3d7d5f151fb990efb53ef9c5b46140c5f3e35c661eab98ebb2
+combo,0,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",7ad593c13b2d1c8dc17c4eb4bebdc2e2d7c06991c4be6f062a5500cc8beb928d
+combo,1,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",32630dc5764cdfb21aa255c05bc435ad5328fd31deba1b1f47d29d562dc321f3
+combo,2,1,drawn,recessed original empty scabbard cap; generated right shoulder / left launcher clarification,,,"[224, 230]",47697b4d91624e1bc7fd5a1c2ffbccdb791acde195b13bb7174ce1e0e4dffd40
+combo,3,1,drawn,recessed original empty scabbard cap; generated right shoulder / left launcher clarification,,,"[224, 230]",aee5ce3efb620586db1c2785d3e24b2b9bd39a1108bbaec71db45e60785f76aa
+combo,4,1,drawn,recessed original empty scabbard cap; precise manually marked correction; generated right shoulder / left launcher clarification,,,"[224, 230]",2db5d01c7f480439937e35121b170da407c9f61bb6001188ed54e79fe5154fcc
+combo,5,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",b46d7db231e7303b690880852e406bf1da77ade00d8eea7772c9e2de524eb3c0
+combo,6,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",9b9bfaf1dc71493f4728d96a5fb916db58ac4793af5a031b8c04950c1634b314
+combo,7,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",a59dc126efb6f4dd020d70fd3bac46595cbba8afc35539dfe40bf2f2ed353298
+combo,8,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",44921043a466129aeb607dc17888dbc7aca8b73066ada4c50be411ed359a979d
+combo,9,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",3f6798931319b03a399e1b695285be49f7becdd96e3e335e3f29d9e8875a9bd1
+combo,10,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",63ba1531788e8fa51c6e4d4f6ced406562ad7a56fca831ae38ff827e79948391
+combo,11,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",332dd5ef56f20a205bf1dd6f3b61c94e2e50d0f9b2ff79eee926f237f610a212
+combo,12,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",af99628ee8294defa04a5a58a786c08c144d6ea4919168321533ac01c27d3f8e
+combo,13,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",b84871e673640e92119e8c75129ae16afa87292f45658b4ddcc2b3d1f902e66f
+combo,14,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",cb5c5ee4c76ff68c3177c609de89caa0cb2f65ee3032162182c95a31a218b9c6
+combo,15,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",20bb61937dea9d0fd0aa70c20665d1a02fe9d4ae781b3b93aebda1d40438301c
+combo,16,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",76d2cc854394124f747ff19311b8a7e95e20c0bab8b5a188b6b7310671a0b38a
+combo,17,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",a1b6b11763e2c94f603e24797f9db79654779ab05f8ae7a866f3ff58773a5255
+combo,18,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",d7b28506cf3852fdae6c474ceeb3cae95ff6dc41c0faf054fa6a7e378fee70e1
+combo,19,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",e976033e5a5398ac5d96948c8f63a544885ad3f79304aa9f55f619bdcf31da9f
+combo,20,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",f2eae0cb51e14aaa043594041764c3af168df26e57163f6f23ebcbc3297796af
+combo,21,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",d0759be345f87623a1561aabd9c3f19f34aceeacaabbe1449c43c8227747c67d
+combo,22,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",045686c4c82906fe61bb78ecf96806c97468d46962e1686055a5b80c6c1cd016
+combo,23,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",d135be1ed3106be976e6f316e186d8e9f03cdeca6f09073edc276c958ac08f17
+combo,24,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",310d5aebd0cefdb0cd61d7a336ff1c0035c1ac5b29b0cbc081dec5343c985da4
+combo,25,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",c3c6704675b12ef6ecd29a28a00c5f2d228b4923b1f10e87e23c02893b8481fa
+combo,26,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",038bb52c1a9bafc8d4394cedca24b5007ad9795d59e8b52b5f5c1057cfc7e8f6
+combo,27,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",d80d1753fe2581d5b4e031fde6e6548edcadf936e048a362ba1231b2204ef1c3
+combo,28,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",11c5cb4570e338dd0c75e3f06842ddfe76c658286bea7f237b918113251b961e
+combo,29,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",d780fa1331839ef4eaf5b374dd02d17cefd7b8c14da171ce106b18bf4488b5cb
+combo,30,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",c21c69c9b9da89824b5ec6c2f4ae0748faa45c6d81e2ed31f467b48d584b97f0
+combo,31,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",ea7bb0db76b1f26a95e96ef058c746079babf608db55de61492a17e548e5a1f7
+combo,32,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",78da46840802aaac9b29f9ed1427b94fd3c27d30e2f26e2d29fb0794097be02a
+combo,33,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",a5aa50745d9460f0a264f7648597bf49972dd679dd1a8b1342bb0340556050f4
+combo,34,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",b06f3721ae957c6ededcd75f0064f20e49d39f3fc12806905428a31361c480d5
+combo,35,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",8775480a761b344bbc0ad5f0e0cfbcc310960cd4e475fac63bfa5d97a9d60860
+rising,0,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",55db4123efa8802b32bd4406ae4241d572e902d360755429109c60cd0876c270
+rising,1,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",ccf0b7dfb344668d8b90a1d52e64040a274b06d423faa2d5941fbbc0ee19be87
+rising,2,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",330a8c181fe25203d8a73a18c0c79ae32c5e095d4666f001014a9656f7e7b950
+rising,3,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",947a3ccebe4a02c570b6b3c1a99769a5a1e09591a21e30972e753634cf5fce0e
+rising,4,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",6f53ad5ba57fc26d5747a71c7cea16509937454cdba3699630d8a870047daa94
+rising,5,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",bd958156126044be618be82fdbb7f7e7bc2e982f0ba3dcc44bb89fe713d09d46
+rising,6,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",47c1afa4dfa60e48d28c01873170ddb395cd3035472c67305c7179927e6e1cc2
+rising,7,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",23b12fb7dcf09a84d9feb5fcd877553c25304f6fc7bfeee78fe0b67494cb4c0e
+rising,8,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",5941bac3878d5590cc5cca1f1f5944be6fc6bb7e4a39129b876b2cce9e0bf987
+rising,9,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",5c10acb359067ce1e3f53142fcf2d9389cd0c2d7b316d41dd91b5c8938baa4f5
+rising,10,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",dd44a03c2df5a3390a480a1c4ec93112f6eac85b507ec034d5d97a5dad197c4f
+rising,11,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",5dadc95311f669a06deced3d6f90edf48582d197b975b9513f0e388564fc96e0
+palm,0,0,sheathed,"V7 retained, reviewed",,,"[251.0, 222.0]",692220f74b3035b23155e1aafc8fb5b91fc5ae44029da09698006177fb79e274
+palm,1,0,sheathed,"V7 retained, reviewed",,,"[245.0, 223.0]",390a2504b9969c9a99a223c4782402db55f93df3cc5cce000d860ce54f27548a
+palm,2,0,sheathed,"V7 retained, reviewed",,,"[245.0, 224.0]",00e70b6bd8dde3982d08c8abcbb0542acfcd3266b2e64fc8816d12fa467335ef
+palm,3,0,sheathed,"V7 retained, reviewed",,,"[242.0, 216.0]",618984fa69d34148ad6dc53c8696d062c6af3e223c00516d733b7cec9458cdc1
+palm,4,0,sheathed,"V7 retained, reviewed",,,"[242.0, 216.0]",cbf1d9cf6d0da6064c1f9fc0b66fe92669961ee583a2319a303458fb6d4c54bc
+palm,5,0,sheathed,"V7 retained, reviewed",,,"[234.0, 214.0]",3b798a23dba38c625cc2d8af5daf37de7a0ee4bf267049abe570661553a8b93e
+palm,6,0,sheathed,"V7 retained, reviewed",,,"[247.0, 214.0]",73dda3b0ec3e3ea89d0fe0d21a0bb9bc5681fb88ad6106e53c13b05307436891
+palm,7,0,sheathed,"V7 retained, reviewed",,,"[245.0, 219.0]",06290a11849b14c5e21c91ebd7e36acd869ff2a3934e42636c5edfffb5ff33d5
+palm,8,1,sheathed,generated right shoulder / left launcher clarification,,,"[250.0, 222.0]",2f011605b8d7270db1aa792284aac8dd447a65ceac741737fb041b644dbddced
+palm,9,1,sheathed,generated right shoulder / left launcher clarification,,,"[243.0, 220.0]",2e0b19a23783cc57177f97396a18b8fe7b2a77f054ace7899d8ecfd5de42f2d3
+palm,10,1,sheathed,generated right shoulder / left launcher clarification,,,"[251.0, 220.0]",6499fb37cb0306e7b1bab93ee1e93ba5d5fa6bbad3eca602dd8917f1ec1cd629
+palm,11,0,sheathed,"V7 retained, reviewed",,,"[249.0, 217.0]",9d48a9db50651a91fe7b3182b49a6883d862c11e66fb0c1466ee74f4562696f0
+palm-drawn,0,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",694a5332e092033d169fd5b12f29ac4847734e62c0d60cc3cd28d8064717ef39
+palm-drawn,1,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",55503eb0c4a5cff9b3d78223cdde9b7b369390ee03dd708d4d0ac3178487513e
+palm-drawn,2,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",c53a63f48dd48b9c4e9655366f7bc8a257d1ec84855faa694b5f3efdfd577ad4
+palm-drawn,3,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",09020c2140df29d299418c76f30b02b22f4bc61eaef1d95a227f3580c96649e3
+palm-drawn,4,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",517406a1260e03f4ae4782474f60e6f1b30c9b5dca790784b4c41c382453fc18
+palm-drawn,5,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",e23bc809a79a32ffcd645b4160af4f1cbd871c9c6646a2a1927c0d80251b142a
+palm-drawn,6,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",2f938e59e06c1d1c2723fada62c814a30616bb66381da3e642d8c2de11a1e736
+palm-drawn,7,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",0a71aa478baf9f6c64d6fb6025ce3eaa3d2579775d8b3f1fbdb8c84f25e54730
+palm-drawn,8,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",7173ae5fcb6472f9564987a1053128c8f7e8b980bb17c04989075d9124b87cbf
+palm-drawn,9,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",c9b0e3559fc482256d1a5ff69e15257cac40b72c5da2477218347d864b838c18
+palm-drawn,10,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",be4073cdc1d9ef38b0e45a66faff864b60609c0f70cd8093804c1525be0b4441
+palm-drawn,11,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",d1f06929e7c2f209fa47bda25bf44d9cf07a125ba3096ea49a7fe26289d3eeb7
+shot,0,0,sheathed,"V7 retained, reviewed",,,"[246.0, 226.0]",e42fc8c1d640d55845fded362730af04ec4d01e5b1c5e41d8878c9ede79818ab
+shot,1,0,sheathed,"V7 retained, reviewed",,,"[242.0, 221.0]",033cfaa9566bd55ca05810ce2a916aa75ba77c08f4dd11756d40d647b3cdccef
+shot,2,0,sheathed,"V7 retained, reviewed",,,"[238.0, 222.0]",0e4687655d328ee67578f405f9fafb3f256f178721b97f05100f8330dea4f650
+shot,3,0,sheathed,"V7 retained, reviewed",,,"[234.0, 221.0]",605d62f953ad189dfdaa8aea2f4bf61290e33f73fc96370dbdcb46b0b44d0bec
+shot,4,0,sheathed,"V7 retained, reviewed",,,"[237.0, 220.0]",70d5c3f55bdcb529278e27276186456749ced3a608920a95714a09611a507dd0
+shot,5,0,sheathed,"V7 retained, reviewed",,,"[237.0, 219.0]",038ae14c27ed54b1816e9fa403c078d339d2ca99122436d51c771fd076dd000e
+shot,6,0,sheathed,"V7 retained, reviewed",,,"[237.0, 218.0]",b56251492da0567497877f76e30e47f7117f948a26b2fe54ae9f994cd2207f3a
+shot,7,0,sheathed,"V7 retained, reviewed",,,"[233.0, 218.0]",c3b0f19eaf40440ec062f57f8380bb890da2d34ae6c621efe9f02821ab923e32
+shot,8,0,sheathed,"V7 retained, reviewed",,,"[233.0, 218.0]",cc2747d03218ed726a3be624be6b772a54a38539279bea5d08f4b83420595639
+shot,9,0,sheathed,"V7 retained, reviewed",,,"[242.0, 217.0]",2a5baa69d6a73f7fa34aa44682afba42732b8e750a9114349b7fd8ba14708809
+shot,10,0,sheathed,"V7 retained, reviewed",,,"[243.0, 217.0]",57952691db46c1b4c25556baeb4e28d344c4ca3b8726530691c952a22883e3b2
+shot,11,0,sheathed,"V7 retained, reviewed",,,"[245.0, 220.0]",512b7080faca61dd24b2a534ae1dee802828ddf9ab4c4883f41e672a8a5abe93
+shot-drawn,0,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",729f89c965202fb06cd03017ffa7b5701839b0a657f53bfbaafba5968551a75f
+shot-drawn,1,0,drawn,reviewed — cap at body or overlapping blade,,,"[224, 230]",e0c0f2e97c881dbdb18c93cbb912f75fddcc3ef81c59aa70b48cb19e75618d2b
+shot-drawn,2,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",99698d87d17b82c64a2b60bc05a7ea5f0a905bcccf9776c6172ac475b2a7b74a
+shot-drawn,3,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",1d1d6b18e984b1930a07aba5b8333bda32f7cde618de08778a63ca0b23d85b64
+shot-drawn,4,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",757d305643ee90b1e9edbd0a66c0d6450cd59acaf1bc61cf31f5be865c3bab6b
+shot-drawn,5,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",e01ef93137184313c431d90fc4326640a6c0339d5ee0a3fdb20c38b2c0b91c88
+shot-drawn,6,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",3a0b48edeb1af8ed5002e58f685bdc6377054824616d22d3dd64910b972d38a9
+shot-drawn,7,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",aa573bdf9f8068337499a0769c6b2d5414da4b6fb09f769dc23de41de634298d
+shot-drawn,8,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",f09015299618f3f82c2e363bb44ed4712b2d67ddb8993772bf6633d587eb1305
+shot-drawn,9,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",33c6f8c1a7dc97de7259b79faea0efb08bceb1441dab9701c02949c7bfa92160
+shot-drawn,10,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",a78d5eca9852efc67325cb944cec4978b759df89b6d5baac9affe5e338c3dc2f
+shot-drawn,11,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",5a61abc89c5f164bca4c2526d1e024a098fd9cc8bb5072d28b2fc9f4c9e129f6
+power,0,0,sheathed,"V7 retained, reviewed",,,"[247.0, 220.0]",09e2de5ae089baeac5300391b2b8c524a756f6b9379d077ecf9612076dbb6172
+power,1,0,sheathed,"V7 retained, reviewed",,,"[241.0, 219.0]",dd36e12ff2abdfa2c7afccf3c5cf70eb7b8c87903e3f2f201e9b40a74c8ddd2b
+power,2,0,sheathed,"V7 retained, reviewed",,,"[241.0, 222.0]",93de49a8196b3451a0fd4985b4b5b17dbec1219c2722f09bd50fadb18e33fbe8
+power,3,0,sheathed,"V7 retained, reviewed",,,"[243.0, 219.0]",d4a6015e878d4e586ee4c08ff37f0ddb468ac7ee2d13e4c72bd46d7d0ee179e3
+power,4,0,sheathed,"V7 retained, reviewed",,,"[245.0, 220.0]",be387c83c1f0a04f166913d74e371a7122027f9845390c1ce58c97717f959ccb
+power,5,0,sheathed,"V7 retained, reviewed",,,"[242.0, 220.0]",473241996739ca6be243c24f84b0f70cb133a440b8a2e43a166197d96f59139d
+power,6,0,sheathed,"V7 retained, reviewed",,,"[239.0, 219.0]",48f510a2c920cfe07d56da43036016fcbced18e8f2879a1e34c16b027f570447
+power,7,0,sheathed,"V7 retained, reviewed",,,"[241.0, 218.0]",929bc54b0951bdbae8a404ea12f08e2a3613ca68fa0f1b48d5b7c1a936f80e64
+power,8,0,sheathed,"V7 retained, reviewed",,,"[243.0, 218.0]",74eded2001957e533955f6ff0f393720cf80bd56368c09731d86c11c98067902
+power,9,0,sheathed,"V7 retained, reviewed",,,"[241.0, 220.0]",fe7fa356eb8e40f30a9d062855402d05bd0c8f8b5368e7756e4bbc5d0908cbc3
+power,10,0,sheathed,"V7 retained, reviewed",,,"[245.0, 219.0]",7632017c14c4b0510d5494f283600f63e25a601ebc86a887b6d81270c60bbc51
+power,11,0,sheathed,"V7 retained, reviewed",,,"[247.0, 219.0]",5d5a58b332772619a2e07b7f0228f8295b763f0743cd5794eca3af51352f078e
+power-drawn,0,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",75276d946c127fcc271b916963ff7fb1808af76ae1f97fdfc0b0a391eb874fc1
+power-drawn,1,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",8eabff989ad01eeceacfbb146e34379d0539d5f4d58617e184cdd2912b5bd502
+power-drawn,2,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",67749e4322a706134952f563b6d2bb21464f5889ad1864c020d05301d842fd92
+power-drawn,3,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",0cc7f517d2d83cb27285121e7d7292978e7c67df1d8db427d60ceb8cfc74e47e
+power-drawn,4,0,drawn,reviewed — cap at body or overlapping blade,,,"[224, 230]",4678e9e87d3685e5401ee28d048193622ced8389777c390f7cc2d92c5a7f7dfa
+power-drawn,5,0,drawn,reviewed — cap at body or overlapping blade,,,"[224, 230]",11511c2c09043390516e1a20e53a28f9835ef11e351b83f9e3897c2572a5c73d
+power-drawn,6,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",6a390e7b572e7b0a731fafd13aea4a7f3277e1ba0760a9d521d09aef80b74b80
+power-drawn,7,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",93996cdbad970b7176df50bdbe0317d24366e5f353ba535d056c639b355408d3
+power-drawn,8,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",c9b23c9c645782acf851d162a70ae3a914a12b85cc8ec2199cefe0b3a09dbd29
+power-drawn,9,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",43206194fc951aaefee488be111d366299bcdca65f14d3ec234ba5842fc9b389
+power-drawn,10,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",1933aa9e4b1b232d49e354e56ab0bcb1e2f09b0a3f39925bee6b5429815834de
+power-drawn,11,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",9bd1aac1b23050c3b66d37436847fdeedbb47c8876a12606264864896246a314
+dart,0,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",432b5578c6ff5285fe967952c276a96cdb17353d2b41f1ddae41887f1b1a61cf
+dart,1,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",b880ee1eda0bd41117d742baa890aa7745755793523277931df60acafc5aadfc
+dart,2,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",2e71a165c722b43461c4232cb5e7eec65d9698b41ee2b824e583fa531c42debd
+dart,3,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",ab80a33b0405417b9e7788f18034bca5e6599db30503cf3a17da04593a8d7a07
+dart,4,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",4cb8090bd1f21342337927bd46592a0950cd91a61924368cfd930572e91cc344
+dart,5,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",69e2b043e0d01b50f4a593c2ea0ae2b37f155454203d7d2ba3d08c979ff49e89
+dart,6,0,drawn,reviewed — cap at body or overlapping blade,,,"[224, 230]",493421a77ac1cf7b819243cf54d0d8ce6d5ec0aece1b25db1be39d7c04c57cd3
+dart,7,0,drawn,reviewed — cap at body or overlapping blade,,,"[224, 230]",ebf962c01b9e622eb98e8e24a1a7804e2209368c6bceb39dc0622fe3c63376aa
+dart,8,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",6513d976d45bd6b142760e56ecdabd375686494c1be3b2cd8dc99cc4f9f64b42
+dart,9,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",11ac014661b6ea626402520c36a3b66d1dfbb87449b1f2ebea316a4c2f5b8088
+dart,10,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",37d8e86826acc9733a014e9f2a8664b8858bd2006800a3732ddeb1c7cd6b8dd5
+dart,11,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",c800e83ef0c1704468d31fe4f257c911c54ea560fdde265bf33f6481b18cd432
+dart-sheathed,0,0,sheathed,"V7 retained, reviewed",,,"[247.0, 220.0]",ff52dda32cf1dfd581b62dea12b39118c44bede317ec4fce6ade524b43b0b8e5
+dart-sheathed,1,0,sheathed,"V7 retained, reviewed",,,"[246.0, 221.0]",38f72a5dcfd4f3f8f5e5e1c4150f5fef533ff0bf323017d97f1f31517dcbebe7
+dart-sheathed,2,0,sheathed,"V7 retained, reviewed",,,"[241.0, 221.0]",4a9f959f35c2217b5141cbe3a0db9a31ac4a961f5ed274ff6b8b21086ca0e22b
+dart-sheathed,3,0,sheathed,"V7 retained, reviewed",,,"[240.0, 229.0]",0d8736bfcbeb7fa4c07713566952ec5bfd60cce3bc1b8d1a6fdd334ba507164c
+dart-sheathed,4,0,sheathed,"V7 retained, reviewed",,,"[246.0, 225.0]",071b81ccf1b1a011c21db8afbb2daedf4ace9597f347a6c39f859ea3d28b4160
+dart-sheathed,5,0,sheathed,"V7 retained, reviewed",,,"[242.0, 227.0]",d099027bcd8dda5970af6231c72fdb82d939f82ec6b2b1b8af51238bbe06f784
+dart-sheathed,6,0,sheathed,"V7 retained, reviewed",,,"[250.0, 226.0]",aa53818c9ff1867b65f0ee4529bd757ff67480fe5b5e8990cc6c71c856f0bd27
+dart-sheathed,7,0,sheathed,"V7 retained, reviewed",,,"[247.0, 226.0]",3e7f936b0044954b56805ea8a520a3f43e7e21ac6b6f627b5b7945f976e07966
+dart-sheathed,8,0,sheathed,"V7 retained, reviewed",,,"[247.0, 225.0]",f689bb48b8487824ae2a61a5711c559d30d5c879e795d23154c6654ddc5eddfe
+dart-sheathed,9,0,sheathed,"V7 retained, reviewed",,,"[245.0, 220.0]",aa6e702c0395aa8e1f3d0d193e81dd52ac3274820ed91b315156ab081dd48bd0
+dart-sheathed,10,0,sheathed,"V7 retained, reviewed",,,"[246.0, 216.0]",e08d9e52272bf71260fa1c172b33d49676f7a15b4232cb5bc3010da13cd315c8
+dart-sheathed,11,0,sheathed,"V7 retained, reviewed",,,"[248.0, 216.0]",c8fea99a21b48fd5d86249b4a7c3fdae4abc7061ae7e23cb21cab7d405a11fe0
+sway,0,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",ca0ae803227a90b0d79f84e259684e4bc0bd41cdd11676d0ee2e75fa6fa25117
+sway,1,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",75e9066581e440be59d9ef666c8e726f5d020aa4e169c1e45ab52d40e13d4b4d
+sway,2,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",e323945a68826b5a8e833085906dc7da836928ddb4939d95c7d2acd33e988ae1
+sway,3,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",058f163a4e8307dd51a3a4311398037b09b64c606a250eed4a0f3997ddcea713
+sway,4,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",c7bb6f86b44bdef8201677139ded5f24bdd6e9a6903d18d75a88e7c0d58f2e6e
+sway,5,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",eff5f774b585424958dd78bf4711e08e3e3b813194997b2b1e7cc7caca1b6557
+sway-sheathed,0,0,sheathed,"V7 retained, reviewed",,,"[246.0, 224.0]",3dc922ac2e309f390772f59258c92f9e1c8803dcbe84e86f2a437acb1e9da2b3
+sway-sheathed,1,0,sheathed,"V7 retained, reviewed",,,"[249.0, 221.0]",3c14ee5687ef4cc338b13d5db740ba8326dd7f7db4b8d9e0355335a853ac38b3
+sway-sheathed,2,0,sheathed,"V7 retained, reviewed",,,"[250.0, 223.0]",7d26e0262572a0aa3a90ce2c801c3936d1bbd577108268a768727647ae84ffe9
+sway-sheathed,3,0,sheathed,"V7 retained, reviewed",,,"[246.0, 223.0]",9caaeb76ec25d3464bb124cd83848e599cb4a4467c8531b0c6fc933e5ec5e9b2
+sway-sheathed,4,0,sheathed,"V7 retained, reviewed",,,"[244.0, 220.0]",3d960fd35b3f657fca443e57780ad1879b02264b25fa0254542ba6287f964cc2
+sway-sheathed,5,0,sheathed,"V7 retained, reviewed",,,"[237.0, 222.0]",65aea994b1f4f55f8f2d07a02d9a55c6cc5d225fdc82feb2e80f2dac9a342ce0
+spin,0,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",0891aec0a8804cef477fdbbb53829a97574447bfbbcffa460efe62a2594c721a
+spin,1,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",12418e4ccf0057ce23304b8c74365a577231460ee9d3a485efadbe20b69cca6b
+spin,2,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",6bd9516e4d78a348a3e94eac8145552018a42ab5891836fec0ad8a0932bf2efb
+spin,3,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",eee5644175e0e23ff7fe309f47f58b68d9b7aadd2518cada20d0e3a5c07f6d79
+spin,4,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",83a8642ae4da701d976d6a69183ef0dadf1ae9635bb47362651f743434187614
+spin,5,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",3ec030b3d9a8aca63a64572f48edcae8a01facee86c2e6b7bb38c8ce5ab1f6ac
+spin,6,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",43407b49718055b2cf08e24c2ec25948c4d2caf66e8fc18ce7b4b3c26dad2878
+spin,7,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",aead44e78557532750a678073b861f55d9ab92afac6bd63fd13fdb723f27b838
+spin,8,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",de2ebb494a71caec9afb04cca01e51799a60b2c91771269bbc02401df6901b83
+spin,9,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",058871a8f67506d74ea6906feb2b8e8ead17c311005d94730e9758703ab438e7
+spin,10,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",ba16ed2d25c97cf9e1db02d0531485ed0d92c184e3189e82ee3664cdb2f58208
+spin,11,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",ddb69bb434edad5ed03dcb8f748194470415ba38ab623071b1996d04f15a4571
+spin,12,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",0658c6bb9d245f9fea116dd66b1262a47f359479a1ecf053dd9e8e3486822852
+spin,13,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",6a1cd1550cb667508f9504c85bb6131bfc3a32a5e5711b8470e096b6cb70c96b
+spin,14,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",2165c4b1cf95d157a0f1ab3f9128602355c11c56bad049e22769de5dcb11eb84
+spin,15,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",bbe4e860f1cdb5094270af7f5fd2db89085f98ba98379407378ce7d0be74dc2a
+spin,16,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",731d4d7f59ddf926ff605ea6e859f1f9a502d6e0ab6d8506686da4f2c1928d9c
+spin,17,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",fb06f6098dfe80e7db82023e2bc8d37d557b6e619b741fcea50db22fecbbc38c
+spin,18,0,drawn,reviewed — cap at body or overlapping blade,,,"[224, 230]",5d1f227c899e8bfd765b2cfc14ce39eb3770cc0bd889cda62ab783b5eb960d02
+spin,19,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",68d7ba476bcff7c83acc68c379bef188fbff16b1cd661a841aa0451f52dbc1ac
+spin,20,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",1df290569bb85ac9f51511d3a6ffa89258924c98e431b2363b589134c7e532a8
+spin,21,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",62fddb69002af0963170a34b03ddb7aebd449401452b1a213d0d4f25b59fe177
+spin,22,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",fa321fb6eb7a0d6e1a304c84f79e3dc2a298fb576e24251579b31a7a84cb11ee
+spin,23,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",5fbe27f0848859e077c9b7c37e0b623eb69870b8bd5441fbd08046495396c4fb
+spin,24,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",a4d1a28b6f28956b069c267e3cc7a6e524ce0cd9ad60c03cb82b7f60ea939753
+spin,25,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",7673995b5029a63f65f7b7e8b817bceec53e13710049e73ab6906d8461b6d81c
+spin,26,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",9e49ca15ad596c3408eff50582d94361350f76923552a7738fba60cc92b9be2e
+spin,27,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",62daa11eae72f95299964e59c09431f81870252a3857e5df49309db9be99368a
+spin,28,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",da0700d087532a0268d1d8c2b60bbdcec4c75368111448222d5cf4e570e2672b
+spin,29,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",a24ebcf455eff96df27f676e41433283d604bd833c2d1faebd8276f3b95d7f4e
+spin,30,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",c6af87782ee854aecdf8ba477ee1110cd6443ffe28e7e2e603e02b31ed9aa941
+spin,31,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",086eeface6aacb3b44580995d5cb020f6b498b3a30f8d8016eb7a7bafea2c56a
+spin,32,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",1f8cfef351cc994352c7a1c310c7f33e51d70ff441aac76f350f90bde39b849b
+spin,33,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",0d2c93adc6a7908ab1f57edbb3a221f7092d6bc5c84efb079259a210f373707d
+spin,34,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",d2406d2bcc2a25be9167f32d76647822ba7943ed209b355c34ef65838e709509
+spin,35,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",5e45961b8ca8cfc3ea9244a4f5e2021175cd4fcfc11b700d129c05782e0d189a
+twister,0,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",b574dec36081cab3bcaa4399ccc028a88513e9deef32eccb9fa7fb08665d8e46
+twister,1,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",5e2f9a2acfc3958e47aed5dbe3477ff4b7d463bc202aa1a4da769baae9c0a3ee
+twister,2,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",e1ed559b6f085a63e5eb15966cc25beb087fc56149325b569315800e02a6660a
+twister,3,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",edd9665b1d07aa1e82340c921a2442a1f2be9dee1cfc00ac8ab72802cb07edb1
+twister,4,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",00aacd85a9e0a27f7760633ab2990829976809a67c94009547358d3ec641e34e
+twister,5,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",707fe99f18cf14a60788f056184993f38bb2301be031b1e07ba1d06817e684e0
+twister,6,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",8fedc22d09ab06a7d6a09c14ad11251dea69940acf795ab47b8df99653558bad
+twister,7,0,drawn,reviewed — cap at body or overlapping blade,,,"[224, 230]",3e023cab5255a8d5af080e948bdbdafe829d766fd87b0cf62913fc09306ccc19
+twister,8,0,drawn,reviewed — cap at body or overlapping blade,,,"[224, 230]",8d20b9f227dcf58c1ac212f09fca9ae910cc91394a8fff45c56ccc2b36bf8a02
+twister,9,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",a387938440fdfce21c50990d10151d131677b06abe1149a8d42a1623c6bdda78
+twister,10,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",2c9d21233b4bd58946c65a27c77713f309af8416fc1405838c56a6dcfcfdbc38
+twister,11,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",c273d69db7d3387247d012daaf2373c5ec444a9140c4bde58f213b492ca85ff6
+twister,12,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",d71923a60f1e42b16ccdceed085f6b1aeb260dfc9cc742d40ceac90d772b3045
+twister,13,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",c2fbf7736ab8f14677b833d1855e13274cc9388448f11915bd7e1ec9f7e5b0b7
+twister,14,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",020ae621433b9312a38fdd875cc3f9bee257228a46d45639c40cbf0bd334e4b9
+twister,15,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",2af97f1944da780bcd76ddea46ddebe869d4e87e0515c7135ce88c923ccb2798
+twister,16,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",2ae5f47f954b86595969a4ab98f27ba1f69a1b2b682ee23e580a444b551faddd
+twister,17,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",d838cc7a43691ac9eba2e76ee70d5a118e7a5a0e951ccc1cc050d118c11e7b34
+twister,18,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",7b8c186425ebfca89df9e98974cd6e32a711306033ebcb1217ea67cd172c235a
+twister,19,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",20accb8a7b46a5f849f563dd564a5361a6ace37a18e63086841fc6fd22866594
+twister,20,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",ee0cdf3b89c45ac258777e56bb182608319454b40dc7ef59d08d46aef75cd8a4
+twister,21,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",e02d6a604be952fbc38a6b947252dfec914e3fbcbe5d9c7f386cc22eb8393716
+twister,22,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",0a3cdc0cad7ed4f4c9dcd7b491b6229bd264fdbe8e5869a73af6ba30516573f6
+twister,23,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",f25594cbc5d4066ebc85fac41af1216a8d835295adad9e876e2f65df001eef0b
+hurt,0,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",910cd81c23a8eff096d29d2b3282b2a0e99dbfe2f143119908cff07465786402
+hurt,1,0,drawn,reviewed — cap at body or overlapping blade,,,"[224, 230]",e78cd60e6abd23aa8f138127fd40178e290abb16dfe88bff11ed9d78937027d7
+hurt,2,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",d7848451a720f61a70dcb570af6b6d4e5fc817062514a91ebc9f5084a72e4aab
+hurt,3,0,drawn,reviewed — cap at body or overlapping blade,,,"[224, 230]",2c1ff1bddfb2f5ac58300ba81b8fe5e641d7cd65134ad60496430014aef962bd
+hurt,4,0,drawn,reviewed — cap at body or overlapping blade,,,"[224, 230]",89a21a22286504ae40e871029ee1f1ee6d4a8c769113b95b296aca110e3bb806
+hurt,5,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",f71e588a49ee656cdc3733e2a6d0b9ebd8531e6064736395148d5dc9fd4faef3
+knockback,0,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",cfa67d23e5c879a521cc2a5c42bbc13c639a608a055315a49efcfc3c35d78818
+knockback,1,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",a6ff3756ec1eb233e481e289036a317c1469897e866dcf5c4c37642d82d9c75a
+knockback,2,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",307814554ad038194bc1ce5b5f797d10802079f280a1c8e9105b7a29b820cd05
+knockback,3,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",f730398e2c16385f25dd899e57a451815bcce089e989ea44c452b09555f49f66
+knockback,4,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",228b6a007265d81bb9703eec9562cb17fa37d74ecd96b7819638622ed2fd9473
+knockback,5,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",05d1336cbf412b409e705a619a9873700d03eb47dd802bcdae5ff298cd3f1eb2
+knockback,6,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",7fe191fc1b8e43c87ae5d43902a18a7837bef5a624cfb94cc1869fa88ca4eb7e
+knockback,7,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",e97b536d589eafa15bcba12077ec4f8c0525dbecad536d3b1dab79d83d042f8d
+knockback,8,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",dea3df89b2134a3f66cc509030f725ce6e946f0b91ba2091af73914d2e940228
+knockback,9,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",5dc05ae6924ce877d4e56fd61425f450fb10e5f9f3372682210b6a31046097f0
+knockback,10,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",db6ae8f3feffc5e7573ed696a380e76ce3f4607c0b192e6b2f0bb2e32956ddda
+knockback,11,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",e8be2117f421a8bb95301ff312038ccbecf69037eafc20f49b05fc1767952408
+ko-back,0,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",d20b14e1dba8ca0391951a5cbf9c3cffba0f11694e1a3e2ab743ebb81279d51c
+ko-back,1,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",abf3ec5e45053450a978025ba02591930e11bdd11f75c58fb21621c2aef1719a
+ko-back,2,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",d85603d4574444609c99e8dac0b20b0b0c729cb4d0614b9ce64e55ef5dc0cc9c
+ko-back,3,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",9d53179edd6be169999391c65a1fd7b70dc4a5f5f8bdb9797db319811c6350ac
+ko-back,4,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",03f6d8627f1db04e2c1f7eb864df14ce90a835018113ce9dfd6e815899bf45c4
+ko-back,5,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",7daeb6c23642ea09e0a66743c7b9db0218b2eb5e20f4a36104e6968a56153569
+ko-back,6,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",b3f86dc8018e2cde5d1add3559208d208fac731545293b6c403cb697a80f098e
+ko-back,7,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",4d8cd00e3f31bbecf97670b2306ec722bb498efc9d0bf910995c84f806556f61
+ko-back,8,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",49732f5bf1f67d0e55d679496623fd02b6806e71bd0a466ffa91ab17e8f39acc
+ko-back,9,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",f014318af30c5edb92d76cafa0e71df91978f92d74fc9e9e9308ec1fa9b98091
+ko-back,10,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",4e8dc7706ebcdcc630366019c83c4bbb95d5550cfd47a9a9f7fd4fce553a4dfb
+ko-back,11,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",657c58413cb0b9d4701bbe39e67dbd698d1288f160bb19a85d5db83d99ac31a6
+ko-front,0,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",7e4def720ac16e3f610e9329748bf04011ac0b008d20dc1999e0ed590c29ca64
+ko-front,1,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",890f8b73b9dd811e303ec327999995d9997a558b6956bab89b6176a5d36b91b7
+ko-front,2,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",147fd0f0f8d0a71ee1c575ed679358584b1380bb0b45e026f2ecab76d12d5414
+ko-front,3,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",b9540442535dbecf27b4296b8c17a1bb96d3343228fe05e903884786d4033b2b
+ko-front,4,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",2b9252243019578a82df53d41ea6ca30c8dc3f0a07798907fed057ee2c626152
+ko-front,5,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",d87bc2a1f999a848cf1693a99ab6002a2efa4b2237c4ce908c84af9df6690336
+ko-front,6,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",0ab478ad192df3829df4b3916fd6c15e56afa5c31b52dabd75b746a2798ebfb6
+ko-front,7,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",a74346eb707cd26e42b9c5589dd795b78f0ea49ef45e90d01363b4f69e147b45
+ko-front,8,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",5eabb263aef7fa0723fcb2278ce24c2a3266c78f6eb4bedb9d8e8db7744b0861
+ko-front,9,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",399fc34fcae1ca00b08f6b0649cf9d673b277c044635236e0766d96a470cc225
+ko-front,10,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",0da87cab010629102d59c92afb61ca0150c98f6a611bd0b5047eb3b20ab55421
+ko-front,11,0,drawn,reviewed — already mostly occluded,,,"[224, 230]",464fced78a6c04dd7d9a233e373f8de652f4d5fbe10820380bcf47fcf21e3b3b
+draw,0,0,transition,reviewed — already mostly occluded,,,"[224, 230]",0706f5a71ccb554d596156eff0ae5eb9216439903de2f96976a24f45c86f8b51
+draw,1,0,transition,reviewed — already mostly occluded,,,"[224, 230]",8372c31d4ef1d29446567aa9cd6eb860d1ef2f7696be8c3d20b6986c55ee55a0
+draw,2,0,transition,reviewed — already mostly occluded,,,"[224, 230]",7fc9e4dce7ca882d73bec391346354518ce7e40bfde2d89a0df42abb931e594f
+draw,3,0,transition,reviewed — already mostly occluded,,,"[224, 230]",d603942c86926a65e2cc76fce07e8ab2b34af72e58c8cb4bdb71dea585df5cfb
+draw,4,0,transition,reviewed — already mostly occluded,,,"[224, 230]",27fbd7e461a87a74ddc1220d8c131725fcb63e759bfe0b76c540f72ae24ae3ac
+draw,5,0,transition,reviewed — already mostly occluded,,,"[224, 230]",affbcbf5b9fbb73d772031442f1c1e64f9053bca7018d6a4fc6c3e91e6731ff0
+sheathe,0,0,transition,reviewed — already mostly occluded,,,"[224, 230]",95ba355c2f82c38a9def6432c91b679a1dafcae943ccb7b5631cae061d204c7e
+sheathe,1,0,transition,reviewed — already mostly occluded,,,"[224, 230]",27fbd7e461a87a74ddc1220d8c131725fcb63e759bfe0b76c540f72ae24ae3ac
+sheathe,2,0,transition,reviewed — already mostly occluded,,,"[224, 230]",d603942c86926a65e2cc76fce07e8ab2b34af72e58c8cb4bdb71dea585df5cfb
+sheathe,3,0,transition,reviewed — already mostly occluded,,,"[224, 230]",7fc9e4dce7ca882d73bec391346354518ce7e40bfde2d89a0df42abb931e594f
+sheathe,4,0,transition,reviewed — already mostly occluded,,,"[224, 230]",8372c31d4ef1d29446567aa9cd6eb860d1ef2f7696be8c3d20b6986c55ee55a0
+sheathe,5,0,transition,reviewed — already mostly occluded,,,"[224, 230]",96b4d391abf471de270dde2afb8d969906f49c3af182fb6da5c870afbd43c56a
+ready,0,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",7a788825e6a03b07cbe1b4918c717d0a6581d05b4bf6924bb54eb70bb05bff8d
+ready,1,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",c877650893a865ddb8689f3db246be0119756171ca7abf46903c8b604c2f9e3d
+ready,2,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",e235fa9f6277736fe4cb6978d0c3ac4559d9feeb223e8aa522db0df90ba058ea
+ready,3,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",269cb78e4fc730f3f75a10dbad868bd43b17def3bfd51d9576c1de91c1418506
+ready,4,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",57f975bc2f56d60ede1431ddcf0a1cef7642a6321d47b279a743e550dbfed70d
+ready,5,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",c9a20a89f97cea9e7413913275c6c43ddeacf3b86bbb8f0779d895fad53efc04
+ready,6,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",780324973f5568a6b663586e71dcfb78a927867748aea7da220f1ef4b4408a47
+ready,7,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",550a631d56a3d99ce5e716a9e741885ad81c87b5999a5b61cf7e40f3ad948350
+ready,8,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",381a05553b33e0cef59bc304675df5826eb24a4becb0560e6d99f58d5879b60c
+ready,9,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",63f4ba73ae931b3d6919902c4dc0abb46d8b3ae03150dd705f1fe2d75017cd0d
+ready,10,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",c2168a13efb6f41bd502123bf191ee9935ba2e5e15ee440c75be0b590d371f54
+ready,11,1,drawn,recessed original empty scabbard cap,,,"[224, 230]",ec7708f9060fbf229732a6373e0222ae7fd05a4ebb6eb585d6dad116f3c64c47
+hurt-sheathed,0,0,sheathed,"V7 retained, reviewed",,,"[246.0, 216.0]",d95df930ff1bca230b4d0d2ca03ca438276b9739fef93dd1c570e395577d62d7
+hurt-sheathed,1,0,sheathed,"V7 retained, reviewed",,,"[254.0, 215.0]",ce3db6163785794d98f128a657b684eb5142b611094fec1094c4c53cd4d0d43a
+hurt-sheathed,2,0,sheathed,"V7 retained, reviewed",,,"[253.0, 213.0]",78fbc25ed9c9d2c051d074760ce9816c4309d7a183ce3372c627e847764667bd
+hurt-sheathed,3,0,sheathed,"V7 retained, reviewed",,,"[252.0, 217.0]",ca0fd2f7b95222a7c9f33560f1b6dd2990ff660faff4fddc852b08bbaeecfa7e
+hurt-sheathed,4,0,sheathed,"V7 retained, reviewed",,,"[248.0, 213.0]",1f8271ac18954bf9f6c51cdc1b1bb020140f49989c5231f212ead9a656b81c47
+hurt-sheathed,5,0,sheathed,"V7 retained, reviewed",,,"[242.0, 216.0]",c4ff9bd8c66a7cebeddd4decab01f893248b00c9f4532530f81a7174b00a7030
+knockback-sheathed,0,0,sheathed,"V7 retained, reviewed",,,"[219.0, 222.0]",8e96dd4c391d0026ec44e4c60b5017bc6993b9fef67fa1c87539cbd0d93b8324
+knockback-sheathed,1,0,sheathed,"V7 retained, reviewed",,,"[218.0, 215.0]",27b9c038327b57f38c6931933ae0f3410ed501c5c32141473b00a933cb5f377d
+knockback-sheathed,2,0,sheathed,"V7 retained, reviewed",,,"[215.0, 219.0]",ce8cf088be535d745752f47c04939991c309d497e88ece4faba1853db2c2f5a3
+knockback-sheathed,3,0,sheathed,"V7 retained, reviewed",,,"[225.0, 230.0]",00062f8f139bd90426d9d8e85ae4a31aa6b27573a710185da37778b2ab128600
+knockback-sheathed,4,0,sheathed,"V7 retained, reviewed",,,"[232.0, 216.0]",b073a92e7c8a819a486f2e1b91fa82df997f5cc4ea0931f5445cbd681897378d
+knockback-sheathed,5,0,sheathed,"V7 retained, reviewed",,,"[218.0, 209.0]",4294293836571797630f5f23247f0d4caac20de5b1ae063623aa67a9e98f29cd
+knockback-sheathed,6,0,sheathed,"V7 retained, reviewed",,,"[213.0, 206.0]",dcda72aa3a35ab3b442941368033d4b9263c19e760c5f03223b8a00743c61ff3
+knockback-sheathed,7,0,sheathed,"V7 retained, reviewed",,,"[227.0, 207.0]",46232807dc6fa9737126de8161027a56edc2ce2a1ac3714d7317765e00a59ebc
+knockback-sheathed,8,0,sheathed,"V7 retained, reviewed",,,"[228.0, 208.0]",c735629a6837584abb194a17738e001474e4a41cb785cc2bc5c1d09fa13fe5a7
+knockback-sheathed,9,0,sheathed,"V7 retained, reviewed",,,"[242.0, 207.0]",8d7abb535a59f475d9480aa721d72e45adc691d1b8d749199dfe45f6eb2b3f6f
+knockback-sheathed,10,0,sheathed,"V7 retained, reviewed",,,"[222.0, 206.0]",065b50e351cc601a7b0e4187ba3398903a8fd40852730474f3874ea2b6486bbb
+knockback-sheathed,11,0,sheathed,"V7 retained, reviewed",,,"[207.0, 205.0]",fadd6277425bc062fe06d2e2936d77470e0028657fa8d28155b3d8661b943fba
+ko-back-sheathed,0,0,sheathed,"V7 retained, reviewed",,,"[224.0, 218.0]",36c33c9abb58f10b026a74d577c8cc60912f738e193d20305d70ccc1fbe12383
+ko-back-sheathed,1,0,sheathed,"V7 retained, reviewed",,,"[226.0, 216.0]",a4b785506c4e9f69093bb814c63215395c8c2acc3b3f90787a4aa2f461786a47
+ko-back-sheathed,2,0,sheathed,"V7 retained, reviewed",,,"[223.0, 215.0]",0bd2339a52fc8e4e1f3e7624026df00b4eb77c28c2054d7c90f950965ab20467
+ko-back-sheathed,3,0,sheathed,"V7 retained, reviewed",,,"[222.0, 222.0]",1aba2e2563f6b991eed2c5c1b6efec0920f951357e39c63ff4e70ef75111dbcf
+ko-back-sheathed,4,0,sheathed,"V7 retained, reviewed",,,"[221.0, 217.0]",3c828ce991a84db5d10c2ea7e014b791ba65c87aa28a4448651ae775f34714cb
+ko-back-sheathed,5,0,sheathed,"V7 retained, reviewed",,,"[216.0, 211.0]",f6cef470cb49eb9e179511e8e4814b49589898a2c1b8b119cbfe84b2d83832f1
+ko-back-sheathed,6,0,sheathed,"V7 retained, reviewed",,,"[214.0, 222.0]",8178dd6c59a00b8414e9ff5d16691b637df5422893eaa2fbb733311b396bc602
+ko-back-sheathed,7,0,sheathed,"V7 retained, reviewed",,,"[213.0, 224.0]",6506c42d28d72bda99e111883a965fb4d7cc320e70ad3f6f01865dd2803b3472
+ko-back-sheathed,8,0,sheathed,"V7 retained, reviewed",,,"[213.0, 229.0]",bccd9aa028e9c80d4f508fa2c8daaa80ac4fe10ac019cf88dab3c8fdaf3023c7
+ko-back-sheathed,9,0,sheathed,"V7 retained, reviewed",,,"[218.0, 225.0]",38dd0e3c8c7f333539841e05da363199e513cdd0e71d3311ed0d6e5a6c1109f6
+ko-back-sheathed,10,0,sheathed,"V7 retained, reviewed",,,"[222.0, 219.0]",df4bd736631130ac28066fbad9c8f3d3520cbfcb9d2dc8d4a1ab59fa270d1d8a
+ko-back-sheathed,11,0,sheathed,"V7 retained, reviewed",,,"[216.0, 223.0]",692a5ad0ad4c7d20ad576c530e7fa2b8dc8335536ff49f7e5d9560eae5886a32
+ko-front-sheathed,0,0,sheathed,"V7 retained, reviewed",,,"[231.0, 220.0]",5eea4fe49ea97af6f0ce3367e450484b499ad46a25a15d36bfe86d228333b6a7
+ko-front-sheathed,1,0,sheathed,"V7 retained, reviewed",,,"[233.0, 216.0]",eaa1d8f97a370de6da50d086dbf2079caab36c63e42e6b84d4663e8ec82a3a22
+ko-front-sheathed,2,0,sheathed,"V7 retained, reviewed",,,"[225.0, 216.0]",0cb18346dcbd972734f6e85195a0a2844a80bb153db4a40e76ef07fb5658dcb8
+ko-front-sheathed,3,0,sheathed,"V7 retained, reviewed",,,"[225.0, 222.0]",608874980169ca10592007794cc3d6a8c124eb99c79e81c517da8cf244d000ec
+ko-front-sheathed,4,0,sheathed,"V7 retained, reviewed",,,"[234.0, 214.0]",643d6aa668716f6f92d339f58343a1b8655cdd5d41be0505fc9cb3fa796b0c0d
+ko-front-sheathed,5,0,sheathed,"V7 retained, reviewed",,,"[240.0, 218.0]",8869f7b770628a3522d1b1b75b253c12d83cd52c3b68ef1ec8492a6c947ad216
+ko-front-sheathed,6,0,sheathed,"V7 retained, reviewed",,,"[235.0, 224.0]",b08388ef7765e37e81e3319bd966641b3180b756c25e65c1ad6ecee00635214e
+ko-front-sheathed,7,0,sheathed,"V7 retained, reviewed",,,"[240.0, 228.0]",0b05a78d342fb8fd35e238f5d21d94303a4ac756543201e291a4d96c8c07a318
+ko-front-sheathed,8,0,sheathed,"V7 retained, reviewed",,,"[241.0, 225.0]",bfc5fbc92c2e1d92465d0c9298835fe88884ce65f6c0ce9b37ed183908f7d19b
+ko-front-sheathed,9,0,sheathed,"V7 retained, reviewed",,,"[237.0, 228.0]",846e11bf200bc04f80a5cf36add4db576706c66063a80dc31d9b981f678a640c
+ko-front-sheathed,10,0,sheathed,"V7 retained, reviewed",,,"[236.0, 228.0]",f15759883700435703c9cfb24817b06edd247725cecdeef08dee4272f9242c78
+ko-front-sheathed,11,0,sheathed,"V7 retained, reviewed",,,"[242.0, 226.0]",e363a2bc48c79fe845a5fb1f65c13472fc17b68b939a77bd13fd22904499c995
+idle-to-swim,0,0,sheathed,upright or occluded reference retained,-48.18,-48.18,"[251, 219]",4b1bf0a41bca6e7dd14d48191a187cab7b569115cfc3f318a8c7975e63e368bc
+idle-to-swim,1,1,sheathed,headward projection,-38.0,-47.333,"[237.0, 219.0]",dbc6dfd08d013eeca648eb9a6b86399b8a12bb3c0a38c7b81e4d536adbfb08b0
+idle-to-swim,2,1,sheathed,headward projection,-26.0,-46.533,"[245.0, 220.0]",3578c92e13a1491d5d84c284b2def29f46be06bb2bb4e285385db61c28a1d425
+idle-to-swim,3,1,sheathed,headward projection,-9.0,-45.4,"[258.0, 217.0]",f5ed00436b5dd0ba7f8d344f2e1105ae63cd93b660a2fb9c204a1f931617294d
+idle-to-swim,4,1,sheathed,headward projection,15.0,-27.0,"[235.0, 230.0]",630c6fbf7b159f06c5438d117e5943f7f03a703b80848378da7f20329d6f33a8
+idle-to-swim,5,1,sheathed,exact endpoint swim:0,32.0,-10.0,"[231.09, 235.44]",540ebf99c385150923e44a20e0615f3d61ad0dd2b1882d9122aa40a60ad57e21
+swim-to-idle,0,1,sheathed,exact endpoint swim:0,32.0,-10.0,"[231.09, 235.44]",540ebf99c385150923e44a20e0615f3d61ad0dd2b1882d9122aa40a60ad57e21
+swim-to-idle,1,1,sheathed,headward projection,32.0,-10.0,"[224.0, 237.0]",53b311fb4e39e644d85d75f464bd03c888d5973d259939c72b79e2da210c4b45
+swim-to-idle,2,1,sheathed,headward projection,14.0,-28.0,"[240.0, 232.0]",b8a46ba47140662d49cf2489b240b821cc92946dc13b014fcc23c0a524be8f3a
+swim-to-idle,3,1,sheathed,headward projection,-6.0,-45.2,"[234.0, 223.0]",c37227a8bac0f50d0fb6827cd4d841886c9bf9afe1ec82724fdf9d4e89a93402
+swim-to-idle,4,1,sheathed,headward projection,-27.0,-46.6,"[247.0, 212.0]",5d485877e0fd62ce1dad14a83ba3b449fe9f4f4f11041232a12a5b7a49fcc274
+swim-to-idle,5,0,sheathed,upright or occluded reference retained,-48.18,-48.18,"[251, 219]",4b1bf0a41bca6e7dd14d48191a187cab7b569115cfc3f318a8c7975e63e368bc
+swim-up,0,1,sheathed,headward projection,-2.0,-44.0,"[235.59, 228.8]",f5209385e20976f32c6ded13da393986bcb02f991df15e7e3c686b8706d29c2d
+swim-up,1,1,sheathed,headward projection,-2.0,-44.0,"[236.97, 230.24]",0a074845b5945a0d12ac85d5ad1ae1669b0c87ed72129389efe31242603cb797
+swim-up,2,1,sheathed,headward projection,-2.0,-44.0,"[239.75, 233.12]",cfc67e090bfc909e1941d9f1bcffb80ace41d09b1d5df90e7abd71d3d14e346b
+swim-up,3,1,sheathed,headward projection,-2.0,-44.0,"[240.45, 233.83]",16be120266845635e6e24a7478436674df52af379264643f415491181f11b688
+swim-up,4,1,sheathed,headward projection,-2.0,-44.0,"[240.45, 233.83]",bae10fa940746e6e476214f8b231f21e585d049845671fac99a773e828a9c042
+swim-up,5,1,sheathed,headward projection,-2.0,-44.0,"[241.14, 234.55]",689c95d93da6d1e02ceb92e0f7caf76787dc3445b3d4a3a9e112c5510dd3aba8
+swim-up,6,1,sheathed,headward projection,-2.0,-44.0,"[240.45, 233.83]",69079c4b8fed205796996e3d7721ac672d1d7d5f56272b5f8fa00520aa720f5a
+swim-up,7,1,sheathed,headward projection,-2.0,-44.0,"[243.23, 236.71]",79d3ed4f0e1f549d8b200bb3a3272cc9daf08a198c90e4a310b91d3a5505b4d6
+swim-up,8,1,sheathed,headward projection,-2.0,-44.0,"[235.59, 228.8]",e2f51dd312706d083931eb387627f1d01397f8f7e19e143a4e5fe58f8d46a2ae
+swim-up,9,1,sheathed,headward projection,-2.0,-44.0,"[232.11, 225.2]",78fd62a234186e40187f7a97e940b106b619cf80b5497f558ad0c1dd7723a133
+swim-up,10,1,sheathed,headward projection,-2.0,-44.0,"[230.03, 223.04]",f70de80fe2560ffde94374128b5f6218789be6ce77ce569fd9774ba1ddbb1824
+swim-up,11,1,sheathed,headward projection,-2.0,-44.0,"[230.03, 223.04]",7319177548de95e1e096ac747594e1456d61d594aaeaf8b27e11f27ac088d6d4
+swim-down,0,1,sheathed,headward projection,82.0,40.0,"[217.22, 239.85]",7e9e856c2c36a1a7e9792eed0a4010f998533ad47281d25c9498fcd22441f3a3
+swim-down,1,1,sheathed,headward projection,82.0,40.0,"[216.58, 240.62]",fc5baae007dc38daed955991807a0a7ca31454e48c24650aae961027e53f8434
+swim-down,2,1,sheathed,headward projection,82.0,40.0,"[217.22, 239.85]",2fca2130b7ae5f1a10386411a8a42c782d0834e5b992505efd36c1492ade196a
+swim-down,3,1,sheathed,headward projection,82.0,40.0,"[216.58, 240.62]",1e4fd4153e5d3630f44f3baebd5d50426097fee5f63165beb2b94cd0e6ca2069
+swim-down,4,1,sheathed,headward projection,82.0,40.0,"[216.58, 240.62]",27a35caab646b284470d2379643cb57c64a0dac8fc28f4d46c78b92dd25b4e02
+swim-down,5,1,sheathed,headward projection,82.0,40.0,"[216.58, 240.62]",a9169bbf52677cca13d62e652ccd406912a83680f011d381a8d7fdd5ab2c9322
+swim-down,6,1,sheathed,headward projection,82.0,40.0,"[211.44, 246.75]",77038c975d9e930d8187169f105af9aebed0905fce91c74601f93fe11be2cfef
+swim-down,7,1,sheathed,headward projection,82.0,40.0,"[217.87, 239.09]",288aa50022e1f2d03fd4dbfd557dee06ddd989773c390d51d34dabaa4611bee6
+swim-down,8,1,sheathed,headward projection,82.0,40.0,"[215.94, 241.39]",c0e54619d4042e7659db36a680d2b9064e2efd2d56f0da1fb065b1e3eba4bd84
+swim-down,9,1,sheathed,headward projection,82.0,40.0,"[221.08, 235.26]",e197c7c7e7133f43f452e605d4f9bc9c64323aaf06b4eb0b9c8aa93c0d634f77
+swim-down,10,1,sheathed,headward projection,82.0,40.0,"[219.8, 236.79]",687ec127db646b896eae6eb5275485fc9ef61034080bdb45534cee87a3ff68e3
+swim-down,11,1,sheathed,headward projection,82.0,40.0,"[219.8, 236.79]",b4f67edc8b63bbd1df94a3de87ea56eee9e2b8672e719826cc619ab4e790bd37
+turn,0,1,sheathed,exact endpoint swim:0,32.0,-10.0,"[231.09, 235.44]",540ebf99c385150923e44a20e0615f3d61ad0dd2b1882d9122aa40a60ad57e21
+turn,1,1,sheathed,headward projection,22.0,-20.0,"[230.92, 228.4]",0c97694b910fa6a654f2391c5bc93892f89b81196a2368c54c67f16c472dec24
+turn,2,1,sheathed,headward projection,6.0,-36.0,"[234.22, 229.56]",30a5fab1b1d7cd6be33ed130fc92e13a014c841ef5a13499bebe6ca65e04192b
+turn,3,1,sheathed,headward projection,-6.0,-45.2,"[238.86, 230.66]",dcfbdb4285d7eae464608baff594a174c4ddc56d649b5950e3d842a25ff44f77
+turn,4,1,sheathed,headward projection,-28.0,-46.667,"[249.67, 228.02]",39aefaa271deedcd7eaf9cddf19e38b1d34609c2e7c925365b8f906efbf27d6d
+turn,5,0,sheathed,upright or occluded reference retained,-48.0,-48.0,"[249.5, 219.0]",297f0bf329cf9ae9e6936df30e71bc2507d12c64cb4fbbb6a11f1afbe5c37fc7
+turn,6,0,sheathed,upright or occluded reference retained,-48.0,-48.0,"[249.5, 219.0]",21476aa5542de5db793c0c7f244be6ae84db3420363804f98c27cfdcc9523fa8
+turn,7,1,sheathed,headward projection,-152.0,-133.333,"[213.36, 222.55]",84c62547ada93a8d68f68e59fbc841064ac12b9c2b1b9a3d402652d0344baed0
+turn,8,1,sheathed,headward projection,-174.0,-134.8,"[212.85, 227.31]",c5a2b849266fafd3be0c044713134917131edf72a398530f11177da8e887258d
+turn,9,1,sheathed,headward projection,167.0,-151.0,"[215.99, 228.14]",782b8fada6b2c6e89d38f77696367f49831bdae616264815e9e2a5cb6c17e4d0
+turn,10,1,sheathed,headward projection,155.0,-163.0,"[217.32, 228.75]",8415be06386a9f993173fe55c8109ffe506a51393d85044f129ddf24b7693b3b
+turn,11,1,sheathed,exact endpoint swim:0 mirrored,148.0,-170.0,"[215.91, 235.44]",d59f9d65f7e5c705da08620bb9c3547ba3bf944c7e0614deb0722c3fa425ac37
+bend-up,0,1,sheathed,exact endpoint swim:0,32.0,-10.0,"[231.09, 235.44]",540ebf99c385150923e44a20e0615f3d61ad0dd2b1882d9122aa40a60ad57e21
+bend-up,1,1,sheathed,headward projection,26.0,-16.0,"[230.87, 229.83]",07a7c1d4c9f5bdd83b9c3f619e0883d18e283468028d0b592a0acdb3d4541233
+bend-up,2,1,sheathed,headward projection,18.0,-24.0,"[233.25, 232.47]",d8e116c10b10c048470a9cd30a0f4a396c6bf1aef8a844dc5a0f1319d489455e
+bend-up,3,1,sheathed,headward projection,11.0,-31.0,"[236.27, 234.71]",ff45264acf4bc8e153be9102c99b9fe1b50a46bcbcb0b289f89b897749942feb
+bend-up,4,1,sheathed,headward projection,3.0,-39.0,"[231.98, 225.9]",32c997e1883dbb09874401824085a66929d94f57de188942fa444f3ec1bd654a
+bend-up,5,1,sheathed,exact endpoint swim-up:0,-2.0,-44.0,"[235.59, 228.8]",f5209385e20976f32c6ded13da393986bcb02f991df15e7e3c686b8706d29c2d
+bend-down,0,1,sheathed,exact endpoint swim:0,32.0,-10.0,"[231.09, 235.44]",540ebf99c385150923e44a20e0615f3d61ad0dd2b1882d9122aa40a60ad57e21
+bend-down,1,1,sheathed,headward projection,41.0,-1.0,"[229.15, 232.41]",798085a7251e9dc6d9311dc40b3e9607bbe609db13c89abc8e5f7f3635a578ed
+bend-down,2,1,sheathed,headward projection,52.0,10.0,"[227.27, 234.22]",eaf525bdfca84e388bdbbb4577a412a66ba56ef5d1bd9af98e7fccb238a2e91c
+bend-down,3,1,sheathed,headward projection,61.0,19.0,"[225.63, 234.61]",a23fa00e72022d7323c1175deaa2908c9c35f9390e3ec8e0e3a19d7aace5c02f
+bend-down,4,1,sheathed,headward projection,72.0,30.0,"[221.08, 239.06]",29c15c0d9dd09a7836ac2c432bab6c7945b0ba72cdad6066cbe3b385eb79c55e
+bend-down,5,1,sheathed,exact endpoint swim-down:0,82.0,40.0,"[217.22, 239.85]",7e9e856c2c36a1a7e9792eed0a4010f998533ad47281d25c9498fcd22441f3a3
