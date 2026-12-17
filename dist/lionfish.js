@@ -50,12 +50,14 @@ function tickLionfishPoison(p){
  if(p.frame>=poison.until||p.ko)delete p.lionfishPoison;
 }
 
-function sting(e,p){
+const SPINES={halfWidth:124,halfHeight:76,reinaClearance:34};
+function sting(e,p,reachedSpines=false){
  // The envelope covers the fins as well as the torso and applies even while hurt.
  const ax=(p.x-e.x)*e.face,ay=p.y-e.y;
  const x=ax*Math.cos(e.angle)+ay*Math.sin(e.angle);
  const y=ay*Math.cos(e.angle)-ax*Math.sin(e.angle);
- if((x/124)**2+((y+6)/76)**2>1||!p.wet||p.ko||p.g.options.heroHP)return;
+ if(!p.wet||p.ko||p.g.options.heroHP)return;
+ if(!reachedSpines&&(x/SPINES.halfWidth)**2+((y+6)/SPINES.halfHeight)**2>1)return;
  if(!p.lionfishPoison){
   p.lionfishPoison={source:e,next:p.frame+LIONFISH.poisonInterval};
   p.g.log?.('Lionfish spines poisoned Reina');
@@ -112,10 +114,21 @@ function updateLionfish(e,p,surfaceAt,floorAt){
     e.didHit=p.takeHit(e,attack.damage);
    }
   }else if(e.state==='suction'&&along>=-14&&Math.hypot(dx,dy)<=LIONFISH.pullRange&&cross<=31+Math.max(0,along)*.42){
-   const distance=Math.hypot(e.x-p.x,e.y-p.y)||1;
-   const pull=Math.min(5.4,distance);
-   p.x=clamp(p.x+(e.x-p.x)/distance*pull,p.zone.x0,p.zone.x1);
-   p.y=clamp(p.y+(e.y-p.y)/distance*pull,surfaceAt(p.x)+36,floorAt(p.x)-43);
+   // Stop Reina's body at the rotated spine envelope, even when a pull step
+   // would cross the surface. Use this contact to apply the ordinary sting.
+   const cosine=Math.cos(e.angle),sine=Math.sin(e.angle);
+   const centerX=e.x+e.face*6*sine,centerY=e.y-6*cosine;
+   const deltaX=p.x-centerX,deltaY=p.y-centerY;
+   const distance=Math.hypot(deltaX,deltaY);
+   const ux=distance?deltaX/distance:e.face,uy=distance?deltaY/distance:0;
+   const forward=ux*e.face*cosine+uy*sine;
+   const vertical=uy*cosine-ux*e.face*sine;
+   const radius=1/Math.hypot(forward/SPINES.halfWidth,vertical/SPINES.halfHeight);
+   const stop=radius+SPINES.reinaClearance;
+   const next=Math.max(stop,distance-5.4);
+   p.x=clamp(centerX+ux*next,p.zone.x0,p.zone.x1);
+   p.y=clamp(centerY+uy*next,surfaceAt(p.x)+36,floorAt(p.x)-43);
+   if(next===stop)sting(e,p,true);
   }else if(e.state==='bite'){
    if(active<6&&Math.hypot(dx,dy)>40){e.x+=e.aim.x*5;e.y+=e.aim.y*5;bound();}
    const jaw=mouth(e);

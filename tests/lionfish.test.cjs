@@ -23,10 +23,26 @@ test('Lionfish jet stops at one quarter screen, and can only hit once',()=>{
 });
 test('Suction pulls Reina into poison spines and bite strikes near the jaw',()=>{
  const suction=setup(540);suction.force('suction');suction.advance(32);
- assert(suction.p.x>680);assert(suction.p.lionfishPoison);
+ assert(suction.p.x>620&&suction.p.x<660);assert(suction.p.lionfishPoison);
  assert(suction.hits.some(h=>h.damage===10));
  const bite=setup(665);bite.force('bite');bite.advance(6);
  assert(bite.hits.some(h=>h.damage===23));
+});
+test('Suction stops Reina outside the body even when the pull starts inside the clearance',()=>{
+ for(const face of [-1,1]){
+  const {e,p,hits,advance,force}=setup(800+face*132,275);
+  force('suction');
+  Object.assign(e,{face,angle:-.38,aim:{x:face*Math.cos(.38),y:-Math.sin(.38)}});
+  const x=e.x+face*6*Math.sin(e.angle),y=e.y-6*Math.cos(e.angle);
+  for(let i=0;i<40;i++){
+   advance(1);
+   const dx=(p.x-x)*face,dy=p.y-y;
+   const forward=dx*Math.cos(e.angle)+dy*Math.sin(e.angle);
+   const vertical=dy*Math.cos(e.angle)-dx*Math.sin(e.angle);
+   assert((forward/124)**2+(vertical/76)**2>1,'Reina entered the lionfish body');
+  }
+  assert(p.lionfishPoison);assert.equal(hits.filter(hit=>hit.damage===10).length,1);
+ }
 });
 test('Spines sting during recovery, refresh poison and stop after defeat',()=>{
  const {e,p,hits,advance}=setup(750);
