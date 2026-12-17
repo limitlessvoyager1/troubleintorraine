@@ -345,3 +345,14 @@ When the game mirrors her to face left, the scabbard ends up on the near side of
 - Replaced the broad soft air-skin layers with a narrow translucent highlight 4–6 pixels from the opaque body mask. Entry/exit/knockout retain their opacity fades. Some older baked highlights and sheath tips remain in the body artwork, particularly in tumble/combat poses; they may still read as additional outlines. The separate film audit measures the identifiable new film, not those baked pixels.
 - Reviewed 456 unique drawings from 38 body sheets, including every hip crop in the 43-page before/after review. Played every drawing through the actual game paint pipeline in both directions (912 rendered samples), plus 880 frames of real-input lake gameplay including draw, sheathe and Crimson Piranha reaction. The atlas-frame review uses fixed stepping for inspection, not normal move timing.
 - Validation: sprite checker PASS; full Node suite 597/597; film spacing audit PASS for identifiable new film in all 456 drawings. The visual review is not a definitive anatomical-occlusion or hand-held-grip measurement; further hand-painted cleanup of baked remnants may be needed.
+
+## Review of the V7 cleanup (December 16)
+
+Size, left-facing versions, knockouts, effects and the thinner air skin are right now. Still to fix, checked against the full-size sheets:
+
+- **Empty scabbard on show.** In sword-out drawings such as `combo` 3 and `palm` 9, the empty scabbard lies flat across her near hip, fully visible from front to back. Redraw it mostly hidden behind her far (left) hip, with only its mouth showing in front of her belly and the end peeking out behind her far thigh. Check every sword-out sheet: `combo`, `rising`, `palm`, `palm-drawn`, `shot-drawn`, `power-drawn`, `dart`, `sway`, `spin`, `twister`, `ready`, `hurt`, `knockback`, `ko-back`, `ko-front` and `draw`.
+- **Hilt angle when swimming.** In `swim` the hilt hangs down under her belly. Keep it pointing forward along her body at the same angle to her hips as in `idle` and `hurt-sheathed`, in every swimming sheet (`swim`, `swim-up`, `swim-down`, `stroke`, `surge`, the bends, `turn` and the transitions).
+- **Which hand.** Facing right, her right arm is the one nearer the viewer. The sword is always in her right (near) hand and the water palm always comes from her left (far) hand. `combo` 3 looks like the blade is raised in her far arm, and `palm` 9 like the palm is thrust with her near arm. Check every sword and palm drawing and redraw any with the wrong hand.
+
+**Checks before committing:** make the zoomed hip and hand review sheets for every changed drawing, then record each move playing at game speed (not chosen single drawings), including `idle`, `swim`, `stroke`, `surge`, the turns and bends, `draw`, `sheathe` and the arrows, facing both ways.
+
