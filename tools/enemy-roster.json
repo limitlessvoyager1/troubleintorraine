@@ -29,6 +29,7 @@
     {"id": "ice-golem", "name": "Ice Golem", "where": "Frostspire", "code": "dist/frostspire.js", "legacy": "frost-guard, frost-raise, frost-slam, frost-fallen (+ frost-vortex effect)", "paired": []},
     {"id": "frost-wolverine", "name": "Wolverine", "where": "Frostspire", "code": "dist/frost-critters.js", "legacy": "frost-wolverine-atlas (6 drawings per move)", "paired": ["latch"], "brief": "art-briefs/frost-critters.md"},
     {"id": "frost-bear", "name": "Polar Bear", "where": "Frostspire", "code": "dist/frost-critters.js", "legacy": "frost-bear-atlas (6 drawings per move)", "paired": ["maul"], "brief": "art-briefs/frost-critters.md"},
-    {"id": "crimson-piranha", "name": "Crimson Piranha", "where": "Sunny Glade — Sunmirror Lake", "code": "dist/crimson-piranha.js", "paired": [], "brief": "art-briefs/crimson-piranha.md"}
+    {"id": "crimson-piranha", "name": "Crimson Piranha", "where": "Sunny Glade — Sunmirror Lake", "code": "dist/crimson-piranha.js", "paired": [], "brief": "art-briefs/crimson-piranha.md"},
+    {"id":"lionfish","name":"Lionfish","where":"Sunny Glade — Sunken Ruins","code":"dist/lionfish.js","legacy":"Concept cutout for AI playtest","paired":[]}
   ]
 }

@@ -240,15 +240,16 @@ class UnderwaterPool{
   if(age>0&&age%2===0&&(Math.abs(e.x-x)+Math.abs(e.y-y)>.5))this.fx.push({x,y,t:0,type:'drag'});
   if(p>=1)delete e.waterKnock;return true;
  }
- takeHit(e,damage=UNDERWATER.enemyDamage){
+ takeHit(e,damage=UNDERWATER.enemyDamage,{unavoidable=false,recoil=true}={}){
   const u=UNDERWATER;if(!this.wet||this.ko||this.g.options.heroHP)return false;
   const [dx,dy]=norm(e.x-this.x,e.y-this.y);
-  if(this.invulnerable()){
+  if(!unavoidable&&this.invulnerable()){
    this.fx.push({x:this.x+dx*34,y:this.y+dy*28,t:0,type:'evade',angle:Math.atan2(dy,dx)});return false;
   }
   // Local contact puff stays at the actual point struck; synchronized atlas
   // bubbles follow the recoiling body and the skin remains pose-specific.
   this.g.p.hp=Math.max(0,this.g.p.hp-damage);
+  if(!recoil&&this.g.p.hp>0)return true;
   this.fx.push({x:this.x+dx*30,y:this.y+dy*24,t:0,type:'player-hit',angle:Math.atan2(dy,dx)});
   this.holds={};this.attackDown=false;this.move=null;this.moveRenderPose=null;
   this.settleSwordTransition();this.readySince=this.frame+u.hurtFrames+u.knockbackFrames;

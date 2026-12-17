@@ -36,8 +36,8 @@ test('real underwater dodge invulnerability prevents a bite and damage interrupt
  p.move=null;p.hit(e,9,'combo');assert.equal(e.state,'hurt');assert.equal(e.hp,27);advance(p,e,32);assert.equal(g.p.hp,100);
  p.hit(e,99,'combo');assert.equal(e.state,'defeat');advance(p,e,65);assert.equal(g.p.hp,100);assert.equal(piranhaDrawing(e,p.frame).index,11);
 });
-test('live lake spawns four hostile fish beyond shallows; idle tour stays peaceful; nearby school staggers attacks',()=>{
- const g={options:{ai:'live'},p:{hp:100},input:{},log(){}};const p=new SunmirrorDive(g,{checkpoint:1});assert.equal(p.enemies.length,4);assert(p.enemies.every(e=>e.x>1120&&e.hp===36));assert.equal(p.wildlife.filter(f=>f.kind==='crimson-piranha').length,0);
+test('live lake spawns four piranhas and a lionfish beyond shallows; idle tour stays peaceful; nearby school staggers attacks',()=>{
+ const g={options:{ai:'live'},p:{hp:100},input:{},log(){}};const p=new SunmirrorDive(g,{checkpoint:1});const school=p.enemies.filter(e=>e.kind==='crimson-piranha');assert.equal(school.length,4);assert(school.every(e=>e.x>1120&&e.hp===36));assert.equal(p.enemies.filter(e=>e.kind==='lionfish').length,1);assert.equal(p.wildlife.filter(f=>f.kind==='crimson-piranha').length,0);
  const idle=new SunmirrorDive({...g,options:{ai:'idle'}});assert.equal(idle.enemies.length,0);
  const s=setup(190);const second=makePiranha(s.p.x-125,s.p.y,1);second.cooldown=0;s.p.enemies.push(second);s.p.frame=1;s.p.updateEnemies();assert.equal(s.e.state,'snap');assert.equal(second.state,'swim');
 });

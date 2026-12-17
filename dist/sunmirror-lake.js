@@ -8,6 +8,7 @@
 'use strict';
 const {UnderwaterPool,UNDERWATER}=typeof module!=='undefined'?require('./reina-underwater.js'):root;
 const {makePiranha,updatePiranha,piranhaHit,loadPiranhaArt,paintPiranha}=typeof module!=='undefined'?require('./crimson-piranha.js'):root;
+const {makeLionfish,updateLionfish,lionfishHit,tickLionfishPoison,loadLionfishArt,paintLionfish}=typeof module!=='undefined'?require('./lionfish.js'):root;
 const W=1120,H=630,STEP=940,SPAN=STEP*2+W,OVERLAP=W-STEP;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,f)=>a+(b-a)*f;
 const smooth=f=>{f=clamp(f,0,1);return f*f*(3-2*f);};
@@ -31,6 +32,7 @@ function screenAt(x){return clamp(Math.floor((x-OVERLAP/2)/STEP),0,2);}
 function cameraFor(x){return clamp(x-460,0,SPAN-W);}
 function loadImage(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(Error('Lake asset: '+src));i.src=src;});}
 async function loadSunmirrorArt(){
+ loadLionfishArt();
  if(art.ready){await loadPiranhaArt();return art;}
  try{
   const get=async path=>{const r=await fetch(path);if(!r.ok)throw Error(path);return r.json();};
@@ -159,15 +161,22 @@ class SunmirrorDive extends UnderwaterPool{
   this.isSunmirror=true;this.landLeft=left;this.landRight=right;this.fromFar=far;this.checkpoint=clamp(Math.floor(checkpoint),0,2);
   this.x=far?SPAN-175:this.checkpoint?this.checkpoint*STEP+320:270;
   this.zone.surface=surfaceAt(this.x);this.y=this.zone.surface+94;this.face=far?-1:1;this.vx=far?-1:.75;
-  // Keep the developer idle-AI tour peaceful; live play has four hostile piranhas beyond the shallows.
+  // Idle AI keeps the developer tour peaceful.
   this.enemies=game.options.ai==='idle'?[]:[[1465,265],[1790,440],[2260,270],[2625,430]].map(([x,y],i)=>makePiranha(x,y,i));
+  if(game.options.ai!=='idle')this.enemies.push(makeLionfish(2470,360));
   this.wall={x:Infinity,y:0,broken:true};this.treasure=true; // no test-only wall/chest
   this.wildlife=createWildlife();this.plants=createPlants();this.cameraX=cameraFor(this.x);
   this.exitShore=null;this.exitStart=null;this.scene=screenAt(this.x);
   this.enter();game.log?.('Entered Sunmirror Lake · '+SCREENS[this.scene]);
  }
- updateEnemies(){for(const e of this.enemies)updatePiranha(e,this,surfaceAt,floorAt,this.enemies);}
- hit(e,damage,kind){super.hit(e,damage,kind);piranhaHit(e,this.frame);}
+ updateEnemies(){
+  tickLionfishPoison(this);
+  for(const e of this.enemies){
+   if(e.kind==='lionfish')updateLionfish(e,this,surfaceAt,floorAt);
+   else updatePiranha(e,this,surfaceAt,floorAt,this.enemies);
+  }
+ }
+ hit(e,damage,kind){super.hit(e,damage,kind);if(e.kind==='lionfish')lionfishHit(e,this.frame);else piranhaHit(e,this.frame);}
  get shore(){return this.x<350?'left':this.x>SPAN-270?'right':null;}
  onDefeat(){this.g.reset(this.g.options.start==='lake-dive'?'lake-dive':'lake');}
  exit(){
@@ -208,7 +217,7 @@ class SunmirrorDive extends UnderwaterPool{
   this.paintLight(c);
   for(const p of this.plants)if(!p.front&&Math.abs(p.x-cam-W/2)<W/2+160)paintPlant(c,p,t);
   for(const f of this.wildlife)if(f.depth<.93&&Math.abs(f.x-cam-W/2)<W/2+170)paintAnimal(c,f);
-  for(const e of this.enemies)if(Math.abs(e.x-cam-W/2)<W/2+170)paintPiranha(c,e,t);
+  for(const e of this.enemies)if(Math.abs(e.x-cam-W/2)<W/2+170)(e.kind==='lionfish'?paintLionfish:paintPiranha)(c,e,t);
   this.paintParticles(c,false);
   c.restore();
  }
@@ -264,6 +273,7 @@ class SunmirrorDive extends UnderwaterPool{
  paintLakeHUD(c){
   c.save();c.fillStyle='rgba(9,46,48,.74)';c.fillRect(22,16,280,60);c.fillStyle='#e9fff1';c.font='bold 19px system-ui';c.fillText(SCREENS[this.scene],35,39);c.font='13px system-ui';
   c.fillText('HP '+Math.ceil(this.g.p.hp)+'  ·  Special '+Math.floor(this.energy)+'  ·  '+(this.wet?'Gem paused':'Surfacing'),35,59);
+  if(this.lionfishPoison){c.fillStyle='#c9fa85';c.fillText('POISONED · '+Math.ceil((this.lionfishPoison.until-this.frame)/60)+'s',325,42);}
   const progress=clamp((this.x-140)/(SPAN-195),0,1);c.fillStyle='#c4eee24a';c.fillRect(35,68,252,3);c.fillStyle='#e0f8bd';c.fillRect(35,68,progress*252,3);
   c.fillStyle='rgba(9,46,48,.65)';c.fillRect(12,598,690,25);c.font='13px system-ui';c.fillStyle='#e8ffe9';c.fillText((this.shore?'Up + Space / Circle to surface  ·  ':'')+'Arrows / D-pad swim  ·  tap / hold Space or Circle to stroke / surge',22,616);
   c.restore();
