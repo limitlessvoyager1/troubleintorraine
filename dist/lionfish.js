@@ -204,6 +204,36 @@ function lionfishCel(swim,jaw){
 }
 
 
+// Draw in jaw-local coordinates. Every streamline ends inside the open mouth.
+function paintLionfishSuction(c, tell, age, activeAge){
+ const reach=tell?34+31*smoothstep(0,LIONFISH.suction.tell,age):LIONFISH.pullRange;
+ const flow=c.createLinearGradient(0,0,reach,0);
+ flow.addColorStop(0,'#ddfff0');
+ flow.addColorStop(.16,'#a5f9e0d9');
+ flow.addColorStop(.61,'#83e3d484');
+ flow.addColorStop(1,'#71d9ca00');
+ const lanes=[-1,-.62,-.28,.28,.62,1];
+ for(const lane of lanes){
+  const spread=reach*.31*lane;
+  const ripple=Math.sin(Math.max(0,activeAge)*.27+lane*3)*reach*.034;
+  c.beginPath();
+  c.moveTo(-4,lane*2);
+  c.bezierCurveTo(reach*.19,lane*3,reach*.52,spread*.45+ripple,reach,spread);
+  c.strokeStyle='#103b4d8c';c.lineWidth=tell?3:4;c.stroke();
+  c.strokeStyle=flow;c.lineWidth=tell?1.25:2.35;c.stroke();
+ }
+ if(tell)return;
+ // Bubbles travel into the jaw along the same constricting stream.
+ for(let i=0;i<16;i++){
+  const x=((i*53-activeAge*13)%reach+reach)%reach;
+  const lane=lanes[i%lanes.length],u=x/reach;
+  const y=lane*(2+reach*.31*u*u);
+  c.beginPath();c.arc(x,y,1.3+u*2.4,0,Math.PI*2);
+  c.strokeStyle='#d8fff0c0';c.lineWidth=1.05;c.stroke();
+ }
+}
+
+
 function paintLionfish(c,e,frame){
  const age=frame-e.started,move=LIONFISH[e.state];
  if(e.state==='defeat'&&age>=95)return;
@@ -233,11 +263,7 @@ function paintLionfish(c,e,frame){
    const head=tell?LIONFISH.jetRange:Math.min(LIONFISH.jetRange,(t+1)/move.active*LIONFISH.jetRange);
    c.beginPath();c.moveTo(tell?0:Math.max(0,head-52),0);c.lineTo(head,0);c.stroke();
   }else if(e.state==='suction'){
-   c.strokeStyle=tell?'#9bf2d98f':'#a9ffebca';c.lineWidth=2.2;
-   for(let i=0;i<7;i++){
-    const x=tell?32+i*35:24+((i*43-t*7)%295+295)%295;
-    c.beginPath();c.ellipse(x,0,4+x*.022,8+x*.27,0,-1.1,1.1);c.stroke();
-   }
+   paintLionfishSuction(c,tell,age,t);
   }else{
    c.strokeStyle=tell?'#ffcf85a0':'#fff1bbdc';c.lineWidth=tell?2:4;
    c.beginPath();c.arc(15,0,28,-1,1);c.stroke();
