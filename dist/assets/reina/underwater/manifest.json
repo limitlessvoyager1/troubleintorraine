@@ -18,7 +18,38 @@
       "cols": 6,
       "loop": true,
       "swordState": "sheathed",
-      "frameTicks": 8
+      "frameTicks": 8,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26
+        ],
+        "appliedScale": [
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684
+        ]
+      }
     },
     "tread": {
       "file": "idle.png",
@@ -28,7 +59,38 @@
       "loop": true,
       "swordState": "sheathed",
       "aliasFor": "idle",
-      "frameTicks": 8
+      "frameTicks": 8,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26
+        ],
+        "appliedScale": [
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684,
+          1.13684
+        ]
+      }
     },
     "swim": {
       "file": "swim.png",
@@ -36,7 +98,38 @@
       "frames": 12,
       "cols": 6,
       "loop": true,
-      "swordState": "sheathed"
+      "swordState": "sheathed",
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          28,
+          29,
+          30,
+          30,
+          31,
+          30,
+          31,
+          30,
+          30,
+          29,
+          29,
+          29
+        ],
+        "appliedScale": [
+          0.97143,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667
+        ]
+      }
     },
     "stroke": {
       "file": "stroke.png",
@@ -59,7 +152,38 @@
         9,
         11
       ],
-      "swordState": "sheathed"
+      "swordState": "sheathed",
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          28,
+          30,
+          30,
+          30,
+          30,
+          30,
+          30,
+          30,
+          30,
+          29,
+          29,
+          29
+        ],
+        "appliedScale": [
+          0.97143,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667
+        ]
+      }
     },
     "surge": {
       "file": "surge.png",
@@ -90,7 +214,38 @@
         8,
         11
       ],
-      "swordState": "sheathed"
+      "swordState": "sheathed",
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          29,
+          30,
+          30,
+          30,
+          30,
+          31,
+          30,
+          31,
+          31,
+          31,
+          31,
+          28
+        ],
+        "appliedScale": [
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.97143
+        ]
+      }
     },
     "enter": {
       "file": "enter.png",
@@ -102,7 +257,38 @@
         576
       ],
       "swordState": "sheathed",
-      "loop": false
+      "loop": false,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          26,
+          26,
+          27,
+          26,
+          27,
+          26,
+          27,
+          27,
+          27,
+          27,
+          29,
+          28
+        ],
+        "appliedScale": [
+          1.07407,
+          1.07407,
+          1.07407,
+          1.07407,
+          1.07407,
+          1.07407,
+          1.07407,
+          1.07407,
+          1.07407,
+          1.07407,
+          0.96667,
+          0.97143
+        ]
+      }
     },
     "exit": {
       "file": "exit.png",
@@ -114,7 +300,38 @@
         576
       ],
       "swordState": "sheathed",
-      "loop": false
+      "loop": false,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          29,
+          27,
+          29,
+          29,
+          29,
+          28,
+          28,
+          27,
+          28,
+          28,
+          27,
+          28
+        ],
+        "appliedScale": [
+          1.03571,
+          1.03571,
+          1.03571,
+          1.03571,
+          1.03571,
+          1.03571,
+          1.03571,
+          1.03571,
+          1.03571,
+          1.03571,
+          1.03571,
+          1.03571
+        ]
+      }
     },
     "combo": {
       "file": "combo.png",
@@ -187,7 +404,86 @@
           ],
           "hit": 30
         }
-      ]
+      ],
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          37,
+          37,
+          37,
+          36,
+          36,
+          35,
+          35,
+          36,
+          35,
+          35,
+          35,
+          35,
+          34,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          36,
+          36,
+          36,
+          36,
+          35,
+          35,
+          36,
+          35,
+          35,
+          35,
+          35
+        ],
+        "appliedScale": [
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857
+        ]
+      }
     },
     "rising": {
       "file": "rising.png",
@@ -212,7 +508,38 @@
       ],
       "hit": 7,
       "swordState": "drawn",
-      "loop": false
+      "loop": false,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          34,
+          33,
+          34,
+          34,
+          34,
+          34,
+          33,
+          33,
+          33,
+          33,
+          33,
+          34
+        ],
+        "appliedScale": [
+          0.86567,
+          0.86567,
+          0.86567,
+          0.86567,
+          0.86567,
+          0.86567,
+          0.86567,
+          0.86567,
+          0.86567,
+          0.86567,
+          0.86567,
+          0.86567
+        ]
+      }
     },
     "palm": {
       "file": "palm.png",
@@ -237,7 +564,38 @@
       ],
       "hit": 6,
       "swordState": "sheathed",
-      "loop": false
+      "loop": false,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          34,
+          34,
+          34,
+          34,
+          34,
+          34,
+          34,
+          34,
+          34,
+          34,
+          34,
+          34
+        ],
+        "appliedScale": [
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294
+        ]
+      }
     },
     "palm-drawn": {
       "file": "palm-drawn.png",
@@ -262,7 +620,38 @@
       ],
       "hit": 6,
       "swordState": "drawn",
-      "loop": false
+      "loop": false,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          32,
+          34,
+          34,
+          34,
+          34,
+          34,
+          33,
+          33,
+          33,
+          34,
+          33,
+          34
+        ],
+        "appliedScale": [
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294
+        ]
+      }
     },
     "shot": {
       "file": "shot.png",
@@ -285,9 +674,40 @@
       "swordState": "sheathed",
       "loop": false,
       "muzzle": [
-        110.4,
-        -57.6
-      ]
+        88.93,
+        -46.4
+      ],
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36
+        ],
+        "appliedScale": [
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556
+        ]
+      }
     },
     "shot-drawn": {
       "file": "shot-drawn.png",
@@ -310,9 +730,40 @@
       "swordState": "drawn",
       "loop": false,
       "muzzle": [
-        118.4,
-        -60.0
-      ]
+        90.36,
+        -45.79
+      ],
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          38,
+          39,
+          39,
+          38,
+          38,
+          38,
+          38,
+          38,
+          38,
+          38,
+          38,
+          38
+        ],
+        "appliedScale": [
+          0.76316,
+          0.76316,
+          0.76316,
+          0.76316,
+          0.76316,
+          0.76316,
+          0.76316,
+          0.76316,
+          0.76316,
+          0.76316,
+          0.76316,
+          0.76316
+        ]
+      }
     },
     "power": {
       "file": "power.png",
@@ -338,13 +789,44 @@
         5
       ],
       "muzzle": [
-        107.2,
-        -56.8
+        86.36,
+        -45.76
       ],
       "aim": [
         0,
         2
-      ]
+      ],
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36
+        ],
+        "appliedScale": [
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556
+        ]
+      }
     },
     "power-drawn": {
       "file": "power-drawn.png",
@@ -370,13 +852,44 @@
         5
       ],
       "muzzle": [
-        109.6,
-        -62.4
+        88.29,
+        -50.27
       ],
       "aim": [
         0,
         2
-      ]
+      ],
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36
+        ],
+        "appliedScale": [
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556
+        ]
+      }
     },
     "dart": {
       "file": "dart.png",
@@ -400,7 +913,38 @@
       "fxCell": [
         640,
         448
-      ]
+      ],
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          34,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          34,
+          34,
+          34,
+          34,
+          34
+        ],
+        "appliedScale": [
+          0.84058,
+          0.84058,
+          0.84058,
+          0.84058,
+          0.84058,
+          0.84058,
+          0.84058,
+          0.84058,
+          0.84058,
+          0.84058,
+          0.84058,
+          0.84058
+        ]
+      }
     },
     "dart-sheathed": {
       "file": "dart-sheathed.png",
@@ -424,7 +968,38 @@
       "fxCell": [
         640,
         448
-      ]
+      ],
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          35,
+          35,
+          36,
+          36,
+          36,
+          36,
+          35,
+          35,
+          36,
+          35,
+          35,
+          35
+        ],
+        "appliedScale": [
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857
+        ]
+      }
     },
     "sway": {
       "file": "sway.png",
@@ -445,7 +1020,26 @@
       ],
       "loop": false,
       "swordState": "drawn",
-      "short": true
+      "short": true,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          32,
+          32,
+          32,
+          32,
+          33,
+          32
+        ],
+        "appliedScale": [
+          0.90625,
+          0.90625,
+          0.90625,
+          0.90625,
+          0.90625,
+          0.90625
+        ]
+      }
     },
     "sway-sheathed": {
       "file": "sway-sheathed.png",
@@ -466,7 +1060,26 @@
       ],
       "loop": false,
       "swordState": "sheathed",
-      "short": true
+      "short": true,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          35,
+          35,
+          35,
+          35,
+          35,
+          35
+        ],
+        "appliedScale": [
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857
+        ]
+      }
     },
     "spin": {
       "file": "spin.png",
@@ -509,7 +1122,86 @@
         24,
         35
       ],
-      "swordState": "drawn"
+      "swordState": "drawn",
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          34,
+          35,
+          35,
+          36,
+          36,
+          37,
+          37,
+          37,
+          35,
+          36,
+          37,
+          37,
+          36,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35
+        ],
+        "appliedScale": [
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857,
+          0.82857
+        ]
+      }
     },
     "twister": {
       "file": "twister.png",
@@ -545,7 +1237,62 @@
         23
       ],
       "swordState": "drawn",
-      "loop": false
+      "loop": false,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          34,
+          35,
+          34,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          35,
+          34,
+          34,
+          34,
+          34,
+          34,
+          34,
+          34,
+          34,
+          34,
+          34,
+          34,
+          34
+        ],
+        "appliedScale": [
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294,
+          0.85294
+        ]
+      }
     },
     "hurt": {
       "file": "hurt.png",
@@ -554,7 +1301,26 @@
       "cols": 6,
       "swordState": "drawn",
       "loop": false,
-      "short": true
+      "short": true,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          35,
+          38,
+          37,
+          36,
+          37,
+          36
+        ],
+        "appliedScale": [
+          0.79452,
+          0.79452,
+          0.79452,
+          0.79452,
+          0.79452,
+          0.79452
+        ]
+      }
     },
     "knockback": {
       "file": "knockback.png",
@@ -562,7 +1328,38 @@
       "frames": 12,
       "cols": 6,
       "swordState": "drawn",
-      "loop": false
+      "loop": false,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          36,
+          36,
+          36,
+          36,
+          36,
+          37,
+          37,
+          36,
+          36,
+          36,
+          36,
+          36
+        ],
+        "appliedScale": [
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556
+        ]
+      }
     },
     "ko-back": {
       "file": "ko-back.png",
@@ -578,7 +1375,38 @@
       "drift": [
         6,
         11
-      ]
+      ],
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          37,
+          36,
+          36,
+          36,
+          36,
+          36
+        ],
+        "appliedScale": [
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556
+        ]
+      }
     },
     "ko-front": {
       "file": "ko-front.png",
@@ -594,7 +1422,38 @@
       "drift": [
         6,
         11
-      ]
+      ],
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          35,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36,
+          36
+        ],
+        "appliedScale": [
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556
+        ]
+      }
     },
     "draw": {
       "file": "draw.png",
@@ -603,7 +1462,26 @@
       "cols": 6,
       "swordState": "transition",
       "loop": false,
-      "short": true
+      "short": true,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          36,
+          36,
+          36,
+          36,
+          36,
+          36
+        ],
+        "appliedScale": [
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556
+        ]
+      }
     },
     "sheathe": {
       "file": "sheathe.png",
@@ -612,7 +1490,26 @@
       "cols": 6,
       "swordState": "transition",
       "loop": false,
-      "short": true
+      "short": true,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          36,
+          36,
+          36,
+          36,
+          36,
+          36
+        ],
+        "appliedScale": [
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556
+        ]
+      }
     },
     "ready": {
       "file": "ready.png",
@@ -621,7 +1518,38 @@
       "cols": 6,
       "swordState": "drawn",
       "loop": true,
-      "frameTicks": 8
+      "frameTicks": 8,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33,
+          33
+        ],
+        "appliedScale": [
+          0.87879,
+          0.87879,
+          0.87879,
+          0.87879,
+          0.87879,
+          0.87879,
+          0.87879,
+          0.87879,
+          0.87879,
+          0.87879,
+          0.87879,
+          0.87879
+        ]
+      }
     },
     "hurt-sheathed": {
       "file": "hurt-sheathed.png",
@@ -630,7 +1558,26 @@
       "cols": 6,
       "swordState": "sheathed",
       "loop": false,
-      "short": true
+      "short": true,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          36,
+          36,
+          36,
+          36,
+          36,
+          36
+        ],
+        "appliedScale": [
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556,
+          0.80556
+        ]
+      }
     },
     "knockback-sheathed": {
       "file": "knockback-sheathed.png",
@@ -638,7 +1585,38 @@
       "frames": 12,
       "cols": 6,
       "swordState": "sheathed",
-      "loop": false
+      "loop": false,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37,
+          37
+        ],
+        "appliedScale": [
+          0.78378,
+          0.78378,
+          0.78378,
+          0.78378,
+          0.78378,
+          0.78378,
+          0.78378,
+          0.78378,
+          0.78378,
+          0.78378,
+          0.78378,
+          0.78378
+        ]
+      }
     },
     "ko-back-sheathed": {
       "file": "ko-back-sheathed.png",
@@ -654,7 +1632,38 @@
       "drift": [
         6,
         11
-      ]
+      ],
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          40,
+          39,
+          39,
+          39,
+          39,
+          39,
+          39,
+          39,
+          39,
+          39,
+          39,
+          39
+        ],
+        "appliedScale": [
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359
+        ]
+      }
     },
     "ko-front-sheathed": {
       "file": "ko-front-sheathed.png",
@@ -670,7 +1679,38 @@
       "drift": [
         6,
         11
-      ]
+      ],
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          37,
+          37,
+          39,
+          39,
+          39,
+          39,
+          39,
+          39,
+          39,
+          39,
+          39,
+          39
+        ],
+        "appliedScale": [
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359,
+          0.74359
+        ]
+      }
     },
     "idle-to-swim": {
       "file": "idle-to-swim.png",
@@ -679,7 +1719,26 @@
       "cols": 6,
       "loop": false,
       "short": true,
-      "swordState": "sheathed"
+      "swordState": "sheathed",
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          26,
+          28,
+          28,
+          28,
+          28,
+          28
+        ],
+        "appliedScale": [
+          1.13684,
+          1.03571,
+          1.03571,
+          1.03571,
+          1.03571,
+          0.97143
+        ]
+      }
     },
     "swim-to-idle": {
       "file": "swim-to-idle.png",
@@ -688,7 +1747,26 @@
       "cols": 6,
       "loop": false,
       "short": true,
-      "swordState": "sheathed"
+      "swordState": "sheathed",
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          28,
+          27,
+          27,
+          28,
+          28,
+          26
+        ],
+        "appliedScale": [
+          0.97143,
+          1.05455,
+          1.05455,
+          1.05455,
+          1.05455,
+          1.13684
+        ]
+      }
     },
     "swim-up": {
       "file": "swim-up.png",
@@ -696,7 +1774,38 @@
       "frames": 12,
       "cols": 6,
       "loop": true,
-      "swordState": "sheathed"
+      "swordState": "sheathed",
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          30,
+          30,
+          30,
+          31,
+          31,
+          31,
+          31,
+          31,
+          31,
+          30,
+          30,
+          30
+        ],
+        "appliedScale": [
+          0.95082,
+          0.95082,
+          0.95082,
+          0.95082,
+          0.95082,
+          0.95082,
+          0.95082,
+          0.95082,
+          0.95082,
+          0.95082,
+          0.95082,
+          0.95082
+        ]
+      }
     },
     "swim-down": {
       "file": "swim-down.png",
@@ -704,7 +1813,38 @@
       "frames": 12,
       "cols": 6,
       "loop": true,
-      "swordState": "sheathed"
+      "swordState": "sheathed",
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          29,
+          30,
+          30,
+          30,
+          30,
+          30,
+          30,
+          30,
+          30,
+          30,
+          30,
+          29
+        ],
+        "appliedScale": [
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667,
+          0.96667
+        ]
+      }
     },
     "turn": {
       "file": "turn.png",
@@ -712,7 +1852,38 @@
       "frames": 12,
       "cols": 6,
       "loop": false,
-      "swordState": "sheathed"
+      "swordState": "sheathed",
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          28,
+          30,
+          31,
+          33,
+          35,
+          36,
+          36,
+          35,
+          34,
+          34,
+          31,
+          28
+        ],
+        "appliedScale": [
+          0.97143,
+          0.90667,
+          0.87742,
+          0.86567,
+          0.86567,
+          0.85556,
+          0.85556,
+          0.86567,
+          0.86567,
+          0.86567,
+          0.87742,
+          0.97143
+        ]
+      }
     },
     "bend-up": {
       "file": "bend-up.png",
@@ -721,7 +1892,26 @@
       "cols": 6,
       "loop": false,
       "swordState": "sheathed",
-      "short": true
+      "short": true,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          28,
+          30,
+          31,
+          31,
+          31,
+          30
+        ],
+        "appliedScale": [
+          0.97143,
+          0.95082,
+          0.95082,
+          0.95082,
+          0.95082,
+          0.95082
+        ]
+      }
     },
     "bend-down": {
       "file": "bend-down.png",
@@ -730,7 +1920,26 @@
       "cols": 6,
       "loop": false,
       "swordState": "sheathed",
-      "short": true
+      "short": true,
+      "headScaleReview": {
+        "target": 29,
+        "estimatedBefore": [
+          28,
+          31,
+          31,
+          31,
+          31,
+          29
+        ],
+        "appliedScale": [
+          0.97143,
+          0.93548,
+          0.93548,
+          0.93548,
+          0.93548,
+          0.96667
+        ]
+      }
     }
   },
   "designReference": "art-briefs/reina-forms/underwater-approved.webp",
@@ -780,5 +1989,10 @@
       "frameTicks": 2,
       "loop": false
     }
-  }
+  },
+  "headHeightTarget": 29,
+  "headHeightTolerance": [
+    27,
+    31
+  ]
 }

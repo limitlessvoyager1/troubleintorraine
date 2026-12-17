@@ -5,7 +5,7 @@ const UNDERWATER=Object.freeze({walkSpeed:2.1,swimSpeed:2,accel:.18,drag:.91,swi
  // Distance-weighted harmonic normalization keeps the average over a 100px loop at the configured cruise speed.
  swimPulse:[.83,.83,1.13,1.15,1.14,1.14,1.10,.83,.83,1.23,1.23,.83],stroke:7,strokeFrames:12,strokePullTick:3,strokeKickTick:9,strokeImpulse:[.20,.35,.45],surge:19.8,surgeCharge:20,surgeChargePreview:3,surgeChargeFrameTicks:3,surgeRelease:6,surgeGlide:40,transitionFrames:24,drawFrames:6,sheatheFrames:6,sheatheCommitFrame:4,readyFrames:180,idleFrameTicks:8,readyFrameTicks:8,bodyHalf:68,hurtFrames:6,knockbackFrames:12,hurtImpulseX:6,hurtImpulseY:2,koFade:90,koRollTicks:28,koDrift:.96,doubleTap:18,
  moves:{combo:{windup:8,active:5,recover:11,contactTick:2,damage:[8,9,10],reach:126,sword:true},rising:{windup:16,active:8,recover:24,contactTick:4,damage:24,reach:138,sword:true},palm:{windup:24,active:6,recover:18,contactTick:0,damage:9,reach:135},shot:{windup:6,active:1,recover:12,damage:8},power:{windup:40,active:1,recover:18,damage:19},dart:{windup:2,active:9,recover:3,iframes:[2,10]},sway:{windup:2,active:6,recover:2,iframes:[2,7]},spin:{windup:24,active:60,recover:30,damage:7,reach:158,contactReach:132,pull:.055,turn:.09,minRadius:52,hitEvery:10,loopTicks:30,stun:10,sword:true,cost:30},twister:{windup:18,active:40,recover:22,damage:7,reach:560,launchTicks:8,launchLengths:[200,320,440,560],centerY:-36,halfHeight:67,hitEvery:10,firstHit:7,stun:2,sword:true,cost:25}},arrowRange:280,arrowSpeed:13,powerArrowSpeed:15,arrowAim:6,arrowChargeFrameTicks:4,arrowHitFrames:12,arrowDrag:.975,arrowContactRadius:36,enemySpeed:2.5*2/1.26,enemyDamage:12,palmPush:370,palmPushFrames:18,palmPreview:4,risingLaunch:132,risingLaunchFrames:12,impactFrames:6,impactShake:4,stun:42});
-const ARROW_MUZZLE=Object.freeze({"shot-drawn":[118.4,-60.0],"power":[107.2,-56.8],"power-drawn":[109.6,-62.4],"shot":[110.4,-57.6]});
+const ARROW_MUZZLE=Object.freeze({"shot":[88.93,-46.4],"shot-drawn":[90.36,-45.79],"power":[86.36,-45.76],"power-drawn":[88.29,-50.27]});
 const SHOOT_INPUTS=["shot","arrowTrigger","power"];
 // Speeds in pixels per 60Hz tick: two anticipation ticks, nine fin-kick
 // ticks, then three braking ticks. Direction is fixed at dodge input.
@@ -315,7 +315,7 @@ class UnderwaterPool{
  }
  updateMove(){const m=this.move;if(!m)return;const d=UNDERWATER.moves[m.name];if(m.age<0){this.moveRenderPose={name:"draw",age:m.age+UNDERWATER.drawFrames};m.age++;if(m.age>=-Math.floor(UNDERWATER.drawFrames/2))this.swordOut=true;return;}this.moveRenderPose={name:m.name,age:m.age,index:m.index,dx:m.dx,dy:m.dy};const active=m.age>=d.windup&&m.age<d.windup+d.active;if(active){const n=m.age-d.windup;
  if((m.name==='shot'||m.name==='power')&&!n){
-  const name=m.name+(this.swordOut?'-drawn':''),[mx,my]=ARROW_MUZZLE[name],power=m.name==='power';
+  const name=m.name+(this.swordOut?'-drawn':''),[mx,my]=atlas[name]?.d?.muzzle||ARROW_MUZZLE[name],power=m.name==='power';
   let x=this.x+mx*SPRITE_SCALE*this.face;const y=this.y+my*SPRITE_SCALE;
   // If the muzzle extends across a nearby unbroken wall, stop the shot on
   // Reina's side instead of teleporting it through the obstacle.

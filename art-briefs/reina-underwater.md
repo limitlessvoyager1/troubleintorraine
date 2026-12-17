@@ -294,3 +294,11 @@ In the Crimson Piranha video she grows when she’s bitten, and her idle looks a
 5. Run the sprite checker and the tests, then play Sunmirror Lake and let a Crimson Piranha bite her: she must stay the same size from idle into hurt, knockback and back.
 
 Add the head-size check to the review of every new underwater group.
+
+## December 16 — consistent scale across underwater poses
+
+Following the Crimson Piranha gameplay review, enforce the same 29 px crown-to-chin target (27–31 px tolerance) for each drawing of every underwater character sheet. Upright idle should measure approximately 216 px crown to ankle, excluding fins. Measure along the head's local axis in tilted and rolled poses; exclude the ponytail and air film. The visible skull silhouette is an estimate in rear-facing frames. Record each visual measurement and the uniform pivot-centered factor in `headScaleReview` in the manifest. Keep the 448×448 centered body grid and apply the corresponding factor to the synchronized FX cells about their own pivots; if an FX cell would clip, expand it and update fxCell/fxPivot. Recheck launcher muzzle landmarks after changes. Do not resize the world-space projectile atlas or change attack timing.
+
+A review with numbered close-ups must accompany each new or redrawn underwater group. The checker validates that the review has one measured value/factor per drawing and the recorded resulting sizes meet tolerance; it does not automatically detect facial landmarks. In addition, inspect the actual rasters, transitions, and a real lake bite in-game, because a correct manifest alone is not proof of correct visual proportions. The thin translucent skin remains near the silhouette at a consistent gap, without filling gaps between limbs. Preserve matched posture endpoints, water effects, left-hip scabbard and left wrist launcher.
+
+Aqua Twister's special case: scale the start of the free-travelling tunnel with its corresponding sword drawing, but preserve the active world-space tunnel reach (about half a screen). The detached far edge is remapped horizontally to the original reach, so the existing hitbox does not extend into invisible water.

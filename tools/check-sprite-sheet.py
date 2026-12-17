@@ -36,6 +36,19 @@ def check(manifest_path):
     problems, idle_heights = [], []
     moves = []
     for name, move in m['moves'].items():
+        # Underwater Reina's head is the scale anchor for every pose. Measurements
+        # are artist-reviewed estimates, not inferred from the full silhouette.
+        if m.get('headHeightTarget') is not None:
+            review = move.get('headScaleReview', {})
+            before, scales = review.get('estimatedBefore'), review.get('appliedScale')
+            bounds = m.get('headHeightTolerance', [27, 31])
+            if not (review.get('target') == m['headHeightTarget'] and isinstance(before, list) and isinstance(scales, list)
+                    and len(before) == len(scales) == move['frames']):
+                problems.append(f'{name}: head-scale review needs one estimated crown-to-chin measurement and applied scale per drawing')
+            else:
+                for i, (h, scale) in enumerate(zip(before, scales)):
+                    if not isinstance(h, (int,float)) or not isinstance(scale, (int,float)) or h <= 0 or scale <= 0 or not bounds[0] <= h*scale <= bounds[1]:
+                        problems.append(f'{name} frame {i}: reviewed head height outside {bounds[0]}–{bounds[1]}px')
         need = MIN_SHORT if move.get('short') else MIN_FRAMES
         if move['frames'] < need:
             problems.append(f'{name}: {move["frames"]} drawings, needs at least {need}')
