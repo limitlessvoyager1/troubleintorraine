@@ -132,7 +132,7 @@ Read `AGENTS.md`, `ART-PIPELINE.md` and `art-briefs/reina.md` first; everything 
 - **Faces.** Determined in attacks, a grimace on hits, and limp and hurt when knocked out.
 - **Facing right.** The game mirrors her for the left and rotates the dart for other directions.
 - **Her grip on the sword.** Follow the grip rule under "Fixing the sword grip" below in every drawing where she holds the sword.
-- **The scabbard.** On her left hip in every underwater drawing, like the dark scabbard at her waist in the concept art: black lacquer matching the hilt, gold fittings matching the guard and a pink cord wound in diamonds. It's strapped to her belt angled back and down, lying flat against her thigh so it never gets in the way of her kicks, and it's inside the air skin. When the sword is sheathed, only the hilt and guard show above its mouth; when the sword is out, the scabbard is empty.
+- **The scabbard.** On her left hip in every underwater drawing, like the dark scabbard at her waist in the concept art: black lacquer matching the hilt, gold fittings matching the guard and a pink cord wound in diamonds. It's strapped to her belt angled back and down, lying flat against her thigh so it never gets in the way of her kicks, and it's inside the air skin. When the sword is sheathed, only the hilt and guard show above its mouth; when the sword is out, the scabbard is empty. Because the drawings face right, her left hip is the far side, away from the viewer: see "Fix: the scabbard is on the wrong hip" below for exactly how it shows.
 
 **Effects:** every sheet has a matching effects sheet (`<name>-fx.png`) with the same number of drawings, drawn on top of her in the game. That keeps her drawings clean and lets the effects glow and spread. Make them look powerful: layers of churning water, wakes, spirals, bursts of bubbles of different sizes, foam, light streaks and glints, in blues, teals and white, with the brightest flash on the drawing where the hit lands. An effects sheet can use bigger cells than hers when an effect spreads far (set `fxCell` for that move in the manifest), keeping her centre at the same spot. The Effects column of the move list says what each move's effects should show.
 
@@ -302,3 +302,24 @@ Following the Crimson Piranha gameplay review, enforce the same 29 px crown-to-c
 A review with numbered close-ups must accompany each new or redrawn underwater group. The checker validates that the review has one measured value/factor per drawing and the recorded resulting sizes meet tolerance; it does not automatically detect facial landmarks. In addition, inspect the actual rasters, transitions, and a real lake bite in-game, because a correct manifest alone is not proof of correct visual proportions. The thin translucent skin remains near the silhouette at a consistent gap, without filling gaps between limbs. Preserve matched posture endpoints, water effects, left-hip scabbard and left wrist launcher.
 
 Aqua Twister's special case: scale the start of the free-travelling tunnel with its corresponding sword drawing, but preserve the active world-space tunnel reach (about half a screen). The detached far edge is remapped horizontally to the original reach, so the existing hitbox does not extend into invisible water.
+
+## Fix: the scabbard is on the wrong hip
+
+In the scale comparison video the scabbard hangs down the front of the thigh nearest the viewer. Every underwater drawing faces right, so that's her **right** hip. It belongs on her **left** hip, which is the far side of her body when she faces right.
+
+**How it should look when she faces right:**
+
+- **Mostly hidden.** The scabbard sits against the far side of her hip and thigh, so her body covers most of it.
+- **The hilt shows in front.** The grip and guard stick out in front of her belly, angled forward and up, just below her waist sash, so her right hand reaches across her body to draw.
+- **The end shows behind.** The lower end of the scabbard pokes out behind her far thigh and rear, angled back and down. When she's swimming level, it lies along the back of her far thigh, pointing toward her fins, and never crosses in front of her near leg.
+- **Belt.** The strap that holds it runs across her front from her right side to the left hip, so it's visible across her belly.
+- **Same details.** Black lacquer, gold fittings and a pink cord, inside the air skin. When the sword is out, the empty mouth of the scabbard shows just in front of her belly.
+
+**How to fix it:**
+
+1. Check every underwater sheet and list each drawing where the scabbard or its hilt is on her near (right) side.
+2. Redraw the scabbard, hilt and belt strap in those drawings as described above. Keep her pose, size (29-pixel head), air skin and timing; where her near leg was drawn over the old scabbard, complete the leg.
+3. Check `draw` and `sheathe`: her right hand must reach across her belly to the hilt at her left hip, pull the blade forward out of it, and put it back the same way.
+4. Make a zoomed review sheet of her hips in every drawing and check the scabbard is on the far side in all of them, then play the sheets in the game, both facing right and facing left.
+
+When the game mirrors her to face left, the scabbard ends up on the near side of the picture, like her land sprites. That's expected; draw everything facing right.
