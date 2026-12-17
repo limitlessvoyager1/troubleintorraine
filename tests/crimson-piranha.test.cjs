@@ -41,3 +41,28 @@ test('live lake spawns four piranhas and a lionfish beyond shallows; idle tour s
  const idle=new SunmirrorDive({...g,options:{ai:'idle'}});assert.equal(idle.enemies.length,0);
  const s=setup(190);const second=makePiranha(s.p.x-125,s.p.y,1);second.cooldown=0;s.p.enemies.push(second);s.p.frame=1;s.p.updateEnemies();assert.equal(s.e.state,'snap');assert.equal(second.state,'swim');
 });
+test('Sunken Ruins gives the lionfish its own encounter even when the player backtracks',()=>{
+ const g={options:{ai:'live',heroHP:true},p:{hp:100},input:{},log(){}};
+ const p=new SunmirrorDive(g,{checkpoint:2});
+ const school=p.enemies.filter(e=>e.kind==='crimson-piranha'),lion=p.enemies.find(e=>e.kind==='lionfish');
+ const piranhaAttacking=e=>e.state==='snap'||e.state==='multi';
+ p.wet=true;
+ function simulate(x,y,frames){
+  p.x=x;p.y=y;
+  let lionAttacked=false,schoolAttacked=false;
+  for(let i=0;i<frames;i++){
+   p.frame++;p.updateEnemies();
+   assert(school.every(e=>e.x<=1950));assert(lion.x>=2240);
+   const schoolNow=school.some(piranhaAttacking),lionNow=['jet','suction','bite'].includes(lion.state);
+   assert(!(schoolNow&&lionNow));
+   lionAttacked||=lionNow;schoolAttacked||=schoolNow;
+  }
+  return {lionAttacked,schoolAttacked};
+ }
+ assert.deepEqual(simulate(1910,300,320),{lionAttacked:false,schoolAttacked:true});
+ for(const e of school)e.state='snap';
+ assert.deepEqual(simulate(2200,345,220),{lionAttacked:true,schoolAttacked:false});
+ lion.state='suction';
+ assert.deepEqual(simulate(2110,330,1),{lionAttacked:false,schoolAttacked:false});
+ assert.deepEqual(simulate(1890,290,230),{lionAttacked:false,schoolAttacked:true});
+});

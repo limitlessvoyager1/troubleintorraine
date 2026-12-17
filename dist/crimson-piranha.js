@@ -45,12 +45,13 @@ function piranhaDrawing(e,frame){
 }
 function updatePiranha(e,p,surfaceAt,floorAt,school){
  const frame=p.frame,age=frame-e.started,dist=()=>Math.hypot(p.x-e.x,p.y-e.y);
- const bounds=()=>{e.x=clamp(e.x,p.zone.x0+85,p.zone.x1-85);e.y=clamp(e.y,surfaceAt(e.x)+57,floorAt(e.x)-53);};
+ const bounds=()=>{e.x=clamp(e.x,p.zone.x0+85,Math.min(p.zone.x1-85,e.territory?.xMax??Infinity));e.y=clamp(e.y,surfaceAt(e.x)+57,floorAt(e.x)-53);};
  const move=speed=>{const [dx,dy]=forward(e);e.x+=dx*speed;e.y+=dy*speed;bounds();};
  if(e.hp<=0){if(e.state!=='defeat')piranhaHit(e,frame);if(p.updateWaterKnock(e)){bounds();return;}if(age<95){e.y-=.24;bounds();}return;}
  if(p.updateWaterKnock(e)){bounds();return;}
  if(e.state==='hurt'){if(frame<(e.stun||0)||age<36)return;e.state='swim';e.started=frame;}
- if(!p.wet||p.ko){e.state='swim';e.cooldown=frame+35;}
+ const canEngage=p.wet&&!p.ko&&p.x<=(e.territory?.playerMax??Infinity);
+ if(!canEngage&&(e.state==='snap'||e.state==='multi')){e.state='swim';e.started=frame;e.cooldown=frame+35;}
  if(e.state==='snap'||e.state==='multi'){
   const d=PIRANHA[e.state],a=age-d.windup;
   if(a<0){aim(e,p);move(e.state==='snap'?-.7:-.15);return;}
@@ -78,7 +79,7 @@ function updatePiranha(e,p,surfaceAt,floorAt,school){
   e.state='swim';e.started=frame;e.cooldown=frame+30+e.id*9;return;
  }
  e.clock++;
- const engaged=p.wet&&!p.ko&&dist()<PIRANHA.aggro;
+ const engaged=canEngage&&dist()<PIRANHA.aggro;
  const other=school.some(f=>f!==e&&f.hp>0&&(f.state==='snap'||f.state==='multi')&&Math.hypot(f.x-p.x,f.y-p.y)<400);
  if(engaged){
   aim(e,p);

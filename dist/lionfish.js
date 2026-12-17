@@ -69,7 +69,7 @@ function sting(e,p){
 function updateLionfish(e,p,surfaceAt,floorAt){
  const f=p.frame;
  const bound=()=>{
-  e.x=clamp(e.x,e.homeX-380,Math.min(e.homeX+330,p.zone.x1-118));
+  e.x=clamp(e.x,Math.max(e.homeX-380,e.territory?.xMin??-Infinity),Math.min(e.homeX+330,p.zone.x1-118));
   e.y=clamp(e.y,surfaceAt(e.x)+94,floorAt(e.x)-68);
  };
  if(p.updateWaterKnock(e)){bound();if(e.hp>0)sting(e,p);return;}
@@ -83,8 +83,8 @@ function updateLionfish(e,p,surfaceAt,floorAt){
   sting(e,p);
   return;
  }
- const engaged=p.wet&&!p.ko&&Math.abs(p.x-e.homeX)<505;
- if(!engaged)e.state='swim';
+ const engaged=p.wet&&!p.ko&&p.x>=(e.territory?.playerMin??-Infinity)&&Math.abs(p.x-e.homeX)<505;
+ if(!engaged&&e.state!=='swim'){e.state='swim';e.started=f;e.cooldown=f+24;}
  if(e.state==='swim'){
   const goal=engaged?p:{x:e.homeX+Math.sin(f*.012)*98,y:e.homeY+Math.sin(f*.019)*33};
   aim(e,goal);

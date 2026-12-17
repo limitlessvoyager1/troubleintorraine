@@ -14,6 +14,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,f)=>a+(b-a)*f;
 const smooth=f=>{f=clamp(f,0,1);return f*f*(3-2*f);};
 const rand=n=>{const v=Math.sin(n*78.233+11.731)*43758.5453;return v-Math.floor(v);};
 const SCREENS=['Sunlit Shallows','Underwater Meadow','Sunken Ruins'];
+// Keep the school west of the ruins so the lionfish can be read on its own.
+const PIRANHA_TERRITORY={xMax:1950,playerMax:2075};
+const LIONFISH_TERRITORY={xMin:2240,playerMin:2150};
 const SPECIES=Object.freeze({
  minnow:{length:28,speed:1.2,cycle:42,depth:'school'},perch:{length:69,speed:.88,cycle:59,depth:'school'},
  carp:{length:98,speed:.54,cycle:84,depth:'swim'},pike:{length:145,speed:.77,cycle:70,depth:'swim'},
@@ -162,8 +165,8 @@ class SunmirrorDive extends UnderwaterPool{
   this.x=far?SPAN-175:this.checkpoint?this.checkpoint*STEP+320:270;
   this.zone.surface=surfaceAt(this.x);this.y=this.zone.surface+94;this.face=far?-1:1;this.vx=far?-1:.75;
   // Idle AI keeps the developer tour peaceful.
-  this.enemies=game.options.ai==='idle'?[]:[[1465,265],[1790,440],[2260,270],[2625,430]].map(([x,y],i)=>makePiranha(x,y,i));
-  if(game.options.ai!=='idle')this.enemies.push(makeLionfish(2470,360));
+  this.enemies=game.options.ai==='idle'?[]:[[1380,265],[1545,440],[1710,270],[1850,430]].map(([x,y],i)=>({...makePiranha(x,y,i),territory:PIRANHA_TERRITORY}));
+  if(game.options.ai!=='idle')this.enemies.push({...makeLionfish(2470,360),territory:LIONFISH_TERRITORY});
   this.wall={x:Infinity,y:0,broken:true};this.treasure=true; // no test-only wall/chest
   this.wildlife=createWildlife();this.plants=createPlants();this.cameraX=cameraFor(this.x);
   this.exitShore=null;this.exitStart=null;this.scene=screenAt(this.x);
