@@ -492,17 +492,18 @@ function paintSpirit(c,g,offset,e){
  const s=e.spirit,m=s.move,f=g.frame,v=g.visualFrame,age=f-s.born;
  if(s.inside||age<0)return;
  const x=e.x-offset,y=FLOOR-e.y,bob=Math.sin(v*.105+e.x*.02)*4;
- const image=art.spirit?.[s.type]?.image;
+ const moonFrame=g.ruins?.moonveil?moonSpiritFrame(g,s):null;
+ const image=moonFrame?.image??art.spirit?.[s.type]?.image;
  if(!image)return;
  if(s.death&&f-s.death.at>=20)return;
- let opacity=clamp(age/SPIRIT.spawn,0,1)*(e.hp/e.max<.25?.49:e.hp/e.max<.5?.71:.93);
+ let opacity=clamp(age/SPIRIT.spawn,0,1)*(moonFrame?1:e.hp/e.max<.25?.49:e.hp/e.max<.5?.71:.93);
  const moveAge=m?f-m.start:0;
  if(m?.id==='fade'){
   if(f<m.arrive&&moveAge>=SPIRIT.fadeOut)return;
   opacity*=f<m.arrive?1-moveAge/SPIRIT.fadeOut:clamp((f-m.arrive)/SPIRIT.fadeIn,0,1);
  }
  const telling=m&&m.tell>moveAge,forward=telling&&m.id==='possess'?8*Math.sin(moveAge/m.tell*Math.PI/2):0;
- const width=SPIRIT.height*image.width/image.height,charge=spiritShotGlow(s,f);
+ const width=moonFrame?moonFrame.cellW*moonFrame.scale:SPIRIT.height*image.width/image.height,charge=spiritShotGlow(s,f);
  c.save();c.translate(x+e.face*forward,y+bob);
  const glow=c.createRadialGradient(0,-82,2,0,-72,101);
  glow.addColorStop(0,rgb(s.spec.color,(.20+charge*.66)*opacity));
@@ -520,7 +521,15 @@ function paintSpirit(c,g,offset,e){
  const stretch=m?.id==='slap'?(telling?.88:moveAge<m.tell+SPIRIT.slap.dash?1.18:1):telling&&m.id==='possess'?1+moveAge/m.tell*.22:1;
  if(s.death&&!s.death.ice){const u=1-(f-s.death.at)/24;c.scale(u,u);}
  if(charge){c.shadowColor=rgb(s.spec.color,charge);c.shadowBlur=8+charge*25;}
- c.drawImage(image,-width*.50*stretch,-SPIRIT.height,width*stretch,SPIRIT.height);
+ if(moonFrame){
+  const {sx,sy,previousX,previousY,mix,cellW,cellH,scale,baseline,centerX}=moonFrame;
+  const draw=(fx,fy)=>c.drawImage(image,fx,fy,cellW,cellH,-centerX*scale*stretch,-baseline*scale,width*stretch,cellH*scale);
+  // One game tick of overlap softens the cel change without making
+  // the fully spawned figure translucent again.
+  if(mix){c.globalAlpha=opacity*mix;draw(previousX,previousY);c.globalAlpha=opacity*(1-mix*.5);}
+  draw(sx,sy);
+ }
+ else c.drawImage(image,-width*.50*stretch,-SPIRIT.height,width*stretch,SPIRIT.height);
  c.restore();
  if(charge){
   const hx=x+e.face*24,hy=y-84;

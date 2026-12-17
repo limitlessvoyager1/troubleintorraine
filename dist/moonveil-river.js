@@ -1,0 +1,669 @@
+/* Moonveil River — one connected night journey, using the game's land and
+ * underwater combat engines. Time advances in tick(), never in paint(). */
+'use strict';
+const moonStone=(l,r,y=0,kind='moonstone')=>ruinsStone(l,r,y,kind,y-42);
+const MOONVEIL_AREAS=[
+ {id:'landing',name:'Lantern Ferry Landing',hint:'Follow the dock. The lanterns go dark as spirits approach.',floor:-16,water:[315,470],gem:'normal'},
+ {id:'reeds',name:'Silver Reed Shallows',hint:'Knee-deep water slows movement. Fire burns reeds; Storm electrifies water (R2).',floor:-30,water:[270,505],gem:'fire',alternate:'storm'},
+ {id:'mirror',name:'Mirror Pools',hint:'Look below the surface: reflections reveal otherwise invisible footholds.',floor:0,water:[300,590],gem:'normal'},
+ {id:'willow',name:'Weeping Willow Bend',hint:'Up beneath a glowing branch to grab; Jump releases. Branches provide cover.',floor:-20,water:[340,487],gem:'normal'},
+ {id:'bamboo',name:'Bamboo Forest',hint:'Follow the leaf-littered bank and climb the exposed bamboo roots.',floor:24,water:[400,540],gem:'normal'},
+ {id:'falls',name:'Moonbow Falls',hint:'Ice + R2 freezes the waterfall into steps. Wet rock is slippery.',floor:-35,water:[365,570],gem:'ice'},
+ {id:'shrine',name:'Drowned Shrine',hint:'Wait for low water or use Magnetic / Earth + R2 to raise footholds.',floor:-16,water:[305,535],gem:'magnetic',alternate:'earth'},
+ {id:'depths',name:'The Silent Depths',hint:'Swim toward the far arch. Up at the far opening to surface.',underwater:true},
+ {id:'rapids',name:'Rapids Run',hint:'Stay on the raft! Jump over rocks and duck / dodge falling trees.',raft:true,water:[270,610]},
+ {id:'undercroft',name:'Glowcap Undercroft',hint:'The raft drifts through the dark. Watch for hostile wisps and hidden rocks.',raft:true,water:[370,575],dark:true},
+ {id:'riverside',name:'Moonlit Riverside',hint:'Disembark beneath luminous fruit trees and follow the river bank.',floor:-18,water:[350,505]},
+ {id:'bridge',name:'Moonlit Bridge',hint:'Cross the old bridge to reach the clearing.',floor:195,water:[455,600]},
+ {id:'arena',name:'Moonlit Riverside · Boss Arena',hint:'The moonlit clearing is ready for its future boss. Defeat the guardian spirits.',floor:19,water:[340,490],arena:true}
+].map((a,i)=>({...a,screen:i+1,exit:a.floor??0,stone:[]}));
+const MOONVEIL_ART=Object.fromEntries(MOONVEIL_AREAS.map(a=>[a.id,{src:'assets/moonveil-river/'+a.id+'.webp'}]));
+Object.assign(MOONVEIL_ART,{boat:{src:'./marsh-prop-boat.webp'},log:{src:'./marsh-prop-log.webp'},reedProp:{src:'assets/moonveil-river/reed-prop.webp'},raftProp:{src:'assets/moonveil-river/raft-prop.webp'},bellProp:{src:'assets/moonveil-river/bell-prop.webp'},gateProp:{src:'assets/moonveil-river/gate-prop.webp'},iceProp:{src:'assets/moonveil-river/ice-prop.webp'},stoneProp:{src:'assets/moonveil-river/stone-prop.webp'},root:{src:'assets/jungle-trunk.webp'},rock:{src:'assets/jungle-rock0.webp'}});
+const MOON_SPIRIT_TYPES=['fire','ice','storm','earth','hollow'];
+const MOON_SPIRIT_MANIFESTS={};
+const moonSpiritDirectory=type=>'assets/moonveil-'+type+'-spirit/';
+for(const type of MOON_SPIRIT_TYPES)MOONVEIL_ART['spiritIdle_'+type]={src:moonSpiritDirectory(type)+'idle.png'};
+async function loadMoonSpiritManifests(){
+ await Promise.all(MOON_SPIRIT_TYPES.map(async type=>{
+  // File mode mirrors the packaged manifest, like Reina's offline atlas.
+  const manifest=typeof location!=='undefined'&&location.protocol==='file:'?
+   {cell:[256,256],baseline:236,centerX:128,idleHeight:172,moves:{idle:{file:'idle.png',frames:12,cols:6,loop:true}}}:
+   await fetch(moonSpiritDirectory(type)+'manifest.json').then(r=>{if(!r.ok)throw Error('Moonveil spirit manifest '+type);return r.json();});
+  MOON_SPIRIT_MANIFESTS[type]=manifest;
+ }));
+}
+function moonSpiritFrame(g,s){
+ if(!g.ruins?.moonveil)return null;
+ const image=art.moonveil?.['spiritIdle_'+s.type]?.image,manifest=MOON_SPIRIT_MANIFESTS[s.type];
+ if(!image||!manifest)return null;
+ const move=manifest.moves.idle,[cellW,cellH]=manifest.cell,age=Math.max(0,g.visualFrame-s.born),i=Math.floor(age/5)%move.frames,previous=(i+move.frames-1)%move.frames;
+ return {image,sx:(i%move.cols)*cellW,sy:Math.floor(i/move.cols)*cellH,previousX:(previous%move.cols)*cellW,previousY:Math.floor(previous/move.cols)*cellH,mix:age%5<1&&age>=5?.18:0,cellW,cellH,scale:SPIRIT.height/manifest.idleHeight,baseline:manifest.baseline,centerX:manifest.centerX};
+}
+const moonRand=n=>{const x=Math.sin(n*127.19+28.41)*43758.5453;return x-Math.floor(x);};
+const moonTide=t=>Math.sin(t*Math.PI*2/540)*52;
+// Artist-reviewed contact contours in screen pixels (x, y), sampled along
+// the foreground traversable bank, not the distant shore or waterline.
+const MOON_GROUND_CONTACT={
+ landing:[[0,493],[170,492],[410,496],[700,495],[1120,496]],
+ reeds:[[0,500],[120,503],[480,507],[850,502],[1120,503]],
+ willow:[[0,495],[270,497],[575,494],[850,493],[1120,495]],
+ bamboo:[[0,460],[180,455],[360,451],[600,446],[870,439],[1120,432]],
+ riverside:[[0,492],[185,498],[340,510],[540,539],[750,552],[960,560],[1120,558]],
+ arena:[[0,465],[200,463],[410,455],[650,455],[870,460],[1120,465]]
+};
+const moonContour=(profile,x)=>{
+ const i=profile.findIndex(([px])=>px>=x);if(i<=0)return FLOOR-profile[i<0?profile.length-1:0][1];
+ const [l,y]=profile[i-1],[r,z]=profile[i];return FLOOR-(y+(z-y)*clamp((x-l)/(r-l),0,1));
+};
+const moonReflection=[moonStone(230,383,-6,'reflection'),moonStone(448,600,6,'reflection'),moonStone(660,810,-12,'reflection'),moonStone(864,970,0,'reflection')];
+const moonWildlife=(n,i)=>Array.from({length:n},(_,j)=>({home:moonRand(j+101*i)*W,y:120+moonRand(j+37+i*139)*340,seed:moonRand(j+9+i*91)*Math.PI*2,speed:.15+moonRand(j+82)*.38,kind:j%7===0?'ominous':j%4===0?'wisp':'firefly'}));
+const moonDockLights=[{x:145,y:173},{x:242,y:175},{x:342,y:172},{x:443,y:176},{x:545,y:198},{x:646,y:222},{x:752,y:235}];
+const moonReedPatches=[{x:185,w:118},{x:390,w:148},{x:640,w:165},{x:895,w:145}];
+const moonWillows=[{x:360,y:43,len:218},{x:670,y:25,len:244},{x:922,y:50,len:200}];
+const MOON_GRAB_TICKS=24;
+function moonWillowTip(s){return [s.branch.x+Math.sin(s.angle)*s.branch.len,s.branch.y+Math.cos(s.angle)*s.branch.len];}
+function moonWillowCel(g,s){
+ const age=g.frame-s.started,grab=age<MOON_GRAB_TICKS;
+ const i=grab?Math.min(11,Math.floor(age/2)):Math.floor((age-MOON_GRAB_TICKS)/3)%12;
+ const form=g.currentGem(),name=grab?'willow-grab':'willow-swing';
+ // Use the same newest-form atlas loader as the rest of the game. Fallback
+ // grip is only for collision tests and while image loading completes.
+ const asset=art?.[form]?.['stage23_'+name+'_'+i];
+ return {asset,grab,i,form,name};
+}
+function moonWillowPlacement(g,s){
+ const {asset,grab,i}=moonWillowCel(g,s),p=g.p,tip=moonWillowTip(s);
+ const hand=asset?.grip??[(asset?.px??0)+35,(asset?.py??0)-230];
+ const scale=asset?.scale??166/216,foot=asset?.footY??asset?.py??0;
+ const mirror=s.face<0,sign=mirror?-1:1;
+ const tilt=grab?0:-s.angle*.48;
+ const dx=((asset?.px??0)-hand[0])*scale*sign,dy=(foot-hand[1])*scale;
+ const fx=tip[0]+dx*Math.cos(tilt)-dy*Math.sin(tilt),fy=tip[1]+dx*Math.sin(tilt)+dy*Math.cos(tilt);
+ // First six drawings reach for the tip. From frame 6 onward she is
+ // attached by the hand, and the same anchor drives physical placement.
+ const u=grab?clamp(i/6,0,1):1;
+ const ease=u*u*(3-2*u);
+ const x=s.fromX+(fx-s.fromX)*ease,y=s.fromY+(fy-s.fromY)*ease-15*Math.sin(Math.PI*u);
+ return {asset,grab,i,hand,tilt,mirror,x,y,tip,attached:!grab||i>=6};
+}
+// Keep the world (including branch and collision geometry) at native scale.
+ // Only the view pans. The horizontal dead zone gives shoulders, sword and
+ // hair room through grab, swing, release and normal locomotion.
+const MOON_WILLOW_MARGIN=80,MOON_WILLOW_DEAD_ZONE=165;
+function moonSpriteHorizontalBounds(asset,x,mirror,tilt,pivotX=asset?.px,pivotY=asset?.py){
+ if(!asset?.image&&!asset?.source)return [x-110,x+110];
+ const width=asset.frameWidth??asset.image.width,height=asset.frameHeight??asset.image.height;
+ const sx=asset.scale*(mirror?-1:1)*(asset.widthScale??1),sy=asset.scale;
+ const xs=[0,width].flatMap(u=>[0,height].map(v=>x+(u-pivotX)*sx*Math.cos(tilt)-(v-pivotY)*sy*Math.sin(tilt)));
+ return [Math.min(...xs),Math.max(...xs)];
+}
+function moonWillowCameraShift(g){
+ if(g.ruins?.areaInfo.id!=='willow')return 0;
+ const p=g.p,x=ruinsLocal(p.x),s=g.ruins.swing;
+ let bounds=[x-110,x+110],focus=x;
+ if(s){
+  const q=moonWillowPlacement(g,s);
+  focus=q.x;
+  bounds=q.attached?moonSpriteHorizontalBounds(q.asset,q.tip[0],q.mirror,q.tilt,...q.hand):moonSpriteHorizontalBounds(q.asset,q.x,q.mirror,0);
+ }else if(art.normal?.idle){
+  const q=heroPlacement(g,W);
+  bounds=moonSpriteHorizontalBounds(q.key,q.x,q.mirror,q.tilt??0);
+ }
+ const shift=clamp(focus,MOON_WILLOW_DEAD_ZONE,W-MOON_WILLOW_DEAD_ZONE)-focus;
+ return clamp(shift,MOON_WILLOW_MARGIN-bounds[0],W-MOON_WILLOW_MARGIN-bounds[1]);
+}
+function moonPaintWillowHero(c,g,offset){
+ const s=g.ruins?.swing;if(!s)return false;
+ const q=moonWillowPlacement(g,s);if(!q.asset)return false;
+ const a=q.asset,shift=W-offset;
+ c.save();
+ if(q.attached){
+  // The image is pivoted at the actual closed fist, not body or feet.
+  sprite(c,{...a,px:q.hand[0],py:q.hand[1]},q.tip[0]+shift,q.tip[1],q.mirror,q.tilt);
+ }else sprite(c,a,q.x+shift,q.y-(a.footY-a.py)*a.scale,q.mirror,0);
+ c.restore();return true;
+}
+const MOONVEIL_DEPTHS=7,MOONVEIL_RAPIDS=8,MOONVEIL_CAVE=9;
+class MoonveilRun extends RuinsRun{
+ get moonveil(){return true;}
+ get areas(){return MOONVEIL_AREAS;}
+ enter(g,index,entryX=72){
+  super.enter(g,index,entryX);
+  // Reset the actual existing spirit/projectile systems, not a parallel combat simulation.
+  setupRuinsSpirits(g,this,-1);this.spirits=[];this.lanterns=[];
+  setupRuinsGuardians(g,this,-1);this.guardians=[];setupRuinsSnakes(g,this,-1,false);
+  const a=this.areaInfo;this.started=g.frame;this.time=0;this.tide=0;this.off=0;this.burned=new Map();this.electrified=-1;
+  this.ice=false;this.metal=0;this.earth=false;this.swing=null;this.slipping=0;this.raft=null;
+  this.wisps=moonWildlife(a.dark?20:72,index+1);this.events=[];this.lastMove=null;this.lastAction=-Infinity;
+  this.stone=[];this.ledger=[];this.pending=[];this.done=false;this.up=false;this.protected=g.frame+45;
+  const base=a.floor??0;
+  const ground=(l=0,r=W,y=base)=>({...moonStone(l,r,y,'ground'),profile:l===0&&r===W?MOON_GROUND_CONTACT[a.id]:null});
+  if(a.id==='mirror'){
+   this.stone=[ground(0,220),...moonReflection,ground(970,W)];
+   this.pending=[{x:575,type:'hollow',reveal:125},{x:815,type:'ice',reveal:150}];
+  }else if(a.id==='falls'){
+   this.stone=[ground(0,290),moonStone(270,465,18),moonStone(455,655,65),moonStone(645,818,116),moonStone(800,930,175),ground(920,W,212)];
+  }else if(a.id==='shrine'){
+   this.stone=[ground(0,240),ground(940,W),moonStone(230,380,-18,'tide'),moonStone(466,596,-38,'tide'),moonStone(688,838,-15,'tide')];
+  }else if(a.id==='bridge'){
+   this.stone=[ground(0,135,143),moonStone(115,210,169),moonStone(200,285,195),ground(280,1088,195),ground(1080,W,195)];
+  }else if(a.raft){
+   this.raft={top:25,x:560,drift:0,travel:0,events:[],next:1,hazards:[]};
+   this.stone=[moonStone(300,820,25,'raft')];entryX=430;
+  }else this.stone=[ground()];
+  if(a.id==='landing')this.pending=[{x:590,type:'hollow',reveal:220},{x:875,type:'ice',reveal:230}];
+  if(a.id==='reeds')this.pending=[{x:390,type:'fire',reveal:118},{x:640,type:'storm',reveal:118},{x:895,type:'hollow',reveal:118}];
+  if(a.id==='willow')this.pending=[{x:710,type:'ice',reveal:210}];
+  if(a.id==='bamboo')this.pending=[{x:530,type:'earth',reveal:230},{x:875,type:'storm',reveal:160}];
+  if(a.id==='shrine')this.pending=[{x:780,type:'hollow',reveal:220}];
+  if(a.id==='bridge')this.pending=[{x:760,type:'storm',reveal:190}];
+  if(a.arena)this.pending=[{x:570,type:'hollow',reveal:500},{x:760,type:'ice',reveal:540},{x:955,type:'earth',reveal:540}];
+  if(g.options.ai==='idle'||this.cleared.has(index))this.pending=[];
+  for(const e of this.pending)e.seen=null;
+  const s=this.solids(g).find(s=>entryX>=s.left&&entryX<=s.right);
+  const startY=s?this.ledgeTop(s,entryX):base;Object.assign(g.p,{x:ruinsWorld(entryX),y:startY,floorY:startY});
+  this.entry=this.safe={x:g.p.x,y:g.p.y};
+  if(a.underwater){g.underwaterTest=new MoonveilDive(g,this);return;}
+ }
+ get floorHeight(){return this.areaInfo.floor??0;}
+ ledgeTop(s,x){return s.profile?moonContour(s.profile,x):s.top;}
+ surfaceAt(g,x,y=Infinity){return this.solids(g).filter(s=>x>=s.left-.01&&x<=s.right+.01&&this.ledgeTop(s,x)<=y+.6).sort((a,b)=>this.ledgeTop(b,x)-this.ledgeTop(a,x))[0];}
+ floor(g,p,next){
+  if(p!==g.p)return;
+  const x=ruinsLocal(p.x),s=this.surfaceAt(g,x,p.y);
+  p.floorY=s?this.ledgeTop(s,x):-340;
+ }
+
+ solids(g){
+  let s=this.stone.filter(s=>s.kind!=='tide'||this.tide<15);
+  if(this.areaInfo.id==='falls'&&this.ice)s=s.concat([moonStone(306,410,0,'ice'),moonStone(477,577,44,'ice'),moonStone(673,774,91,'ice'),moonStone(836,932,149,'ice')]);
+  if(this.areaInfo.id==='shrine'){
+   if(this.metal)s=s.concat([moonStone(250,455,12,'bell'),moonStone(480,680,26,'gate'),moonStone(710,943,12,'bell')].slice(0,this.metal));
+   if(this.earth)s=s.concat([moonStone(253,430,10,'earth'),moonStone(474,650,16,'earth'),moonStone(708,920,10,'earth')]);
+  }
+  return s;
+ }
+ travel(g,p,next){
+  if(p!==g.p)return next;
+  if(this.swing)return p.x;
+  let delta=next-p.x,x=ruinsLocal(p.x);
+  if(this.areaInfo.id==='reeds'&&onFloor(p)&&x>130&&x<1010){
+   const reed=moonReedPatches.find(q=>Math.abs(q.x-x)<q.w/2&&!this.burned.has(q.x));
+   delta*=reed?.57:.80;
+  }
+  if(this.areaInfo.id==='falls'&&onFloor(p)&&!this.ice)delta*=.87;
+  if(this.raft)return clamp(p.x+delta,ruinsWorld(312),ruinsWorld(808));
+  const to=this.move(g,p,clamp(p.x+delta,W+36,W*2-30));
+  // While walking, follow the continuous bank contour; jumps remain ballistic.
+  const s=this.surfaceAt(g,x,p.y),nx=ruinsLocal(to);
+  if(s?.profile&&onFloor(p)&&nx>=s.left&&nx<=s.right&&Math.abs(p.y-this.ledgeTop(s,x))<1.5&&p.vy<=0){
+   p.floorY=p.y=this.ledgeTop(s,nx);
+  }
+  return to;
+ }
+ cover(g,x,y,dx,dy){
+  if(this.areaInfo.id==='willow'){
+   for(const b of moonWillows){
+    const hit=segmentBoxEntry(x,y,dx,dy,ruinsWorld(b.x-23),ruinsWorld(b.x+23),-20,185);
+    if(hit!==null)return hit;
+   }
+  }
+  return super.cover(g,x,y,dx,dy);
+ }
+ action(g,kind,pressed){
+  if(!pressed)return false;
+  if(this.swing){
+   if(kind==='jump'||kind==='dodge'){this.releaseSwing(g);return true;}
+   return true;
+  }
+  if(kind==='unique'&&this.invoke(g))return true;
+  return false;
+ }
+ invoke(g){
+  const form=g.currentGem(),x=ruinsLocal(g.p.x),a=this.areaInfo.id,p=g.p,f=g.frame;
+  if(p.hp<=0||p.stagger>f||this.respawn||f-this.lastAction<32)return false;
+  if(a==='reeds'&&form==='fire'){
+   const near=moonReedPatches.filter(q=>Math.abs(q.x-x)<280&&!this.burned.has(q.x));
+   if(!near.length)return false;
+   for(const q of near)this.burned.set(q.x,f);
+   this.notice(g,'REEDS BURNED · PATH OPEN');
+  }else if(a==='reeds'&&form==='storm'){
+   this.electrified=f+145;this.notice(g,'SHALLOWS ELECTRIFIED');
+   for(const e of this.spirits.filter(e=>e.hp&&Math.abs(e.x-p.x)<430))g.applyDamage(e,24,65,Math.sign(e.x-p.x)||1,'Electrified shallows',0,'storm');
+   for(const q of this.pending)if(Math.abs(q.x-x)<430)q.seen=f-36;
+  }else if(a==='falls'&&form==='ice'&&!this.ice){
+   this.ice=true;this.notice(g,'FALLS FROZEN · NEW STEPS');
+  }else if(a==='shrine'&&form==='magnetic'&&this.metal<3){
+   this.metal++;this.notice(g,this.metal===2?'SUNKEN GATE RAISED':'BRONZE BELL RAISED');
+  }else if(a==='shrine'&&form==='earth'&&!this.earth){
+   this.earth=true;this.notice(g,'STONE STEPS RAISED');
+  }else return false;
+  this.lastAction=f;g.sound?.('ruinsGate');return true;
+ }
+ notice(g,v){this.flash={until:g.frame+125,text:v,color:'#9feaff'};g.log?.(v);}
+ releaseSwing(g){
+  const s=this.swing;if(!s)return;
+  const p=g.p;this.swing=null;const floor=this.surfaceAt(g,ruinsLocal(p.x));p.floorY=floor?this.ledgeTop(floor,ruinsLocal(p.x)):this.floorHeight;p.vy=270+Math.max(0,Math.cos(s.angle)*120);p.recoil=Math.cos(s.angle)*s.velocity*420;p.double=false;p.jumpStart=g.frame;
+ }
+ spawn(g,q){
+  const e=makeSpirit(g,q.type,ruinsWorld(q.x),q.y??(this.areaInfo.floor??0)+45);
+  if(this.raft){e.y=-80;e.spirit.home=75;e.spirit.born=g.frame-SPIRIT.spawn+32;e.moonBoard={start:g.frame,x:e.x,dir:q.x>560?-1:1};}
+  this.spirits.push(e);this.ledger.push({frame:g.frame,type:q.type,x:q.x});g.sound?.('spiritWhisper');return e;
+ }
+ updateAmbush(g){
+  const x=ruinsLocal(g.p.x);
+  for(const q of this.pending){
+   if(q.fired)continue;
+   const fire=this.areaInfo.id==='reeds'&&this.burned.has(moonReedPatches.find(v=>Math.abs(v.x-q.x)<10)?.x);
+   if(q.seen===null&&(Math.abs(q.x-x)<q.reveal||fire||this.areaInfo.id==='landing'&&this.time>240))q.seen=g.frame;
+   if(q.seen!==null&&g.frame-q.seen>=(this.areaInfo.id==='mirror'?75:35)){
+    q.fired=true;this.spawn(g,q);
+   }
+  }
+  if(this.areaInfo.id==='landing'){
+   // approach causes the chain of paper lamps to go out from east to west.
+   const start=this.pending.find(v=>v.seen!==null)?.seen;
+   if(start!==undefined)this.off=clamp(1+Math.floor((g.frame-start)/31),0,moonDockLights.length);
+  }
+ }
+ tickRaft(g,update){
+  const p=g.p,r=this.raft,f=g.frame;
+  const duration=this.areaInfo.dark?780:1140;
+  r.travel+=this.areaInfo.dark?2.5:6.8;r.drift=Math.sin(this.time*.055)*5;
+  const floor=25+r.drift,old=r.top;r.top=floor;this.stone[0].top=floor;
+  if(onFloor(p)){p.y+=floor-old;p.floorY=floor;}
+  if(tickSpiritPossession(g))return;
+  update();p.x=clamp(p.x,ruinsWorld(312),ruinsWorld(808));
+  for(const e of this.spirits){const b=e.moonBoard;if(b&&f-b.start<45){const u=(f-b.start)/45;e.x=b.x+b.dir*u*175;e.y=-55+Math.sin(u*Math.PI*.76)*160;}else if(b)e.moonBoard=null;}
+  if(this.time%190===80&&g.options.ai!=='idle'){
+   const q={x:(r.next%2?840:282),type:['hollow','ice','storm'][r.next%3],y:-65};r.next++;this.spawn(g,q);
+   this.notice(g,'A SPIRIT LEAPS ABOARD');
+  }
+  if(this.time%155===60)r.hazards.push({x:W+130,type:r.next++%2?'rock':'log',hit:false,warn:f});
+  for(const q of r.hazards){
+   q.x-=this.areaInfo.dark?7.5:10.5;
+   const gap=Math.abs(q.x-ruinsLocal(p.x)),height=p.y-floor;
+   const collision=q.type==='rock'?height<74:height<150&&!(onFloor(p)&&g.input.y>.5);
+   if(!q.hit&&gap<60&&collision){q.hit=true;g.applyDamage('hero',10,180,-1,'Raft debris',100,'normal');}
+  }
+  r.hazards=r.hazards.filter(q=>q.x>-120);
+  if(this.time>=duration){this.cleared.add(this.area);this.enter(g,this.area+1);}
+ }
+ tick(g,update){
+  const p=g.p,a=this.areaInfo,f=g.frame;
+  this.time=f-this.started;this.tide=moonTide(this.time);
+  if(this.respawn){this.recover(g);return;}
+  if(p.hp<=0){this.swing=null;this.respawn={start:f,kind:'defeat',death:true,to:this.entry};return;}
+  if(this.raft){this.tickRaft(g,update);return;}
+  if(tickSpiritPossession(g))return;
+  if(p.spiritFall){g.physics(p,W+36,W*2-30,g.jumpGravity());if(!onFloor(p))return;p.spiritFall=null;}
+  let x=ruinsLocal(p.x);
+  const up=g.input.y<-.5,startedUp=up&&!this.up;this.up=up;
+  if(this.swing){
+   const b=this.swing;
+   if(f-b.started>=MOON_GRAB_TICKS){
+    b.velocity=clamp((b.velocity-Math.sin(b.angle)*.004+g.input.x*.006)*.993,-.075,.075);
+    b.angle=clamp(b.angle+b.velocity,-1.05,1.05);
+   }
+   const q=moonWillowPlacement(g,b);
+   p.x=ruinsWorld(clamp(q.x,36,W-30));p.y=FLOOR-q.y;
+   const floor=this.surfaceAt(g,ruinsLocal(p.x));p.floorY=floor?this.ledgeTop(floor,ruinsLocal(p.x)):this.floorHeight;
+   p.vy=p.speed=p.recoil=0;
+   if(p.stagger>f||this.time-b.began>240)this.releaseSwing(g);return;
+  }
+  if(a.id==='willow'&&startedUp){
+   const b=moonWillows.find(b=>Math.abs(x-b.x)<85);
+   if(b){this.swing={branch:b,angle:Math.sin(g.visualFrame*.022+b.x)*.10,velocity:p.face*.015,began:this.time,started:f,face:p.face,fromX:x,fromY:FLOOR-p.y};p.move=null;p.leap=null;this.notice(g,'HOLD DIRECTION · JUMP TO RELEASE');return;}
+  }
+  // Checkpoint stones allow the corresponding element without developer panel.
+  if(startedUp&&onFloor(p)&&a.gem&&x<165)g.activate(a.gem);
+  if(startedUp&&onFloor(p)&&a.alternate&&x>165&&x<245)g.activate(a.alternate);
+  const before=p.x;
+  if(!this.climb(g))update();
+  if(!this.hang)this.catchLedge(g);x=ruinsLocal(p.x);
+  if(p.y<-220){this.startFall(g,'pit');return;}
+  if(onFloor(p)){
+   const s=this.solids(g).find(s=>x>s.left+18&&x<s.right-18&&Math.abs(p.y-this.ledgeTop(s,x))<5);
+   if(s&&!['tide','reflection'].includes(s.kind))this.safe={x:p.x,y:p.y};
+  }
+  if(a.id==='falls'&&!this.ice&&onFloor(p)&&p.x!==before&&this.time%12===0)p.recoil=-Math.sign(p.x-before)*42;
+  if(a.id==='reeds'&&p.move&&p.move!==this.lastMove&&['fire','storm'].includes(g.currentGem())){
+   this.lastMove=p.move;
+   // Normal form attacks can also interact; R2 remains the guaranteed local affordance.
+   this.invoke(g);
+  }
+  this.updateAmbush(g);
+  const exit=MOON_GROUND_CONTACT[a.id]?moonContour(MOON_GROUND_CONTACT[a.id],1052):a.id==='falls'?212:a.id==='bridge'?180:a.floor??0;
+  if(a.arena){
+   if(!this.done&&this.pending.every(q=>q.fired)&&!this.spirits.some(e=>e.hp>0)){
+    this.done=true;this.cleared.add(this.area);this.notice(g,'MOONVEIL RIVER CLEARED');
+   }
+  }else if(x>=1052&&p.y>=exit-28&&!this.hang){
+   this.cleared.add(this.area);this.enter(g,this.area+1);
+  }
+ }
+}
+// The actual UnderwaterPool state machine (Reina's existing swim/draw/combat
+// sheets, HP, hit reactions, projectiles, spin and Aqua Twister) is reused.
+const MOON_DIVE_SPAN=2040,MOON_DIVE_AMBIENT_MASK=.56,moonDiveSurface=()=>28,moonDiveFloor=()=>590;
+class MoonveilDive extends UnderwaterPool{
+ constructor(g,owner){
+  super(g,{x0:40,x1:MOON_DIVE_SPAN-45,surface:28,floor:590});
+  this.owner=owner;this.isMoonveil=true;this.x=120;this.y=340;this.cameraX=0;this.face=1;this.wet=false;this.wall={broken:true,x:Infinity,y:0};this.treasure=true;
+  this.enemies=g.options.ai==='idle'?[]:[[680,300],[1220,420],[1650,275]].map(([x,y],i)=>makePiranha(x,y,i));
+  this.enter();this.g.p.x=ruinsWorld(72);
+ }
+ updateEnemies(){for(const e of this.enemies)updatePiranha(e,this,moonDiveSurface,moonDiveFloor,this.enemies);}
+ hit(e,d,k){super.hit(e,d,k);piranhaHit(e,this.frame);}
+ exit(){if(this.x<MOON_DIVE_SPAN-225){this.y=Math.max(this.y,28+UNDERWATER.bodyHalf);return;}if(!this.exitAt){this.exitAt=this.frame;super.exit();this.vx=this.vy=0;}}
+ action(k,b){if(!this.exitAt)super.action(k,b);}
+ onDefeat(){const g=this.g;g.p.hp=g.p.max;g.underwaterTest=null;this.owner.enter(g,MOONVEIL_DEPTHS);}
+ tick(){
+  if(this.exitAt){this.frame++;if(this.frame-this.exitAt>=UNDERWATER.transitionFrames){const g=this.g;g.underwaterTest=null;this.owner.cleared.add(MOONVEIL_DEPTHS);this.owner.enter(g,MOONVEIL_RAPIDS);}return;}
+  super.tick();if(this.g.underwaterTest!==this)return;
+  this.cameraX=clamp(this.x-460,0,MOON_DIVE_SPAN-W);this.g.p.x=ruinsWorld(72);this.g.p.y=0;
+  // Far alcove allows surfacing; everywhere else is a solid tunnel roof.
+  if(this.x<MOON_DIVE_SPAN-225)this.y=Math.max(this.y,85);
+ }
+ paintLakeBackground(c){
+  const cam=this.cameraX,img=art.moonveil?.depths?.image;
+  c.save();c.translate(-cam,0);
+  if(img){
+   // Bake a contiguous cavern panorama once, feathering the overlapping
+   // mirrored plate instead of leaving a hard rectangular join underwater.
+   if(!this.cavern){
+    const plate=this.cavern=document.createElement('canvas');plate.width=MOON_DIVE_SPAN;plate.height=H;
+    const pc=plate.getContext('2d');pc.drawImage(img,0,0,W,H);
+    const next=document.createElement('canvas');next.width=W;next.height=H;
+    const nc=next.getContext('2d');nc.translate(W,0);nc.scale(-1,1);nc.drawImage(img,0,0,W,H);nc.setTransform(1,0,0,1,0,0);
+    nc.globalCompositeOperation='destination-in';const feather=nc.createLinearGradient(0,0,2*W-MOON_DIVE_SPAN,0);feather.addColorStop(0,'#fff0');feather.addColorStop(1,'#ffff');nc.fillStyle=feather;nc.fillRect(0,0,W,H);
+    pc.drawImage(next,MOON_DIVE_SPAN-W,0);
+   }
+   c.drawImage(this.cavern,0,0);
+  }
+  else{c.fillStyle='#15323a';c.fillRect(cam,0,W,H);}
+  for(const e of this.enemies)paintPiranha(c,e,this.frame);
+  for(let i=0;i<120;i++){const x=moonRand(i+571)*MOON_DIVE_SPAN+Math.sin(this.frame*.013+i)*17,y=60+(moonRand(i+291)*500-this.frame*.16+50000)%500;c.fillStyle='#b6d9ce77';c.beginPath();c.arc(x,y,.7+moonRand(i+2)*1.5,0,Math.PI*2);c.fill();}
+  c.restore();
+ }
+ paintLakeForeground(c){
+  const t=this.frame,pose=this.pose,face=this.swimFacing||this.face,visual=this.swimRenderTransform(pose);
+  const swim=['swim','glide','rise','dive','surge','stroke'].some(n=>pose.name.includes(n)),lampX=this.x+face*(swim?33:13),lampY=this.y-(swim?8:43);
+  // Cool, dim ambient illumination retains actual underwater terrain,
+  // fish and ruins. The compact light pool keeps Reina visible, and the
+  // stronger feathered cone reveals scenery in her swimming direction.
+  const mask=this.mask??=document.createElement('canvas');if(mask.width!==W){mask.width=W;mask.height=H;}
+  const m=mask.getContext('2d');m.clearRect(0,0,W,H);m.fillStyle='rgba(2,13,27,'+MOON_DIVE_AMBIENT_MASK+')';m.fillRect(0,0,W,H);
+  const lx=lampX-this.cameraX,ly=lampY,range=325+Math.sin(t*.042)*6;
+  m.save();m.globalCompositeOperation='destination-out';
+  const hx=this.x-this.cameraX,hy=this.y-12;
+  const local=m.createRadialGradient(hx,hy,34,hx,hy,150);local.addColorStop(0,'rgba(0,0,0,.94)');local.addColorStop(.45,'rgba(0,0,0,.79)');local.addColorStop(1,'rgba(0,0,0,0)');m.fillStyle=local;m.fillRect(hx-151,hy-151,302,302);
+  m.translate(lx,ly);m.scale(face,1);const angle=clamp(visual.tilt??0,-.7,.7);m.rotate(angle);
+  const beam=m.createRadialGradient(0,0,6,0,0,range);beam.addColorStop(0,'rgba(0,0,0,.94)');beam.addColorStop(.48,'rgba(0,0,0,.78)');beam.addColorStop(1,'rgba(0,0,0,0)');m.fillStyle=beam;
+  for(let j=0;j<7;j++){const width=.44-j*.045;m.globalAlpha=.32; m.beginPath();m.moveTo(0,0);m.lineTo(range*Math.cos(-width),range*Math.sin(-width));m.arc(0,0,range,-width,width);m.closePath();m.fill();}
+  m.restore();
+  c.drawImage(mask,this.cameraX,0);
+  c.save();c.translate(lampX,lampY);c.scale(face,1);c.rotate(angle);
+  const g=c.createLinearGradient(0,0,range,0);g.addColorStop(0,'#fff2ae30');g.addColorStop(.6,'#fadca705');g.addColorStop(1,'#f8d98a00');
+  c.fillStyle=g;c.beginPath();c.moveTo(1,-3);c.lineTo(range,-range*.29);c.lineTo(range,range*.29);c.lineTo(1,3);c.closePath();c.fill();
+  c.fillStyle='#554737';c.fillRect(-7,-7,12,14);c.fillStyle='#d7b06f';c.fillRect(1,-8,5,16);c.fillStyle='#fff5c2';c.fillRect(5,-5,4,10);c.restore();
+  // Distant eyes hint at approaching predators, never illuminate their bodies.
+  for(const e of this.enemies){const d=Math.hypot(e.x-this.x,e.y-this.y);if(e.hp>0&&d>185&&d<480){const f=.25+.25*Math.sin(t*.071+e.id);c.fillStyle='rgba(165,202,206,'+Math.max(.12,f)+')';c.fillRect(e.x-4,e.y-3,2,2);c.fillRect(e.x+5,e.y-3,2,2);}}
+ }
+ paintLakeHUD(c){
+  moonPaintHUD(c,this.g,this);
+ }
+}
+
+// Scene rendering. All motion is derived from the game's visual clock or from
+// simulation state; no randomized paint side effects or static screen filters.
+function moonGlow(c,x,y,size,color,alpha=.5){
+ const rad=c.createRadialGradient(x,y,0,x,y,size);rad.addColorStop(0,'rgba('+color+','+alpha+')');rad.addColorStop(.3,'rgba('+color+','+alpha*.36+')');rad.addColorStop(1,'rgba('+color+',0)');
+ c.fillStyle=rad;c.fillRect(x-size,y-size,size*2,size*2);
+}
+function moonProp(c,key,x,y,width,angle=0,flip=false){
+ const img=art.moonveil?.[key]?.image;if(!img)return false;
+ const h=width*img.height/img.width;c.save();c.translate(x,y);c.rotate(angle);if(flip)c.scale(-1,1);c.drawImage(img,-width/2,-h,width,h);c.restore();return true;
+}
+function moonLantern(c,l,t,on){
+ const angle=Math.sin(t*.038+l.x*.021)*.18+Math.sin(t*.017+l.x)*.06;
+ c.save();c.translate(l.x,l.y);c.rotate(angle);
+ c.strokeStyle='#372f26';c.lineWidth=1.8;c.beginPath();c.moveTo(0,-26);c.lineTo(0,0);c.stroke();
+ if(on)moonGlow(c,0,12,48,'255,163,74',.47+.07*Math.sin(t*.09+l.x));
+ const paper=c.createLinearGradient(-10,0,10,0);paper.addColorStop(0,on?'#a84a16':'#28282c');paper.addColorStop(.4,on?'#ffe294':'#45413c');paper.addColorStop(1,on?'#b85c25':'#171b23');
+ c.fillStyle=paper;c.beginPath();c.ellipse(0,12,11,15,0,0,Math.PI*2);c.fill();c.strokeStyle=on?'#82451cb8':'#191b20';c.lineWidth=1;
+ for(let j=-8;j<=8;j+=4){c.beginPath();c.ellipse(j*.2,12,Math.max(1,Math.abs(j)),14,0,0,Math.PI*2);c.stroke();}
+ c.fillStyle='#4a3527';c.fillRect(-8,-4,16,4);c.fillRect(-7,26,14,3);c.beginPath();c.moveTo(0,29);c.lineTo(1,37);c.stroke();c.restore();
+}
+function moonRipples(c,r,t){
+ const a=r.areaInfo;if(!a.water||a.id==='mirror')return;
+ const [top,bottom]=a.water;const flow=a.raft?2.8:a.id==='falls'?1.8:.35;
+ c.save();c.beginPath();c.rect(0,top,W,bottom-top);c.clip();
+ // Glints follow perspective bands. Wavelets travel at distinct speeds and
+ // phases, with brighter moon reflection through the middle of the channel.
+ for(let i=0;i<(a.raft?115:61);i++){
+  const j=i+71,depth=moonRand(j),u=moonRand(j+21),x=((u*W+t*flow*(.35+depth)+W*100)%W),y=top+depth*(bottom-top);
+  if(!a.raft&&y>FLOOR-r.floorHeight-15)continue;
+  const width=(5+moonRand(j+62)*16)*(1+depth),alpha=(a.raft?.26:.14)*(0.4+.6*Math.sin(t*.055+j)*Math.sin(t*.055+j));
+  c.strokeStyle='rgba(167,221,246,'+alpha+')';c.lineWidth=.8+depth*.6;c.beginPath();c.moveTo(x-width,y);c.quadraticCurveTo(x,y+Math.sin(t*.09+i)*2,x+width,y+1);c.stroke();
+ }
+ if(a.raft){
+  for(let i=0;i<27;i++){const x=(moonRand(i+300)*W-t*5.8+W*10000)%W,y=top+moonRand(i+319)*(bottom-top);c.strokeStyle='#d9f5ec32';c.lineWidth=1.5;c.beginPath();c.moveTo(x-25,y);c.bezierCurveTo(x-8,y-7,x+12,y+7,x+35,y);c.stroke();}
+ }
+ c.restore();
+}
+function moonWisps(c,r,t,front){
+ for(let i=0;i<r.wisps.length;i++){
+  const w=r.wisps[i];if((i%3===0)!==front)continue;
+  const x=(w.home+Math.sin(t*.008+w.seed)*64+t*w.speed+W*10000)%W,y=w.y+Math.sin(t*.022+w.seed)*32+Math.cos(t*.009+w.seed)*14;
+  if(w.kind==='firefly'){
+   const a=.16+.6*Math.pow(Math.max(0,Math.sin(t*.046+w.seed)),2);
+   if(a<.19)continue;
+   moonGlow(c,x,y,8,'231,226,124',a*.5);c.fillStyle='rgba(240,255,152,'+a+')';c.beginPath();c.arc(x,y,1.15,0,Math.PI*2);c.fill();
+  }else{
+   const evil=w.kind==='ominous',color=evil?'190,124,240':'116,220,231',a=.26+.17*Math.sin(t*.032+w.seed);
+   moonGlow(c,x,y,17,color,a);c.strokeStyle='rgba('+color+','+a+')';c.lineWidth=1.1;
+   for(let k=0;k<3;k++){c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x-10-k*2,y+Math.sin(t*.09+k+w.seed)*9,x-20-k*5,y-8+k*7);c.stroke();}
+   c.fillStyle='rgba('+color+',.72)';c.beginPath();c.ellipse(x,y,2.7,4.5,Math.sin(t*.021+w.seed)*.4,0,Math.PI*2);c.fill();
+  }
+ }
+}
+function moonEyes(c,r,t){
+ for(const q of r.pending){
+  if(q.fired)continue;
+  const mirror=r.areaInfo.id==='mirror';if(!mirror&&r.areaInfo.id!=='reeds')continue;
+  const y=mirror?522+Math.sin(t*.018+q.x)*7:398+Math.sin(t*.035+q.x)*5;
+  if(mirror){c.save();c.globalAlpha=.35;const img=art.spirit?.[q.type]?.image;if(img){c.translate(q.x,y);c.scale(1,-.5);c.drawImage(img,-31,-55,62,110);}c.restore();}
+  const opacity=.28+.25*Math.sin(t*.042+q.x*.012);
+  for(const dx of [-7,7]){moonGlow(c,q.x+dx,y,8,mirror?'149,212,247':'255,218,113',opacity);c.fillStyle=mirror?'#a4c9e4':'#e7cc80';c.globalAlpha=Math.max(.1,opacity+.22);c.fillRect(q.x+dx-2,y,4,2);c.globalAlpha=1;}
+ }
+}
+function moonReeds(c,r,t,front){
+ const img=art.moonveil?.reedProp?.image;
+ for(const q of moonReedPatches){
+  const burned=r.burned.get(q.x);const age=t-(burned??Infinity),base=FLOOR-r.floorHeight+12;
+  for(let j=0;j<4;j++){
+   if((j%3===0)!==front)continue;
+   const x=q.x-q.w/2+j*q.w/3,seed=q.x+j*7,h=125+moonRand(seed)*72,w=q.w*.92,alive=burned===undefined||age<18;
+   if(!alive){
+    c.strokeStyle='#43352e';c.lineWidth=2;c.beginPath();c.moveTo(x,base);c.lineTo(x-5,base-24-moonRand(seed)*20);c.stroke();
+    if(age<150){moonGlow(c,x,base-14,13,'255,115,29',.22*(1-age/150));c.fillStyle='#f0782b';c.fillRect(x,base-9,2,2);}continue;
+   }
+   if(img){
+    for(let k=0;k<11;k++){const u=1-k/11,dx=Math.sin(t*.032+seed+u)*8*u*u;const ih=img.height/11;c.drawImage(img,0,k*ih,img.width,ih,x-w/2+dx,base-h+k*h/11,w,h/11+1);}
+   }else{
+    c.strokeStyle='#a1bbad';c.lineWidth=1.8;c.beginPath();c.moveTo(x,base);c.quadraticCurveTo(x-3,base-h*.6,x+Math.sin(t*.034+seed)*13,base-h);c.stroke();
+   }
+  }
+ }
+}
+function moonBranch(c,b,r,t){
+ const s=r.swing?.branch===b?r.swing.angle:Math.sin(t*.022+b.x)*.10;
+ const x=b.x+Math.sin(s)*b.len,y=b.y+Math.cos(s)*b.len;
+ const g=c.createLinearGradient(b.x,b.y,x,y);g.addColorStop(0,'#252d22');g.addColorStop(.56,'#7b9771');g.addColorStop(1,'#a6c998');
+ c.strokeStyle=g;c.lineWidth=5;c.beginPath();c.moveTo(b.x,b.y);c.quadraticCurveTo(b.x+Math.sin(s)*b.len*.56,b.y+b.len*.5,x,y);c.stroke();
+ for(let i=0;i<9;i++){const u=(i+1)/10,px=b.x+(x-b.x)*u,py=b.y+(y-b.y)*u;const dx=Math.sin(t*.036+i+b.x)*10;
+  c.strokeStyle='#9fc890a0';c.lineWidth=1.3;c.beginPath();c.moveTo(px,py);c.quadraticCurveTo(px+dx,py+8,px+dx+(i%2?15:-15),py+20);c.stroke();if(i%3===0)moonGlow(c,px+dx,py+15,9,'161,238,177',.27);
+ }
+}
+function moonPlatform(c,s,t){
+ const y=FLOOR-s.top,w=s.right-s.left,x=s.left;
+ if(s.kind==='ground'||s.kind==='raft')return;
+ if(s.kind==='reflection'){
+  const im=art.moonveil?.stoneProp?.image;
+  if(im){c.save();c.globalAlpha=.58;c.translate(x,y+78);c.scale(1,-1);c.drawImage(im,0,0,w,38);c.restore();return;}
+  c.save();c.fillStyle='#77b0c13a';c.strokeStyle='#a1d9dc83';c.lineWidth=1.3;c.beginPath();c.moveTo(x+5,y+45);c.lineTo(x+w-4,y+45);c.lineTo(x+w-14,y+72);c.lineTo(x+20,y+76);c.closePath();c.fill();c.stroke();
+  for(let i=0;i<4;i++){c.strokeStyle='#a0dce137';c.beginPath();c.moveTo(x+10,y+52+i*5);c.lineTo(x+w-20,y+52+i*5);c.stroke();}c.restore();return;
+ }
+ const key=s.kind==='ice'?'iceProp':s.kind==='bell'||s.kind==='gate'?'gateProp':'stoneProp',prop=art.moonveil?.[key]?.image;
+ if(prop){
+  if(s.kind==='bell'){
+   const bell=art.moonveil?.bellProp?.image;if(bell){const bh=103,bw=bh*bell.width/bell.height;c.drawImage(bell,x+w*.25-bw/2,y+5,bw,bh);c.drawImage(bell,x+w*.75-bw/2,y+5,bw,bh);}
+  }
+  const ph=Math.min(66,w*prop.height/prop.width);c.drawImage(prop,x,y-1,w,ph);return;
+ }
+ const ink=s.kind==='ice'?'#8bd3e0':s.kind==='bell'||s.kind==='gate'?'#806d56':s.kind==='earth'?'#73604b':'#455a58';
+ c.fillStyle=ink;c.beginPath();c.moveTo(x,y);c.lineTo(x+w,y);c.lineTo(x+w-5,y+13);c.lineTo(x+w-18,y+30);c.lineTo(x+12,y+26);c.closePath();c.fill();
+ c.strokeStyle=s.kind==='ice'?'#d4f6ffb0':s.kind==='bell'||s.kind==='gate'?'#b8a583':'#94a8a0';c.lineWidth=2;c.beginPath();c.moveTo(x+2,y+1);c.lineTo(x+w-2,y+1);c.stroke();
+ for(let i=0;i<Math.floor(w/20);i++){const px=x+13+i*20;c.strokeStyle='#101f263f';c.lineWidth=1.3;c.beginPath();c.moveTo(px,y+3);c.lineTo(px-4+moonRand(i+s.left)*15,y+20);c.stroke();}
+ if(s.kind==='ice')for(let i=0;i<8;i++){const px=x+i*w/8;c.fillStyle='#a9e8fa91';c.beginPath();c.moveTo(px,y+11);c.lineTo(px+6,y+11);c.lineTo(px+2,y+30+moonRand(i)*12);c.fill();}
+ if(s.kind==='bell'){c.fillStyle='#73624a';c.beginPath();c.moveTo(x+w*.4,y+9);c.quadraticCurveTo(x+w*.2,y+48,x+w*.14,y+66);c.lineTo(x+w*.82,y+66);c.quadraticCurveTo(x+w*.68,y+22,x+w*.60,y+9);c.fill();}
+}
+function moonRaft(c,r,t){
+ const x=r.raft.x,y=FLOOR-r.raft.top,w=540;
+ const raftArt=art.moonveil?.raftProp?.image;
+ if(raftArt){c.drawImage(raftArt,x-w/2,y-12,w,Math.min(72,w*raftArt.height/raftArt.width));}
+ else{
+ c.save();c.translate(x,y);for(let i=0;i<7;i++){
+  const py=i*4;c.fillStyle=i%2?'#4e4436':'#65513c';c.beginPath();c.roundRect(-w/2+Math.sin(i)*6,py,w,12,6);c.fill();
+  c.strokeStyle='#9c82654f';c.beginPath();c.moveTo(-w/2+7,py+2);c.lineTo(w/2-8,py+2);c.stroke();
+ }
+ for(const dx of [-185,-72,90,194]){c.strokeStyle='#b69f76';c.lineWidth=3;c.beginPath();c.moveTo(dx,0);c.lineTo(dx+3,37);c.stroke();}
+ c.restore();}
+ for(const q of r.raft.hazards){
+  const y=FLOOR-r.raft.top+12;
+  if(q.type==='rock'){if(!moonProp(c,'rock',q.x,y+6,106))moonPlatform(c,moonStone(q.x-43,q.x+43,r.raft.top+48),t);}
+  else if(!moonProp(c,'log',q.x,y-34,205,-.11)) {c.fillStyle='#564839';c.fillRect(q.x-105,y-61,210,20);}
+ }
+}
+function moonPaintBackdrop(c,g){
+ const r=g.ruins,a=r.areaInfo,t=g.visualFrame,img=art.moonveil?.[a.id]?.image;
+ if(!img){c.fillStyle='#132c41';c.fillRect(0,0,W,H);}
+ else if(r.raft){
+  // Continuous downstream scrolling; mirrored adjacent banks join at edges.
+  const travel=r.raft.travel%(2*W),first=Math.floor(travel/W);
+  for(let j=0;j<3;j++){const i=first+j,x=i*W-travel;c.save();c.translate(x+(i%2?W:0),0);if(i%2)c.scale(-1,1);c.drawImage(img,0,0,W,H);c.restore();}
+ }else{
+  c.drawImage(img,0,0,W,H);
+  if(a.id==='willow'){
+   // Extend the plate into the scrolling overscan. The edge joins are
+   // continuous; branch, players, enemies and foreground use one transform.
+   // Cache native-scale right overscan; feather nearby starry sky over
+   // the copied moon so panning never produces a second moon or stretched foliage.
+   if(!r.willowRightOverscan){
+    const tile=r.willowRightOverscan=document.createElement('canvas');tile.width=W;tile.height=H;
+    const tc=tile.getContext('2d');tc.drawImage(img,0,0,W,H);
+    const patch=document.createElement('canvas');patch.width=128;patch.height=118;
+    const pc=patch.getContext('2d');pc.drawImage(img,870,0,94,118,0,0,128,118);
+    pc.globalCompositeOperation='destination-in';
+    const f=pc.createRadialGradient(64,45,32,64,45,62);f.addColorStop(0,'#ffff');f.addColorStop(1,'#fff0');pc.fillStyle=f;pc.fillRect(0,0,128,118);
+    tc.drawImage(patch,936,0);
+   }
+   c.save();c.scale(-1,1);c.drawImage(img,0,0,W,H);c.drawImage(r.willowRightOverscan,-2*W,0,W,H);c.restore();
+  }
+ }
+ if(a.id==='falls'&&!r.ice){
+  // Falling silver filaments track the rock face and accumulate mist at the foot.
+  c.save();c.globalCompositeOperation='screen';
+  for(let i=0;i<48;i++){
+   const x=90+moonRand(i+29)*980,head=30+moonRand(i+41)*260,bottom=Math.min(510,head+170+moonRand(i)*150),y=head+(t*(2+moonRand(i+3)*4)+i*17)%(bottom-head),len=12+moonRand(i+5)*33;
+   c.strokeStyle='rgba(191,229,254,'+(i%3===0?.19:.07)+')';c.lineWidth=1+moonRand(i)*2;c.beginPath();c.moveTo(x,y);c.lineTo(x+1.5,Math.min(bottom,y+len));c.stroke();
+  }
+  for(let j=0;j<8;j++){const x=j*150+Math.sin(t*.013+j)*33;moonGlow(c,x,420+Math.sin(t*.022+j)*10,72,'170,224,249',.055);}
+  c.restore();
+ }
+ if(img&&!r.raft&&a.id!=='mirror'&&a.water){
+  const rects={landing:[530,310,590,135],reeds:[230,280,660,168],willow:[500,350,620,110],bamboo:[825,430,295,150],riverside:[480,340,640,135],bridge:[130,474,900,145],arena:[100,345,920,90]};
+  const b=rects[a.id];if(b){
+   const [x,y,w,h]=b;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
+   for(let sy=y;sy<y+h;sy+=6){const dx=Math.sin(sy*.07+t*.036)*2.8+Math.sin(sy*.16-t*.025)*1.8;c.drawImage(img,x,sy,w,Math.min(6,y+h-sy),x+dx,sy,w,Math.min(6,y+h-sy)+.2);}
+   c.restore();
+  }
+ }
+ moonRipples(c,r,t);
+ if(a.id==='landing'){
+  for(let i=0;i<moonDockLights.length;i++)moonLantern(c,moonDockLights[i],t,i<moonDockLights.length-r.off);
+  for(let i=0;i<2;i++)moonProp(c,'boat',530+i*230,436+Math.sin(t*.025+i)*4,140+i*20,Math.sin(t*.019+i)*.035,i>0);
+ }
+ if(a.id==='shrine'){
+  const y=460-r.tide;c.save();const water=c.createLinearGradient(0,y,0,550);water.addColorStop(0,'#366e7b60');water.addColorStop(1,'#1533478a');c.fillStyle=water;c.fillRect(232,y,708,550-y);c.strokeStyle='#b8e5ee6f';c.lineWidth=1.8;c.beginPath();for(let x=232;x<=940;x+=9){const py=y+Math.sin(t*.031+x*.033)*1.8;if(x===232)c.moveTo(x,py);else c.lineTo(x,py);}c.stroke();c.restore();
+ }
+ if(a.id==='reeds')moonReeds(c,r,t,false);
+ if(a.id==='willow')for(const b of moonWillows)moonBranch(c,b,r,t);
+ if(a.id==='bamboo'){
+  // Detached dry leaves tumble along the dark wet bank and drift away.
+  c.save();for(let i=0;i<15;i++){const x=(moonRand(i+671)*W+t*(.24+moonRand(i)*.7))%W,y=FLOOR-r.floorHeight+4+moonRand(i+93)*42+Math.sin(t*.05+i)*8;
+   c.save();c.translate(x,y);c.rotate(t*.014+i);c.fillStyle='#b3a17f89';c.beginPath();c.ellipse(0,0,4.5,1,0,0,Math.PI*2);c.fill();c.restore();}c.restore();
+ }
+ for(const s of r.solids(g))moonPlatform(c,s,t);
+ if(a.id==='mirror'){
+  c.save();c.globalAlpha=.24;const line=FLOOR-g.p.floorY;c.translate(0,2*line+2);c.scale(1,-1);paintHero(c,g,W);c.restore();
+ }
+ if(r.raft)moonRaft(c,r,t);
+ if(a.id==='riverside') {c.save();c.translate(-290,10);moonRaft(c,{raft:{x:560,top:25+Math.sin(t*.025)*2,hazards:[]}},t);c.restore();}
+ if(a.gem&&a.gem!=='normal'){paintElementGem(c,a.gem,112,FLOOR-r.floorHeight-16,45);if(a.alternate)paintElementGem(c,a.alternate,202,FLOOR-r.floorHeight-16,45);}
+ moonEyes(c,r,t);moonWisps(c,r,t,false);
+ if(r.electrified>g.frame){
+  const remaining=(r.electrified-g.frame)/145;c.save();c.globalAlpha=Math.min(.8,remaining);c.strokeStyle='#86ddff';c.lineWidth=1.5;
+  for(let i=0;i<10;i++){const x=120+i*94,y=FLOOR-r.floorHeight+12+Math.sin(t*.06+i)*12;c.beginPath();c.moveTo(x-40,y);for(let j=1;j<=8;j++)c.lineTo(x-40+j*10,y+Math.sin(j*11+i+t*.43)*7);c.stroke();moonGlow(c,x,y,22,'125,199,255',.23);}
+  c.restore();
+ }
+}
+function moonPaintFront(c,g){
+ const r=g.ruins,a=r.areaInfo,t=g.visualFrame;
+ if(a.id==='mirror'&&onFloor(g.p)){
+  const x=ruinsLocal(g.p.x),y=FLOOR-g.p.floorY;
+  // Reflection-only stepping stones are deliberately invisible above water,
+  // but a contact ripple marks the exact location where her soles touch.
+  c.save();c.lineWidth=1.2;for(let i=0;i<3;i++){const u=(t*.03+i/3)%1;c.strokeStyle='rgba(172,230,249,'+(.35*(1-u))+')';c.beginPath();c.ellipse(x,y,14+u*22,1.7+u*4,0,0,Math.PI*2);c.stroke();}c.restore();
+ }
+ if(a.id==='reeds'){
+  const y=FLOOR-r.floorHeight-29;c.save();
+  const water=c.createLinearGradient(0,y,0,y+52);water.addColorStop(0,'#8bbdcd24');water.addColorStop(1,'#17404b3b');
+  c.fillStyle=water;c.fillRect(126,y,900,52);
+  c.strokeStyle='#a0c7d34a';c.lineWidth=1.2;
+  for(let j=0;j<6;j++){c.beginPath();for(let x=130;x<1029;x+=9){const py=y+j*7+Math.sin(x*.04+t*.07+j)*1.8;if(x===130)c.moveTo(x,py);else c.lineTo(x,py);}c.stroke();}
+  if(onFloor(g.p)&&Math.abs(g.p.speed)>30){const x=ruinsLocal(g.p.x);for(let k=0;k<4;k++){const u=(t*.09+k*.25)%1;c.strokeStyle='rgba(200,226,231,'+(1-u)*.35+')';c.beginPath();c.ellipse(x-g.p.face*10,y+18,8+u*35,3+u*6,0,0,Math.PI*2);c.stroke();}}
+  c.restore();moonReeds(c,r,t,true);
+ }
+ if(a.id==='willow'&&r.swing){
+  const q=moonWillowPlacement(g,r.swing);
+  if(q.attached){const [x,y]=q.tip;c.save();c.strokeStyle='#9eb989';c.lineWidth=3;c.beginPath();c.arc(x,y-1,3.5,.1,Math.PI*1.25);c.stroke();c.restore();}
+ }
+ moonWisps(c,r,t,true);
+ if(a.dark){
+  const shade=c.createRadialGradient(W/2,420,80,W/2,370,660);shade.addColorStop(0,'#0208150a');shade.addColorStop(1,'#0105109e');c.fillStyle=shade;c.fillRect(0,0,W,H);
+  for(const [x,y] of [[120,230],[890,282],[1020,458],[240,467]])moonGlow(c,x,y,58,'73,196,227',.12+.045*Math.sin(t*.038+x));
+ }
+ if(a.id==='riverside'||a.id==='bridge'||a.arena){
+  for(let i=0;i<12;i++){const x=30+i*94,y=55+moonRand(84+i)*105;moonGlow(c,x,y,18,'244,235,152',.08+.06*Math.sin(t*.023+i));}
+ }
+}
+function moonHUDState(g,dive=null){
+ const p=g.p,form=dive?'normal':g.currentGem();
+ // Show the actual resource where the form has a limited special. Other
+ // forms have no special-energy pool; their bar indicates readiness.
+ const special=dive?dive.energy/100:form==='fire'?p.engetsuMeter/ENGETSU.capacity:form==='ice'?p.iceEnergy/USUGORI.capacity:form==='storm'?p.stormEnergy/100:1;
+ return {section:g.ruins.area+1,total:MOONVEIL_AREAS.length,form,hp:p.hp/p.max,special:clamp(special,0,1)};
+}
+function moonPaintHUD(c,g,dive=null){
+ const r=g.ruins,p=g.p,a=r.areaInfo,{form,hp,special,section,total}=moonHUDState(g,dive);
+ round(c,19,16,246,89,7,'#0a1929ed');text(c,'REINA',34,37,13,'#e3edf4','left',true);bar(c,34,47,214,hp,'#b6d7a7');text(c,Math.ceil(p.hp)+' / '+p.max+' HP',34,71,12,'#e0edf1');text(c,GEM[form].name??form,247,71,12,GEM[form].color,'right');
+ text(c,'SPECIAL',34,92,11,'#b5dce7','left',true);bar(c,103,85,145,special,'#83cae4');
+ round(c,306,16,508,67,7,'#0a1929e8');text(c,'MOONVEIL RIVER · '+section+' / '+total,W/2,37,11,'#a9c8e4','center',true);
+ text(c,r.done?'Moonveil River cleared':a.name,W/2,64,23,'#e5f3fd','center',true);
+ if(a.id==='shrine'){round(c,886,18,213,49,6,'#071828ef');text(c,'TIDE · '+(r.tide>15?'HIGH':r.tide<-16?'LOW':'TURNING'),992,39,12,'#c8e8ef','center',true);bar(c,899,50,187,(r.tide+52)/104,'#76b5c8');}
+ if(r.raft){round(c,883,18,217,49,6,'#071828ef');text(c,a.dark?'CAVE PASSAGE':'RAFT RUN',992,38,12,'#c8e8ef','center',true);bar(c,895,51,191,clamp(r.time/(a.dark?780:1140),0,1),'#c7dcb7');}
+ if(dive){round(c,883,18,217,49,6,'#071828ef');text(c,'DIVE PROGRESS',992,38,12,'#c8e8ef','center',true);bar(c,895,51,191,clamp(dive.x/(MOON_DIVE_SPAN-100),0,1),'#83cae4');}
+ const hint=dive?(dive.x>MOON_DIVE_SPAN-225?'UP · SURFACE TO THE RAFT':'Swim toward the far arch · lantern follows direction'):r.flash?.until>g.frame?r.flash.text:a.hint;round(c,110,579,900,34,7,'#081b29e7');text(c,hint,W/2,601,14,'#e6eef2','center',true);
+}

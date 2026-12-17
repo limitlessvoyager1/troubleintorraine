@@ -1,0 +1,19 @@
+{
+  "creature": "moonveil-fire-spirit",
+  "cell": [
+    256,
+    256
+  ],
+  "baseline": 236,
+  "centerX": 128,
+  "idleHeight": 172,
+  "grounded": false,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    }
+  }
+}
