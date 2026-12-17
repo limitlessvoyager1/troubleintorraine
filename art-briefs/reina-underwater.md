@@ -112,7 +112,7 @@ To keep it dangerous:
 
 Read `AGENTS.md`, `ART-PIPELINE.md` and `art-briefs/reina.md` first; everything there applies here too (cells, scale, 12 drawings per move, the sword in her right hand, the wrist launcher on her left forearm, never a bow). Use `art-briefs/reina-forms/underwater-approved.webp` for her underwater look. Do one group per session, check it, commit it and stop.
 
-**Where the files go:** `dist/assets/reina/underwater/`, with a `manifest.json` like the other forms. Cell 448×448, idle height 216, same scale as on land.
+**Where the files go:** `dist/assets/reina/underwater/`, with a `manifest.json` like the other forms. Cell 448×448, same scale as on land: her head is 29 pixels tall in every drawing, and upright she measures 216 pixels from crown to ankle, fins below that.
 
 **Drawing her underwater:**
 
@@ -277,3 +277,20 @@ The second review approved the new breaststroke but identified rigid turning, lo
 - A directional change finishes to a streamline, bends to the new bearing (using level as the intermediate between up/down), and uses the matching distance-driven twelve-drawing loop. A reversal first brakes and straightens, then plays all twelve turn drawings over 24 simulation ticks as velocity eases through zero. Only a residual ±15° pitch is applied around the chest, not the waist; vertical input uses a 45° drawn bearing plus residual tilt. No horizontal squash.
 - Idle/tread and ready each hold twelve drawings for eight ticks (96 ticks, 1.6 seconds); the centered sequence supplies the only gentle bob. Bubbles rise and fade on separate FX sheets. Charged/combat loops keep their explicit timing, and arrow projectile frames retain their flight timing.
 - Record actual lake traversal at 60 fps; test all directional atlas frames, reverse bends, turn directions, residual pitch, cruise/stroke/hostile speed and idle/ready holds. Preserve all earlier formations and levels.
+
+
+## Fix: her size changes between poses
+
+In the Crimson Piranha video she grows when she’s bitten, and her idle looks a little small. The game draws every underwater sheet at the same scale, so the difference is in the drawings. Measured in the 448×448 cells, her head (crown to chin) is about 25 pixels in `idle`, about 33–37 pixels in `hurt`, `hurt-sheathed`, `ready`, `knockback`, `combo` and `palm`, and about 29 pixels in her land idle. So her idle is drawn slightly small, and the hurt and attack sheets about a third too big.
+
+**The rule:** her head is 29 pixels tall (27–31 allowed) in every underwater drawing, whatever the pose, the same as her land idle. Standing upright in `idle`, she measures 216 pixels from crown to ankle, with the fins below that. Curled, stretched or tumbling poses change her outline, not her size.
+
+**How to fix it:**
+
+1. For every underwater sheet, measure her head in each drawing and list the sheets and drawings outside 27–31 pixels.
+2. Rescale those drawings around the centre point (224, 224) so her head is 29 pixels: `idle` and `idle-to-swim`/`swim-to-idle` up by about 15%; `hurt`, `hurt-sheathed`, `ready`, `knockback`, `combo` and `palm` down by about 20%; others as measured. Rescale the matching effects sheets by the same amount so they still line up.
+3. Redraw the air skin at its normal 4–6 pixel gap after rescaling (scaling makes it too thick or too thin), and keep the edges sharp.
+4. Make a review sheet: drawing 0 of every sheet side by side with her land idle, with lines at crown and chin height, and check they all match.
+5. Run the sprite checker and the tests, then play Sunmirror Lake and let a Crimson Piranha bite her: she must stay the same size from idle into hurt, knockback and back.
+
+Add the head-size check to the review of every new underwater group.
