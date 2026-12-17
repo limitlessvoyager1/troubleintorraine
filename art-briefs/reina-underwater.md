@@ -281,14 +281,14 @@ The second review approved the new breaststroke but identified rigid turning, lo
 
 ## Fix: her size changes between poses
 
-In the Crimson Piranha video she grows when she’s bitten, and her idle looks a little small. The game draws every underwater sheet at the same scale, so the difference is in the drawings. Measured in the 448×448 cells, her head (crown to chin) is about 25 pixels in `idle`, about 33–37 pixels in `hurt`, `hurt-sheathed`, `ready`, `knockback`, `combo` and `palm`, and about 29 pixels in her land idle. So her idle is drawn slightly small, and the hurt and attack sheets about a third too big.
+In the Crimson Piranha video she grows when she’s bitten, and her idle looks a little small. The game draws every underwater sheet at the same scale, so the difference is in the drawings. Measured in the 448×448 cells on main, her head (crown to chin) is about 20–22 pixels in the redrawn `idle` and `swim` sheets, about 33–37 pixels in `hurt`, `hurt-sheathed`, `ready`, `knockback`, `combo` and `palm`, and about 29 pixels in her land idle. So her idle and swimming drawings are too small, and the hurt and attack sheets about a quarter too big; that's why she grows when she's bitten.
 
 **The rule:** her head is 29 pixels tall (27–31 allowed) in every underwater drawing, whatever the pose, the same as her land idle. Standing upright in `idle`, she measures 216 pixels from crown to ankle, with the fins below that. Curled, stretched or tumbling poses change her outline, not her size.
 
 **How to fix it:**
 
 1. For every underwater sheet, measure her head in each drawing and list the sheets and drawings outside 27–31 pixels.
-2. Rescale those drawings around the centre point (224, 224) so her head is 29 pixels: `idle` and `idle-to-swim`/`swim-to-idle` up by about 15%; `hurt`, `hurt-sheathed`, `ready`, `knockback`, `combo` and `palm` down by about 20%; others as measured. Rescale the matching effects sheets by the same amount so they still line up.
+2. Rescale those drawings around the centre point (224, 224) so her head is 29 pixels. As measured now, that's roughly: the redrawn movement sheets (`idle`, `swim`, `swim-up`, `swim-down`, `stroke`, `surge`, the bends, `turn` and the idle/swim transitions) up by about 30–45%, and `hurt`, `hurt-sheathed`, `ready`, `knockback`, `combo` and `palm` down by about 15–20%. Measure every sheet rather than relying on these figures. Rescale the matching effects sheets by the same amount so they still line up, and check that enlarged drawings still fit inside their cells (use a larger `fxCell` or cell margin rule from the art pipeline if not).
 3. Redraw the air skin at its normal 4–6 pixel gap after rescaling (scaling makes it too thick or too thin), and keep the edges sharp.
 4. Make a review sheet: drawing 0 of every sheet side by side with her land idle, with lines at crown and chin height, and check they all match.
 5. Run the sprite checker and the tests, then play Sunmirror Lake and let a Crimson Piranha bite her: she must stay the same size from idle into hurt, knockback and back.
