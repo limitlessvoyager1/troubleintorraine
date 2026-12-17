@@ -64,7 +64,13 @@ function sting(e,p,reachedSpines=false){
  }
  p.lionfishPoison.until=p.frame+LIONFISH.poisonDuration;
  if(p.frame>=e.nextContact){
-  p.takeHit(e,LIONFISH.contactDamage,{unavoidable:true});
+  if(p.takeHit(e,LIONFISH.contactDamage,{unavoidable:true})){
+   const dx=p.x-e.x,dy=p.y-e.y;
+   const distance=Math.hypot(dx,dy);
+   p.vx=distance?dx/distance*9:e.face*9;
+   p.vy=distance?dy/distance*9:0;
+   if(e.state==='suction')e.suctionRepelled=true;
+  }
   e.nextContact=p.frame+LIONFISH.contactInterval;
  }
 }
@@ -95,7 +101,7 @@ function updateLionfish(e,p,surfaceAt,floorAt){
   const m=mouth(e),gap=Math.hypot(p.x-m.x,p.y-m.y);
   if(engaged&&f>=e.cooldown&&gap<=LIONFISH.pullRange){
    const attack=gap<=88?'bite':gap<=LIONFISH.jetRange&&e.lastAttack!=='jet'?'jet':'suction';
-   e.state=attack;e.started=f;e.lastAttack=attack;e.didHit=false;
+   e.state=attack;e.started=f;e.lastAttack=attack;e.didHit=false;e.suctionRepelled=false;
    const length=gap||1;
    e.aim={x:(p.x-m.x)/length,y:(p.y-m.y)/length};
   }else if(distance>(engaged?130:4)){
@@ -113,7 +119,7 @@ function updateLionfish(e,p,surfaceAt,floorAt){
    if(!e.didHit&&along>=tail&&along<=head&&cross<=28){
     e.didHit=p.takeHit(e,attack.damage);
    }
-  }else if(e.state==='suction'&&along>=-14&&Math.hypot(dx,dy)<=LIONFISH.pullRange&&cross<=31+Math.max(0,along)*.42){
+  }else if(e.state==='suction'&&!e.suctionRepelled&&along>=-14&&Math.hypot(dx,dy)<=LIONFISH.pullRange&&cross<=31+Math.max(0,along)*.42){
    // Stop Reina's body at the rotated spine envelope, even when a pull step
    // would cross the surface. Use this contact to apply the ordinary sting.
    const cosine=Math.cos(e.angle),sine=Math.sin(e.angle);

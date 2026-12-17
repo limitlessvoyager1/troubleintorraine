@@ -42,6 +42,12 @@ test('Suction stops Reina outside the body even when the pull starts inside the 
    assert((forward/124)**2+(vertical/76)**2>1,'Reina entered the lionfish body');
   }
   assert(p.lionfishPoison);assert.equal(hits.filter(hit=>hit.damage===10).length,1);
+  assert.equal(Math.sign(p.vx),face);
+  assert.equal(e.suctionRepelled,true);
+  p.x+=p.vx*3;
+  const releasedX=p.x;
+  advance(12);
+  assert.equal(p.x,releasedX,'the same suction must not cancel the bounce');
  }
 });
 test('Spines sting during recovery, refresh poison and stop after defeat',()=>{
