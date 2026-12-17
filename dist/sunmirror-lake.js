@@ -171,6 +171,20 @@ class SunmirrorDive extends UnderwaterPool{
   this.wildlife=createWildlife();this.plants=createPlants();this.cameraX=cameraFor(this.x);
   this.exitShore=null;this.exitStart=null;this.scene=screenAt(this.x);
   this.enter();game.log?.('Entered Sunmirror Lake · '+SCREENS[this.scene]);
+  // Explicit playtest URLs stage one attack in the live level for visual review.
+  const review=typeof location!=='undefined'&&this.checkpoint===2
+   ?new URLSearchParams(location.search).get('lionfish-review'):null;
+  const lion=this.enemies.find(e=>e.kind==='lionfish');
+  if(lion&&['jet','suction','bite'].includes(review)){
+   this.lionfishReview=review;
+   this.g.options.heroHP=false;
+   this.enemies=[lion];
+   this.x=lion.x-(review==='bite'?140:290);
+   this.y=lion.y+13;
+   this.vx=this.vy=0;this.transition=null;this.cameraX=cameraFor(this.x);
+   lion.cooldown=38;
+   if(review==='suction')lion.lastAttack='jet';
+  }
  }
  updateEnemies(){
   tickLionfishPoison(this);
@@ -202,6 +216,7 @@ class SunmirrorDive extends UnderwaterPool{
    return;
   }
   this.zone.surface=surfaceAt(this.x);this.zone.floor=floorAt(this.x);
+  if(this.lionfishReview&&this.frame>=420){this.g.reset('lake-dive');return;}
   const oldScene=this.scene;super.tick();
   if(this.g.underwaterTest!==this)return;
   if(this.wet){this.y=clamp(this.y,surfaceAt(this.x)+UNDERWATER.bodyHalf-4,floorAt(this.x)-43);}
@@ -277,6 +292,7 @@ class SunmirrorDive extends UnderwaterPool{
   c.save();c.fillStyle='rgba(9,46,48,.74)';c.fillRect(22,16,280,60);c.fillStyle='#e9fff1';c.font='bold 19px system-ui';c.fillText(SCREENS[this.scene],35,39);c.font='13px system-ui';
   c.fillText('HP '+Math.ceil(this.g.p.hp)+'  ·  Special '+Math.floor(this.energy)+'  ·  '+(this.wet?'Gem paused':'Surfacing'),35,59);
   if(this.lionfishPoison){c.fillStyle='#c9fa85';c.fillText('POISONED · '+Math.ceil((this.lionfishPoison.until-this.frame)/60)+'s',325,42);}
+  if(this.lionfishReview){c.fillStyle='#e9fff1';c.fillText('Attack review · '+{jet:'Water jet',suction:'Suction',bite:'Bite'}[this.lionfishReview],35,92);}
   const progress=clamp((this.x-140)/(SPAN-195),0,1);c.fillStyle='#c4eee24a';c.fillRect(35,68,252,3);c.fillStyle='#e0f8bd';c.fillRect(35,68,progress*252,3);
   c.fillStyle='rgba(9,46,48,.65)';c.fillRect(12,598,690,25);c.font='13px system-ui';c.fillStyle='#e8ffe9';c.fillText((this.shore?'Up + Space / Circle to surface  ·  ':'')+'Arrows / D-pad swim  ·  tap / hold Space or Circle to stroke / surge',22,616);
   c.restore();

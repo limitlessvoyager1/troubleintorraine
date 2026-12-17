@@ -23,8 +23,9 @@ function makeLionfish(x,y){
 }
 
 function mouth(e){
- const angle=e.angle;
- return {x:e.x+e.face*Math.cos(angle)*83,y:e.y+Math.sin(angle)*83+9};
+ const cosine=Math.cos(e.angle),sine=Math.sin(e.angle);
+ // The left-facing cutout places the mouth 89 px forward and 13 px below its center.
+ return {x:e.x+e.face*(89*cosine-13*sine),y:e.y+89*sine+13*cosine};
 }
 
 function aim(e,p){
@@ -212,7 +213,7 @@ function paintLionfish(c,e,frame){
  c.save();
  if(e.state==='defeat')c.globalAlpha=clamp((95-age)/60,0,1);
  if(lionfishImage?.naturalWidth){
-  c.save();c.translate(e.x,e.y);c.scale(-e.face,1);c.rotate(-e.face*e.angle);
+  c.save();c.translate(e.x,e.y);c.scale(-e.face,1);c.rotate(-e.angle);
   const h=LIONFISH.length*lionfishImage.naturalHeight/lionfishImage.naturalWidth;
   if(tell)c.filter='brightness(1.18) saturate(1.22)';
   if(e.state==='hurt')c.filter='brightness(1.4)';
@@ -249,6 +250,6 @@ function paintLionfish(c,e,frame){
  }
 }
 
-const api={LIONFISH,makeLionfish,updateLionfish,paintLionfish,lionfishHit,tickLionfishPoison,loadLionfishArt};
+const api={LIONFISH,makeLionfish,lionfishMouth:mouth,updateLionfish,paintLionfish,lionfishHit,tickLionfishPoison,loadLionfishArt};
 if(typeof module!=='undefined')module.exports=api;else Object.assign(root,api);
 })(typeof globalThis==='undefined'?this:globalThis);

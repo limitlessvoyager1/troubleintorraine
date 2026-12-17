@@ -16,9 +16,9 @@ function setup(x=390,y=300) {
 }
 
 test('Lionfish jet stops at one quarter screen, and can only hit once',()=>{
- const outside=setup(717-281);outside.force('jet');outside.advance(18);
+ const outside=setup(711-281);outside.force('jet');outside.advance(18);
  assert.equal(LIONFISH.jetRange,280);assert.deepEqual(outside.hits,[]);
- const inside=setup(717-250);inside.force('jet');inside.advance(18);
+ const inside=setup(711-250);inside.force('jet');inside.advance(18);
  assert.deepEqual(inside.hits.map(h=>h.damage),[15]);
 });
 test('Suction pulls Reina into poison spines and bite strikes near the jaw',()=>{
@@ -37,4 +37,16 @@ test('Spines sting during recovery, refresh poison and stop after defeat',()=>{
  e.hp=0;advance(301);
  assert.equal(hits.filter(h=>h.damage===10).length,2);
  assert.equal(p.lionfishPoison,undefined);
+});
+const {lionfishMouth}=require('../dist/lionfish.js');
+test('Mouth origin follows the painted head at upward and downward pitches in both facings',()=>{
+ for(const face of [-1,1])for(const angle of [-.75,0,.75]){
+  const e={x:800,y:320,angle,face};
+  const origin=lionfishMouth(e);
+  const x=e.x-face*(-89*Math.cos(angle)+13*Math.sin(angle));
+  const y=e.y+89*Math.sin(angle)+13*Math.cos(angle);
+  assert.deepEqual(origin,{x,y});
+  assert.equal(Math.sign(origin.x-e.x),face);
+  assert.equal(Math.sign(origin.y-e.y),Math.sign(angle||1));
+ }
 });
