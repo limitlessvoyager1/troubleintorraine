@@ -322,4 +322,12 @@ In the scale comparison video the scabbard hangs down the front of the thigh nea
 3. Check `draw` and `sheathe`: her right hand must reach across her belly to the hilt at her left hip, pull the blade forward out of it, and put it back the same way.
 4. Make a zoomed review sheet of her hips in every drawing and check the scabbard is on the far side in all of them, then play the sheets in the game, both facing right and facing left.
 
+**Review of the first revision (December 16):** `idle`, `hurt-sheathed` and `knockback-sheathed` are right now. Still to fix:
+
+- **`draw`:** the empty scabbard lies along the top of her near thigh, back to the edge of the frame. Move it behind her far thigh, with only its mouth showing in front of her belly.
+- **`sheathe`:** her hand, the hilt and the scabbard are down at the front of her near thigh, which is still her right hip. Redraw it so her right hand reaches across her belly to the scabbard's mouth at her left hip and slides the blade in there.
+- **Hilt angle:** it points up in `idle`, nearly straight down in `hurt-sheathed` and down and forward in `swim`. It's strapped to her belt, so keep it at the same angle to her hips in every drawing (forward and slightly up), turning only as her hips turn.
+- **Hilt size:** it's smaller in `swim` than elsewhere; keep the grip and guard the same size in every drawing.
+- **Air skin:** in these sheets it reads as a thick, soft glow. Bring it back to the thin film at a 4–6 pixel gap while the sheets are open.
+
 When the game mirrors her to face left, the scabbard ends up on the near side of the picture, like her land sprites. That's expected; draw everything facing right.
