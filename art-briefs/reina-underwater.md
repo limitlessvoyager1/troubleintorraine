@@ -303,6 +303,12 @@ A review with numbered close-ups must accompany each new or redrawn underwater g
 
 Aqua Twister's special case: scale the start of the free-travelling tunnel with its corresponding sword drawing, but preserve the active world-space tunnel reach (about half a screen). The detached far edge is remapped horizontally to the original reach, so the existing hitbox does not extend into invisible water.
 
+## Fix: left-hip scabbard (December 16, revision 5)
+
+All canonical underwater drawings face right except the intentional turning and spinning drawings. Reina's anatomical left hip is the far hip in a right-facing side view. The black lacquer scabbard with gold fittings and pink cord belongs behind the body and far thigh, not over the visible right thigh. Its capped end should peek behind the far thigh, and its mouth should show just ahead of the abdomen, below the waist sash. When sheathed, a single grip and guard project forward and slightly upward; when drawn, the mouth is empty. The belt crosses the abdomen to the far hip. Swimming keeps the scabbard close to the far thigh and the near thigh unobstructed. The existing mirrored renderer handles left-facing gameplay; the turn and spin retain physical intermediate views.
+
+Draw and sheathe must show the near/right hand reaching across to the mouth, pulling the sword forward, and returning it to the same opening. Preserve the six-frame timing and the 29-pixel head-size review, centered 448px cells, character/FX synchronization, existing water controls, and land animation. Review all 456 unique active drawings, including the sheathed hit/knockout variants. `reina-underwater-scabbard-review.csv` records the review treatment per drawing. The current pass uses a mixture of generated replacement drawings and localized generated equipment parts, rather than replacing all of the approved fighting and swimming choreography. The review metadata is descriptive; it is not automatic proof of anatomical occlusion. Existing rear and full-turn silhouettes and any occluded grip should also receive human visual review.
+
 ## Fix: the scabbard is on the wrong hip
 
 In the scale comparison video the scabbard hangs down the front of the thigh nearest the viewer. Every underwater drawing faces right, so that's her **right** hip. It belongs on her **left** hip, which is the far side of her body when she faces right.
@@ -331,3 +337,11 @@ In the scale comparison video the scabbard hangs down the front of the thigh nea
 - **Air skin:** in these sheets it reads as a thick, soft glow. Bring it back to the thin film at a 4–6 pixel gap while the sheets are open.
 
 When the game mirrors her to face left, the scabbard ends up on the near side of the picture, like her land sprites. That's expected; draw everything facing right.
+
+### Revision 6 implementation and review
+
+- Replaced all six draw poses and all six sheathe poses with far-hip equipment artwork. The insertion uses the inverse of the matching draw contact poses to target the same far-hip mouth; opening and closing have independent key art. Body pose varies slightly from the previous transition drawings. Existing timings, centered 448-pixel cells and separate synchronized FX are retained.
+- Kept the approved upright idle grip as the visual reference. For the rebuilt belt-mounted grips the nominal asset is 26 × 11 pixels, with a 42-degree body-local forward rotation relative to the hip/headward axis. Physical turn drawings rotate and reverse that local angle; the normal runtime mirror is unchanged. The per-drawing manifest and CSV give tracked grips and angle, and identify hand-held or obscured equipment. The idle's baked grip varies by about five degrees; curled limbs can obscure part of the grip. These are nominal transforms, not proof of a constant projected visible silhouette in every drawing.
+- Replaced the broad soft air-skin layers with a narrow translucent highlight 4–6 pixels from the opaque body mask. Entry/exit/knockout retain their opacity fades. Some older baked highlights and sheath tips remain in the body artwork, particularly in tumble/combat poses; they may still read as additional outlines. The separate film audit measures the identifiable new film, not those baked pixels.
+- Reviewed 456 unique drawings from 38 body sheets, including every hip crop in the 43-page before/after review. Played every drawing through the actual game paint pipeline in both directions (912 rendered samples), plus 880 frames of real-input lake gameplay including draw, sheathe and Crimson Piranha reaction. The atlas-frame review uses fixed stepping for inspection, not normal move timing.
+- Validation: sprite checker PASS; full Node suite 597/597; film spacing audit PASS for identifiable new film in all 456 drawings. The visual review is not a definitive anatomical-occlusion or hand-held-grip measurement; further hand-painted cleanup of baked remnants may be needed.
