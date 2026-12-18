@@ -7911,3 +7911,15 @@ test('Windcutter crescent counter works with an actual Normal combo press at gam
  g.actionInput('attack',true);g.actionInput('attack',false);ticks(g,35);
  assert.equal(g.p.hp,100);assert(e.windcutter.events.some(v=>v.name==='split-crescent'));
 });
+
+test('Wingcutter combat atlas uses approved emerald concept with twelve drawings in every move',()=>{
+ const dir=path.join(__dirname,'../dist/assets/windcutter');
+ const m=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json'),'utf8'));
+ assert.equal(m.displayName,'Wingcutter'); assert.equal(m.concept,'concept-wingcutter.png');
+ assert(fs.existsSync(path.join(dir,m.concept))); assert.equal(Object.keys(m.moves).length,28);
+ for(const move of Object.values(m.moves)){
+  assert.equal(move.frames,12);assert.equal(move.cols,6);
+  assert(fs.existsSync(path.join(dir,move.file)));
+ }
+ assert(m.projectiles.wingtip); assert(html.includes('>Wingcutter</option>'));
+});

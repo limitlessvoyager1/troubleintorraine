@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Articulate the Windcutter concept and produce manifest-bound PNG animation/FX sheets."""
+"""Articulate the approved Wingcutter concept and produce manifest-bound PNG animation/FX sheets."""
 from PIL import Image,ImageDraw,ImageChops,ImageFilter
 from pathlib import Path
 import math,json,random
@@ -11,14 +11,14 @@ def poly(im,pts):
  m=Image.new('L',im.size);ImageDraw.Draw(m).polygon([(round(x*im.width),round(y*im.height)) for x,y in pts],fill=255);return m
 def layer(im,m):
  l=im.copy();l.putalpha(ImageChops.multiply(im.getchannel('A'),m));return l
-im=Image.open(OUT/'concept.png').convert('RGBA');im=im.resize((410,round(im.height*410/im.width)),Image.Resampling.LANCZOS)
+im=Image.open(OUT/'concept-wingcutter.png').convert('RGBA');im=im.resize((410,round(im.height*410/im.width)),Image.Resampling.LANCZOS)
 im.putalpha(im.getchannel('A').point(lambda a:0 if a<30 else a))
-far=poly(im,[(0,0),(.58,0),(.57,.40),(.50,.62),(.43,.64),(0,.80)])
-near=poly(im,[(.67,0),(1,0),(1,.72),(.61,.70),(.57,.57),(.64,.42)])
+far=poly(im,[(0,0),(.58,0),(.57,.40),(.53,.49),(.49,.57),(.43,.64),(0,.80)])
+near=poly(im,[(.73,0),(1,0),(1,.72),(.60,.71),(.59,.62),(.65,.47),(.73,.39)])
 body=ImageChops.invert(ImageChops.lighter(far,near))
-body=ImageChops.lighter(body,poly(im,[(.49,.38),(.65,.32),(.72,.40),(.72,.53),(.60,.71),(.68,.87),(.58,.98),(.20,.99),(.44,.62)]))
+body=ImageChops.lighter(body,poly(im,[(.46,.42),(.57,.36),(.55,.30),(.68,.30),(.72,.37),(.73,.46),(.66,.53),(.59,.66),(.60,.71),(.65,.89),(.56,.99),(.16,.99),(.42,.64)]))
 parts=[(layer(im,far),(.55,.44)),(layer(im,near),(.65,.47)),(layer(im,body),(.58,.56))]
-tailmask=poly(im,[(.17,.99),(.47,.67),(.52,.65),(.52,.78),(.42,.99)])
+tailmask=poly(im,[(.16,.99),(.44,.70),(.49,.65),(.52,.66),(.45,.81),(.40,.99)])
 tail=layer(im,ImageChops.multiply(body,tailmask));groundbody=layer(im,ImageChops.multiply(body,ImageChops.invert(tailmask)))
 def put(dst,l,anchor,xy,angle=0,sx=1,sy=1):
  a=math.radians(angle);co,si=math.cos(a),math.sin(a);ax,ay=anchor[0]*l.width,anchor[1]*l.height
@@ -67,7 +67,7 @@ def store(path,frames,cell):
  w,h=cell;sheet=Image.new('RGBA',(w*6,h*math.ceil(len(frames)/6)))
  for i,cel in enumerate(frames):sheet.alpha_composite(cel,((i%6)*w,(i//6)*h))
  sheet.quantize(colors=256,method=Image.Quantize.FASTOCTREE,dither=Image.Dither.NONE).convert('RGBA').save(path,optimize=True)
-manifest={'creature':'windcutter','cell':[CW,CH],'centerX':CX,'baseline':B,'idleHeight':180,'drawScale':.78,'moves':{},'projectiles':{}}
+manifest={'creature':'windcutter','displayName':'Wingcutter','concept':'concept-wingcutter.png','cell':[CW,CH],'centerX':CX,'baseline':B,'idleHeight':180,'drawScale':.78,'moves':{},'projectiles':{}}
 for name in MOVES:
  store(OUT/(name+'.png'),[pose(name,i) for i in range(N)],(CW,CH));manifest['moves'][name]={'file':name+'.png','frames':N,'cols':6,'shifts':True,'motionCheck':True}
  print(name,flush=True)

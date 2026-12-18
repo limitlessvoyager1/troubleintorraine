@@ -1,5 +1,7 @@
 {
   "creature": "windcutter",
+  "displayName": "Wingcutter",
+  "concept": "concept-wingcutter.png",
   "cell": [
     512,
     384

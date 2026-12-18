@@ -1,7 +1,7 @@
 # Wingcutter – AI and behaviours
 
 Look, role and placement
-Design revision: the new Wingcutter concept is pending visual approval. Review concept: `dist/assets/windcutter/concept-wingcutter.png`. The existing combat atlases are retained until the revised design is approved. The stable technical ID remains `windcutter`.
+Approved design revision: `dist/assets/windcutter/concept-wingcutter.png` is the emerald Wingcutter with a clean transparent silhouette (no white outline) and green wind ribbons around its wings. The combat atlases use this source, with the separate windtip effects retaining the wind-gauge feedback. The stable technical ID remains `windcutter`.
 The Wingcutter is a wind-controlling falcon with a longer, streamlined torso, predominantly emerald-green plumage, dark jade blade-like wing feathers and a distinct swept-back crest. It keeps Reina at a
 distance with blasts, whirlwinds and tracking crescents, but it has little health and is easy
 to knock out of the air, so ranged attacks and good timing beat it.
