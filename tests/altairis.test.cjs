@@ -49,3 +49,11 @@ test('all six forms can reach the final counter through the checkpoint sequence 
   assert(g.d.altairis.final,gem);while(g.d.altairis.final.phase!=='prompt')g.tick();g.actionInput('attack',true);g.actionInput('attack',false);ticks(g,185);assert(g.ruins.done,gem+' finish');
  }}finally{context.Math.random=saved;}
 });
+test('storm effects: forked bolts stay on the beak hit line, lightning hits electrocute Reina, sheets carry body alignment',()=>{
+ const fx=vm.runInNewContext('({stormRng,stormJag,stormBoltTree,altairisStrike,altairisBoltLines})',context);
+ const r=fx.stormRng(5),segs=fx.stormBoltTree(r,0,0,900,60,{rough:16,width:4.4,level:2,forks:6});assert(segs.length>3,'bolt has forks');
+ for(let n=0;n<20;n++){const pts=fx.stormJag(fx.stormRng(n),0,0,900,0,16,6);for(const [,y] of pts)assert(Math.abs(y)<56,'jag stays inside the 56 px hit band');}
+ const g=make();g.options.heroHP=true;g.p.stagger=0;g.p.invuln=0;g.d.x=g.p.x+300;const hit=fx.altairisStrike(g,g.d,14,-1,'Beak Lightning',{element:'lightning',stun:32});
+ assert(hit,'lightning hit lands');assert.equal(g.p.altairisShock,g.frame);
+ const m=JSON.parse(fs.readFileSync(path.join(dist,'assets/altairis/manifest.json'),'utf8'));for(const key of ['hover','gloat','beak-tell','maelstrom'])assert.equal(m.moves[key].align.length,m.moves[key].frames);
+});

@@ -35,7 +35,7 @@ function altairisDamage(g,e,raw,force,dir,move,launch,element,source){const a=e.
 function altairisMagnetic(g,e){const a=e.altairis,f=g.frame;if(a.stage===1||a.final||f<a.magReady)return false;a.magReady=f+600;if(a.attack?.id==='dark'&&a.strikes.length){const q=a.strikes.find(q=>q.at>=f);if(q){q.x=e.x;q.redirect=true;altairisEvent(g,e,'redirect-strike');}}altairisGround(g,e,90,'magnetic-down');altairisEvent(g,e,'magnetic-pull');return true;}
 function altairisStrike(g,e,raw,dir,label,{force=200,stun=0,element='normal',big=false,wind=false,unblockable=false}={}){const a=e.altairis,p=g.p,f=g.frame;if(a.teeter||a.catch||a.resolveAt>f||a.final||a.hold&&!unblockable||altairisAvoiding(g))return false;const before=p.hp;let hit=g.applyDamage('hero',raw,force,dir,label,0,element,0,{owner:e,altairis:true,unblockable});if(!hit||p.hp>=before&&!g.options.heroHP)return false;
  if(a.attack)a.attack.hit=true;a.avoid=0;a.gloatDamage=(f-a.lastDamage<=100?a.gloatDamage:0)+raw;a.lastDamage=f;if((big||a.gloatDamage>=15)&&e.hp>=80&&a.stage!==1&&!a.final)a.gloatDue=true;
- if(stun)p.stagger=Math.max(p.stagger,f+stun);if(wind)g.ruins?.windPush(g,dir,force>=400?150:95);altairisEvent(g,e,'hero-hit',{label,raw});return true;}
+ if(stun)p.stagger=Math.max(p.stagger,f+stun);if(element==='lightning'){p.altairisShock=f;p.stagger=Math.max(p.stagger,f+24);}if(wind)g.ruins?.windPush(g,dir,force>=400?150:95);altairisEvent(g,e,'hero-hit',{label,raw});return true;}
 function altairisGloat(g,e){const a=e.altairis;if(e.hp<80||a.stage===1||a.final){a.gloatDue=false;return false;}a.attack=null;a.phase='gloat';a.at=g.frame;a.ready=g.frame+60;a.chain=0;a.gloatDue=false;a.gloatDamage=0;e.y=Math.min(e.y,36);altairisLine(g,e,Math.random()<.5?'You are beneath me.':'Kneel to the storm.',60);altairisEvent(g,e,'gloat');return true;}
 function altairisComplete(g,e,recovery=0){const a=e.altairis,m=a.attack;if(m&&!m.hit&&m.id!=='maelstrom'){if(++a.avoid>=3){a.avoid=0;a.rage=2;altairisLine(g,e,'Insolent!',95);altairisEvent(g,e,'rage');}}if(m)a.lastMove=m.id;a.attack=null;if(a.gloatDue&&altairisGloat(g,e))return;const t=altairisTuning(e);a.phase=a.rage?'rage':'hover';a.at=g.frame;a.chain++;const cap=t.chain;if(a.chain>=cap){a.chain=0;a.ready=g.frame+altairisRange(...t.gap)+recovery;}else a.ready=g.frame+14+recovery;}
 function altairisStart(g,e,id){const a=e.altairis,p=g.p,f=g.frame;if(a.final||a.teeter||a.catch||a.hold||a.resolveAt>f||a.groundUntil>f||a.exhaustUntil>f||a.stage===1)return false;const t=altairisTuning(e),dir=Math.sign(p.x-e.x)||e.face;const windSlow=a.iceSlow>f?1.3:1;
@@ -141,12 +141,71 @@ function altairisPlayerProjectile(g,q){if(!g.ruins?.altairisRun||q.hostile||q.ow
 function altairisDrawSheet(c,key,index,x,y,face=1,scale=.82,heights=false,center=null){
  const m=heights?altairisHeightManifest:altairisManifest,d=m?.moves?.[key]??m?.moves?.[key.replace(/-(normal|fire|ice|storm|magnetic|earth)$/,'')],img=art.altairis?.[key]?.image;
  if(!img||!d)return false;const [w,h]=m.cell,k=((Math.floor(index)%d.frames)+d.frames)%d.frames;
- c.save();c.translate(x,y);c.scale(face,1);c.drawImage(img,k%d.cols*w,Math.floor(k/d.cols)*h,w,h,-(center??m.centerX)*scale,-m.baseline*scale,w*scale,h*scale);c.restore();return true;
+ // align: per-frame body offsets (cell px) so every pose keeps the torso in one place and the bird doesn't jitter between drawings or moves
+ const [ax,ay]=d.align?.[k]??[0,0];c.save();c.translate(x,y);c.scale(face,1);c.drawImage(img,k%d.cols*w,Math.floor(k/d.cols)*h,w,h,-((center??m.centerX)+ax)*scale,-(m.baseline+ay)*scale,w*scale,h*scale);c.restore();return true;
 }
 function altairisFX(c,key,index,x,y,w,h,dir=1){
  const d=altairisManifest?.projectiles?.[key],img=art.altairis?.['fx-'+key]?.image;if(!img||!d)return false;const [cw,ch]=d.cell,k=Math.abs(Math.floor(index))%d.frames;
  c.save();c.translate(x,y);c.scale(dir,1);c.drawImage(img,k%d.cols*cw,Math.floor(k/d.cols)*ch,cw,ch,-w/2,-h/2,w,h);c.restore();return true;
 }
+/* ---- Procedural storm effects: branching lightning, ground sparks, realistic tornadoes, body arcs ----
+   Bolts follow GT's two lightning references: a bright white core, a cyan-blue glow, jagged forks
+   that thin out, and fine blue sparkles around them. Shapes re-roll every 3 frames so they flicker. */
+function stormRng(seed){let s=(seed*2654435761)>>>0||1;return ()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+function stormJag(rand,x0,y0,x1,y1,rough,depth=6){let pts=[[x0,y0],[x1,y1]],off=rough;for(let d=0;d<depth;d++){const next=[pts[0]];for(let i=1;i<pts.length;i++){const [ax,ay]=pts[i-1],[bx,by]=pts[i],len=Math.hypot(bx-ax,by-ay)||1,n=(rand()-.5)*2*off;next.push([(ax+bx)/2-(by-ay)/len*n,(ay+by)/2+(bx-ax)/len*n],[bx,by]);}pts=next;off*=.56;}return pts;}
+// Returns segments [{pts,w}] for a bolt with forks; level controls how many generations of forks.
+function stormBoltTree(rand,x0,y0,x1,y1,{rough=0,width=3,level=2,forks=5}={}){const len=Math.hypot(x1-x0,y1-y0);rough=rough||len*.09;const main=stormJag(rand,x0,y0,x1,y1,rough,len>500?7:6),out=[{pts:main,w:width}];if(level<=0)return out;
+ const n=Math.max(1,Math.round(forks*(len/400)));for(let i=0;i<n;i++){const k=Math.floor((.12+rand()*.7)*(main.length-1)),[sx,sy]=main[k],[nx,ny]=main[Math.min(main.length-1,k+2)];const ang=Math.atan2(ny-sy,nx-sx)+(rand()<.5?-1:1)*(.35+rand()*.6),bl=len*(.12+rand()*.28);
+  out.push(...stormBoltTree(rand,sx,sy,sx+Math.cos(ang)*bl,sy+Math.sin(ang)*bl,{width:width*(.42+rand()*.18),level:level-1,forks:Math.max(1,forks-2)}));}
+ return out;}
+function stormStrokeSegs(c,segs,scale){for(const s of segs){c.lineWidth=Math.max(.6,s.w*scale);c.beginPath();c.moveTo(s.pts[0][0],s.pts[0][1]);for(let i=1;i<s.pts.length;i++)c.lineTo(s.pts[i][0],s.pts[i][1]);c.stroke();}}
+// Glow, mid and white-hot core passes, plus sparkles along the main channel.
+function stormDrawBolt(c,segs,alpha=1,{tint='80,160,255',sparkle=true,seed=1}={}){if(alpha<=0||!segs.length)return;c.save();c.globalCompositeOperation='lighter';c.lineJoin=c.lineCap='round';
+ c.shadowColor='rgba('+tint+','+(.9*alpha)+')';c.shadowBlur=22;c.strokeStyle='rgba('+tint+','+(.28*alpha)+')';stormStrokeSegs(c,segs,4.2);
+ c.shadowBlur=9;c.strokeStyle='rgba(150,215,255,'+(.75*alpha)+')';stormStrokeSegs(c,segs,1.9);
+ c.shadowBlur=0;c.strokeStyle='rgba(248,252,255,'+alpha+')';stormStrokeSegs(c,segs,.75);
+ if(sparkle){const rand=stormRng(seed*31+7),main=segs[0].pts;for(let i=0;i<main.length;i+=2){if(rand()>.55)continue;const [px,py]=main[i],r=6+rand()*34,a=rand()*Math.PI*2,s=.8+rand()*1.8;c.fillStyle='rgba('+(rand()<.5?'150,220,255':'210,235,255')+','+(alpha*(.35+rand()*.55))+')';c.beginPath();c.arc(px+Math.cos(a)*r,py+Math.sin(a)*r,s,0,Math.PI*2);c.fill();}}
+ c.restore();}
+// Pre-strike warning: sparks spit up from the exact spot on the ground, getting busier as the strike nears.
+function stormGroundSparks(c,x,y,u,f,seed){u=altairisClamp(u,0,1);c.save();c.globalCompositeOperation='lighter';
+ const glow=c.createRadialGradient(x,y,0,x,y,18+26*u);glow.addColorStop(0,'rgba(200,235,255,'+(.35+.45*u)+')');glow.addColorStop(.45,'rgba(90,170,255,'+(.18+.3*u)+')');glow.addColorStop(1,'rgba(40,90,255,0)');c.fillStyle=glow;c.save();c.translate(x,y);c.scale(1,.32);c.translate(-x,-y);c.beginPath();c.arc(x,y,18+26*u,0,Math.PI*2);c.fill();c.restore();
+ const crawl=stormRng(seed*13+Math.floor(f/2));for(let i=0;i<2+Math.round(3*u);i++){const dir=crawl()<.5?-1:1,l=12+crawl()*(20+26*u);stormDrawBolt(c,[{pts:stormJag(crawl,x,y-1,x+dir*l,y-2+crawl()*4,5,3),w:1.1}],.55+.4*u,{sparkle:false});}
+ const n=4+Math.round(12*u);for(let i=0;i<n;i++){const life=14+(i%5)*3,t=((f+i*7+seed)%life)/life,r=stormRng(seed*97+i*17+Math.floor((f+i*7+seed)/life)),vx=(r()-.5)*5,vy=-(3+r()*5*(.6+u));
+  const px=x+vx*t*life,py=y+vy*t*life+.18*(t*life)**2,tail=2.2;c.strokeStyle='rgba('+(i%3?'190,230,255':'255,255,255')+','+(1-t)+')';c.lineWidth=1.3;c.beginPath();c.moveTo(px,py);c.lineTo(px-vx*tail,py-(vy+.36*t*life)*tail);c.stroke();}
+ c.restore();}
+// Impact burst where a strike lands.
+function stormImpact(c,x,y,age,seed){const u=altairisClamp(age/14,0,1);c.save();c.globalCompositeOperation='lighter';const r=30+70*u,glow=c.createRadialGradient(x,y,0,x,y,r);glow.addColorStop(0,'rgba(235,248,255,'+(.8*(1-u))+')');glow.addColorStop(.4,'rgba(110,190,255,'+(.45*(1-u))+')');glow.addColorStop(1,'rgba(60,120,255,0)');c.fillStyle=glow;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+ const rand=stormRng(seed*53);for(let i=0;i<16;i++){const a=-Math.PI*rand(),sp=4+rand()*9,d=sp*age*.9,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d+.25*age*age;c.strokeStyle='rgba(215,240,255,'+(1-u)+')';c.lineWidth=1.4;c.beginPath();c.moveTo(px,py);c.lineTo(px-Math.cos(a)*7,py-Math.sin(a)*7);c.stroke();}
+ c.restore();c.save();c.fillStyle='rgba(20,24,34,'+(.45*(1-u*.6))+')';c.beginPath();c.ellipse(x,y+2,26,6,0,0,Math.PI*2);c.fill();c.restore();}
+// A lightning bolt from the sky to the ground, with a screen flash on its first frames.
+function stormSkyStrike(c,x,top,ground,age,seed){const alpha=age<3?1:Math.max(0,1-(age-3)/11);const rand=stormRng(seed*7+Math.floor(age/3));const segs=stormBoltTree(rand,x+(rand()-.5)*80,top,x,ground,{width:4.2,level:2,forks:5});stormDrawBolt(c,segs,alpha,{seed:seed+Math.floor(age/3)});stormImpact(c,x,ground,age,seed);}
+// Realistic funnel: narrow at the ground, widening into the cloud. Built from soft turbulent puffs for volume,
+// helical streaks that climb as they spin (no flat rings), a dust skirt at the base and debris in the wind.
+function stormTornado(c,x,ground,f,{height=260,bottom=28,top=130,kind='fast',seed=1,alpha=1}={}){const fast=kind==='fast',spin=fast?.2:.12,sway=fast?14:24,steps=26;
+ const col=fast?{body:'190,210,228',dark:'96,128,162',lite:'244,250,255'}:{body:'84,86,82',dark:'36,38,38',lite:'170,162,142'};
+ const centre=u=>x+Math.sin(f*.045+u*3.1+seed)*sway*u+Math.sin(f*.11+seed)*3*(1-u),radius=u=>bottom/2+(top/2-bottom/2)*Math.pow(u,1.55);
+ const rand=stormRng(seed*17+3),fadeTop=u=>u>.78?Math.max(0,(1-u)/.22):1;c.save();
+ // faint silhouette so the funnel reads as one shape
+ const left=[],right=[];for(let i=0;i<=steps;i++){const u=i/steps,cx=centre(u),r=radius(u)*.92,yy=ground-u*height;left.push([cx-r,yy]);right.push([cx+r,yy]);}
+ const sil=c.createLinearGradient(0,ground-height,0,ground);sil.addColorStop(0,'rgba('+col.body+',0)');sil.addColorStop(.25,'rgba('+col.body+','+((fast?.24:.5)*alpha)+')');sil.addColorStop(1,'rgba('+col.body+','+((fast?.24:.5)*alpha)+')');c.save();if('filter' in c)c.filter='blur(5px)';c.fillStyle=sil;c.beginPath();c.moveTo(...left[0]);for(const q of left)c.lineTo(...q);for(const q of right.slice().reverse())c.lineTo(...q);c.closePath();c.fill();c.restore();
+ // turbulent puffs rotating round the core and drifting upward
+ for(let i=0;i<46;i++){const base=rand(),u=(base+f*(fast?.004:.0025))%1,cx=centre(u),r=radius(u),a=rand()*6.28+f*spin*(1.5-u),px=cx+Math.cos(a)*r*.55,py=ground-u*height+Math.sin(a)*r*.12,pr=r*(.45+rand()*.45)+4,front=Math.sin(a)>0;
+  const g2=c.createRadialGradient(px,py,0,px,py,pr),al=(fast?.27:.4)*alpha*(1-.45*u)*fadeTop(u)*(front?1.2:.8);g2.addColorStop(0,'rgba('+(front?col.lite:col.body)+','+al+')');g2.addColorStop(.6,'rgba('+col.body+','+al*.5+')');g2.addColorStop(1,'rgba('+col.body+',0)');c.fillStyle=g2;c.beginPath();c.arc(px,py,pr,0,Math.PI*2);c.fill();}
+ // helical streaks: back ones dim, front ones bright; each climbs as it wraps
+ for(const front of [false,true]){for(let i=0;i<90;i++){const u0=rand(),ph=rand()*6.28+f*spin*(1.6-u0)+seed,len=.35+rand()*.75,rj=.85+rand()*.3,climb=(.04+rand()*.05)*height;
+   c.strokeStyle='rgba('+(front?col.lite:col.dark)+','+((front?.75:.42)*alpha*(1-.35*u0)*(.55+rand()*.45)*fadeTop(u0))+')';c.lineWidth=(front?1:.8)+rand()*(fast?1.6:2.6)*(1-u0*.6);c.beginPath();let started=false;
+   for(let k=0;k<=8;k++){const t=k/8,a=ph+len*t,s2=Math.sin(a),u=Math.min(1,u0+t*climb/height);if((s2>0)!==front){started=false;continue;}const r=radius(u)*rj,px=centre(u)+Math.cos(a)*r,py=ground-u*height+s2*r*.22;if(!started){c.moveTo(px,py);started=true;}else c.lineTo(px,py);}c.stroke();}}
+ // the funnel feeds into the cloud above
+ const capR=radius(1)*1.25,cap=c.createRadialGradient(centre(1),ground-height,0,centre(1),ground-height,capR);cap.addColorStop(0,'rgba('+col.body+','+(.2*alpha)+')');cap.addColorStop(1,'rgba('+col.body+',0)');c.fillStyle=cap;c.beginPath();c.ellipse(centre(1),ground-height,capR,capR*.3,0,0,Math.PI*2);c.fill();
+ // dust skirt at the base
+ for(let i=0;i<14;i++){const t=((f*(fast?1.6:1)+i*11)%60)/60,a=i*2.1+seed,d=8+t*(fast?55:85),px=x+Math.cos(a)*d,py=ground-2-t*(fast?18:30)-Math.abs(Math.sin(a))*6,rr=8+t*(fast?14:26);const g3=c.createRadialGradient(px,py,0,px,py,rr);g3.addColorStop(0,'rgba('+(fast?'214,226,236':'122,110,92')+','+(.38*(1-t)*alpha)+')');g3.addColorStop(1,'rgba('+(fast?'214,226,236':'122,110,92')+',0)');c.fillStyle=g3;c.beginPath();c.arc(px,py,rr,0,Math.PI*2);c.fill();}
+ // debris caught in the funnel
+ for(let i=0;i<(fast?10:18);i++){const u=((i*.37+seed*.11)%1)*.9+.05,cx=centre(u),r=radius(u)*1.05,a=i*1.7+f*spin*1.3*(1.6-u),s2=Math.sin(a),px=cx+Math.cos(a)*r,py=ground-u*height+s2*r*.22;c.save();c.translate(px,py);c.rotate(a*2);
+  if(fast){c.fillStyle='rgba(240,250,255,'+(.7*alpha)+')';c.fillRect(-1.5,-1.5,3,3);}else{c.fillStyle=i%3?'rgba(86,118,52,'+(.9*alpha)+')':'rgba(118,84,48,'+(.9*alpha)+')';c.beginPath();c.ellipse(0,0,5,2.4,0,0,Math.PI*2);c.fill();}c.restore();}
+ c.restore();}
+// Electricity crawling over Altairis: short forked arcs on its plumage, stronger when it charges or rages.
+function paintAltairisArcs(c,x,y,f,intensity,face,seed=3){if(intensity<=0)return;const n=1+Math.round(5*intensity),cy=y-128;for(let i=0;i<n;i++){const r=stormRng(seed+i*41+Math.floor((f+i*2)/3)*7);if(r()>.35+.65*intensity)continue;const a=r()*Math.PI*2,rx=40+r()*190,ry=20+r()*78,sx=x+Math.cos(a)*rx,sy=cy+Math.sin(a)*ry*.9,da=(r()-.5)*1.4,ex=x+Math.cos(a+da)*(rx+(r()-.3)*70),ey=cy+Math.sin(a+da)*ry*.9+(r()-.5)*30;
+ stormDrawBolt(c,stormBoltTree(r,sx,sy,ex,ey,{width:1+.6*intensity,level:1,forks:2}),.55+.45*intensity,{sparkle:intensity>.6,seed:seed+i});}}
 function paintAltairisBackdrop(c,g){
  const r=g.ruins,e=g.d,a=e.altairis,t=g.visualFrame/60,sky=art.altairis?.['storm-sky']?.image;const dim=a.attack?.id==='dark'||a.attack?.id==='maelstrom';
  if(sky)c.drawImage(sky,0,0,W,H);else{const grad=c.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#1b243e');grad.addColorStop(1,'#7899ad');c.fillStyle=grad;c.fillRect(0,0,W,H);}
@@ -169,34 +228,88 @@ function paintAltairisBackdrop(c,g){
 }
 function paintAltairis(c,g,e,offset){
  const a=e.altairis,f=g.frame,x=e.x-offset,y=FLOOR-e.y,frame=Math.floor((f-a.at)/4),m=a.attack;
+// maelstrom is drawn first so Altairis stays in front of its own storm
+ if(m?.id==='maelstrom'&&f-m.at>=180&&a.eye){const eye=a.eye.x-offset,R=ALTAIRIS.eyeRadius,top=-g.ruins.cameraY,cy=FLOOR-210,age=f-m.at-180;
+  // Outside the eye: dark storm, wind spiralling round the eye, slanting rain and lightning.
+  c.save();c.beginPath();c.rect(-20,top-40,Math.max(0,eye-R+20),H+80);c.rect(eye+R,top-40,Math.max(0,W-eye-R+20),H+80);c.clip();
+  c.fillStyle='rgba(5,14,34,'+Math.min(.62,age/40)+')';c.fillRect(-20,top-40,W+40,H+80);
+  for(let j=0;j<44;j++){const rad=R+30+j*19,ang=j*2.3+f*(.012+2.2/rad),len=.35+(j%5)*.09;c.strokeStyle='rgba('+(j%6?'176,206,232':'226,240,255')+','+(.1+.16*((j*7)%5)/4)+')';c.lineWidth=1.5+(j%4)*1.4;c.beginPath();c.ellipse(eye,cy,rad,rad*.42,0,ang,ang+len);c.stroke();}
+  c.strokeStyle='rgba(185,210,235,.28)';c.lineWidth=1;for(let j=0;j<70;j++){const xx=((j*83+f*9)%(W+200))-100,yy=((j*57+f*16)%(H+60))+top-30;c.beginPath();c.moveTo(xx,yy);c.lineTo(xx-9,yy+22);c.stroke();}
+  for(let k=0;k<2;k++){const r=stormRng(Math.floor((f+k*3)/6)*19+k);if(r()<.55)continue;const side=r()<.5?-1:1,bx=altairisClamp(eye+side*(R+60+r()*420),10,W-10),life=((f+k*3)%6);stormSkyStrike(c,bx,top-20,FLOOR,life+2,Math.floor((f+k*3)/6)*7+k);}
+  c.restore();
+  // The eye: a calm shaft of light between two wind walls.
+  c.save();c.globalCompositeOperation='lighter';const shaft=c.createLinearGradient(0,top,0,FLOOR);shaft.addColorStop(0,'rgba(200,228,255,.22)');shaft.addColorStop(1,'rgba(200,228,255,0)');c.fillStyle=shaft;c.fillRect(eye-R+18,top,2*R-36,FLOOR-top);c.restore();
+  for(const side of [-1,1])stormTornado(c,eye+side*R,FLOOR+6,f+side*40,{kind:'fast',height:FLOOR-top+40,bottom:60,top:96,seed:side>0?11:23,alpha:Math.min(.5,age/25)});
+  text(c,'EYE OF THE STORM',eye,FLOOR+28,13,'#e3faff','center',true);
+ }
  if(a.final?.phase==='counter'){
   if(altairisDrawSheet(c,'finish-'+g.currentGem(),(f-a.final.at)/4,g.p.x-offset,FLOOR-g.p.y,g.p.face,.82,false,180))return;
  }
  if(a.phase!=='defeated'&&!(a.stage===1&&y+g.ruins.cameraY<-100)){
-  const key=ALTAIRIS_POSES.includes(a.phase)?a.phase:'hover';let drawY=y+(a.phase==='hover'?Math.sin(f*.095)*8:0);
+  const key=ALTAIRIS_POSES.includes(a.phase)?a.phase:'hover';let drawY=y;
   if(!altairisDrawSheet(c,key,frame,x-((e.face||1)*20),drawY,e.face||1)){
    const img=art.altairis?.concept?.image;if(img){c.save();c.translate(x,y);c.scale(e.face,1);c.drawImage(img,-250,-250,500,250);c.restore();}
   }
   if(a.phase==='frozen'){c.strokeStyle='#b9eeff95';c.lineWidth=5;c.beginPath();c.ellipse(x,y-98,105,82,0,0,Math.PI*2);c.stroke();}
-  if(a.phase==='absorb'||a.phase==='rage'||a.phase==='desperate')altairisFX(c,'arcs',frame,x,y-130,300,210);
+  const charged=['absorb','rage','desperate','beak-tell','grand-pose','maelstrom','impossible'].includes(a.phase);paintAltairisArcs(c,x,drawY,f,a.phase==='exhausted'?.25:charged?1:.32,e.face||1,(e.x|0)%7);
  }
- for(const q of a.strikes){const qx=q.x-offset,sy=FLOOR-(q.y??0),delay=q.at-q.born,left=q.at-f;if(left>0){c.fillStyle='rgba(78,158,255,'+(.12+.25*(1-left/delay))+')';c.fillRect(qx-34,-g.ruins.cameraY,68,sy+g.ruins.cameraY);c.strokeStyle='#b5e0ff';c.lineWidth=2;c.strokeRect(qx-30,sy-7,60,8);}else altairisFX(c,'strike',f-q.at,qx,(sy-g.ruins.cameraY)/2,80,sy+g.ruins.cameraY+15);}
- if(m?.id==='beak'&&f-m.at<m.tell+m.active){const active=f-m.at>=m.tell;for(const [x,y,xx,yy]of altairisBoltLines(g,e,m)){c.save();c.strokeStyle=active?'#ceebff':'#8fc3ff95';c.lineWidth=active?8:2;c.setLineDash(active?[]:[10,10]);c.beginPath();c.moveTo(x-offset,FLOOR-y);for(let i=1;i<=13;i++){const u=i/13;c.lineTo(x+(xx-x)*u-offset,FLOOR-(y+(yy-y)*u)+(active&&i<13?Math.sin(i*9+f)*15:0));}c.stroke();if(active){c.lineWidth=2;c.strokeStyle='#fff5ad';c.stroke();}c.restore();}}
+ for(const q of a.strikes){const qx=q.x-offset,sy=FLOOR-(q.y??0),delay=q.at-q.born,left=q.at-f,seed=Math.round(q.x)+q.born*3;if(left>0)stormGroundSparks(c,qx,sy,1-left/delay,f,seed);else stormSkyStrike(c,qx,-g.ruins.cameraY-20,sy,f-q.at,seed);}
+ if(m?.id==='beak'&&f-m.at<m.tell+m.active){const age=f-m.at,active=age>=m.tell,lines=altairisBoltLines(g,e,m),seed=m.at+m.shot*5;
+  if(!active){const u=age/m.tell,bx=m.ox-offset,by=FLOOR-m.oy;c.save();c.globalCompositeOperation='lighter';const glow=c.createRadialGradient(bx,by,0,bx,by,14+30*u);glow.addColorStop(0,'rgba(240,250,255,'+(.5+.5*u)+')');glow.addColorStop(.35,'rgba(110,190,255,'+(.45*u+.15)+')');glow.addColorStop(1,'rgba(60,120,255,0)');c.fillStyle=glow;c.beginPath();c.arc(bx,by,14+30*u,0,Math.PI*2);c.fill();c.restore();
+   if(age%4<3)for(const [i,[x,y,xx,yy]] of lines.entries())stormDrawBolt(c,[{pts:stormJag(stormRng(seed+i*11+Math.floor(age/4)),x-offset,FLOOR-y,xx-offset,FLOOR-yy,10,5),w:.7}],.18+.22*u,{sparkle:false});}
+  else{const rand=stormRng(seed*5+Math.floor((age-m.tell)/2)),alpha=Math.min(1,1.25-(age-m.tell)/m.active*.5);const segs=[];for(const [i,[x,y,xx,yy]] of lines.entries())segs.push(...stormBoltTree(rand,x-offset,FLOOR-y,xx-offset,FLOOR-yy,{rough:16,width:i?2.6:4.4,level:i?1:2,forks:i?3:6}));stormDrawBolt(c,segs,alpha,{seed:seed+age});}}
  if(m?.id==='return'&&f-m.at<m.tell){c.fillStyle='#f5d894';text(c,m.edge===1?'◀':'▶',m.edge===1?W-70:68,FLOOR-g.p.y-140,45,'#ffe899','center',true);}
  if(g.ruins.chaseTell){const q=g.ruins.chaseTell;c.strokeStyle='#a5dafd';c.setLineDash([9,12]);c.beginPath();c.moveTo(x,y-120);c.lineTo(q.x-offset,FLOOR-q.y);c.stroke();c.setLineDash([]);}
- for(const q of a.hazards){if(q.type==='crescent'){altairisFX(c,'crescent',f-q.born,q.x-offset,FLOOR-q.y,100,100,q.dir);}else{let h=q.type==='fast'?240:310,w=q.type==='fast'?115:220;altairisFX(c,'tornado-'+(q.type==='fast'?'fast':'grab'),f/3,q.x-offset,FLOOR-q.y-h/2,w,h);}}
- if(m?.id==='maelstrom'&&f-m.at>=180&&a.eye){const eye=a.eye.x-offset;
-  c.save();c.beginPath();c.rect(0,0,Math.max(0,eye-140),H);c.rect(eye+140,0,Math.max(0,W-eye-140),H);c.clip();c.fillStyle='#07193090';c.fillRect(0,0,W,H);
-  for(let j=0;j<34;j++){const u=(j/34+f*.009)%1,yy=42+u*510,shift=Math.sin(f*.055+j*.83)*72,ww=340+360*(1-u),opacity=.08+.2*Math.sin(Math.PI*u);
-   for(const side of [-1,1]){const xx=eye+side*(135+Math.sin(j*.9)*30);const grd=c.createLinearGradient(xx,yy,xx+side*ww,yy);grd.addColorStop(0,'rgba(177,223,246,0)');grd.addColorStop(.35,'rgba(177,223,246,'+opacity+')');grd.addColorStop(.8,'rgba(224,243,255,'+opacity*.75+')');grd.addColorStop(1,'rgba(177,223,246,0)');c.strokeStyle=grd;c.lineWidth=10+16*(1-u);c.beginPath();c.moveTo(xx,yy);c.bezierCurveTo(xx+side*ww*.28,yy-96+shift,xx+side*ww*.55,yy+40,xx+side*ww,yy-62);c.stroke();}}
-  for(let j=0;j<55;j++){const side=j%2?1:-1,xx=eye+side*(155+((j*91+f*12)%600)),yy=(j*47+f*5)%H;c.strokeStyle=j%4?'#b9dce991':'#d6a86aaf';c.lineWidth=j%4?1:3;c.beginPath();c.moveTo(xx,yy);c.lineTo(xx+side*(15+j%19),yy-5);c.stroke();}
-  c.restore();c.save();c.strokeStyle='#b0f2ffb0';c.setLineDash([15,10]);c.lineWidth=2;c.strokeRect(eye-140,70,280,407);c.restore();text(c,'EYE OF THE STORM',eye,90,16,'#e3faff','center',true);
- }
+ for(const q of a.hazards){if(q.type==='crescent'){altairisFX(c,'crescent',f-q.born,q.x-offset,FLOOR-q.y,100,100,q.dir);}else{const fast=q.type==='fast';stormTornado(c,q.x-offset,FLOOR-q.y,f,{kind:fast?'fast':'grab',height:fast?250:320,bottom:fast?24:46,top:fast?130:240,seed:q.born%97,alpha:Math.min(1,(f-q.born)/12,q.life/20)});}}
+ if(a.hold){const age=f-a.hold.at;stormTornado(c,a.hold.x-offset,FLOOR-(g.ruins?.area===1?a.hold.y:0),f,{kind:'grab',height:330,bottom:50,top:250,seed:a.hold.at%97,alpha:Math.min(1,age/8)});}
+
 }
+/* Electrocution: for about 2/3 of a second after a lightning hit, Reina flashes between an
+   electric-white body and an x-ray frame showing her skeleton, with arcs crawling over her. */
+const ALTAIRIS_SHOCK=40;let altairisShockCanvas=null;
+function altairisSkeleton(c,top,bottom,body,face,lw){const h=bottom-top,Y=v=>top+v*h,hx=body.head?.c??body.chest?.c,cx=body.chest?.c??hx,px=body.hip?.c??cx,cw=Math.min(h*.085,(body.chest?.w??h*.17)*.42);
+ c.save();c.lineCap=c.lineJoin='round';c.strokeStyle='#f3fbff';c.fillStyle='#f3fbff';c.shadowColor='rgba(140,210,255,.95)';c.shadowBlur=lw*4;c.lineWidth=lw;
+ const seg=(pts)=>{c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(const q of pts.slice(1))c.lineTo(q[0],q[1]);c.stroke();};
+ // skull with eye sockets and jaw, turned the way she faces
+ c.beginPath();c.ellipse(hx,Y(.068),h*.043,h*.052,0,0,Math.PI*2);c.fill();c.fillStyle='#0b1f4c';for(const ex of [-.004,.024]){c.beginPath();c.ellipse(hx+ex*h*face,Y(.066),h*.01,h*.012,0,0,Math.PI*2);c.fill();}
+ seg([[hx-h*.018*face,Y(.104)],[hx+h*.006*face,Y(.116)],[hx+h*.03*face,Y(.104)]]);
+ // spine from neck to hips, with vertebrae
+ const sp=v=>hx+(px-hx)*Math.min(1,Math.max(0,(v-.12)/.4));seg([[hx,Y(.118)],[sp(.3),Y(.3)],[px,Y(.52)]]);for(let v=.14;v<.51;v+=.028)seg([[sp(v)-h*.011,Y(v)],[sp(v)+h*.011,Y(v)]]);
+ // collarbones, ribs, pelvis
+ seg([[cx-cw*1.1,Y(.172)],[sp(.165),Y(.165)],[cx+cw*1.1,Y(.172)]]);
+ for(let i=0;i<5;i++){const v=.2+i*.032,w=cw*(1-i*.07);for(const sd of [-1,1]){c.beginPath();c.moveTo(sp(v),Y(v));c.quadraticCurveTo(sp(v)+sd*w*1.15,Y(v-.004),sp(v)+sd*w,Y(v+.028));c.stroke();}}
+ c.beginPath();c.moveTo(px-cw*.9,Y(.5));c.quadraticCurveTo(px-cw*.7,Y(.565),px,Y(.555));c.quadraticCurveTo(px+cw*.7,Y(.565),px+cw*.9,Y(.5));c.quadraticCurveTo(px,Y(.53),px-cw*.9,Y(.5));c.stroke();
+ // arms hang along her sides from the shoulders
+ for(const sd of [-1,1]){const sx=cx+sd*cw*1.15;seg([[sx,Y(.18)],[sx+sd*h*.02,Y(.335)],[sx+sd*h*.028,Y(.47)]]);for(const fd of [-.012,0,.012])seg([[sx+sd*h*.028,Y(.47)],[sx+sd*h*(.028+fd),Y(.505)]]);}
+ // legs: follow the two leg shapes she has at the knees and feet
+ const kn=body.knee?.length>=2?[body.knee[0],body.knee.at(-1)]:[px-h*.035,px+h*.035],ft=body.foot?.length>=2?[body.foot[0],body.foot.at(-1)]:kn;
+ for(const i of [0,1]){const hipx=px+(i?1:-1)*cw*.55;seg([[hipx,Y(.55)],[kn[i],Y(.76)],[ft[i],Y(.95)],[ft[i]+h*.045*face,Y(.975)]]);c.beginPath();c.arc(kn[i],Y(.76),h*.011,0,Math.PI*2);c.stroke();}
+ c.restore();}
+function altairisPaintShock(c,g,offset){if(typeof document==='undefined'||!c.getTransform)return false;const p=g.p,f=g.frame,age=f-p.altairisShock,cv=altairisShockCanvas??=document.createElement('canvas');
+ if(cv.width!==c.canvas.width||cv.height!==c.canvas.height){cv.width=c.canvas.width;cv.height=c.canvas.height;}const o=cv.getContext('2d'),T=c.getTransform();o.setTransform(1,0,0,1,0,0);o.globalCompositeOperation='source-over';o.clearRect(0,0,cv.width,cv.height);o.setTransform(T);
+ g._altairisShockPass=true;try{paintHero(o,g,offset);}finally{g._altairisShockPass=false;}o.setTransform(1,0,0,1,0,0);
+ // her outline on screen, in device pixels: restore full opacity (the hurt flicker fades her) and read her body shape
+ const hp=T.transformPoint({x:p.x-offset,y:FLOOR-p.y}),sx=Math.hypot(T.a,T.b),sy=Math.hypot(T.c,T.d),rx=Math.max(0,Math.floor(hp.x-230*sx)),ry=Math.max(0,Math.floor(hp.y-400*sy)),rw=Math.min(cv.width-rx,Math.ceil(460*sx)),rh=Math.min(cv.height-ry,Math.ceil(430*sy));
+ let top=Infinity,bottom=-Infinity,body=null;
+ if(rw>0&&rh>0){const img=o.getImageData(rx,ry,rw,rh),d=img.data;for(let i=3;i<d.length;i+=4)if(d[i]>8)d[i]=Math.min(255,d[i]*6);o.putImageData(img,rx,ry);
+  const x0=Math.max(0,Math.floor(hp.x-rx-90*sx)),x1=Math.min(rw,Math.ceil(hp.x-rx+90*sx));
+  for(let yy=0;yy<rh;yy+=2)for(let xx=x0;xx<x1;xx+=2)if(d[(yy*rw+xx)*4+3]>120){top=Math.min(top,yy);bottom=Math.max(bottom,yy);break;}
+  // widest run of body pixels on a row (ignores the thin sword blade)
+  const run=v=>{const yy=Math.round(top+(bottom-top)*v);let best=null,st=-1;for(let xx=x0;xx<=x1;xx++){const on=xx<x1&&d[(yy*rw+xx)*4+3]>120;if(on&&st<0)st=xx;if(!on&&st>=0){if(!best||xx-st>best[1]-best[0])best=[st,xx];st=-1;}}return best&&{c:rx+(best[0]+best[1])/2,w:best[1]-best[0]};};
+  const runs=v=>{const yy=Math.round(top+(bottom-top)*v),out=[];let st=-1;for(let xx=x0;xx<=x1;xx++){const on=xx<x1&&d[(yy*rw+xx)*4+3]>120;if(on&&st<0)st=xx;if(!on&&st>=0){if(xx-st>6*sx)out.push(rx+(st+xx)/2);st=-1;}}return out;};
+  if(top<bottom)body={head:run(.075),chest:run(.27),hip:run(.52),knee:runs(.76),foot:runs(.95)};}
+ const xray=age>=2&&Math.floor(age/3)%2===1;c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';
+ if(!xray){c.drawImage(cv,0,0);o.globalCompositeOperation='source-atop';o.fillStyle='rgba(190,230,255,1)';o.fillRect(0,0,cv.width,cv.height);c.globalAlpha=age<2?.85:.45;c.drawImage(cv,0,0);c.globalAlpha=1;}
+ else{o.globalCompositeOperation='source-atop';o.fillStyle='#0b1f4c';o.fillRect(0,0,cv.width,cv.height);c.shadowColor='rgba(120,200,255,.95)';c.shadowBlur=16*sx;c.drawImage(cv,0,0);c.shadowBlur=0;
+  if(body)altairisSkeleton(c,ry+top+3*sy,ry+bottom,body,p.face||1,Math.max(1.5,2.4*sx));}
+ // arcs crawling over her
+ if(top<bottom){const r=stormRng(f*3+7),h=bottom-top,cx=body?.chest?.c??hp.x;for(let i=0;i<3;i++){const ax=cx+(r()-.5)*h*.22,ay=ry+top+r()*h,bx=ax+(r()-.5)*h*.3,by=ay+(r()-.5)*h*.25;stormDrawBolt(c,[{pts:stormJag(r,ax,ay,bx,by,10,4),w:1.4*sx}],.9,{sparkle:true,seed:f+i});}}
+ c.restore();return true;}
 function paintAltairisHero(c,g,offset){if(!g.ruins?.altairisRun)return false;const p=g.p,a=g.d.altairis,f=g.frame,form=g.currentGem(),x=p.x-offset,y=FLOOR-p.y;
  if(a.final?.phase==='counter')return !!art.altairis?.['finish-'+form]?.image;
  if(a.hold){const age=f-a.hold.at;return altairisDrawSheet(c,(age<20?'tornado-lift':'tornado-spin')+'-'+form,age/3,x,y,p.face);}
  if(a.pairEnd&&f-a.pairEnd.at<28)return altairisDrawSheet(c,a.pairEnd.kind+'-'+form,(f-a.pairEnd.at)/2,x,y,p.face);
+ if(!g._altairisShockPass&&p.altairisShock!=null&&f-p.altairisShock>=0&&f-p.altairisShock<ALTAIRIS_SHOCK&&altairisPaintShock(c,g,offset))return true;
  let key=a.teeter?'teeter':a.catch?'branch-catch':a.resolveAt>f?'resolve':!a.resolved&&!p.move&&g.ruins.edgeNear(p.x)?(Math.abs(g.input.x)>0?'wobble':'worry'):null;
  if(key)return altairisDrawSheet(c,'height-'+key+'-'+form,f/4,x,y,p.face,.82,true);return false;
 }

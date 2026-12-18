@@ -458,3 +458,15 @@ Build steps:
      ◦ the checkpoints restore 50% for phase 2.
 10. Run node --test tests/*.test.cjs , play the whole fight in every form, push a
     branch and give GT a playtest link. Don’t merge into main until GT approves.
+
+## Storm effects and fixes from the gameplay review (18 Dec 2026)
+
+These were fixed in code. Keep them when changing Altairis.
+
+- **Lightning is drawn in code, not from `fx-bolt`/`fx-strike`.** `stormBoltTree` and `stormDrawBolt` in `dist/altairis.js` draw jagged, forked bolts with a white core, a cyan-blue glow and blue sparkles, matching GT's two lightning references. Beak lightning, darkened-sky strikes and the maelstrom all use them.
+- **No warning columns.** Before a sky strike, sparks spit up from the exact spot on the ground (`stormGroundSparks`), getting busier as the strike nears. Never draw a column or beam as the warning.
+- **Tornadoes are drawn in code** (`stormTornado`): narrow at the ground, widening into the cloud, with soft turbulent volume, helical streaks, a dust skirt and debris (leaves for the grab tornado). The old stacked-ring sheets `fx-tornado-fast` and `fx-tornado-grab` are no longer used.
+- **Electricity on Altairis** is drawn in code (`paintAltairisArcs`): short forked arcs crawling over its plumage, stronger while it charges, absorbs Storm or rages. `fx-arcs` is no longer used.
+- **No shaking.** Each move in `assets/altairis/manifest.json` has an `align` list of per-frame body offsets, so the torso stays put between drawings and between moves. Grounded poses keep their floor contact. Re-measure `align` whenever a sheet is redrawn. There is no extra bob in code on top of the drawn wingbeat.
+- **Electrocution.** A lightning hit makes Reina flash between an electric-white body and an x-ray frame showing her skeleton, with arcs crawling over her, for 40 frames (`altairisPaintShock`).
+- **Still to redraw:** the paired tornado drawings (`tornado-lift-*`, `tornado-spin-*`) have blue rings baked in around Reina. Redraw them without the rings; the code now draws the tornado around her.
