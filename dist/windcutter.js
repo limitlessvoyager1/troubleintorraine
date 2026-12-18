@@ -1,10 +1,10 @@
-/* Windcutter: a readable ranged falcon, with wind charges and punish windows. */
+/* Wingcutter: a readable ranged falcon, with wind charges and punish windows. */
 const WINDCUTTER={hp:52,height:142,radius:66,scale:.78,rest:120,grounded:180,range:[350,500],cost:{blast:30,whirlwinds:25,crescent:20,slice:0},tell:{blast:20,whirlwinds:16,crescent:18,slice:14}};
 const WINDCUTTER_POSES=['hover','cruise','backwards','turn','perch','blast-tell','blast-thrust','blast-recover','whirl-tell','whirl-release','crescent-tell-left','crescent-left','crescent-tell-right','crescent-right','slice-tell','slice-burst','slice-recover','land','pant','takeoff','crash','grounded','hop-slice','ground-takeoff','hurt','frozen','burned','defeat'];
 const WINDCUTTER_FX=['blast','whirlwind','crescent','crescent-charged','split','frozen-shatter','wingtip','debris','ride'];
 const WINDCUTTER_ART=Object.fromEntries([...WINDCUTTER_POSES,...WINDCUTTER_FX.map(v=>'fx-'+v)].map(key=>[key,{src:'assets/windcutter/'+key+'.png'}]));
 let windcutterManifest=null;
-async function loadWindcutterManifest(){try{const r=await fetch('assets/windcutter/manifest.json');if(!r.ok)throw Error(r.status);windcutterManifest=await r.json();}catch(e){console.warn('Windcutter manifest',e);}}
+async function loadWindcutterManifest(){try{const r=await fetch('assets/windcutter/manifest.json');if(!r.ok)throw Error(r.status);windcutterManifest=await r.json();}catch(e){console.warn('Wingcutter manifest',e);}}
 const windcutterRoster=g=>g.enemies?.().filter(e=>e.windcutter&&e.hp>0)??[];
 function makeWindcutter(g,x){
  return {...freshActor(x,WINDCUTTER.hp,-1),kind:'dwarf',y:104,hasAxe:false,elementRules:true,weaknesses:['earth'],resistances:['storm','wind','lightning'],
@@ -174,16 +174,16 @@ function windcutterTickProjectiles(g,t){
   if(q.id==='blast'&&!q.hit){
    q.hit=1;if(dodge>=0&&dodge<=6){windcutterMotion(g,t,p.face||-q.dir,250,'ride');windcutterFx(g,t,'ride',p.x,p.y+65,p.face||-q.dir,22);return true;}
    if(dodge<25)return true;
-   if(windcutterStrike(g,t,8,q.dir,'Windcutter · Wind Blast',0)){const amount=g.input?.guard&&p.face===-q.dir?90:p.y>(p.floorY??0)+8?325:260;windcutterMotion(g,t,q.dir,amount,'push');a.blastHit=f;}
+   if(windcutterStrike(g,t,8,q.dir,'Wingcutter · Wind Blast',0)){const amount=g.input?.guard&&p.face===-q.dir?90:p.y>(p.floorY??0)+8?325:260;windcutterMotion(g,t,q.dir,amount,'push');a.blastHit=f;}
    return true;
   }
   if(q.id==='whirlwind'){
    if(p.y+10>q.y+27||dodge<25||f<q.next)return true;
-   q.next=f+14;q.hit++;windcutterStrike(g,t,2,q.dir,'Windcutter · Whirlwind',45);p.slow=Math.max(p.slow??0,f+30);return q.hit<3;
+   q.next=f+14;q.hit++;windcutterStrike(g,t,2,q.dir,'Wingcutter · Whirlwind',45);p.slow=Math.max(p.slow??0,f+30);return q.hit<3;
   }
   if(q.id==='crescent'||q.id==='reflected'){
    if(dodge<25)return false;
-   windcutterStrike(g,t,q.damage??12,q.dir,q.id==='reflected'?'Windcutter · Reflected Fire':'Windcutter · Tracking Crescent',90);return false;
+   windcutterStrike(g,t,q.damage??12,q.dir,q.id==='reflected'?'Wingcutter · Reflected Fire':'Wingcutter · Tracking Crescent',90);return false;
   }
   return true;
  });
@@ -214,7 +214,7 @@ function windcutterTickMove(g,t,m){
    if(m.grounded)t.y=windcutterFloor(g,t)+Math.sin(active/len*Math.PI)*50;
    if(!m.spent&&segmentBoxEntry(old,t.y+52,t.x-old,.001,p.x-112,p.x+112,p.y+8,p.y+137)!==null){
     m.spent=true;if(g.input?.guard&&p.face===-m.dir){windcutterEvent(g,t,'guarded-slice');g.sound?.('statueClang');}
-    else if(windcutterDodgeAge(g)>=25&&windcutterStrike(g,t,10,m.dir,'Windcutter · Wing Slice',180)){p.windSliceSpin=f+24;windcutterEvent(g,t,'slice-hit');}
+    else if(windcutterDodgeAge(g)>=25&&windcutterStrike(g,t,10,m.dir,'Wingcutter · Wing Slice',180)){p.windSliceSpin=f+24;windcutterEvent(g,t,'slice-hit');}
    }
   }else{
    a.phase='recover';if(!m.grounded)t.y+=Math.min(3,Math.max(0,p.y+138-t.y));else t.y+=clamp(windcutterFloor(g,t)-t.y,-6,6);

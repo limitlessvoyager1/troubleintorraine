@@ -345,7 +345,7 @@ function paintTreetopsHUD(c,g){
  const target=g.d.kestrel&&g.d.hp>0?g.d:g.extraJackets.find(enemy=>enemy.windcutter&&enemy.hp>0)??r.terrorEnemies.find(enemy=>enemy.hp>0);
  if(target){
   round(c,W/2-139,92,278,31,7,'#182e2ae8');
-  text(c,target.windcutter?'Windcutter':target.kestrel?kestrelName(target):target.kind,W/2,106,12,'#f5ead6','center',true);
+  text(c,target.windcutter?'Wingcutter':target.kestrel?kestrelName(target):target.kind,W/2,106,12,'#f5ead6','center',true);
   round(c,W/2-121,113,242,4,2,'#514640');
   round(c,W/2-121,113,242*target.hp/target.max,4,2,'#e8a67b');
  }

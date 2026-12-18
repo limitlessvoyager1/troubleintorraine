@@ -493,7 +493,7 @@ function startDuskrise(canvas,assets,renderSprite,index=0,{isPaused=()=>false,me
     if(encounter?.actor.hp>0){
       const {actor}=encounter;
       c.textAlign='left';c.fillStyle='#211829e8';c.fillRect(800,18,296,60);
-      c.font='bold 17px system-ui';c.fillStyle='#ffdfbb';c.fillText(actor.oreman?'Oreman':actor.windcutter?'Windcutter':actor.kestrel?'Duskrise Kestrel':'Mountain Ram',816,44);
+      c.font='bold 17px system-ui';c.fillStyle='#ffdfbb';c.fillText(actor.oreman?'Oreman':actor.windcutter?'Wingcutter':actor.kestrel?'Duskrise Kestrel':'Mountain Ram',816,44);
       c.fillStyle='#684253';c.fillRect(816,55,256,7);c.fillStyle='#e29367';c.fillRect(816,55,256*actor.hp/actor.max,7);
     }
     c.fillStyle='#211829e8';c.fillRect(20,580,1080,36);c.fillStyle='#ffdfbb';c.textAlign='center';

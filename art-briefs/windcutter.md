@@ -1,12 +1,13 @@
-# Windcutter – AI and behaviours
+# Wingcutter – AI and behaviours
 
 Look, role and placement
-The Windcutter is a green-tinted hobby falcon that fights with wind. It keeps Reina at a
+Design revision: the new Wingcutter concept is pending visual approval. Review concept: `dist/assets/windcutter/concept-wingcutter.png`. The existing combat atlases are retained until the revised design is approved. The stable technical ID remains `windcutter`.
+The Wingcutter is a wind-controlling falcon with a longer, streamlined torso, predominantly emerald-green plumage, dark jade blade-like wing feathers and a distinct swept-back crest. It keeps Reina at a
 distance with blasts, whirlwinds and tracking crescents, but it has little health and is easy
 to knock out of the air, so ranged attacks and good timing beat it.
 
 
-             Windcutter
+             Wingcutter
 
  Based on    The hobby falcon in GT’s reference photo
 
@@ -38,7 +39,7 @@ Look:
 Draw it facing right, at the same scale as Reina and the other birds.
 
 Moves
-The Windcutter has three wind moves to keep Reina away and one physical rush. Each
+The Wingcutter has three wind moves to keep Reina away and one physical rush. Each
 wind move uses up part of its wind gauge (see Weaknesses).
 
 
@@ -96,7 +97,7 @@ Its one physical attack: it bursts forward and slices with its wings as it passe
 
 
 Weaknesses
-The Windcutter is hard to approach but easy to break: its wind runs out, it falls when hit
+The Wingcutter is hard to approach but easy to break: its wind runs out, it falls when hit
 hard, and long-range attacks get past its defences.
 
 
@@ -158,13 +159,13 @@ Its wind beats close-range fighting but not ranged attacks.
  • Arrows also hit it while it rests, so a player who keeps their distance can win cleanly.
 
 How the AI picks its moves
-The Windcutter chooses mainly by how far away Reina is. It always tries to get back to
+The Wingcutter chooses mainly by how far away Reina is. It always tries to get back to
 350–500 px away, and it opens up when it rests or is knocked down.
 
 
 
 
-Windcutter AI · one choice, four moves, two openings
+Wingcutter AI · one choice, four moves, two openings
 
 Rules for choosing:
 
@@ -256,16 +257,16 @@ Environment
 
 
 Mixed groups
- • With a Treetops Kestrel: the Windcutter keeps Reina at range while the kestrel
+ • With a Treetops Kestrel: the Wingcutter keeps Reina at range while the kestrel
     pesters her. They never attack in the same 30 frames: when the kestrel’s warning
-    arrow shows, the Windcutter holds its next wind move.
+    arrow shows, the Wingcutter holds its next wind move.
  • With ground enemies: it can blow ground enemies, or their projectiles, towards Reina.
     Only weaker enemies are affected, and they take no damage from it.
- • At most one Windcutter on the screen at a time. Two would make the screen too hard
+ • At most one Wingcutter on the screen at a time. Two would make the screen too hard
     to approach.
 
 Art groups and build steps for GT’s AI
-The Windcutter is a new enemy with its own module and art. Follow ART-PIPELINE.md for
+The Wingcutter is a new enemy with its own module and art. Follow ART-PIPELINE.md for
 every group: 12 or more drawings per move, one scale, a manifest, and the wind effects as
 their own sheets.
 
