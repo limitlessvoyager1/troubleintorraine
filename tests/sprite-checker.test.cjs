@@ -77,3 +77,32 @@ with tempfile.TemporaryDirectory() as d:
   move['fxPivot']=bad;assert any('fxPivot' in e for e in check()),check()
 `,checker],{stdio:'pipe'});
 });
+test('sprite checker accepts slope sheets whose lowest foot sits on the slope line, and rejects floating feet',()=>{
+ const checker=path.resolve(__dirname,'../tools/check-sprite-sheet.py');
+ execFileSync('python3',['-B','-c',String.raw`
+import importlib.util,json,math,sys,tempfile
+from pathlib import Path
+from PIL import Image,ImageDraw
+spec=importlib.util.spec_from_file_location('checker',sys.argv[1]);c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c)
+with tempfile.TemporaryDirectory() as d:
+ p=Path(d);manifest=p/'manifest.json'
+ def line(x,deg):return 150-math.tan(math.radians(deg))*(x-100)
+ def sheet(file,deg,drop=0):
+  im=Image.new('RGBA',(6*200,2*200));dr=ImageDraw.Draw(im)
+  for i in range(12):
+   ox,oy=i%6*200,i//6*200
+   dr.rectangle((ox+88,oy+40,ox+112,oy+120),fill='white')
+   for fx in (78,122):
+    bottom=round(line(fx+4,deg))+drop
+    dr.rectangle((ox+fx-4,oy+bottom-30,ox+fx+4,oy+bottom-1),fill='white')
+  im.save(p/file)
+ sheet('idle.png',0);sheet('walk-up.png',20);sheet('walk-down.png',-20)
+ # Flat idle: feet on baseline 150.
+ m={'cell':[200,200],'baseline':150,'centerX':100,'slopeAnchor':150,'moves':{'idle':{'file':'idle.png','frames':12,'loop':True},
+  'walk-up':{'file':'walk-up.png','frames':12,'loop':True,'slope':20},'walk-down':{'file':'walk-down.png','frames':12,'loop':True,'slope':-20}}}
+ def check():manifest.write_text(json.dumps(m));return c.check(manifest)
+ assert not check(),check()
+ sheet('walk-up.png',20,drop=10);errs=check();assert any('slope line' in e for e in errs),errs
+ sheet('walk-up.png',0);errs=check();assert any('walk-up' in e and 'slope line' in e for e in errs),errs
+`,checker],{stdio:'pipe'});
+});

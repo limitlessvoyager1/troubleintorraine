@@ -6,7 +6,7 @@ Usage:  python3 tools/check-sprite-sheet.py dist/assets/frost-bear/manifest.json
 Needs Pillow (pip install pillow). Prints one line per problem and exits 1 if any
 rule is broken, so the art can be fixed before it reaches the game.
 """
-import json, sys, base64, io
+import json, sys, base64, io, math
 from pathlib import Path
 
 try:
@@ -127,10 +127,32 @@ def check(manifest_path):
                 problems.append(f'{name} frame {i}: art touches the cell edge {box}; keep {EDGE_MARGIN}px clear')
             if move.get('_fx') or move.get('_projectile'):
                 continue
-            if not centered and i not in airborne and abs(y1 - baseline) > FOOT_TOLERANCE:
+            if not centered and move.get('slope') is not None:
+                # Drawn on a slope: the lowest foot sits on the slope line, which passes
+                # through (centerX, slopeAnchor) at `slope` degrees (positive rises right).
+                anchor = move.get('slopeAnchor', m.get('slopeAnchor', baseline - 32))
+                rise = math.tan(math.radians(move['slope']))
+                # For each column, how far its lowest pixel sits below the line (negative = above).
+                # Something must touch the line, and nothing may sink below it.
+                px = alpha.load()
+                depth, at = -10**9, x0
+                for x in range(x0, x1):
+                    for y in range(y1 - 1, y0 - 1, -1):
+                        if px[x, y]:
+                            d = y + 1 - (anchor - rise * (x - center_x))
+                            if d > depth:
+                                depth, at = d, x
+                            break
+                if i not in airborne and abs(depth) > FOOT_TOLERANCE + 2:
+                    problems.append(f'{name} frame {i}: lowest foot is {depth:+.0f}px from the slope line at x={at} '
+                                    f'(feet must sit on the {move["slope"]}° line through ({center_x}, {anchor}): '
+                                    f'none sinking below it, none floating, or list the frame as airborne)')
+                if i in airborne and depth > FOOT_TOLERANCE + 2:
+                    problems.append(f'{name} frame {i}: airborne frame drops below the slope line')
+            elif not centered and i not in airborne and abs(y1 - baseline) > FOOT_TOLERANCE:
                 problems.append(f'{name} frame {i}: lowest point is y={y1}, baseline is {baseline} '
                                 f'(feet must sit on the baseline, or list the frame as airborne)')
-            if not centered and i in airborne and y1 > baseline + FOOT_TOLERANCE:
+            elif not centered and i in airborne and y1 > baseline + FOOT_TOLERANCE:
                 problems.append(f'{name} frame {i}: airborne frame drops below the baseline')
             if not centered and not move.get('shifts') and abs((x0 + x1) / 2 - center_x) > cell_w * .2:
                 problems.append(f'{name} frame {i}: body centre x={(x0 + x1) / 2:.0f} is far from centreX {center_x}')
