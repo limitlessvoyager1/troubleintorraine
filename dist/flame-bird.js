@@ -560,6 +560,32 @@ function updateReinaBurn(g){
  }
  if(f>=b.until)stopReinaBurn(g,'timer');
 }
+// A patch of the ground-fire strip with soft rounded edges, so each flame
+// patch on Reina reads as a tongue of fire rather than a cut-out rectangle.
+const REINA_BURN_TONGUE={w:150};
+let reinaBurnLayer=null;
+function reinaBurnTongue(img,sx){
+ if(typeof document==='undefined')return null;
+ const w=REINA_BURN_TONGUE.w,h=img.height;
+ if(!reinaBurnLayer){
+  const mask=document.createElement('canvas');mask.width=w;mask.height=h;
+  const m=mask.getContext('2d');m.translate(w/2,h);m.scale(w/2,h);
+  const grad=m.createRadialGradient(0,0,0,0,0,1);
+  grad.addColorStop(0,'#fff');grad.addColorStop(.55,'#fff');grad.addColorStop(.82,'rgba(255,255,255,.45)');grad.addColorStop(1,'rgba(255,255,255,0)');
+  m.fillStyle=grad;m.fillRect(-1,-1,2,1);
+  // Soften the base too, so patches higher on her body don't show a floor line.
+  m.setTransform(1,0,0,1,0,0);m.globalCompositeOperation='destination-out';
+  const base=m.createLinearGradient(0,h,0,h*.55);base.addColorStop(0,'rgba(0,0,0,1)');base.addColorStop(1,'rgba(0,0,0,0)');
+  m.fillStyle=base;m.fillRect(0,h*.55,w,h*.45);
+  const layer=document.createElement('canvas');layer.width=w;layer.height=h;
+  reinaBurnLayer={mask,layer};
+ }
+ const {mask,layer}=reinaBurnLayer,t=layer.getContext('2d');
+ t.globalCompositeOperation='copy';t.drawImage(img,sx,0,w,h,0,0,w,h);
+ t.globalCompositeOperation='destination-in';t.drawImage(mask,0,0);
+ t.globalCompositeOperation='source-over';
+ return layer;
+}
 // Flames from the ground-fire art licking up her legs, waist and shoulder,
 // with embers and a little smoke. Drawn over her sprite.
 function paintReinaBurn(c,g,offset){
@@ -570,9 +596,15 @@ function paintReinaBurn(c,g,offset){
  const spots=[[-12,6,52,46],[14,10,48,42],[-6,58,58,50],[10,98,46,40],[-4,128,34,30]];
  c.save();
  spots.forEach(([dx,up,w,h],i)=>{
-  const flick=.5+.5*Math.sin(f*.37+i*1.9),sx=(i*271+Math.floor(f/4)%3*90)%(img.width-260);
-  c.globalAlpha=fade*(.55+.45*flick);
-  c.drawImage(img,sx,0,260,img.height,x+dx*p.face-w/2,base-up-h*(1+.15*flick),w,h*(1+.15*flick));
+  const flick=.5+.5*Math.sin(f*.37+i*1.9),sx=(i*271+Math.floor(f/4)%3*90)%(img.width-REINA_BURN_TONGUE.w);
+  const tongue=reinaBurnTongue(img,sx),hh=h*(1+.15*flick);
+  c.globalAlpha=fade*(.72+.28*flick);
+  if(tongue){
+   c.drawImage(tongue,x+dx*p.face-w/2,base-up-hh,w,hh);
+   c.globalCompositeOperation='lighter';c.globalAlpha=fade*.32*flick;
+   c.drawImage(tongue,x+dx*p.face-w/2,base-up-hh,w,hh);c.globalCompositeOperation='source-over';
+  }
+  else c.drawImage(img,sx,0,REINA_BURN_TONGUE.w,img.height,x+dx*p.face-w/2,base-up-hh,w,hh);
  });
  c.globalAlpha=fade;
  for(let i=0;i<6;i++){
