@@ -1,0 +1,222 @@
+{
+  "creature": "altairis-heights",
+  "cell": [
+    320,
+    320
+  ],
+  "centerX": 160,
+  "baseline": 304,
+  "idleHeight": 216,
+  "moves": {
+    "height-wobble-normal": {
+      "file": "height-wobble-normal.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-worry-normal": {
+      "file": "height-worry-normal.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-teeter-normal": {
+      "file": "height-teeter-normal.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-branch-catch-normal": {
+      "file": "height-branch-catch-normal.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-resolve-normal": {
+      "file": "height-resolve-normal.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-wobble-fire": {
+      "file": "height-wobble-fire.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-worry-fire": {
+      "file": "height-worry-fire.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-teeter-fire": {
+      "file": "height-teeter-fire.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-branch-catch-fire": {
+      "file": "height-branch-catch-fire.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-resolve-fire": {
+      "file": "height-resolve-fire.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-wobble-ice": {
+      "file": "height-wobble-ice.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-worry-ice": {
+      "file": "height-worry-ice.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-teeter-ice": {
+      "file": "height-teeter-ice.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-branch-catch-ice": {
+      "file": "height-branch-catch-ice.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-resolve-ice": {
+      "file": "height-resolve-ice.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-wobble-storm": {
+      "file": "height-wobble-storm.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-worry-storm": {
+      "file": "height-worry-storm.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-teeter-storm": {
+      "file": "height-teeter-storm.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-branch-catch-storm": {
+      "file": "height-branch-catch-storm.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-resolve-storm": {
+      "file": "height-resolve-storm.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-wobble-magnetic": {
+      "file": "height-wobble-magnetic.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-worry-magnetic": {
+      "file": "height-worry-magnetic.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-teeter-magnetic": {
+      "file": "height-teeter-magnetic.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-branch-catch-magnetic": {
+      "file": "height-branch-catch-magnetic.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-resolve-magnetic": {
+      "file": "height-resolve-magnetic.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-wobble-earth": {
+      "file": "height-wobble-earth.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-worry-earth": {
+      "file": "height-worry-earth.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-teeter-earth": {
+      "file": "height-teeter-earth.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-branch-catch-earth": {
+      "file": "height-branch-catch-earth.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "height-resolve-earth": {
+      "file": "height-resolve-earth.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    }
+  }
+}

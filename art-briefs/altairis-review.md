@@ -1,0 +1,9 @@
+# Altairis, the Tempest Emperor — review evidence
+Review build only. Do not merge or deploy to the live game until GT approves.
+
+- The original approved, arrogant hawk concept is preserved in `dist/assets/altairis/concept.png`. Articulated 12-cel animations, six-form tornado/counter pairs, separate height reactions and effects are manifest-bound.
+- The summit, chase and cloud arena are sequential checkpoints. The game has a single 400-HP boss meter and carries 200 HP into the chase and second arena.
+- Review script: `ALTAIRIS_SEED=17 node tools/review-altairis.cjs altairis-review`. It uses the actual game state, renderer, and jump/combat inputs, with scripted attack cues and invulnerability for repeatable test-room demonstrations. It is not a continuous manual no-hit clear. The recorded normal-form chase completed without checkpoint assistance in 44.33 seconds. The film accelerates the climb and second storm sequence and includes form-specific tests; Storm's absorption requires a switch to an attacking form for a complete victory.
+- The automated regression suite exercises each basic attack in both combat phases in all six forms, charge timings, safe lightning columns, wounded pride, resolve, affinities, branch recovery, checkpoint transitions, and final retry/counter. The complete checkpoint-sequence test runs each form with test-room assistance where the scripted climber misses a jump. Full manual clears in every form are still a review step.
+- Art QA: `python3 tools/audit-enemy-art.py altairis` and `python3 tools/check-sprite-sheet.py dist/assets/altairis/heights-manifest.json` passed. Test QA: `node --test tests/*.test.cjs` passed 738 tests.
+- Open `?level=altairis&checkpoint=1`, `2`, or `3` on a build of this branch. The developer panel also exposes the three checkpoints. The live main branch is intentionally unchanged.

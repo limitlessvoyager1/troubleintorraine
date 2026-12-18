@@ -142,7 +142,7 @@ class TreetopsRun extends RuinsRun {
  }
  advance(g){
   if(this.area===this.areas.length-1){
-   this.done=true;this.cleared.add(this.area);g.log('Treetops cleared');g.sound?.('ruinsGate');return;
+   this.done=true;this.cleared.add(this.area);g.log('Summit reached · Altairis awaits');g.sound?.('ruinsGate');g.options.start='altairis';g.ruins=new AltairisRun(g);return;
   }
   this.enter(g,this.area+1);
  }

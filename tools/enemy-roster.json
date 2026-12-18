@@ -29,6 +29,7 @@
     {"id": "oreman", "name": "Oreman", "where": "Duskrise Cliffs (Summit mini-boss)", "code": "dist/oreman.js", "legacy": "oreman-* (7 poses + 8 walk)", "paired": []},
     {"id": "duskrise-kestrel", "name": "Duskrise Kestrel", "where": "Duskrise Cliffs", "code": "dist/duskrise-kestrel.js", "brief": "art-briefs/kestrels.md", "paired": ["pester", "impact"]},
     {"id": "treetops-kestrel", "name": "Treetops Kestrel", "where": "Treetops (Canopy Approach, Crown Crossing, Sunspire Bough, Lantern Village and Windswept Summit)", "code": "dist/duskrise-kestrel.js (makeTreetopsKestrel), placed by dist/treetops.js", "brief": "art-briefs/kestrels.md", "paired": ["pester"]},
+    {"id": "altairis", "name": "Altairis, the Tempest Emperor", "where": "Treetops boss: Windswept Summit and the sky platform", "code": "dist/altairis.js", "brief": "art-briefs/altairis.md", "paired": ["tornado-lift", "tornado-spin", "tornado-slam-side", "tornado-slam-ground", "tornado-break", "finish"]},
     {"id": "windcutter", "name": "Wingcutter", "where": "Treetops (Windswept Summit); Duskrise Cliffs", "code": "dist/windcutter.js", "brief": "art-briefs/windcutter.md", "paired": []},
     {"id": "flame-bird", "name": "Flame Bird", "where": "see dist/flame-bird.js", "code": "dist/flame-bird.js", "legacy": "flame-bird, flame-bird-wing", "paired": []},
     {"id": "caldera-brute", "name": "Caldera Brute", "where": "Volcano", "code": "dist/caldera-brute.js", "legacy": "caldera-* (6 drawings)", "paired": []},

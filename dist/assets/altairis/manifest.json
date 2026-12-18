@@ -1,0 +1,471 @@
+{
+  "creature": "altairis",
+  "displayName": "Altairis, the Tempest Emperor",
+  "concept": "concept.png",
+  "cell": [
+    672,
+    480
+  ],
+  "centerX": 336,
+  "baseline": 466,
+  "idleHeight": 282,
+  "drawScale": 0.82,
+  "moves": {
+    "hover": {
+      "file": "hover.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "glide": {
+      "file": "glide.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "turn": {
+      "file": "turn.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "climb": {
+      "file": "climb.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "land": {
+      "file": "land.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "beak-tell": {
+      "file": "beak-tell.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "beak-fire": {
+      "file": "beak-fire.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "beak-recover": {
+      "file": "beak-recover.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "tornado-fast": {
+      "file": "tornado-fast.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "tornado-grab": {
+      "file": "tornado-grab.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "slice-tell": {
+      "file": "slice-tell.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "slice": {
+      "file": "slice.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "slice-turn": {
+      "file": "slice-turn.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "return": {
+      "file": "return.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "parried": {
+      "file": "parried.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "crescent": {
+      "file": "crescent.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "grand-pose": {
+      "file": "grand-pose.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "maelstrom": {
+      "file": "maelstrom.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "crash": {
+      "file": "crash.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "exhausted": {
+      "file": "exhausted.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "gloat": {
+      "file": "gloat.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "rage": {
+      "file": "rage.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "wounded": {
+      "file": "wounded.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "impossible": {
+      "file": "impossible.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "desperate": {
+      "file": "desperate.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "earth-down": {
+      "file": "earth-down.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "magnetic-down": {
+      "file": "magnetic-down.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "frozen": {
+      "file": "frozen.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "absorb": {
+      "file": "absorb.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "last-dive": {
+      "file": "last-dive.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "struck": {
+      "file": "struck.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "plunge": {
+      "file": "plunge.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "tornado-lift": {
+      "file": "tornado-lift-{form}.png",
+      "frames": 12,
+      "cols": 6,
+      "paired": true,
+      "shifts": true,
+      "motionCheck": true,
+      "reinaX": 336
+    },
+    "tornado-spin": {
+      "file": "tornado-spin-{form}.png",
+      "frames": 12,
+      "cols": 6,
+      "paired": true,
+      "shifts": true,
+      "motionCheck": true,
+      "reinaX": 336
+    },
+    "tornado-slam-side": {
+      "file": "tornado-slam-side-{form}.png",
+      "frames": 12,
+      "cols": 6,
+      "paired": true,
+      "shifts": true,
+      "motionCheck": true,
+      "reinaX": 336
+    },
+    "tornado-slam-ground": {
+      "file": "tornado-slam-ground-{form}.png",
+      "frames": 12,
+      "cols": 6,
+      "paired": true,
+      "shifts": true,
+      "motionCheck": true,
+      "reinaX": 336
+    },
+    "tornado-break": {
+      "file": "tornado-break-{form}.png",
+      "frames": 12,
+      "cols": 6,
+      "paired": true,
+      "shifts": true,
+      "motionCheck": true,
+      "reinaX": 336
+    },
+    "finish": {
+      "file": "finish-{form}.png",
+      "frames": 12,
+      "cols": 6,
+      "paired": true,
+      "shifts": true,
+      "motionCheck": true,
+      "reinaX": 180
+    }
+  },
+  "projectiles": {
+    "bolt": {
+      "file": "fx-bolt.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        192,
+        192
+      ],
+      "pivot": [
+        96,
+        96
+      ]
+    },
+    "warning": {
+      "file": "fx-warning.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        192,
+        192
+      ],
+      "pivot": [
+        96,
+        96
+      ]
+    },
+    "charge": {
+      "file": "fx-charge.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        192,
+        192
+      ],
+      "pivot": [
+        96,
+        96
+      ]
+    },
+    "strike": {
+      "file": "fx-strike.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        192,
+        192
+      ],
+      "pivot": [
+        96,
+        96
+      ]
+    },
+    "tornado-fast": {
+      "file": "fx-tornado-fast.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        192,
+        192
+      ],
+      "pivot": [
+        96,
+        96
+      ]
+    },
+    "tornado-grab": {
+      "file": "fx-tornado-grab.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        192,
+        192
+      ],
+      "pivot": [
+        96,
+        96
+      ]
+    },
+    "maelstrom": {
+      "file": "fx-maelstrom.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        192,
+        192
+      ],
+      "pivot": [
+        96,
+        96
+      ]
+    },
+    "eye": {
+      "file": "fx-eye.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        192,
+        192
+      ],
+      "pivot": [
+        96,
+        96
+      ]
+    },
+    "crescent": {
+      "file": "fx-crescent.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        192,
+        192
+      ],
+      "pivot": [
+        96,
+        96
+      ]
+    },
+    "arcs": {
+      "file": "fx-arcs.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        192,
+        192
+      ],
+      "pivot": [
+        96,
+        96
+      ]
+    },
+    "wind": {
+      "file": "fx-wind.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        192,
+        192
+      ],
+      "pivot": [
+        96,
+        96
+      ]
+    },
+    "sparks": {
+      "file": "fx-sparks.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        192,
+        192
+      ],
+      "pivot": [
+        96,
+        96
+      ]
+    },
+    "smoke": {
+      "file": "fx-smoke.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        192,
+        192
+      ],
+      "pivot": [
+        96,
+        96
+      ]
+    }
+  }
+}
