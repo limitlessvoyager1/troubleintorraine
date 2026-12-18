@@ -70,6 +70,7 @@ function kestrelAvailable(g,t){
 }
 function kestrelStart(g,t,id){
  const a=t.kestrel,p=g.p,f=g.frame;
+ if(typeof windcutterKestrelBlocked==='function'&&windcutterKestrelBlocked(g,t))return null;
  if(kestrelSignature(id)&&!kestrelAvailable(g,t)||id==='pester'&&(kestrelHeld(g,t)||(a.cooldown.pester??0)>f))return null;
  const m=a.move={id,at:f,aim:kestrelTarget(g),phase:'approach',mash:0,spent:false};t.face=Math.sign(p.x-t.x)||t.face;
  if(id==='wings'){m.third=t.hp<t.max/2;kestrelPhase(g,t,m,'approach');}
@@ -90,7 +91,7 @@ function kestrelPlan(g,t){
 }
 function finishKestrel(g,t,m){
  if(!m)return;const a=t.kestrel;if(kestrelSignature(m.id)){a.signatureEnd=g.frame;a.completed=0;}else a.completed++;
- a.last=m.id;a.move=null;a.phase='cruise';a.ready=g.frame+25;a.lane=-(Math.sign(t.x-g.p.x)||a.lane);
+ a.last=m.id;a.lastOffense=g.frame;a.move=null;a.phase='cruise';a.ready=g.frame+25;a.lane=-(Math.sign(t.x-g.p.x)||a.lane);
  kestrelEvent(g,t,'end',{id:m.id});
 }
 function kestrelEntry(g,t,m){

@@ -95,7 +95,7 @@ class RuinsRun {
    }
    if(area.enemy==='ringo')g.extraJackets=[g.makeYellowJacket(ruinsWorld(590)),g.makeYellowJacket(ruinsWorld(835),1)];
   }
-  g.chargeGesture=null;g.comboLink=null;
+  g.chargeGesture=null;g.comboLink=null;g.p.windMotion=null;
   Object.assign(g.p,{x:ruinsWorld(entryX),y:0,floorY:0,vx:0,vy:0,recoil:0,speed:0,stagger:0,down:0,leap:null,
    move:null,coverFloor:null,face:1,double:false,gust:false,ringoStuck:null,spiritChill:0,spiritFrozen:0,spiritIceCast:null,spiritIceBuild:0,spiritFall:null,spiritResidue:null,ruinsFlinch:null,defeatAt:undefined,defeatForm:undefined,shield:null});
   if(this.mines||this.moonveil||this.frost||this.marsh||this.treetops||this.volcano||this.factory){

@@ -48,7 +48,7 @@ const TREETOPS_AREAS=[
  {name:'Lantern Village',plate:7,kestrel:660,kestrelPair:915,trunks:[228,982],winds:[[0,77],[-1,165],[0,90],[1,138]],
   ...paintedCanopy(344,[['deck',[0,344],[800,344]]])
  },
- {name:'Windswept Summit',plate:4,kestrel:690,kestrelPair:1047,trunks:[26,276,589,879,1102],winds:[[0,135],[-1,140],[0,130],[1,160],[0,126],[1,125],[0,130],[-1,155]],stone:[
+ {name:'Windswept Summit',plate:4,kestrel:690,kestrelPair:1047,windcutter:915,trunks:[26,276,589,879,1102],winds:[[0,135],[-1,140],[0,130],[1,160],[0,126],[1,125],[0,130],[-1,155]],stone:[
   canopyLedge(0,155,0,26),canopyLedge(213,302,45,276),
   canopyLedge(272,419,102,276,'deck'),canopyLedge(477,622,150,589),
   canopyLedge(588,735,207,589,'deck'),canopyLedge(798,908,256,879),
@@ -101,6 +101,7 @@ class TreetopsRun extends RuinsRun {
    g.d.y+=this.kestrelPlatformFloor(g.d.x,g.d.y);
    if(this.areaInfo.kestrelPair!==undefined){const e=makeTreetopsKestrel(g,ruinsWorld(this.areaInfo.kestrelPair));e.y+=this.kestrelPlatformFloor(e.x,e.y);g.extraJackets.push(e);}
   }
+  if(this.areaInfo.windcutter!==undefined){const e=makeWindcutter(g,ruinsWorld(this.areaInfo.windcutter));e.y+=this.kestrelPlatformFloor(e.x,e.y);g.extraJackets.push(e);}
   this.terrorEnemies=index===2&&factions?[makeTerrorDactyl(g,this)]:[];
  }
  ledgeTop(surface,x){
@@ -341,10 +342,10 @@ function paintTreetopsHUD(c,g){
  text(c,r.done?'Treetops cleared':r.areaInfo.name,W/2,70,22,'#fff5e1','center',true);
  round(c,868,28,229,38,8,'#19302be8');
  text(c,windLabel,982,52,14,wind?'#f8d48a':'#d9edc9','center',true);
- const target=g.d.kestrel&&g.d.hp>0?g.d:r.terrorEnemies.find(enemy=>enemy.hp>0);
+ const target=g.d.kestrel&&g.d.hp>0?g.d:g.extraJackets.find(enemy=>enemy.windcutter&&enemy.hp>0)??r.terrorEnemies.find(enemy=>enemy.hp>0);
  if(target){
   round(c,W/2-139,92,278,31,7,'#182e2ae8');
-  text(c,target.kestrel?kestrelName(target):target.kind,W/2,106,12,'#f5ead6','center',true);
+  text(c,target.windcutter?'Windcutter':target.kestrel?kestrelName(target):target.kind,W/2,106,12,'#f5ead6','center',true);
   round(c,W/2-121,113,242,4,2,'#514640');
   round(c,W/2-121,113,242*target.hp/target.max,4,2,'#e8a67b');
  }

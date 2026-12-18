@@ -7836,3 +7836,78 @@ test('Factions enemies sit out the story levels, and Treetops and the Ruins get 
  snakes.ruins.enter(snakes,1);
  assert(snakes.ruins.snakes.length>0,'venom snakes in the Overgrown Ruins');
 });
+
+test('Windcutter consumes wind and rests below twenty for 120 frames',()=>{
+ const {updateWindcutter}=vm.runInNewContext('({updateWindcutter})',context);
+ const g=new Glade({start:'arena',practiceEnemy:'windcutter',ai:'live'}),e=g.d,a=e.windcutter;
+ a.wind=10;updateWindcutter(g,e);assert.equal(a.phase,'rest');const at=a.at;
+ g.frame=at+119;updateWindcutter(g,e);assert.equal(a.phase,'rest');assert(a.wind<100);
+ g.frame=at+120;updateWindcutter(g,e);assert.equal(a.wind,100);assert.equal(a.phase,'hover');
+});
+test('Windcutter Earth damage is double, heavy hits ground it, grounded damage is 1.5x',()=>{
+ const {windcutterGrounded}=vm.runInNewContext('({windcutterGrounded})',context);
+ const g=new Glade({start:'arena',practiceEnemy:'windcutter',ai:'idle'}),e=g.d;
+ g.applyDamage(e,5,0,1,'Earth test',0,'earth',0,{earthMove:true});assert.equal(e.hp,42);assert.equal(e.windcutter.phase,'crash');
+ assert(windcutterGrounded(g,e));assert.equal(e.windcutter.groundUntil,g.frame+180);
+ g.applyDamage(e,4,0,1,'Normal test',0,'normal');assert.equal(e.hp,36);
+ const m=new Glade({start:'arena',practiceEnemy:'windcutter',ai:'idle'});m.applyDamage(m.d,5,0,1,'Powered arrow',0,'normal',0,{charged:true});assert(windcutterGrounded(m,m.d));
+ const storm=new Glade({start:'arena',practiceEnemy:'windcutter',ai:'idle'});storm.applyDamage(storm.d,10,0,1,'Lightning',0,'lightning');assert.equal(storm.d.hp,47);assert.equal(storm.d.windcutter.charge,true);
+});
+test('Windcutter timed dodge rides a blast forward by 250 pixels without damage',()=>{
+ const {windcutterTickProjectiles,windcutterTickMotion}=vm.runInNewContext('({windcutterTickProjectiles,windcutterTickMotion})',context);
+ const g=new Glade({start:'arena',practiceEnemy:'windcutter',ai:'idle'}),e=g.d,p=g.p;Object.assign(p,{x:1600,y:0,face:1});
+ e.windcutter.projectiles=[{id:'blast',x:p.x+40,y:60,dir:-1,vx:-12,vy:0,age:0,life:100,hit:0}];g.windcutterDodgeAge=()=>3;
+ windcutterTickProjectiles(g,e);assert.equal(p.windMotion.kind,'ride');assert.equal(p.hp,100);
+ for(let i=0;i<20;i++){g.frame++;windcutterTickMotion(g);}
+ assert.equal(Math.round(p.x),1850);assert.equal(p.windMotion,null);
+});
+test('Windcutter sword contact cuts a crescent and Ice freezes a crescent',()=>{
+ const {windcutterTickProjectiles}=vm.runInNewContext('({windcutterTickProjectiles})',context);
+ for(const form of ['normal','ice']){
+  const g=new Glade({start:'arena',practiceEnemy:'windcutter',ai:'idle',gem:form}),e=g.d,p=g.p;Object.assign(p,{x:1600,y:0,face:1});
+  e.windcutter.projectiles=[{id:'crescent',x:p.x+78,y:80,dir:-1,vx:-8,vy:0,age:0,life:100,radius:35,damage:12}];g.windcutterSword=()=>true;
+  windcutterTickProjectiles(g,e);
+  if(form==='ice')assert.equal(e.windcutter.projectiles[0].id,'frozen');
+  else {assert.equal(e.windcutter.projectiles.length,0);assert(e.windcutter.events.some(v=>v.name==='split-crescent'));}
+  assert.equal(p.hp,100);
+ }
+});
+test('Windcutter refuses a blast by a gap or during a Kestrel warning',()=>{
+ const {windcutterStart,windcutterGapSafe}=vm.runInNewContext('({windcutterStart,windcutterGapSafe})',context);
+ const g=new Glade({start:'treetops',treetopsArea:6,ai:'idle'}),e=g.enemies().find(x=>x.windcutter),bird=g.d;
+ g.p.x=1120+125;g.p.y=0;g.p.face=-1;e.x=1120+65;
+ assert(!windcutterGapSafe(g,e));assert.equal(windcutterStart(g,e,'blast'),null);
+ g.p.x=1120+40;e.x=1120+600;g.p.face=1;bird.kestrel.move={id:'flyby',phase:'warning'};bird.kestrel.phase='warning';
+ assert.equal(windcutterStart(g,e,'crescent'),null);
+ assert.equal(g.enemies().filter(x=>x.windcutter).length,1);
+});
+test('Windcutter blast reflects Fire and deflects regular arrows, but powered arrows pass',()=>{
+ const {windcutterProjectile}=vm.runInNewContext('({windcutterProjectile})',context);
+ const g=new Glade({start:'arena',practiceEnemy:'windcutter',ai:'idle'}),e=g.d;
+ e.windcutter.projectiles=[{id:'blast',x:1600,y:65,dir:-1,vx:-12,age:1,life:100}];
+ const regular={x:1565,y:65,dir:1,speed:720,form:'normal',name:'Arrow',charged:false,life:45};
+ assert(windcutterProjectile(g,regular));assert.equal(regular.life,0);
+ const powered={...regular,charged:true,life:45};assert.equal(windcutterProjectile(g,powered),false);assert.equal(powered.life,45);
+ const fire={...regular,charged:false,form:'fire',damage:10,life:45};assert(windcutterProjectile(g,fire));
+ assert(e.windcutter.projectiles.some(q=>q.id==='reflected'&&q.damage===10));
+});
+test('Windcutter charged crescent uses 1.5x damage and consumes its charge; double costs forty wind',()=>{
+ const {windcutterStart,windcutterSpawn}=vm.runInNewContext('({windcutterStart,windcutterSpawn})',context);
+ const g=new Glade({start:'arena',practiceEnemy:'windcutter',ai:'idle'}),e=g.d,a=e.windcutter;a.charge=true;
+ const m=windcutterStart(g,e,'crescent');assert(m.double);assert.equal(a.wind,60);
+ const q=windcutterSpawn(g,e,m,'crescent');assert.equal(q.damage,18);assert.equal(q.radius,70);assert.equal(a.charge,false);
+ const q2=windcutterSpawn(g,e,m,'crescent');assert.equal(q2.damage,12);
+});
+test('Duskrise Skygate Road spawns one Windcutter with the shared AI adapter',()=>{
+ const {DuskriseCliffs,makeDuskriseRamEncounter}=vm.runInNewContext('({DuskriseCliffs,makeDuskriseRamEncounter})',context);
+ const g=new DuskriseCliffs(makeDuskriseRamEncounter,5);const birds=g.pack.filter(e=>e.actor.windcutter);
+ assert.equal(birds.length,1);for(let f=0;f<80;f++)g.tick(1/60,{});
+ assert(birds[0].engine.frame>0);
+});
+test('Windcutter crescent counter works with an actual Normal combo press at game speed',()=>{
+ const {windcutterSpawn}=vm.runInNewContext('({windcutterSpawn})',context);
+ const g=new Glade({start:'arena',practiceEnemy:'windcutter',ai:'idle',gem:'normal'}),e=g.d;
+ Object.assign(g.p,{x:1530,y:0,face:1});Object.assign(e,{x:1740,y:72,face:-1});windcutterSpawn(g,e,{dir:-1},'crescent');
+ g.actionInput('attack',true);g.actionInput('attack',false);ticks(g,35);
+ assert.equal(g.p.hp,100);assert(e.windcutter.events.some(v=>v.name==='split-crescent'));
+});
