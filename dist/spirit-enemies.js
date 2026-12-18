@@ -480,10 +480,13 @@ function setupRuinsSpirits(g,r,index){
   for(const [i,type] of types.entries())if(SPIRIT_VARIANTS[type])r.spirits.push(makeSpirit(g,type,W+486+i*132,53+i%2*72));
   return;
  }
- if(index===5)r.lanterns=[spiritLantern(g,'fire',817,0)];
- if(index===7)r.lanterns=[spiritLantern(g,'fire',631,-52),spiritLantern(g,'earth',813,-52,140)];
- if(index===9)r.lanterns=[spiritLantern(g,'ice',664,-138),spiritLantern(g,'storm',966,-137,180)];
- if(index===11)r.lanterns=[spiritLantern(g,'hollow',889,0,230)];
+ // Story runs draw each elemental lantern's spirit at random; the hollow lantern stays hollow.
+ const pick=type=>g.options.spiritMix==='random'&&type!=='hollow'?['fire','ice','storm','earth'][Math.floor(Math.random()*4)]:type;
+ const lantern=(type,...rest)=>spiritLantern(g,pick(type),...rest);
+ if(index===5)r.lanterns=[lantern('fire',817,0)];
+ if(index===7)r.lanterns=[lantern('fire',631,-52),lantern('earth',813,-52,140)];
+ if(index===9)r.lanterns=[lantern('ice',664,-138),lantern('storm',966,-137,180)];
+ if(index===11)r.lanterns=[lantern('hollow',889,0,230)];
 }
 function spiritDifficultyText(g){
  const r=g.ruins;

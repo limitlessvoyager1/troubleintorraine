@@ -5242,7 +5242,10 @@ test('Developer Level selector switches areas and preserves the Glade start and 
  assert.equal(g.corruptedGlade,true);
  assert.equal(element('#developer-level').value,'corrupted-glade');
  assert.equal(element('#glade-start').disabled,true);
- assert.ok(g.t.max<420);
+ // The Glade Troll is a Factions enemy now, so the page leaves it out; the rest are weakened.
+ assert.equal(g.t.hp,0);
+ const living=g.enemies().filter(actor=>actor.hp>0);
+ assert.ok(living.length>0&&living.every(actor=>actor.corruptedGlade));
  choose('#developer-level','glade');
  assert.equal(g.corruptedGlade,false);
 });
@@ -7807,4 +7810,33 @@ test('The current jump atlas stays selected during the double jump spin and desc
    }
   }finally{art[form]=saved;}
  }
+});
+
+test('Factions enemies sit out the story levels, and Treetops and the Ruins get their new enemies',()=>{
+ const glade=new Glade({start:'entry',ai:'idle',factions:false});
+ assert(glade.factionsHeld());assert.equal(glade.t.hp,0);assert.equal(glade.d.hp,0);
+ assert(!glade.enemies().some(actor=>actor===glade.t||actor===glade.d));
+ assert(glade.enemies().some(actor=>actor.hp>0),'the glade keeps its insects');
+ const practice=new Glade({start:'arena',ai:'idle'});
+ assert(!practice.factionsHeld()&&practice.enemies().includes(practice.t)&&practice.enemies().includes(practice.d),'tests and ?factions=1 still get them');
+ const crown=new Glade({start:'treetops',treetopsArea:2,ai:'idle',factions:false});
+ assert.equal(crown.ruins.terrorEnemies.length,0);
+ assert.equal(crown.d.kestrel.variant,'treetops');
+ assert.equal(vm.runInNewContext('kestrelName',context)(crown.d),'Treetops Kestrel');
+ for(const area of [0,3]){
+  const treetops=new Glade({start:'treetops',treetopsArea:area,ai:'idle',factions:false});
+  assert.equal(treetops.d.kestrel.variant,'treetops');
+ }
+ const seen=new Set();
+ for(let i=0;i<40;i++){
+  const ruins=new Glade({start:'ruins',ai:'idle',factions:false,spiritMix:'random'});
+  ruins.ruins.enter(ruins,7);
+  for(const lantern of ruins.ruins.lanterns)seen.add(lantern.type);
+  ruins.ruins.enter(ruins,11);
+  assert.equal(ruins.ruins.lanterns[0].type,'hollow');
+ }
+ assert(['fire','ice','storm','earth'].every(type=>seen.has(type)),'lanterns draw a mix of elements');
+ const snakes=new Glade({start:'ruins',ai:'idle'});
+ snakes.ruins.enter(snakes,1);
+ assert(snakes.ruins.snakes.length>0,'venom snakes in the Overgrown Ruins');
 });

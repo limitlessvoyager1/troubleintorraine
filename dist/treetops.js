@@ -56,6 +56,8 @@ const TREETOPS_AREAS=[
  ]}
 ].map((area,index)=>({...area,screen:index+1,exit:Infinity}));
 
+const TREETOPS_CROWN_KESTREL=760;
+
 const TREETOPS_ART=Object.fromEntries([
  ...TREETOPS_AREAS.map((a,i)=>[i,'treetops-sky-'+(a.plate??i+1)]),
  ['trunk','treetops-trunk'],['branch','treetops-branch']
@@ -91,12 +93,14 @@ class TreetopsRun extends RuinsRun {
   const height=this.ledgeTop(surface,entryX);
   g.p.y=g.p.floorY=this.entry.y=this.safe.y=height;
   g.p.terrorHurt=null;
-  const {kestrel}=this.areaInfo;
+  const factions=g.options.factions!==false;
+  // Crown Crossing gets a Treetops Kestrel while the Terror-dactyl waits in the Factions category.
+  const kestrel=this.areaInfo.kestrel??(index===2&&!factions?TREETOPS_CROWN_KESTREL:undefined);
   if(kestrel!==undefined){
-   g.d=makeKestrel(g,ruinsWorld(kestrel));
+   g.d=makeTreetopsKestrel(g,ruinsWorld(kestrel));
    g.d.y+=this.kestrelPlatformFloor(g.d.x,g.d.y);
   }
-  this.terrorEnemies=index===2?[makeTerrorDactyl(g,this)]:[];
+  this.terrorEnemies=index===2&&factions?[makeTerrorDactyl(g,this)]:[];
  }
  ledgeTop(surface,x){
   const points=surface.profile;
@@ -339,7 +343,7 @@ function paintTreetopsHUD(c,g){
  const target=g.d.kestrel&&g.d.hp>0?g.d:r.terrorEnemies.find(enemy=>enemy.hp>0);
  if(target){
   round(c,W/2-139,92,278,31,7,'#182e2ae8');
-  text(c,target.kestrel?'Duskrise Kestrel':target.kind,W/2,106,12,'#f5ead6','center',true);
+  text(c,target.kestrel?kestrelName(target):target.kind,W/2,106,12,'#f5ead6','center',true);
   round(c,W/2-121,113,242,4,2,'#514640');
   round(c,W/2-121,113,242*target.hp/target.max,4,2,'#e8a67b');
  }

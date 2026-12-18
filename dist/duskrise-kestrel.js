@@ -7,6 +7,12 @@ function makeKestrel(g,x){
   weaknesses:['fire','earth'],resistances:['storm','wind','lightning'],
   kestrel:{ready:g.frame+48,cooldown:{},gusts:[],burnUntil:0,weightUntil:0,lane:1,phase:'cruise'}};
 }
+// Treetops Kestrel: the canopy version of the Duskrise Kestrel. Same moves for now, its own
+// name and a leaf-green tint until it gets drawings of its own (see tools/enemy-roster.json).
+function makeTreetopsKestrel(g,x){
+ const t=makeKestrel(g,x);t.kestrel.variant='treetops';return t;
+}
+const kestrelName=t=>t.kestrel?.variant==='treetops'?'Treetops Kestrel':'Duskrise Kestrel';
 const kestrelHidden=t=>Boolean(t.kestrel?.phase==='offscreen');
 function kestrelHurt(g,t,element,damage){
  if(!t.kestrel||!damage||!t.hp)return;
@@ -214,7 +220,8 @@ function paintKestrel(c,g,t,offset,scale=1){
  const x=t.x-offset,y=FLOOR-t.y;
  c.save();c.translate(x,y);c.scale(t.face>0?-1:1,1);
  if(!t.hp){c.rotate(.45);c.globalAlpha=clamp(1-(f-(t.defeatAt??f))/50,0,1);}
- if(t.flash>f&&f%3)c.filter='brightness(1.25)';
+ const tint=a.variant==='treetops'?'hue-rotate(58deg) saturate(1.15)':'';
+ c.filter=t.flash>f&&f%3?(tint+' brightness(1.25)').trim():tint||'none';
  c.drawImage(image,-width*.48,-height,width,height);c.restore();
  if(burning){
   for(let i=0;i<8;i++){
