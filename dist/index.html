@@ -79,7 +79,7 @@ summary{cursor:pointer;color:var(--light)}
  <fieldset>
   <legend>Starting setup</legend>
   <div class="grid">
-   <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="corrupted-glade">Corrupted Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option><option value="jungle">Stormwild Jungle</option><option value="moonveil">Moonveil River</option><option value="mines">Abandoned Mines</option><option value="treetops">Treetops</option><option value="altairis">Treetops — Altairis boss</option><option value="duskrise">Duskrise Cliffs</option><option value="volcano">Volcano</option><option value="frost">Frostspire Mountain</option><option value="eliminator">Eliminator — review encounter</option><option value="eliminator-final">Eliminator — final form review</option><option value="factory">Factory</option><option value="underwater">Underwater Test Pool</option></select></label>
+   <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="corrupted-glade">Corrupted Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option><option value="jungle">Stormwild Jungle</option><option value="moonveil">Moonveil River</option><option value="mines">Abandoned Mines</option><option value="treetops">Treetops</option><option value="altairis">Treetops — Altairis boss</option><option value="duskrise">Duskrise Cliffs</option><option value="volcano">Volcano</option><option value="frost">Frostspire Mountain</option><option value="eliminator">Eliminator — review encounter</option><option value="eliminator-final">Eliminator — final form review</option><option value="factory">Factory</option><option value="aqualis">Aqualis — underwater city</option><option value="underwater">Underwater Test Pool</option></select></label>
    <label class="control">Starting gem<select data-setting="gem"><option value="normal">Regular</option><option value="fire">Fire</option><option value="ice">Ice</option><option value="storm">Storm</option><option value="magnetic">Magnetic</option><option value="earth">Earth</option></select></label>
    <label class="control">Gem duration<select data-setting="gemTime"><option value="standard">Standard</option><option value="unlimited">Unlimited</option></select></label>
    <label class="control">Starting screen<select id="glade-start" data-setting="start"><option value="entry">Woodland Entrance</option><option value="arena">Streamside Clearing</option><option value="lake">Sunmirror Lake</option><option value="lake-dive">Sunmirror Lake — Underwater</option><option value="falls">Sunveil Falls</option></select></label>
@@ -89,6 +89,7 @@ summary{cursor:pointer;color:var(--light)}
    <label class="control">Jungle checkpoint<select id="jungle-checkpoint" data-setting="jungleArea" disabled></select></label>
    <label class="control">Moonveil checkpoint<select id="moonveil-checkpoint" data-setting="moonveilArea" disabled></select></label>
    <label class="control">Mines checkpoint<select id="mines-checkpoint" data-setting="minesArea" disabled></select></label>
+   <label class="control">Aqualis checkpoint<select id="city-checkpoint" data-setting="cityArea" disabled></select></label>
    <label class="control">Altairis checkpoint<select id="altairis-checkpoint" data-setting="altairisCheckpoint" disabled><option value="0">Summit Arena</option><option value="1">Into the Storm</option><option value="2">Above the Clouds</option></select></label>
    <label class="control">Treetops checkpoint<select id="treetops-checkpoint" data-setting="treetopsArea" disabled></select></label>
    <label class="control" id="cliff-checkpoint-control" hidden>Cliffs checkpoint<select id="cliff-checkpoint" data-setting="cliffArea" disabled></select></label>
@@ -174,6 +175,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="crimson-piranha.js"></script>
 <script src="lionfish.js"></script>
 <script src="sunmirror-lake.js"></script>
+<script src="aqualis-city.js"></script>
 <script src="moonveil-shade.js"></script>
 <script src="moonveil-river.js"></script>
 <script src="abandoned-mines.js"></script>
@@ -1915,6 +1917,7 @@ class Glade{
   if(place==='frost')this.ruins=new FrostRun(this,true);
   if(place==='factory')this.ruins=new FactoryRun(this,true);
   if(place==='underwater')this.underwaterTest=new UnderwaterPool(this);
+  if(place==='aqualis')this.underwaterTest=new AqualisRun(this,{checkpoint:this.options.cityArea||0});
   if(place==='lake-dive')this.underwaterTest=new SunmirrorDive(this,{left:LAKE.marker,right:LAKE.right,checkpoint:this.options.lakeDiveArea||0});
   eliminatorInit(this);
  }
@@ -2777,6 +2780,7 @@ class Glade{
  }
  moths(){return [this.d,...this.extraMoths].filter(actor=>actor.moth);}
  encounterEnemies(){
+  if(this.underwaterTest?.isAqualis||this.cityLand)return [];
   return [this.t,this.d,...this.extraMoths,...this.extraGuards,...this.extraBeetles,...this.extraJackets,...(this.extraFrostWolverines??[]),...(this.extraFrostBears??[])]
    .filter(actor=>this.ruins?!actor.ruinsHidden:this.hasEnemy(actor.kind)&&!(this.factionsHeld()&&(actor===this.t||actor===this.d))).concat(this.ruins?.spirits??[],this.ruins?.guardians.filter(e=>!e.guardian.decoy)??[],this.ruins?.snakes??[],this.ruins?.colossi??[],this.ruins?.plants??[],this.ruins?.terrorEnemies??[],this.ruins?.optiEyes??[],this.ruins?.mineEnemies??[],this.eliminator?.actor?[this.eliminator.actor]:[]);
  }
@@ -17920,6 +17924,7 @@ function renderEnemyBehindHero(enemy,hero,heroInFront){
   Boolean(enemy.guardian)&&Math.abs(enemy.x-hero.x)<148&&Math.abs(enemy.y-hero.y)<168;
 }
 function paint(c,g,settings={}){
+ if(g.underwaterTest?.isAqualis&&!g.underwaterTest.wet&&g.underwaterTest.pose.name!=='exit'){paintAqualisDry(c,g,paintHero,effects);return;}
  if(g.underwaterTest){paintUnderwater(c,g,art);return;}
  if(g.ruins?.jungle&&g.ruins.mud){c.save();paintRidgeEscape(c,g);c.restore();return;}
  const sanctuary=g.ruins?.sanctuary;
@@ -18700,7 +18705,7 @@ class DoubleTapRun{
 const $=q=>document.querySelector(q);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 const panel=$('#developer'),panelButton=$('#panel-button');
-const initial={altairisCheckpoint:0,minesArea:0,moonveilArea:0,frostArea:0,jungleArea:0,factoryArea:0,volcanoArea:0,treetopsArea:0,marshArea:0,marshDifficulty:'normal',marshDebug:false,snakeDifficulty:'normal',snakeDebug:false,guardianPractice:'story',guardianDifficulty:'normal',guardianDebug:false,spiritPractice:'story',spiritDifficulty:'normal',spiritDebug:false,gem:'normal',gemTime:'standard',start:'entry',heroHP:false,trollHP:false,practiceEnemy:'both',ai:'live',boxes:false};
+const initial={cityArea:0,altairisCheckpoint:0,minesArea:0,moonveilArea:0,frostArea:0,jungleArea:0,factoryArea:0,volcanoArea:0,treetopsArea:0,marshArea:0,marshDifficulty:'normal',marshDebug:false,snakeDifficulty:'normal',snakeDebug:false,guardianPractice:'story',guardianDifficulty:'normal',guardianDebug:false,spiritPractice:'story',spiritDifficulty:'normal',spiritDebug:false,gem:'normal',gemTime:'standard',start:'entry',heroHP:false,trollHP:false,practiceEnemy:'both',ai:'live',boxes:false};
 function restore(){
  try{const values=JSON.parse(localStorage.getItem('torraine-sunny-glade-settings')??'{}');return {...initial,...values};}
  catch{return {...initial};}
@@ -18709,7 +18714,7 @@ const prefs=restore();
 if(!GEM[prefs.gem])prefs.gem='normal';
 if(!['standard','unlimited'].includes(prefs.gemTime))prefs.gemTime='standard';
 const gladeStarts=['entry','arena','lake','lake-dive','falls'],ruinsStarts=['ruins-test','ruins'];
-if(![...gladeStarts,...ruinsStarts,'marsh','treetops','altairis','volcano','frost','factory','jungle','moonveil','mines','corrupted-glade'].includes(prefs.start))prefs.start='entry';
+if(![...gladeStarts,...ruinsStarts,'marsh','treetops','altairis','volcano','frost','factory','jungle','moonveil','mines','aqualis','corrupted-glade'].includes(prefs.start))prefs.start='entry';
 prefs.gladeStart=gladeStarts.includes(prefs.start)?prefs.start:
  gladeStarts.includes(prefs.gladeStart)?prefs.gladeStart:'entry';
 prefs.ruinsMode=ruinsStarts.includes(prefs.start)?prefs.start:
@@ -18720,6 +18725,7 @@ if(levelLink==='glade')prefs.start=prefs.gladeStart;
 if(gladeStarts.includes(levelLink))prefs.start=prefs.gladeStart=levelLink;
 if(levelLink==='corrupted-glade')prefs.start='corrupted-glade';
 if(levelLink==='underwater')prefs.start='underwater';
+if(levelLink==='aqualis'){prefs.start='aqualis';prefs.cityArea=clamp((Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,AQUALIS_SECTIONS.length-1);}
 if(levelLink==='lake-dive')prefs.lakeDiveArea=clamp((Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,2);
 if(ruinsStarts.includes(levelLink))prefs.start=prefs.ruinsMode=levelLink;
 if(['marsh','treetops','altairis','volcano','frost','factory','jungle','moonveil','mines'].includes(levelLink))prefs.start=levelLink;
@@ -18769,7 +18775,8 @@ if(frostCheckpoint?.append)for(const [i,room] of FROST_ROOMS.entries()){
 }
 const ruinsCheckpoint=$('#ruins-checkpoint'),treetopsCheckpoint=$('#treetops-checkpoint');
 const volcanoCheckpoint=$('#volcano-checkpoint'),factoryCheckpoint=$('#factory-checkpoint');
-const jungleCheckpoint=$('#jungle-checkpoint'),moonveilCheckpoint=$('#moonveil-checkpoint'),minesCheckpoint=$('#mines-checkpoint');
+const jungleCheckpoint=$('#jungle-checkpoint'),moonveilCheckpoint=$('#moonveil-checkpoint'),minesCheckpoint=$('#mines-checkpoint'),cityCheckpoint=$('#city-checkpoint');
+if(cityCheckpoint?.append)for(const [i,a] of AQUALIS_SECTIONS.entries()){const opt=document.createElement('option');opt.value=String(i);opt.textContent=(a.optional?'Optional':i+1)+' · '+a.name;cityCheckpoint.append(opt);}
 if(minesCheckpoint?.append)for(const [i,a] of MINE_SECTIONS.entries()){const opt=document.createElement('option');opt.value=String(i);opt.textContent=(i+1)+' · '+a.name;minesCheckpoint.append(opt);}
 if(moonveilCheckpoint?.append)for(const [i,a] of MOONVEIL_AREAS.entries()){const opt=document.createElement('option');opt.value=String(i);opt.textContent=(i+1)+' · '+a.name;moonveilCheckpoint.append(opt);}
 if(jungleCheckpoint?.append)for(const [index,area] of STORMWILD_AREAS.entries()){
@@ -19064,7 +19071,7 @@ for(const el of panel.querySelectorAll('[data-setting]')){
  else if(value!==undefined)el.value=value;
  el.addEventListener('change',()=>{
   if(key==='level'){
-   if(inCliffs||g.underwaterTest||g.options.eliminatorTest||['underwater','duskrise','eliminator','eliminator-final'].includes(el.value)){
+   if(inCliffs||g.underwaterTest||g.options.eliminatorTest||['aqualis','underwater','duskrise','eliminator','eliminator-final'].includes(el.value)){
     if(inCliffs&&el.value==='duskrise')return;
     const level=el.value==='ruins'?g.options.ruinsMode:el.value;
     location.search=new URLSearchParams({level}).toString();
@@ -19101,7 +19108,7 @@ for(const el of panel.querySelectorAll('[data-setting]')){
   if(key==='spiritPractice'&&el.value!=='story'){
    g.options.guardianPractice='story';const guardian=$('#guardian-practice');if(guardian)guardian.value='story';
   }
-  if(['level','start','ruinsMode','ruinsArea','spiritPractice','guardianPractice','guardianDifficulty','marshArea','marshDifficulty','treetopsArea','altairisCheckpoint','volcanoArea','frostArea','factoryArea','jungleArea','moonveilArea','minesArea'].includes(key)){
+  if(['level','start','ruinsMode','ruinsArea','spiritPractice','guardianPractice','guardianDifficulty','marshArea','marshDifficulty','treetopsArea','altairisCheckpoint','volcanoArea','frostArea','factoryArea','jungleArea','moonveilArea','minesArea','cityArea'].includes(key)){
    pending.length=0;resetTapRuns();g.reset(g.options.start);if(['altairis','treetops'].includes(g.options.start))void loadAltairisAssets();
   }
   if(key==='gemTime'&&g.currentGem()!=='normal')g.activate(g.currentGem());
@@ -19202,7 +19209,7 @@ function pads(time){
  }
  const note=pad?(isDualSense(pad)?'DualSense connected':'Controller connected')+(isPaused()?' · Gameplay paused':''):'Keyboard ready · DualSense optional';
  if(note!==lastPadText){$('#pad-state').textContent=note;lastPadText=note;}
- const levelName=g.ruins?.mines?'Abandoned Mines':g.ruins?.moonveil?'Moonveil River':g.underwaterTest?(g.underwaterTest.isSunmirror?'Sunny Glade · Sunmirror Lake':'Underwater Test Pool'):g.corruptedGlade?'Corrupted Sunny Glade':g.ruins?(g.ruins.frost?'Frostspire Mountain':g.ruins.jungle?'Stormwild Jungle':g.ruins.factory?'Factory':g.ruins.volcano?'Volcano':g.ruins.treetops?'Treetops':g.ruins.marsh?'Mirkmire Marsh':'Overgrown Ruins'):g.room===3?'Sunveil Falls':g.room===LAKE.room?'Sunmirror Lake':'Sunny Glade';
+ const levelName=g.ruins?.mines?'Abandoned Mines':g.ruins?.moonveil?'Moonveil River':g.underwaterTest?(g.underwaterTest.isAqualis?'Aqualis · '+g.underwaterTest.d.name:g.underwaterTest.isSunmirror?'Sunny Glade · Sunmirror Lake':'Underwater Test Pool'):g.corruptedGlade?'Corrupted Sunny Glade':g.ruins?(g.ruins.frost?'Frostspire Mountain':g.ruins.jungle?'Stormwild Jungle':g.ruins.factory?'Factory':g.ruins.volcano?'Volcano':g.ruins.treetops?'Treetops':g.ruins.marsh?'Mirkmire Marsh':'Overgrown Ruins'):g.room===3?'Sunveil Falls':g.room===LAKE.room?'Sunmirror Lake':'Sunny Glade';
  if(levelName!==lastLevelName){
   lastLevelName=levelName;
   const heading=document.querySelector('header h1, h1');if(heading)heading.textContent=levelName;
@@ -19384,12 +19391,13 @@ function refresh(){
 
  const jungle=Boolean(g.ruins?.jungle),moonveil=Boolean(g.ruins?.moonveil),mines=Boolean(g.ruins?.mines);
  if(minesCheckpoint){minesCheckpoint.disabled=!mines;if(mines)minesCheckpoint.value=String(g.ruins.area);}
+ if(cityCheckpoint){cityCheckpoint.disabled=!g.underwaterTest?.isAqualis;if(g.underwaterTest?.isAqualis)cityCheckpoint.value=String(g.underwaterTest.area);}
  if(moonveilCheckpoint){moonveilCheckpoint.disabled=!moonveil;if(moonveil)moonveilCheckpoint.value=String(g.ruins.area);}
  const marsh=Boolean(g.ruins?.marsh&&!jungle);
  if(jungleCheckpoint){jungleCheckpoint.disabled=!jungle;if(jungle)jungleCheckpoint.value=String(g.ruins.area);}
  if(factoryCheckpoint){factoryCheckpoint.disabled=!factory;if(factory)factoryCheckpoint.value=String(g.ruins.area);}
  if(volcanoCheckpoint){volcanoCheckpoint.disabled=!volcano;if(volcano)volcanoCheckpoint.value=String(g.ruins.area);}
- if(developerLevel)developerLevel.value=g.options.eliminatorTest?(g.options.eliminatorEncounter===5?'eliminator-final':'eliminator'):altairis?'altairis':mines?'mines':moonveil?'moonveil':g.underwaterTest?(g.underwaterTest.isSunmirror?'glade':'underwater'):g.corruptedGlade?'corrupted-glade':frost?'frost':jungle?'jungle':factory?'factory':volcano?'volcano':treetops?'treetops':marsh?'marsh':inRuins?'ruins':'glade';
+ if(developerLevel)developerLevel.value=g.options.eliminatorTest?(g.options.eliminatorEncounter===5?'eliminator-final':'eliminator'):altairis?'altairis':mines?'mines':moonveil?'moonveil':g.underwaterTest?(g.underwaterTest.isAqualis?'aqualis':g.underwaterTest.isSunmirror?'glade':'underwater'):g.corruptedGlade?'corrupted-glade':frost?'frost':jungle?'jungle':factory?'factory':volcano?'volcano':treetops?'treetops':marsh?'marsh':inRuins?'ruins':'glade';
  if(treetopsCheckpoint){treetopsCheckpoint.disabled=!treetops;if(treetops)treetopsCheckpoint.value=String(g.ruins.area);}
  const marshCheckpoint=$('#marsh-checkpoint'),marshDifficulty=$('#marsh-difficulty');
  if(marshCheckpoint){marshCheckpoint.disabled=!marsh;if(marsh)marshCheckpoint.value=String(g.ruins.area);}
@@ -19578,8 +19586,9 @@ async function loadSprites(){
   ...critical.map(([form,key])=>loadSprite(form,key)),
   loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadMoonSpiritManifests(),loadMineManifests(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),loadEliminatorManifests(),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
  ]);
- if(prefs.start==='moonveil'||prefs.start==='mines'||prefs.start==='altairis')await loadReinaStage1();else void loadReinaStage1();
- if(prefs.start==='lake-dive'||prefs.start==='moonveil'||prefs.start==='mines')await Promise.all([loadUnderwaterArt(),loadSunmirrorArt()]);else {void loadUnderwaterArt();void loadSunmirrorArt();}
+ if(prefs.start==='moonveil'||prefs.start==='mines'||prefs.start==='altairis'||prefs.start==='aqualis')await loadReinaStage1();else void loadReinaStage1();
+ if(prefs.start==='aqualis')await Promise.all([loadUnderwaterArt(),loadAqualisArt()]);
+ else if(prefs.start==='lake-dive'||prefs.start==='moonveil'||prefs.start==='mines')await Promise.all([loadUnderwaterArt(),loadSunmirrorArt()]);else {void loadUnderwaterArt();void loadSunmirrorArt();}
 }
 async function warmSprites(){
  const queue=Object.entries(ASSETS).filter(([form])=>form!=='eliminator').flatMap(([form,entries])=>Object.keys(entries).map(key=>[form,key]));
