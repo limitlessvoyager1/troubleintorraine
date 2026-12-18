@@ -35,7 +35,8 @@ async function loadMoonSpiritManifests(){
  }));
 }
 function moonSpiritFrame(g,s){
- if(!g.ruins?.moonveil)return null;
+ // Frostspire's ice spirits reuse these full animation atlases rather than the single legacy drawing.
+ if(!g.ruins?.moonveil&&!g.ruins?.frost)return null;
  const manifest=MOON_SPIRIT_MANIFESTS[s.type];if(!manifest)return null;
  const m=s.move,f=g.frame;
  const name=s.death?'defeat':s.stun>f?'hurt':m&&['lob','slap','drain','possess'].includes(m.id)?'attack':'idle';

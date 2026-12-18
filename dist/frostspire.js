@@ -7,12 +7,12 @@ const FROST_ROOMS=[
  ['Amethyst Hollow',113,0,{gate:648,to:15}],
  ['Windrope Gorge',81,4,{wolverines:[470,820],steps:[340,690]}],
  ['Silverpine Woods',132,5,{rams:[594],wolverines:[912]}],
- ['Razorback Ridge',164,6,{steps:[364,622]}],
+ ['Razorback Ridge',164,6,{steps:[364,622],spirits:[520]}],
  ['The Blue Vault',67,0,{cache:573}],
- ['Bellwatch',87,7,{rams:[680,937]}],
+ ['Bellwatch',87,7,{rams:[680,937],spirits:[420]}],
  ['The Howling Teeth',157,8,{bear:565,rams:[893]}],
  ['Cathedral of Ice',134,0,{gate:631,to:16}],
- ['The Fallen Warden',72,9,{steps:[370,716]}],
+ ['The Fallen Warden',72,9,{steps:[370,716],spirits:[540,880]}],
  ['Whiteout Ascent',153,10,{bear:634,wolverines:[917,1000]}],
  ['Temple of the First Frost',0,11,{boss:true}],
  ['Jadefall Grotto',54,0,{secret:true,to:7}],
@@ -55,6 +55,9 @@ class FrostRun extends RuinsRun{
   this.footprints=[];this.board=null;
   g.p.floorY=g.p.y=this.h(82);this.entry.y=this.safe.y=g.p.y;
   g.extraFrostWolverines=[];g.extraFrostBears=[];
+  // Ice spirits haunt the high passes (Razorback Ridge, Bellwatch, The Fallen Warden), hovering above the snow.
+  this.shots=[];this.bolts=[];this.patches=[];this.energyOrbs=[];this.lanterns=[];this.possession=null;this.possessReady=0;
+  this.spirits=(a.spirits||[]).map(x=>makeSpirit(g,'ice',ruinsWorld(x),this.h(x)+45));
   const roomEnemies=[];
   for(const x of a.rams||[]){const e=makeMountainRam(g,ruinsWorld(x));e.floorY=e.y=this.h(x);roomEnemies.push(e);}
   for(const x of a.wolverines||[]){const e=makeFrostWolverine(g,ruinsWorld(x),(a.burrowed||[]).includes(x));e.floorY=e.y=this.h(x);roomEnemies.push(e);}

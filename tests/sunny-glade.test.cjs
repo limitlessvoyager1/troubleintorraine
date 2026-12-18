@@ -7923,3 +7923,14 @@ test('Wingcutter combat atlas uses approved emerald concept with twelve drawings
  }
  assert(m.projectiles.wingtip); assert(html.includes('>Wingcutter</option>'));
 });
+
+test('Frostspire high passes have ice spirits that act and can be fought',()=>{
+ const g=new Glade({start:'frost',frostArea:7,ai:'live'});
+ assert.equal(g.ruins.areaInfo.name,'Razorback Ridge');
+ assert.equal(g.ruins.spirits.length,1);assert.equal(g.ruins.spirits[0].spirit.spec.name,'Ice Spirit');
+ assert(g.enemies().includes(g.ruins.spirits[0]));
+ const hp=g.ruins.spirits[0].hp;for(let i=0;i<240;i++)g.tick();
+ assert(g.ruins.spirits[0].spirit.state,'the spirit AI runs in Frostspire');
+ g.ruins.enter(g,12);assert.equal(g.ruins.areaInfo.name,'The Fallen Warden');assert.equal(g.ruins.spirits.length,2);
+ g.ruins.enter(g,1);assert.equal(g.ruins.spirits.length,0);
+});

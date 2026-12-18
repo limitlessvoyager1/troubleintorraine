@@ -9830,6 +9830,11 @@ class Glade{
   }
   this.projectiles=this.projectiles.filter(q=>q.life>0&&(q.style==='tornado'||q.kurogane&&q.actor||q.x>=0&&q.x<=WORLD&&q.y>=(this.ruins?-240:0)&&(this.ruins?.altairisRun?q.y<this.p.y+H+300:q.y<H+80)));
   this.updateRingoSap();
+  if(this.ruins?.frost&&this.ruins.spirits?.length){
+   const ready=!this.ruins.respawn&&this.ruins.protected<=this.frame;
+   if(ready)for(const e of this.ruins.spirits)updateSpirit(this,e);
+   updateSpiritProjectiles(this);
+  }
   if(this.ruins&&!this.ruins.mines&&!this.ruins.frost&&!this.ruins.treetops&&!this.ruins.factory){
    const ready=!this.ruins.respawn&&this.ruins.protected<=this.frame;
    if(!this.ruins.marsh){
@@ -17867,7 +17872,7 @@ function paint(c,g,settings={}){
   moonPaintBackdrop(c,g);paintSpiritFX(c,g,offset,false);
  }else if(g.ruins?.jungle){
   paintJungle(c,g);
- }else if(g.ruins?.frost){if(!sanctuary)paintFrost(c,g);
+ }else if(g.ruins?.frost){if(!sanctuary)paintFrost(c,g);if(g.ruins.spirits?.length)paintSpiritFX(c,g,offset,false);
  }else if(g.ruins?.factory){
   paintFactory(c,g);
  }else if(g.ruins?.volcano){
@@ -18008,7 +18013,7 @@ function paint(c,g,settings={}){
  if(g.room===1)for(const enemy of sceneEnemies)if(enemy!==marshHold?.e&&!drawBehind(enemy))drawEnemy(enemy);
  if(marshHold){paintMarshColossus(c,g,offset,marshHold.e);paintColossusHold(c,g,offset,false);}
  if(g.ruins?.marsh){paintColossusHold(c,g,offset,true);if(!g.ruins.jungle)paintMarshGround(c,g,offset,true);}
- else if(g.ruins?.volcano||g.ruins?.moonveil)paintSpiritFX(c,g,offset,true);
+ else if(g.ruins?.volcano||g.ruins?.moonveil||g.ruins?.frost&&g.ruins.spirits?.length)paintSpiritFX(c,g,offset,true);
  else if(g.ruins&&!g.ruins.mines&&!g.ruins.frost&&!g.ruins.treetops&&!g.ruins.factory){paintRuinsTerrain(c,g,true);paintSpiritFX(c,g,offset,true);paintGuardianExtras(c,g,offset,true);}
  else if(!g.ruins){paintGladeCover(c,g,offset,true);paintVoltCoverSparks(c,g,offset);}
  paintYellowPollen(c,g,offset,true);paintYellowEffects(c,g,offset);paintRingoHazards(c,g,offset,true);

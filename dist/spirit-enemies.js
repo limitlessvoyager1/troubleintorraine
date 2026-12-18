@@ -521,15 +521,22 @@ function paintSpirit(c,g,offset,e){
  c.scale(e.face,1);
  c.rotate(m?.id==='slap'?(telling?-.19:.31):telling&&m.id==='drain'?-.11:m?.id==='possess'&&!telling?.12:Math.sin(v*.081+e.x)*.026);
  c.globalAlpha=opacity;
- if(s.death?.ice)c.filter='grayscale(.45) brightness(1.65) saturate(.5)';
- else if(s.absorb>f)c.filter='brightness(1.78)';
- else if(telling&&m.id==='drain')c.filter='grayscale(1) brightness(1.65)';
- else if(telling&&m.id==='possess')c.filter='brightness(1.58)';
- else if(charge)c.filter='brightness('+(1+charge*1.25)+') saturate('+(1+charge*.52)+')';
- else if(e.flash>f)c.filter='brightness(1.37)';
+ // On Frostspire's snow a pale ice spirit nearly vanishes, so it gets a dark outline there.
+ const outline=g.ruins?.frost?'drop-shadow(0 0 3px rgba(6,20,52,.95)) drop-shadow(0 0 9px rgba(18,54,130,.85)) ':'';
+ if(outline)c.filter=outline+'brightness(1.08)';
+ if(s.death?.ice)c.filter=outline+'grayscale(.45) brightness(1.65) saturate(.5)';
+ else if(s.absorb>f)c.filter=outline+'brightness(1.78)';
+ else if(telling&&m.id==='drain')c.filter=outline+'grayscale(1) brightness(1.65)';
+ else if(telling&&m.id==='possess')c.filter=outline+'brightness(1.58)';
+ else if(charge)c.filter=outline+'brightness('+(1+charge*1.25)+') saturate('+(1+charge*.52)+')';
+ else if(e.flash>f)c.filter=outline+'brightness(1.37)';
  const stretch=m?.id==='slap'?(telling?.88:moveAge<m.tell+SPIRIT.slap.dash?1.18:1):telling&&m.id==='possess'?1+moveAge/m.tell*.22:1;
  if(s.death&&!s.death.ice&&!moonFrame){const u=1-(f-s.death.at)/24;c.scale(u,u);}
  if(charge){c.shadowColor=rgb(s.spec.color,charge);c.shadowBlur=8+charge*25;}
+ // Frostspire: a deep-blue body pass behind the wispy art so the spirit reads against bright snow.
+ if(g.ruins?.frost){const keep=[c.filter,c.globalAlpha,c.shadowBlur];c.filter='brightness(.2) saturate(2.2)';c.globalAlpha=Math.min(1,opacity*1.15);c.shadowBlur=0;
+  for(const k of [1.06,1]){c.save();c.scale(k,k);if(moonFrame){const {sx,sy,cellW,cellH,scale,baseline,centerX}=moonFrame;c.drawImage(image,sx,sy,cellW,cellH,-centerX*scale*stretch,-baseline*scale,width*stretch,cellH*scale);}else c.drawImage(image,-width*.50*stretch,-SPIRIT.height,width*stretch,SPIRIT.height);c.restore();}
+  [c.filter,c.globalAlpha,c.shadowBlur]=keep;}
  if(moonFrame){
   const {sx,sy,previousX,previousY,mix,cellW,cellH,scale,baseline,centerX}=moonFrame;
   const draw=(fx,fy)=>c.drawImage(image,fx,fy,cellW,cellH,-centerX*scale*stretch,-baseline*scale,width*stretch,cellH*scale);
