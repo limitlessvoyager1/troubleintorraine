@@ -3880,6 +3880,7 @@ class Glade{
   if(eyeHit&&amount>0)optiEyeDamaged(this,target,amount,eyeHit);
   if(adaptation&&amount>0&&target.hp&&target.assassin.mode==='neutral')assassinSetMode(this,target,adaptation.kind);
   if(amount>0&&!source?.spiritNoFlinch){target.hurtAt=this.frame;target.hurtDir=dir;if(which==='hero')target.hurtZone=heroHurtZone(move,source);}
+  if(which==='hero'&&this.ruins?.mines&&amount>0&&!heroArmor&&!source?.spiritNoFlinch&&!source?.mothMist&&source?.style!=='voltBolt'){target.mineHurtUntil=this.frame+18;target.move=null;target.stagger=Math.max(target.stagger,this.frame+18);if(!spiderPaired(this))target.recoil=(Math.max(80,force))*dir;}
   if(!target.hp){
    target.defeatAt=this.frame;target.defeatDir=dir;
    if(which==='hero')target.defeatForm=form;
@@ -3970,7 +3971,7 @@ class Glade{
    this.refreshFireBurn(target,120,true);
   const caught=which!=='hero'&&target.tatsumakiCarry;
   const sapPinned=target===p&&Boolean(p.ringoStuck);
-  if(!target.tree&&!heroArmor&&!sapPinned&&!caught&&!sealedPunch&&(!heavyUnit||heavyInterrupt)&&target.down<=this.frame&&!isFubuki(source))target.recoil=target.frozenUntil>this.frame?0:force*dir;
+  if(!target.tree&&!heroArmor&&!sapPinned&&!caught&&!sealedPunch&&(!heavyUnit||heavyInterrupt)&&target.down<=this.frame&&!isFubuki(source))target.recoil=target.frozenUntil>this.frame?0:(which==='hero'&&this.ruins?.mines&&target.mineHurtUntil>this.frame?Math.max(80,force):force)*dir;
   const magneticKnock=which!=='hero'&&element==='magnetic'&&force>=510;
   const tenkuKnock=which!=='hero'&&isTenku(source)&&(part===2||target.y>12&&!source.tenkuLinks.has(target));
   const reinaKnock=which!=='hero'&&(source?.earthKnock||source?.jiraiKnock||source?.hanpatsuKnock||source?.magJumpKnock||source?.tatsumakiBurst||source?.kugutsuFinish||source?.otatsuSlam||source?.stormAirDown||Boolean(shippuStep(source)&&part===5)||isHienZan(source)||source?.form==='normal'&&source.id==='drop'||tenkuKnock||isShidare(source)&&part===1||Boolean(enbu&&part===2)||Boolean(source?.ryuFall)||Boolean(hanabiHit&&source.center)||Boolean(source?.ignites||source?.soenShock||source?.kashaBlast||source?.hyokaShatter));
@@ -4008,7 +4009,7 @@ class Glade{
   }
   if(!knocked&&which==='hero'&&(!heroArmor||target.hp<=0)&&((!source?.spiritNoFlinch&&!source?.mothMist&&source?.style!=='voltBolt')||target.hp<=0)){
    this.chargeGesture=null;this.comboLink=null;
-   target.stagger=this.frame+(move==='Stinger Flurry'?3:move==='Antenna Lash'||move==='Punch Flurry'?5:13);target.move=null;
+   target.stagger=Math.max(this.ruins?.mines?target.mineHurtUntil??0:0,this.frame+(move==='Stinger Flurry'?3:move==='Antenna Lash'||move==='Punch Flurry'?5:13));target.move=null;
   }
   if(which==='hero'&&amount>0&&this.ruins?.link)this.ruins.stopLink(this,'Hit · Control broken');
   if(which==='hero'&&this.metalLift&&(p.move!==this.metalLift.move||p.hp<=0))this.cancelMetalLift();
@@ -4017,8 +4018,9 @@ class Glade{
   if(target.hp<=0&&target.denjiBerserk)this.endDenjiBerserk(target,true);
   const previous=fireMove?this.effects.findLast(f=>f.kind==='number'&&f.which===which&&f.start===this.frame):null;
   const chainNumbers=this.ruins?.marsh||!this.ruins&&!target.snake&&!source?.snake;
-  if(fireMove&&!chainNumbers)this.effects=this.effects.filter(f=>f.kind!=='number'||f.which!==which||f.anchor);
-  if(this.ruins?.moonveil&&amount>0)this.fx('number',target.x,target.y+188,{amount,which,life:30});
+  if(fireMove&&!chainNumbers&&!this.ruins?.mines)this.effects=this.effects.filter(f=>f.kind!=='number'||f.which!==which||f.anchor);
+  if(this.ruins?.mines&&amount>0)mineNumber(this,target,amount,which);
+  else if(this.ruins?.moonveil&&amount>0)this.fx('number',target.x,target.y+188,{amount,which,life:30});
   else if(chainNumbers)marshDamageNumber(this,target,amount,which);
   else if(target.snake||source?.snake)snakeDamageNumber(this,target,amount,which,snakeDamageTop);
   else this.fx('number',target.x,target.y+(which==='hero'?113:enemyHeight(target)),
@@ -11014,6 +11016,7 @@ function reinaImpactFrame(g,reaction){
   return 'stage23_knockdown_'+Math.min(11,4+Math.floor((f-p.reinaImpact.at)/2));
  }
  if(g.ruins?.mines&&p.hunterPainUntil>f)return 'stage23_hurt-torso_'+Math.min(5,Math.floor((f-p.hunterPainAt)/5));
+ if(g.ruins?.mines&&p.mineHurtUntil>f)return 'stage23_hurt-'+(p.hurtZone==='leg'?'leg':'torso')+'_'+clamp(Math.floor((f-p.hurtAt)/3),0,5);
  const flinch=f-(p.ruinsFlinch?.start??-Infinity),age=f-(p.hurtAt??-Infinity);
  if(p.move&&!(p.stagger>f))return null;
  if(flinch>=0&&flinch<13&&flinch<=age)return 'stage23_stagger_'+Math.floor(flinch*6/13);
@@ -11534,7 +11537,7 @@ function paintHero(c,g,offset){
   if(sneeze)paintGroundedSneeze(c,key,x,placedY,mirror,sneeze.headShift,p.flash>g.frame&&!surge&&!pose.startsWith('hurt'));
   else {
    if(compression!==1){c.translate(0,placedY);c.scale(1,compression);c.translate(0,-placedY);}
-   if(p.snakeVenom){
+   if(p.snakeVenom&&!g.ruins?.mines){
     c.shadowColor=p.snakeVenom.stacks===2?'#c769f7a3':'#b95cf273';
     c.shadowBlur=10;
     paintVenomTint(c,p.snakeVenom.stacks,target=>sprite(target,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge&&!pose.startsWith('hurt')));
@@ -17268,6 +17271,7 @@ function effects(c,g,offset){
   const a=effectAge(g,f)/f.life,alpha=1-a,x=f.x-offset,y=FLOOR-f.y,color=GEM[f.form??'earth'].color,dir=f.dir??1;
   if(f.kind.startsWith('raijin')||f.kind.startsWith('raiko')||f.kind.startsWith('denko')||f.kind.startsWith('stormAir')||f.kind.startsWith('tatsu')||f.kind.startsWith('shippu')||f.kind.startsWith('iceArrow')||f.kind.startsWith('shimo')||f.kind.startsWith('nadare')||f.kind.startsWith('hyochu')||f.kind.startsWith('hyoka')||f.kind.startsWith('hyakka')||f.kind.startsWith('engetsu')||f.kind.startsWith('kasha'))continue;
   if(f.kind==='number'){
+   if(g.ruins?.mines)continue;
    if(g.ruins?.moonveil){
     const hero=f.which==='hero';c.save();c.globalAlpha*=clamp(1-a*a,0,1);
     text(c,f.label??((hero?'−':'')+Math.round(f.amount*100)/100),x,Math.max(20,y-32*a),f.label?14:20,hero?'#ff7777':'#ffe69b','center',true);
@@ -17946,7 +17950,7 @@ function paint(c,g,settings={}){
   const drawHero=()=>{
    if(g.ruins?.shadeHold)return;
    c.save();
-   if(g.p.hollowPoison)c.filter='sepia(.32) hue-rotate(52deg) saturate(1.3)';
+   if(g.ruins?.mines){const status=mineStatusOutline(g);if(status){c.shadowColor=status.color;c.shadowBlur=status.blur;}}
    if(g.p.blight?.until>g.frame&&g.frame%32<10)c.filter='brightness(0)';
    paintHero(c,g,offset);c.restore();
   };
@@ -18087,7 +18091,7 @@ function paint(c,g,settings={}){
  c.restore();
  if(g.ruins?.jungle){paintJungleHUD(c,g);return;}
  if(g.ruins?.moonveil){moonPaintHUD(c,g);return;}
- if(g.ruins?.mines){minePaintHUD(c,g);return;}
+ if(g.ruins?.mines){minePaintHUD(c,g);minePaintDamageNumbers(c,g,offset);return;}
  if(sanctuary){finishSanctuary(output,g,c.canvas);return;}
  if(g.ruins?.frost){frostWeather(c,g);return;}
  if(g.ruins?.factory){paintFactoryHUD(c,g);return;}

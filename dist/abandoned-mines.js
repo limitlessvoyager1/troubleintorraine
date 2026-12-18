@@ -373,3 +373,25 @@ function minePaintHUD(c,g,dive=null){
  if(!dive&&ruinsLocal(p.x)<175){round(c,18,104,235,29,5,'#12171de0');text(c,'↑  Cycle power stone',136,123,12,'#e1cf9e','center',true);}
  if(g.chargeGesture&&!g.metalLift)paintChargeMeter(c,g,g.chargeGesture);
 }
+
+// Mine feedback is painted after every world and HUD health bar.
+function mineNumber(g,target,amount,which){
+ const y=target.y+(which==='hero'?185:(target.mine?.cfg.height??135)+48);
+ const near=g.effects.filter(q=>q.kind==='number'&&g.frame-q.start<19&&Math.abs(q.x-target.x)<95&&Math.abs(q.y-y)<100);
+ const slot=near.length;g.fx('number',target.x,y,{amount,which,life:43,mineSlot:slot});
+}
+function mineDamageLabel(amount){return '−'+Math.round(amount);}
+function mineDamagePoint(g,q,offset,slot=q.mineSlot??0){
+ const age=clamp(effectAge(g,q)/q.life,0,1),x=clamp(q.x-offset+(slot%2?1:-1)*Math.ceil(slot/2)*22,30,W-30);
+ return {x,y:clamp(FLOOR-q.y-24*age-slot*23,105,H-40),label:mineDamageLabel(q.amount)};
+}
+function minePaintDamageNumbers(c,g,offset){
+ c.save();c.font='bold 23px sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#16141b';
+ for(const q of g.effects){if(q.kind!=='number'||!(q.amount>0))continue;const p=mineDamagePoint(g,q,offset);c.globalAlpha=clamp(1-(effectAge(g,q)/q.life)**3,0,1);c.fillStyle=q.which==='hero'?'#ffdece':'#fff4bb';c.strokeText(p.label,p.x,p.y);c.fillText(p.label,p.x,p.y);}
+ c.restore();
+}
+function mineStatusOutline(g){
+ const p=g.p,f=g.frame,poison=p.hollowPoison,venom=p.snakeVenom,tick=f-(p.mineStatusTick?.at??-Infinity);
+ const status=tick<6?p.mineStatusTick.kind:poison&&f%60<18?'poison':venom&&f%60<18?'venom':null;
+ return status?{color:status==='poison'?'#8deb58':'#c783fc',blur:tick<6?13:7}:null;
+}

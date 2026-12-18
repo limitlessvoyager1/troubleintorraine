@@ -358,7 +358,7 @@ function tickSnakeVenom(g){
  const floor=p.max*VENOM_SNAKE.poisonFloor;
  if(!g.options.heroHP&&p.hp>floor){
   const loss=p.max*snakeProfile(g).drain*(v.stacks===2?1+VENOM_SNAKE.stackBonus:1);
-  p.hp=Math.max(floor,Math.round((p.hp-loss)*100)/100);
+  const before=p.hp;p.hp=Math.max(floor,Math.round((p.hp-loss)*100)/100);if(g.ruins?.mines&&before>p.hp){p.mineStatusTick={at:g.frame,kind:'venom'};mineNumber(g,p,before-p.hp,'hero');}
  }
 }
 function snakeMovementFactor(g){
