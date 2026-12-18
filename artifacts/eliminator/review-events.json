@@ -1,0 +1,2448 @@
+{
+  "normal": [
+    {
+      "label": "LIVE AI \u00b7 ENGAGE",
+      "gem": "normal",
+      "hp": 60,
+      "enemyHp": 107.4,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 56,
+          "name": "chest-open"
+        },
+        {
+          "frame": 76,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 76,
+          "name": "throw"
+        },
+        {
+          "frame": 88,
+          "name": "chest-close"
+        },
+        {
+          "frame": 104,
+          "name": "idle"
+        },
+        {
+          "frame": 105,
+          "name": "draw"
+        },
+        {
+          "frame": 113,
+          "name": "slash-high"
+        },
+        {
+          "frame": 130,
+          "name": "slash-low"
+        },
+        {
+          "frame": 142,
+          "name": "disoriented"
+        },
+        {
+          "frame": 142,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 154,
+          "name": "dash"
+        },
+        {
+          "frame": 156,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 166,
+          "name": "chop"
+        },
+        {
+          "frame": 200,
+          "name": "vent"
+        }
+      ]
+    },
+    {
+      "label": "SWORD COMBO \u00b7 BLOCK AND COUNTER",
+      "gem": "normal",
+      "hp": 98,
+      "enemyHp": 114,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "draw"
+        },
+        {
+          "frame": 63,
+          "name": "slash-high"
+        },
+        {
+          "frame": 80,
+          "name": "slash-low"
+        },
+        {
+          "frame": 97,
+          "name": "vent"
+        },
+        {
+          "frame": 127,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "GRENADE \u2192 SWEEP \u2192 CHOP",
+      "gem": "normal",
+      "hp": 70,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "chest-open"
+        },
+        {
+          "frame": 75,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 75,
+          "name": "throw"
+        },
+        {
+          "frame": 87,
+          "name": "chest-close"
+        },
+        {
+          "frame": 103,
+          "name": "idle"
+        },
+        {
+          "frame": 141,
+          "name": "disoriented"
+        },
+        {
+          "frame": 141,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 153,
+          "name": "dash"
+        },
+        {
+          "frame": 163,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 173,
+          "name": "chop"
+        },
+        {
+          "frame": 207,
+          "name": "vent"
+        },
+        {
+          "frame": 237,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "COUNTERPLAY \u00b7 ROLL AWAY",
+      "gem": "normal",
+      "hp": 88,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "chest-open"
+        },
+        {
+          "frame": 75,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 75,
+          "name": "throw"
+        },
+        {
+          "frame": 87,
+          "name": "chest-close"
+        },
+        {
+          "frame": 103,
+          "name": "idle"
+        },
+        {
+          "frame": 141,
+          "name": "disoriented"
+        },
+        {
+          "frame": 141,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 153,
+          "name": "dash"
+        },
+        {
+          "frame": 162,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 172,
+          "name": "chop"
+        },
+        {
+          "frame": 173,
+          "name": "roll"
+        },
+        {
+          "frame": 197,
+          "name": "vent"
+        }
+      ]
+    },
+    {
+      "label": "STANDARD DEFEAT \u00b7 KNEEL / FIZZ / RETREAT",
+      "gem": "normal",
+      "hp": 100,
+      "enemyHp": 0,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "kneel"
+        },
+        {
+          "frame": 91,
+          "name": "fizz"
+        },
+        {
+          "frame": 235,
+          "name": "grapple"
+        }
+      ]
+    }
+  ],
+  "fire": [
+    {
+      "label": "LIVE AI \u00b7 ENGAGE",
+      "gem": "fire",
+      "hp": 60,
+      "enemyHp": 111.2,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 56,
+          "name": "chest-open"
+        },
+        {
+          "frame": 76,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 76,
+          "name": "throw"
+        },
+        {
+          "frame": 88,
+          "name": "chest-close"
+        },
+        {
+          "frame": 104,
+          "name": "idle"
+        },
+        {
+          "frame": 105,
+          "name": "draw"
+        },
+        {
+          "frame": 113,
+          "name": "slash-high"
+        },
+        {
+          "frame": 130,
+          "name": "slash-low"
+        },
+        {
+          "frame": 142,
+          "name": "disoriented"
+        },
+        {
+          "frame": 142,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 154,
+          "name": "dash"
+        },
+        {
+          "frame": 156,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 166,
+          "name": "chop"
+        },
+        {
+          "frame": 200,
+          "name": "vent"
+        }
+      ]
+    },
+    {
+      "label": "SWORD COMBO \u00b7 BLOCK AND COUNTER",
+      "gem": "fire",
+      "hp": 98,
+      "enemyHp": 117.2,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "draw"
+        },
+        {
+          "frame": 63,
+          "name": "slash-high"
+        },
+        {
+          "frame": 80,
+          "name": "slash-low"
+        },
+        {
+          "frame": 97,
+          "name": "vent"
+        },
+        {
+          "frame": 127,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "GRENADE \u2192 SWEEP \u2192 CHOP",
+      "gem": "fire",
+      "hp": 70,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "chest-open"
+        },
+        {
+          "frame": 75,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 75,
+          "name": "throw"
+        },
+        {
+          "frame": 87,
+          "name": "chest-close"
+        },
+        {
+          "frame": 103,
+          "name": "idle"
+        },
+        {
+          "frame": 141,
+          "name": "disoriented"
+        },
+        {
+          "frame": 141,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 153,
+          "name": "dash"
+        },
+        {
+          "frame": 163,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 173,
+          "name": "chop"
+        },
+        {
+          "frame": 207,
+          "name": "vent"
+        },
+        {
+          "frame": 237,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "COUNTERPLAY \u00b7 ROLL AWAY",
+      "gem": "fire",
+      "hp": 88,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "chest-open"
+        },
+        {
+          "frame": 75,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 75,
+          "name": "throw"
+        },
+        {
+          "frame": 87,
+          "name": "chest-close"
+        },
+        {
+          "frame": 103,
+          "name": "idle"
+        },
+        {
+          "frame": 141,
+          "name": "disoriented"
+        },
+        {
+          "frame": 141,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 153,
+          "name": "dash"
+        },
+        {
+          "frame": 162,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 172,
+          "name": "chop"
+        },
+        {
+          "frame": 173,
+          "name": "roll"
+        },
+        {
+          "frame": 197,
+          "name": "vent"
+        }
+      ]
+    },
+    {
+      "label": "CANCEL WAVE \u00b7 GEM LOCK (6s)",
+      "gem": "normal",
+      "hp": 100,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "charge"
+        },
+        {
+          "frame": 85,
+          "name": "wave"
+        },
+        {
+          "frame": 93,
+          "name": "overheat"
+        },
+        {
+          "frame": 94,
+          "name": "gem-cancelled"
+        },
+        {
+          "frame": 138,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "JUMP CLEAR OF LOW PULSE",
+      "gem": "fire",
+      "hp": 100,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "charge"
+        },
+        {
+          "frame": 85,
+          "name": "wave"
+        },
+        {
+          "frame": 93,
+          "name": "overheat"
+        },
+        {
+          "frame": 138,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "STANDARD DEFEAT \u00b7 KNEEL / FIZZ / RETREAT",
+      "gem": "fire",
+      "hp": 100,
+      "enemyHp": 0,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "kneel"
+        },
+        {
+          "frame": 91,
+          "name": "fizz"
+        },
+        {
+          "frame": 235,
+          "name": "grapple"
+        }
+      ]
+    }
+  ],
+  "ice": [
+    {
+      "label": "LIVE AI \u00b7 ENGAGE",
+      "gem": "ice",
+      "hp": 60,
+      "enemyHp": 117.6,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 56,
+          "name": "chest-open"
+        },
+        {
+          "frame": 76,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 76,
+          "name": "throw"
+        },
+        {
+          "frame": 88,
+          "name": "chest-close"
+        },
+        {
+          "frame": 104,
+          "name": "idle"
+        },
+        {
+          "frame": 105,
+          "name": "draw"
+        },
+        {
+          "frame": 113,
+          "name": "slash-high"
+        },
+        {
+          "frame": 130,
+          "name": "slash-low"
+        },
+        {
+          "frame": 142,
+          "name": "disoriented"
+        },
+        {
+          "frame": 142,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 154,
+          "name": "dash"
+        },
+        {
+          "frame": 156,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 166,
+          "name": "chop"
+        },
+        {
+          "frame": 200,
+          "name": "vent"
+        }
+      ]
+    },
+    {
+      "label": "SWORD COMBO \u00b7 BLOCK AND COUNTER",
+      "gem": "ice",
+      "hp": 98,
+      "enemyHp": 117.6,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "draw"
+        },
+        {
+          "frame": 63,
+          "name": "slash-high"
+        },
+        {
+          "frame": 80,
+          "name": "slash-low"
+        },
+        {
+          "frame": 97,
+          "name": "vent"
+        },
+        {
+          "frame": 127,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "GRENADE \u2192 SWEEP \u2192 CHOP",
+      "gem": "ice",
+      "hp": 70,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "chest-open"
+        },
+        {
+          "frame": 75,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 75,
+          "name": "throw"
+        },
+        {
+          "frame": 87,
+          "name": "chest-close"
+        },
+        {
+          "frame": 103,
+          "name": "idle"
+        },
+        {
+          "frame": 141,
+          "name": "disoriented"
+        },
+        {
+          "frame": 141,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 153,
+          "name": "dash"
+        },
+        {
+          "frame": 163,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 173,
+          "name": "chop"
+        },
+        {
+          "frame": 207,
+          "name": "vent"
+        },
+        {
+          "frame": 237,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "COUNTERPLAY \u00b7 ROLL AWAY",
+      "gem": "ice",
+      "hp": 88,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "chest-open"
+        },
+        {
+          "frame": 75,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 75,
+          "name": "throw"
+        },
+        {
+          "frame": 87,
+          "name": "chest-close"
+        },
+        {
+          "frame": 103,
+          "name": "idle"
+        },
+        {
+          "frame": 141,
+          "name": "disoriented"
+        },
+        {
+          "frame": 141,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 153,
+          "name": "dash"
+        },
+        {
+          "frame": 162,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 172,
+          "name": "chop"
+        },
+        {
+          "frame": 173,
+          "name": "roll"
+        },
+        {
+          "frame": 197,
+          "name": "vent"
+        }
+      ]
+    },
+    {
+      "label": "CANCEL WAVE \u00b7 GEM LOCK (6s)",
+      "gem": "normal",
+      "hp": 100,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "charge"
+        },
+        {
+          "frame": 85,
+          "name": "wave"
+        },
+        {
+          "frame": 93,
+          "name": "overheat"
+        },
+        {
+          "frame": 94,
+          "name": "gem-cancelled"
+        },
+        {
+          "frame": 138,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "JUMP CLEAR OF LOW PULSE",
+      "gem": "ice",
+      "hp": 100,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "charge"
+        },
+        {
+          "frame": 85,
+          "name": "wave"
+        },
+        {
+          "frame": 93,
+          "name": "overheat"
+        },
+        {
+          "frame": 138,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "ICE R2 \u00b7 FREEZE LEGS",
+      "gem": "ice",
+      "hp": 100,
+      "enemyHp": 117.6,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 60,
+          "name": "ice-legs"
+        }
+      ]
+    },
+    {
+      "label": "STANDARD DEFEAT \u00b7 KNEEL / FIZZ / RETREAT",
+      "gem": "ice",
+      "hp": 100,
+      "enemyHp": 0,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "kneel"
+        },
+        {
+          "frame": 91,
+          "name": "fizz"
+        },
+        {
+          "frame": 235,
+          "name": "grapple"
+        }
+      ]
+    }
+  ],
+  "storm": [
+    {
+      "label": "LIVE AI \u00b7 ENGAGE",
+      "gem": "storm",
+      "hp": 60,
+      "enemyHp": 100,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 56,
+          "name": "chest-open"
+        },
+        {
+          "frame": 76,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 76,
+          "name": "throw"
+        },
+        {
+          "frame": 88,
+          "name": "chest-close"
+        },
+        {
+          "frame": 104,
+          "name": "idle"
+        },
+        {
+          "frame": 105,
+          "name": "draw"
+        },
+        {
+          "frame": 113,
+          "name": "slash-high"
+        },
+        {
+          "frame": 130,
+          "name": "slash-low"
+        },
+        {
+          "frame": 142,
+          "name": "disoriented"
+        },
+        {
+          "frame": 142,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 154,
+          "name": "dash"
+        },
+        {
+          "frame": 156,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 166,
+          "name": "chop"
+        },
+        {
+          "frame": 200,
+          "name": "vent"
+        }
+      ]
+    },
+    {
+      "label": "SWORD COMBO \u00b7 BLOCK AND COUNTER",
+      "gem": "storm",
+      "hp": 98,
+      "enemyHp": 110,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "draw"
+        },
+        {
+          "frame": 63,
+          "name": "slash-high"
+        },
+        {
+          "frame": 80,
+          "name": "slash-low"
+        },
+        {
+          "frame": 97,
+          "name": "vent"
+        },
+        {
+          "frame": 127,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "GRENADE \u2192 SWEEP \u2192 CHOP",
+      "gem": "storm",
+      "hp": 70,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "chest-open"
+        },
+        {
+          "frame": 75,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 75,
+          "name": "throw"
+        },
+        {
+          "frame": 87,
+          "name": "chest-close"
+        },
+        {
+          "frame": 103,
+          "name": "idle"
+        },
+        {
+          "frame": 141,
+          "name": "disoriented"
+        },
+        {
+          "frame": 141,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 153,
+          "name": "dash"
+        },
+        {
+          "frame": 163,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 173,
+          "name": "chop"
+        },
+        {
+          "frame": 207,
+          "name": "vent"
+        },
+        {
+          "frame": 237,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "COUNTERPLAY \u00b7 ROLL AWAY",
+      "gem": "storm",
+      "hp": 88,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "chest-open"
+        },
+        {
+          "frame": 75,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 75,
+          "name": "throw"
+        },
+        {
+          "frame": 87,
+          "name": "chest-close"
+        },
+        {
+          "frame": 103,
+          "name": "idle"
+        },
+        {
+          "frame": 141,
+          "name": "disoriented"
+        },
+        {
+          "frame": 141,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 153,
+          "name": "dash"
+        },
+        {
+          "frame": 162,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 172,
+          "name": "chop"
+        },
+        {
+          "frame": 173,
+          "name": "roll"
+        },
+        {
+          "frame": 197,
+          "name": "vent"
+        }
+      ]
+    },
+    {
+      "label": "CANCEL WAVE \u00b7 GEM LOCK (6s)",
+      "gem": "normal",
+      "hp": 100,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "charge"
+        },
+        {
+          "frame": 85,
+          "name": "wave"
+        },
+        {
+          "frame": 93,
+          "name": "overheat"
+        },
+        {
+          "frame": 94,
+          "name": "gem-cancelled"
+        },
+        {
+          "frame": 138,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "JUMP CLEAR OF LOW PULSE",
+      "gem": "storm",
+      "hp": 100,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "charge"
+        },
+        {
+          "frame": 85,
+          "name": "wave"
+        },
+        {
+          "frame": 93,
+          "name": "overheat"
+        },
+        {
+          "frame": 138,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "OVERLOAD \u00b7 EIGHT STORM HIT TEST CUE",
+      "gem": "storm",
+      "hp": 100,
+      "enemyHp": 110,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 111,
+          "name": "overload"
+        }
+      ]
+    },
+    {
+      "label": "STANDARD DEFEAT \u00b7 KNEEL / FIZZ / RETREAT",
+      "gem": "storm",
+      "hp": 100,
+      "enemyHp": 0,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "kneel"
+        },
+        {
+          "frame": 91,
+          "name": "fizz"
+        },
+        {
+          "frame": 235,
+          "name": "grapple"
+        }
+      ]
+    }
+  ],
+  "magnetic": [
+    {
+      "label": "LIVE AI \u00b7 ENGAGE",
+      "gem": "magnetic",
+      "hp": 60,
+      "enemyHp": 106.25,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 56,
+          "name": "chest-open"
+        },
+        {
+          "frame": 76,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 76,
+          "name": "throw"
+        },
+        {
+          "frame": 88,
+          "name": "chest-close"
+        },
+        {
+          "frame": 104,
+          "name": "idle"
+        },
+        {
+          "frame": 105,
+          "name": "draw"
+        },
+        {
+          "frame": 113,
+          "name": "slash-high"
+        },
+        {
+          "frame": 130,
+          "name": "slash-low"
+        },
+        {
+          "frame": 142,
+          "name": "disoriented"
+        },
+        {
+          "frame": 142,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 154,
+          "name": "dash"
+        },
+        {
+          "frame": 156,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 166,
+          "name": "chop"
+        },
+        {
+          "frame": 200,
+          "name": "vent"
+        }
+      ]
+    },
+    {
+      "label": "SWORD COMBO \u00b7 BLOCK AND COUNTER",
+      "gem": "magnetic",
+      "hp": 98,
+      "enemyHp": 106.25,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "draw"
+        },
+        {
+          "frame": 63,
+          "name": "slash-high"
+        },
+        {
+          "frame": 80,
+          "name": "slash-low"
+        },
+        {
+          "frame": 97,
+          "name": "vent"
+        },
+        {
+          "frame": 127,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "GRENADE \u2192 SWEEP \u2192 CHOP",
+      "gem": "magnetic",
+      "hp": 70,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "chest-open"
+        },
+        {
+          "frame": 75,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 75,
+          "name": "throw"
+        },
+        {
+          "frame": 87,
+          "name": "chest-close"
+        },
+        {
+          "frame": 103,
+          "name": "idle"
+        },
+        {
+          "frame": 141,
+          "name": "disoriented"
+        },
+        {
+          "frame": 141,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 153,
+          "name": "dash"
+        },
+        {
+          "frame": 163,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 173,
+          "name": "chop"
+        },
+        {
+          "frame": 207,
+          "name": "vent"
+        },
+        {
+          "frame": 237,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "COUNTERPLAY \u00b7 ROLL AWAY",
+      "gem": "magnetic",
+      "hp": 88,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "chest-open"
+        },
+        {
+          "frame": 75,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 75,
+          "name": "throw"
+        },
+        {
+          "frame": 87,
+          "name": "chest-close"
+        },
+        {
+          "frame": 103,
+          "name": "idle"
+        },
+        {
+          "frame": 141,
+          "name": "disoriented"
+        },
+        {
+          "frame": 141,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 153,
+          "name": "dash"
+        },
+        {
+          "frame": 162,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 172,
+          "name": "chop"
+        },
+        {
+          "frame": 173,
+          "name": "roll"
+        },
+        {
+          "frame": 197,
+          "name": "vent"
+        }
+      ]
+    },
+    {
+      "label": "CANCEL WAVE \u00b7 GEM LOCK (6s)",
+      "gem": "normal",
+      "hp": 100,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "charge"
+        },
+        {
+          "frame": 85,
+          "name": "wave"
+        },
+        {
+          "frame": 93,
+          "name": "overheat"
+        },
+        {
+          "frame": 94,
+          "name": "gem-cancelled"
+        },
+        {
+          "frame": 138,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "JUMP CLEAR OF LOW PULSE",
+      "gem": "magnetic",
+      "hp": 100,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "charge"
+        },
+        {
+          "frame": 85,
+          "name": "wave"
+        },
+        {
+          "frame": 93,
+          "name": "overheat"
+        },
+        {
+          "frame": 138,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "MAGNETIC R2 \u00b7 CATCH AND RETURN GRENADE",
+      "gem": "magnetic",
+      "hp": 100,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "chest-open"
+        },
+        {
+          "frame": 75,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 75,
+          "name": "throw"
+        },
+        {
+          "frame": 81,
+          "name": "magnetic-grenade-return"
+        },
+        {
+          "frame": 87,
+          "name": "chest-close"
+        },
+        {
+          "frame": 103,
+          "name": "idle"
+        },
+        {
+          "frame": 116,
+          "name": "scramble"
+        }
+      ]
+    },
+    {
+      "label": "STANDARD DEFEAT \u00b7 KNEEL / FIZZ / RETREAT",
+      "gem": "magnetic",
+      "hp": 100,
+      "enemyHp": 0,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "kneel"
+        },
+        {
+          "frame": 91,
+          "name": "fizz"
+        },
+        {
+          "frame": 235,
+          "name": "grapple"
+        }
+      ]
+    }
+  ],
+  "earth": [
+    {
+      "label": "LIVE AI \u00b7 ENGAGE",
+      "gem": "earth",
+      "hp": 72,
+      "enemyHp": 91.65,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 56,
+          "name": "chest-open"
+        },
+        {
+          "frame": 76,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 76,
+          "name": "throw"
+        },
+        {
+          "frame": 88,
+          "name": "chest-close"
+        },
+        {
+          "frame": 104,
+          "name": "idle"
+        },
+        {
+          "frame": 105,
+          "name": "draw"
+        },
+        {
+          "frame": 113,
+          "name": "slash-high"
+        },
+        {
+          "frame": 130,
+          "name": "slash-low"
+        },
+        {
+          "frame": 142,
+          "name": "disoriented"
+        },
+        {
+          "frame": 142,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 154,
+          "name": "dash"
+        },
+        {
+          "frame": 155,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 165,
+          "name": "chop"
+        },
+        {
+          "frame": 199,
+          "name": "vent"
+        }
+      ]
+    },
+    {
+      "label": "SWORD COMBO \u00b7 BLOCK AND COUNTER",
+      "gem": "earth",
+      "hp": 98.6,
+      "enemyHp": 106.5,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "draw"
+        },
+        {
+          "frame": 63,
+          "name": "slash-high"
+        },
+        {
+          "frame": 80,
+          "name": "slash-low"
+        },
+        {
+          "frame": 97,
+          "name": "vent"
+        },
+        {
+          "frame": 127,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "GRENADE \u2192 SWEEP \u2192 CHOP",
+      "gem": "earth",
+      "hp": 79,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "chest-open"
+        },
+        {
+          "frame": 75,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 75,
+          "name": "throw"
+        },
+        {
+          "frame": 87,
+          "name": "chest-close"
+        },
+        {
+          "frame": 103,
+          "name": "idle"
+        },
+        {
+          "frame": 141,
+          "name": "disoriented"
+        },
+        {
+          "frame": 141,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 153,
+          "name": "dash"
+        },
+        {
+          "frame": 163,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 173,
+          "name": "chop"
+        },
+        {
+          "frame": 207,
+          "name": "vent"
+        },
+        {
+          "frame": 237,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "COUNTERPLAY \u00b7 ROLL AWAY",
+      "gem": "earth",
+      "hp": 91.6,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "chest-open"
+        },
+        {
+          "frame": 75,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 75,
+          "name": "throw"
+        },
+        {
+          "frame": 87,
+          "name": "chest-close"
+        },
+        {
+          "frame": 103,
+          "name": "idle"
+        },
+        {
+          "frame": 141,
+          "name": "disoriented"
+        },
+        {
+          "frame": 141,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 153,
+          "name": "dash"
+        },
+        {
+          "frame": 162,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 172,
+          "name": "chop"
+        },
+        {
+          "frame": 173,
+          "name": "roll"
+        },
+        {
+          "frame": 197,
+          "name": "vent"
+        }
+      ]
+    },
+    {
+      "label": "CANCEL WAVE \u00b7 GEM LOCK (6s)",
+      "gem": "normal",
+      "hp": 100,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "charge"
+        },
+        {
+          "frame": 85,
+          "name": "wave"
+        },
+        {
+          "frame": 93,
+          "name": "overheat"
+        },
+        {
+          "frame": 94,
+          "name": "gem-cancelled"
+        },
+        {
+          "frame": 138,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "JUMP CLEAR OF LOW PULSE",
+      "gem": "earth",
+      "hp": 100,
+      "enemyHp": 120,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "charge"
+        },
+        {
+          "frame": 85,
+          "name": "wave"
+        },
+        {
+          "frame": 93,
+          "name": "overheat"
+        },
+        {
+          "frame": 138,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "STANDARD DEFEAT \u00b7 KNEEL / FIZZ / RETREAT",
+      "gem": "earth",
+      "hp": 100,
+      "enemyHp": 0,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Target located."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "kneel"
+        },
+        {
+          "frame": 91,
+          "name": "fizz"
+        },
+        {
+          "frame": 235,
+          "name": "grapple"
+        }
+      ]
+    }
+  ],
+  "final": [
+    {
+      "label": "LIVE AI \u00b7 ENGAGE",
+      "gem": "storm",
+      "hp": 60,
+      "enemyHp": 280,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Final protocol engaged."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 56,
+          "name": "chest-open"
+        },
+        {
+          "frame": 76,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 76,
+          "name": "throw"
+        },
+        {
+          "frame": 88,
+          "name": "chest-close"
+        },
+        {
+          "frame": 104,
+          "name": "idle"
+        },
+        {
+          "frame": 105,
+          "name": "draw"
+        },
+        {
+          "frame": 113,
+          "name": "slash-high"
+        },
+        {
+          "frame": 130,
+          "name": "slash-low"
+        },
+        {
+          "frame": 142,
+          "name": "disoriented"
+        },
+        {
+          "frame": 142,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 154,
+          "name": "dash"
+        },
+        {
+          "frame": 156,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 166,
+          "name": "chop"
+        },
+        {
+          "frame": 200,
+          "name": "vent"
+        }
+      ]
+    },
+    {
+      "label": "SWORD COMBO \u00b7 BLOCK AND COUNTER",
+      "gem": "storm",
+      "hp": 83,
+      "enemyHp": 300,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Final protocol engaged."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "draw"
+        },
+        {
+          "frame": 63,
+          "name": "slash-high"
+        },
+        {
+          "frame": 80,
+          "name": "slash-low"
+        },
+        {
+          "frame": 97,
+          "name": "slash-return"
+        },
+        {
+          "frame": 114,
+          "name": "thrust"
+        },
+        {
+          "frame": 131,
+          "name": "slash-high"
+        },
+        {
+          "frame": 148,
+          "name": "slash-low"
+        }
+      ]
+    },
+    {
+      "label": "GRENADE \u2192 SWEEP \u2192 CHOP",
+      "gem": "storm",
+      "hp": 70,
+      "enemyHp": 300,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Final protocol engaged."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "chest-open"
+        },
+        {
+          "frame": 75,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 75,
+          "name": "throw"
+        },
+        {
+          "frame": 87,
+          "name": "chest-close"
+        },
+        {
+          "frame": 103,
+          "name": "idle"
+        },
+        {
+          "frame": 141,
+          "name": "disoriented"
+        },
+        {
+          "frame": 141,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 153,
+          "name": "dash"
+        },
+        {
+          "frame": 161,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 171,
+          "name": "chop"
+        },
+        {
+          "frame": 205,
+          "name": "vent"
+        },
+        {
+          "frame": 235,
+          "name": "idle"
+        }
+      ]
+    },
+    {
+      "label": "COUNTERPLAY \u00b7 ROLL AWAY",
+      "gem": "storm",
+      "hp": 88,
+      "enemyHp": 300,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Final protocol engaged."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "chest-open"
+        },
+        {
+          "frame": 75,
+          "name": "grenade-thrown"
+        },
+        {
+          "frame": 75,
+          "name": "throw"
+        },
+        {
+          "frame": 87,
+          "name": "chest-close"
+        },
+        {
+          "frame": 103,
+          "name": "idle"
+        },
+        {
+          "frame": 141,
+          "name": "disoriented"
+        },
+        {
+          "frame": 141,
+          "name": "sweep-tell"
+        },
+        {
+          "frame": 153,
+          "name": "dash"
+        },
+        {
+          "frame": 160,
+          "name": "sweep-hit"
+        },
+        {
+          "frame": 170,
+          "name": "chop"
+        },
+        {
+          "frame": 171,
+          "name": "roll"
+        },
+        {
+          "frame": 195,
+          "name": "vent"
+        }
+      ]
+    },
+    {
+      "label": "CANCEL WAVE \u00b7 GEM LOCK (6s)",
+      "gem": "normal",
+      "hp": 100,
+      "enemyHp": 300,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Final protocol engaged."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "charge"
+        },
+        {
+          "frame": 85,
+          "name": "wave"
+        },
+        {
+          "frame": 94,
+          "name": "gem-cancelled"
+        },
+        {
+          "frame": 121,
+          "name": "overheat"
+        }
+      ]
+    },
+    {
+      "label": "JUMP CLEAR OF LOW PULSE",
+      "gem": "normal",
+      "hp": 100,
+      "enemyHp": 300,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Final protocol engaged."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "charge"
+        },
+        {
+          "frame": 85,
+          "name": "wave"
+        },
+        {
+          "frame": 116,
+          "name": "gem-cancelled"
+        },
+        {
+          "frame": 121,
+          "name": "overheat"
+        }
+      ]
+    },
+    {
+      "label": "OVERLOAD \u00b7 EIGHT STORM HIT TEST CUE",
+      "gem": "storm",
+      "hp": 100,
+      "enemyHp": 290,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Final protocol engaged."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 111,
+          "name": "overload"
+        }
+      ]
+    },
+    {
+      "label": "FINAL \u00b7 JET DASH + TWIN BLADES",
+      "gem": "storm",
+      "hp": 62,
+      "enemyHp": 300,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Final protocol engaged."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "jet-tell"
+        },
+        {
+          "frame": 67,
+          "name": "jet"
+        },
+        {
+          "frame": 76,
+          "name": "draw"
+        },
+        {
+          "frame": 84,
+          "name": "slash-high"
+        },
+        {
+          "frame": 101,
+          "name": "slash-low"
+        },
+        {
+          "frame": 118,
+          "name": "slash-return"
+        },
+        {
+          "frame": 135,
+          "name": "thrust"
+        },
+        {
+          "frame": 152,
+          "name": "slash-high"
+        },
+        {
+          "frame": 169,
+          "name": "slash-low"
+        }
+      ]
+    },
+    {
+      "label": "FINAL \u00b7 SELF-REPAIR",
+      "gem": "storm",
+      "hp": 100,
+      "enemyHp": 185,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Final protocol engaged."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "repair"
+        },
+        {
+          "frame": 235,
+          "name": "vent"
+        }
+      ]
+    },
+    {
+      "label": "FINAL DESTRUCTION \u00b7 EXPLOSION",
+      "gem": "storm",
+      "hp": 100,
+      "enemyHp": 0,
+      "events": [
+        {
+          "frame": 1,
+          "name": "Final protocol engaged."
+        },
+        {
+          "frame": 49,
+          "name": "idle"
+        },
+        {
+          "frame": 55,
+          "name": "explode"
+        }
+      ]
+    }
+  ]
+}

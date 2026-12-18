@@ -1,0 +1,219 @@
+{
+  "creature": "eliminator-final",
+  "cell": [
+    510,
+    390
+  ],
+  "baseline": 378,
+  "centerX": 253,
+  "motionCheck": true,
+  "moves": {
+    "idle": {
+      "file": "idle.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "walk": {
+      "file": "walk.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "dash": {
+      "file": "dash.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "turn": {
+      "file": "turn.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "arrival": {
+      "file": "arrival.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "draw": {
+      "file": "draw.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "slash-high": {
+      "file": "slash-high.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "slash-low": {
+      "file": "slash-low.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "slash-return": {
+      "file": "slash-return.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "thrust": {
+      "file": "thrust.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "vent": {
+      "file": "vent.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "chest-open": {
+      "file": "chest-open.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "throw": {
+      "file": "throw.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "chest-close": {
+      "file": "chest-close.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "chest-hit": {
+      "file": "chest-hit.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "charge": {
+      "file": "charge.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "wave": {
+      "file": "wave.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "overheat": {
+      "file": "overheat.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "hurt": {
+      "file": "hurt.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "pull": {
+      "file": "pull.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "scramble": {
+      "file": "scramble.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "overload": {
+      "file": "overload.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "ice-legs": {
+      "file": "ice-legs.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "guard-stagger": {
+      "file": "guard-stagger.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "kneel": {
+      "file": "kneel.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "fizz": {
+      "file": "fizz.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "grapple": {
+      "file": "grapple.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "limp": {
+      "file": "limp.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "jet": {
+      "file": "jet.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "repair": {
+      "file": "repair.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "explode": {
+      "file": "explode.webp",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "sweep": {
+      "file": "sweep-{form}.webp",
+      "frames": 12,
+      "cols": 6,
+      "paired": true,
+      "shifts": true
+    },
+    "chop": {
+      "file": "chop-{form}.webp",
+      "frames": 12,
+      "cols": 6,
+      "paired": true,
+      "shifts": true
+    },
+    "roll": {
+      "file": "roll-{form}.webp",
+      "frames": 12,
+      "cols": 6,
+      "paired": true,
+      "shifts": true
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# E-Type-1000 "Eliminator" review
+- Review branch only, no deployment to the existing GitHub Pages site.
+- Run a local HTTP server from the checkout with `python3 -m http.server 8000 --directory dist`.
+- Standard encounter: http://localhost:8000/?level=eliminator
+- Encounter selection: http://localhost:8000/?level=eliminator&encounter=4&form=magnetic
+- Final form: http://localhost:8000/?level=eliminator-final
+- Choose Normal, Fire, Ice, Storm, Magnetic or Earth in the developer panel, or pass `&form=ice`.
+- Recording: real game tick/render loop, sampled at 15 fps at original gameplay speed. For move-specific QA, the harness selects attacks and resets positions; it also exercises the live decision loop and standard input actions. The Storm overload and defeat cues inject test hits to demonstrate states without grinding.
+- Standard and final manifests passed the sprite sheet validator. 757 automated tests passed after integration with the latest Frostspire changes, including 12 Eliminator-focused regressions.
+- Design: articulated 12-frame atlases from GT's approved gunmetal concept, larger red-lit final variant, existing Reina character frames used for paired action. Runtime effects and existing sound cues supplement the sheets.
+- Playtest balance targets remain provisional: the recordings demonstrate functionality, not a statistically representative 60–180 second difficulty study.

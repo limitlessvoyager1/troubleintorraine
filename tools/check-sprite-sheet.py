@@ -6,7 +6,7 @@ Usage:  python3 tools/check-sprite-sheet.py dist/assets/frost-bear/manifest.json
 Needs Pillow (pip install pillow). Prints one line per problem and exits 1 if any
 rule is broken, so the art can be fixed before it reaches the game.
 """
-import json, sys
+import json, sys, base64, io
 from pathlib import Path
 
 try:
@@ -96,7 +96,7 @@ def check(manifest_path):
         if not file.exists():
             problems.append(f'{name}: {file.name} is missing')
             continue
-        img = Image.open(file)
+        img = Image.open(io.BytesIO(base64.b64decode(file.read_text()))) if file.suffix == ".b64" else Image.open(file)
         if img.mode != 'RGBA':
             problems.append(f'{name}: {file.name} must be RGBA with a transparent background (it is {img.mode})')
             img = img.convert('RGBA')
