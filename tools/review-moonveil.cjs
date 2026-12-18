@@ -6,7 +6,7 @@ const out=path.resolve(process.argv[2]||'moonveil-review');fs.mkdirSync(out,{rec
 const html=fs.readFileSync(path.join(dist,'index.html'),'utf8'),context={Math:Object.create(Math),console,location:{protocol:'http:'},document:{createElement(n){assert.equal(n,'canvas');return createCanvas(1,1);}},Image:class extends Image{set src(v){super.src=v.startsWith('data:')?Buffer.from(v.split(',')[1],'base64'):fs.readFileSync(path.join(dist,v));}},fetch:async src=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(dist,src),'utf8'))})};
 const src=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>fs.readFileSync(path.join(dist,m[1]),'utf8')).join('\n')+'\n'+html.split('<script>')[1].split('</script>')[0];
 const atlasCode=src.slice(src.indexOf('const imageCache=new Map();'),src.indexOf('async function loadSprite(form,key)'));
-vm.runInNewContext(src.split("const $=q=>")[0]+'\n'+atlasCode+'\nthis.api={legacySpriteAsset,Glade,paint,ASSETS,art,MOONVEIL_AREAS,loadPiranhaArt,loadUnderwaterArt,loadReinaStage1,loadMoonSpiritManifests,UNDERWATER,moonWillowPlacement,moonWillowReleasePlacement,moonWillowCel,heroPlacement,moonWillowCameraShift,moonSpriteHorizontalBounds,spiritDamage,moonSpiritFrame,startSpiritMove,SPIRIT};',context);
+vm.runInNewContext(src.split("const $=q=>")[0]+'\n'+atlasCode+'\nthis.api={shadeStart,legacySpriteAsset,Glade,paint,ASSETS,art,MOONVEIL_AREAS,loadPiranhaArt,loadUnderwaterArt,loadReinaStage1,loadMoonSpiritManifests,UNDERWATER,moonWillowPlacement,moonWillowReleasePlacement,moonWillowCel,heroPlacement,moonWillowCameraShift,moonSpriteHorizontalBounds,spiritDamage,moonSpiritFrame,startSpiritMove,SPIRIT};',context);
 const a=context.api;
 async function initArt(){
  for(const form of Object.keys(a.ASSETS))a.art[form]={};
@@ -38,6 +38,35 @@ async function main(){
  }
  const take=(g,label,save=false)=>{if(group1)checkWillow(g);a.paint(ctx,g);if(save)fs.writeFileSync(path.join(out,label+'.jpg'),c.toBuffer('image/jpeg',94));if(record)fs.writeFileSync(path.join(out,'frames','frame-'+String(n++).padStart(5,'0')+'.jpg'),c.toBuffer('image/jpeg',87));};
  const tick=(g,steps,label)=>{for(let i=0;i<steps;i++){g.tick();if(record&&i%2===0)take(g,label);}};
+ if(process.argv.includes('--shade')){
+  const play=(area,form,ai='idle')=>new a.Glade({start:'moonveil',moonveilArea:area,gem:form,gemTime:'unlimited',heroHP:false,ai});
+  const duel=(id,d,frames,form='normal',escape=false)=>{
+   const g=play(3,form),r=g.ruins,p=g.p;
+   for(let i=0;i<50;i++)g.tick();
+   const x=510-d/2,y=r.ledgeTop(r.surfaceAt(g,x),x);
+   Object.assign(p,{x:1120+x,y,floorY:y,face:1});
+   const e=r.spawn(g,{x:x+d,type:'hollow',shade:true});e.spirit.born=-100;e.hp=144;
+   const label=id+'-'+form;
+   for(let i=0;i<frames;i++){
+    if(i===18)a.shadeStart(g,e,id,id==='claw'?3:1);
+    if(i<18)e.shade.next=g.frame+3;
+    if(escape&&i>=90&&i%4===0&&r.shadeHold){g.actionInput('attack',true);g.actionInput('attack',false);}
+    if(id==='wave'&&i===122)g.input.x=1;
+    if(id==='shift'&&i===96)g.actionInput('attack',true);
+    if(id==='shift'&&i===99)g.actionInput('attack',false);
+    g.tick();
+    if(i%2===0)take(g,label+'-'+i,[10,44,56,82,110,132,198,226].includes(i));
+   }
+   summary.push({label,hp:p.hp,enemy:e.hp,history:e.shade.history});console.log(label,n,p.hp,e.hp);
+  };
+  duel('claw',88,126);duel('shot',390,134,'ice');duel('wave',314,202);duel('shift',260,148,'fire');
+  duel('grab',100,260,'storm');
+  for(const f of ['normal','fire','ice','magnetic','earth'])duel('grab',100,152,f,true);
+  const g=play(9,'normal','live');
+  for(let i=0;i<310;i++){if(i===44)g.command('jump');g.tick();if(i%2===0)take(g,'cave-'+i,i===148||i===244);}
+  summary.push({label:'cave',attacks:g.ruins.spirits.find(e=>e.shade)?.shade.history,frames:n});
+  fs.writeFileSync(path.join(out,'shade.json'),JSON.stringify(summary,null,2));return;
+ }
  if(['--willow-fix','--willow-apex','--willow-pendulum'].some(flag=>process.argv.includes(flag))){
   // Live Glade tick/paint, current atlas, all forms and both facings.
   // Natural reversals first with held input, then with no input, followed

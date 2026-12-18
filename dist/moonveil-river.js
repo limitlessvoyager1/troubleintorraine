@@ -19,11 +19,13 @@ const MOONVEIL_AREAS=[
 ].map((a,i)=>({...a,screen:i+1,exit:a.floor??0,stone:[]}));
 const MOONVEIL_ART=Object.fromEntries(MOONVEIL_AREAS.map(a=>[a.id,{src:'assets/moonveil-river/'+a.id+'.webp'}]));
 Object.assign(MOONVEIL_ART,{riverBoulder:{src:'assets/moonveil-river/river-boulder.webp'},reedFlame:{src:'./fx-ground-burn.webp'},reedFlameTongue:{src:'./fx-flame-stream.webp'},reedsChannel:{src:'assets/moonveil-river/reeds-channel.webp'},fallsFrozen:{src:'assets/moonveil-river/falls-frozen.webp'},rapidsChannel:{src:'assets/moonveil-river/rapids-channel.webp'},undercroftChannel:{src:'assets/moonveil-river/undercroft-channel.webp'},boat:{src:'./marsh-prop-boat.webp'},log:{src:'./marsh-prop-log.webp'},reedProp:{src:'assets/moonveil-river/reed-prop.webp'},raftProp:{src:'assets/moonveil-river/raft-prop.webp'},bellProp:{src:'assets/moonveil-river/bell-prop.webp'},gateProp:{src:'assets/moonveil-river/gate-prop.webp'},iceProp:{src:'assets/moonveil-river/ice-prop.webp'},stoneProp:{src:'assets/moonveil-river/stone-prop.webp'},root:{src:'assets/jungle-trunk.webp'},rock:{src:'assets/jungle-rock0.webp'}});
+for(const name of SHADE_FILES)MOONVEIL_ART['shade-'+name]={src:'assets/shade/'+name+'.png'};
 const MOON_SPIRIT_TYPES=['fire','ice','storm','earth','hollow'];
 const MOON_SPIRIT_MANIFESTS={};
 const moonSpiritDirectory=type=>'assets/moonveil-'+type+'-spirit/';
 for(const type of MOON_SPIRIT_TYPES)for(const move of ['idle','attack','hurt','defeat'])MOONVEIL_ART['spirit'+move[0].toUpperCase()+move.slice(1)+'_'+type]={src:moonSpiritDirectory(type)+move+'.png'};
 async function loadMoonSpiritManifests(){
+ await loadShadeAtlas();
  await Promise.all(MOON_SPIRIT_TYPES.map(async type=>{
   // File mode mirrors the packaged manifest, like Reina's offline atlas.
   const manifest=typeof location!=='undefined'&&location.protocol==='file:'?
@@ -244,6 +246,7 @@ class MoonveilRun extends RuinsRun{
  get moonveil(){return true;}
  get areas(){return MOONVEIL_AREAS;}
  enter(g,index,entryX=72){
+  if(this.shadeHold)shadeFree(g);shadeRestore(g.p);
   super.enter(g,index,entryX);
   // Reset the actual existing spirit/projectile systems, not a parallel combat simulation.
   setupRuinsSpirits(g,this,-1);this.spirits=[];this.lanterns=[];
@@ -270,7 +273,7 @@ class MoonveilRun extends RuinsRun{
   }else this.stone=[ground()];
   if(a.id==='landing')this.pending=[{x:590,type:'hollow',reveal:220},{x:875,type:'ice',reveal:230}];
   if(a.id==='reeds')this.pending=[{x:390,type:'fire',reveal:118},{x:640,type:'storm',reveal:118},{x:895,type:'hollow',reveal:118}];
-  if(a.id==='willow')this.pending=[{x:710,type:'ice',reveal:210}];
+  if(a.id==='willow')this.pending=[{x:790,type:'hollow',shade:true,reveal:390}];
   if(a.id==='bamboo')this.pending=[{x:530,type:'earth',reveal:230},{x:875,type:'storm',reveal:160}];
   if(a.id==='shrine')this.pending=[{x:780,type:'hollow',reveal:220}];
   if(a.id==='bridge')this.pending=[{x:760,type:'storm',reveal:190}];
@@ -315,7 +318,7 @@ class MoonveilRun extends RuinsRun{
  travel(g,p,next){
   if(p!==g.p)return next;
   if(this.swing)return p.x;
-  let delta=next-p.x,x=ruinsLocal(p.x);
+  let delta=(next-p.x)*(shadeActive(g)?.8:1),x=ruinsLocal(p.x);
   if(this.areaInfo.id==='reeds'&&onFloor(p)&&x>130&&x<1010){
    const reed=moonReedPatches.find(q=>Math.abs(q.x-x)<q.w/2&&!moonReedCleared(this,q));
    delta*=reed?.57:.80;
@@ -344,6 +347,14 @@ class MoonveilRun extends RuinsRun{
   return super.cover(g,x,y,dx,dy);
  }
  action(g,kind,pressed){
+  const h=this.shadeHold;
+  if(h){
+   if(kind==='attack'){
+    if(pressed&&!h.pressed&&h.breakAt==null&&++h.mash>=8)h.breakAt=g.frame;
+    h.pressed=pressed;
+   }
+   return true;
+  }
   if(!pressed)return false;
   if(this.swing){
    if(kind==='jump'||kind==='dodge'){this.releaseSwing(g);return true;}
@@ -389,8 +400,9 @@ class MoonveilRun extends RuinsRun{
  spawn(g,q){
   if(q.creature||!MOON_SPIRIT_TYPES.includes(q.type))return null;
   const e=makeSpirit(g,q.type,ruinsWorld(q.x),q.y??(this.areaInfo.floor??0)+45);
+  if(q.shade)shadeInit(e);
   if(this.raft){e.y=-80;e.spirit.home=moonRaftDeck(this.raft,q.x)+12;e.spirit.born=g.frame-SPIRIT.spawn;e.moonBoard={start:g.frame,x:e.x,dir:q.x>560?-1:1};}
-  this.spirits.push(e);this.ledger.push({frame:g.frame,type:q.type,x:q.x});g.sound?.('spiritWhisper');return e;
+  this.spirits.push(e);this.ledger.push({frame:g.frame,type:q.shade?'shade':q.type,x:q.x});g.sound?.('spiritWhisper');return e;
  }
  updateAmbush(g){
   const x=ruinsLocal(g.p.x);
@@ -417,12 +429,13 @@ class MoonveilRun extends RuinsRun{
   const deck=this.stone[0];deck.top=r.top;deck.left=r.x-260;deck.right=r.x+260;
   if(grounded){p.x+=r.x-oldX;p.y+=moonRaftDeck(r,ruinsLocal(p.x))-oldDeck;p.floorY=p.y;}
   if(tickSpiritPossession(g))return;
-  update();p.x=clamp(p.x,ruinsWorld(r.x-248),ruinsWorld(r.x+248));
+  if(!this.shadeHold)update();p.x=clamp(p.x,ruinsWorld(r.x-248),ruinsWorld(r.x+248));
   moonSpaceSpirits(g);
   for(const e of this.spirits)if(!e.moonBoard&&e.hp>0){e.x=clamp(e.x,ruinsWorld(r.x-235),ruinsWorld(r.x+235));e.spirit.home=moonRaftDeck(r,ruinsLocal(e.x))+10;}
   this.boardSplashes=this.boardSplashes.filter(q=>f-q.at<32);
   if(this.time%190===80&&g.options.ai!=='idle'){
-   const q={x:(r.next%2?930:190),type:['hollow','ice','storm'][r.next%3],y:-65};r.next++;this.spawn(g,q);
+   const shade=this.areaInfo.dark&&this.time===80;
+   const q={x:(r.next%2?930:190),type:shade?'hollow':['hollow','ice','storm'][r.next%3],shade,y:-65};r.next++;this.spawn(g,q);
    this.notice(g,'A SPIRIT LEAPS ABOARD');
   }
   if(this.time%155===60)r.hazards.push({x:W+130,type:r.next++%2?'rock':'log',hit:false,warn:f});
@@ -438,9 +451,11 @@ class MoonveilRun extends RuinsRun{
  tick(g,update){
   const p=g.p,a=this.areaInfo,f=g.frame;
   this.time=f-this.started;this.tide=moonTide(this.time);
+  if(this.respawn||!p.hp){if(this.shadeHold)shadeFree(g);shadeRestore(p);}
   if(this.respawn){this.recover(g);return;}
   if(p.hp<=0){this.swing=null;this.willowRelease=null;this.respawn={start:f,kind:'defeat',death:true,to:this.entry};return;}
   if(this.raft){this.tickRaft(g,update);return;}
+  if(this.shadeHold)return;
   if(tickSpiritPossession(g))return;
   if(p.spiritFall){g.physics(p,W+36,W*2-30,g.jumpGravity());if(!onFloor(p))return;p.spiritFall=null;}
   let x=ruinsLocal(p.x);
@@ -961,13 +976,14 @@ function moonHUDState(g,dive=null){
  const p=g.p,form=dive?'normal':g.currentGem();
  // Show the actual resource where the form has a limited special. Other
  // forms have no special-energy pool; their bar indicates readiness.
- const special=dive?dive.energy/100:form==='fire'?p.engetsuMeter/ENGETSU.capacity:form==='ice'?p.iceEnergy/USUGORI.capacity:form==='storm'?p.stormEnergy/100:1;
- return {section:g.ruins.area+1,total:MOONVEIL_AREAS.length,form,hp:p.hp/p.max,special:clamp(special,0,1)};
+ const special=dive?dive.energy/100:form==='fire'?p.engetsuMeter/ENGETSU.capacity:form==='ice'?p.iceEnergy/USUGORI.capacity:form==='storm'?p.stormEnergy/100:(p.shadeEnergy??100)/100;
+ return {section:g.ruins.area+1,total:MOONVEIL_AREAS.length,form,hp:p.hp/(p.blight?.max??p.max),special:clamp(special,0,1)};
 }
 function moonPaintHUD(c,g,dive=null){
  const r=g.ruins,p=g.p,a=r.areaInfo,{form,hp,special,section,total}=moonHUDState(g,dive);
  round(c,19,16,246,89,7,'#0a1929ed');text(c,'REINA',34,37,13,'#e3edf4','left',true);bar(c,34,47,214,hp,'#b6d7a7');text(c,Math.ceil(p.hp)+' / '+p.max+' HP',34,71,12,'#e0edf1');text(c,GEM[form].name??form,247,71,12,GEM[form].color,'right');
  text(c,'SPECIAL',34,92,11,'#b5dce7','left',true);bar(c,103,85,145,special,'#83cae4');
+ shadeHUD(c,g);
  const tx=943,tw=326;
  round(c,tx-tw/2,16,tw,67,7,'#0a1929e8');text(c,'MOONVEIL RIVER · '+section+' / '+total,tx,37,11,'#a9c8e4','center',true);
  text(c,r.done?'Moonveil River cleared':a.name,tx,64,a.arena?17:23,'#e5f3fd','center',true);
@@ -1010,7 +1026,7 @@ function moonSpaceSpirits(g){
  const r=g.ruins,p=g.p,raft=r.raft;
  const left=ruinsWorld(raft?raft.x-235:45),right=ruinsWorld(raft?raft.x+235:W-45);
  for(const e of r.spirits){
-  if(!e.hp||e.spirit.inside||e.moonBoard||e.y>p.y+150||e.y+SPIRIT.height<p.y+10)continue;
+  if(!e.hp||e.shade?.hidden||r.shadeHold?.e===e||e.spirit.inside||e.moonBoard||e.y>p.y+150||e.y+SPIRIT.height<p.y+10)continue;
   const minGap=72;
   if(Math.abs(e.x-p.x)>=minGap)continue;
   let side=Math.sign(e.x-p.x)||-e.face||1;

@@ -1,0 +1,113 @@
+{
+  "creature": "shade",
+  "cell": [
+    416,
+    272
+  ],
+  "centerX": 278,
+  "baseline": 250,
+  "grounded": false,
+  "idleHeight": 200,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 6
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 6,
+      "cols": 6,
+      "short": true
+    },
+    "slash": {
+      "file": "slash.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        6
+      ],
+      "active": [
+        7,
+        9
+      ],
+      "recover": [
+        10,
+        11
+      ]
+    },
+    "cast": {
+      "file": "cast.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        6
+      ],
+      "active": [
+        7,
+        9
+      ],
+      "recover": [
+        10,
+        11
+      ]
+    },
+    "shift": {
+      "file": "shift.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        6
+      ],
+      "recover": [
+        7,
+        11
+      ]
+    },
+    "reach": {
+      "file": "reach.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        6
+      ],
+      "recover": [
+        7,
+        11
+      ]
+    },
+    "leech": {
+      "file": "leech-{form}.png",
+      "frames": 18,
+      "cols": 6,
+      "paired": true,
+      "reinaX": 163,
+      "loop": [
+        4,
+        11
+      ],
+      "escape": [
+        12,
+        17
+      ]
+    }
+  }
+}

@@ -40,7 +40,7 @@ const spiritAbsorbs=(s,element)=>s.type!=='hollow'&&(element===s.spec.element||
  s.type==='storm'&&['storm','wind','lightning'].includes(element));
 const spiritUntouchable=(e,f)=>{
  const s=e.spirit,m=s?.move;
- return Boolean(e.moonBoard||s&&(s.born+SPIRIT.spawn>f||s.inside||m?.id==='fade'&&f<m.end-6));
+ return Boolean(e.shade?.hidden||e.moonBoard||s&&(s.born+SPIRIT.spawn>f||s.inside||m?.id==='fade'&&f<m.end-6));
 };
 const spiritProfile=g=>SPIRIT_DIFFICULTY[g.options.spiritDifficulty]??SPIRIT_DIFFICULTY.normal;
 const spiritBound=x=>clamp(x,W+45,ARENA_END-49);
@@ -60,7 +60,7 @@ function spiritEffect(g,kind,x,y,s,extras={}){
  g.fx('spirit-'+kind,x,y,{color:s?.spec.color??'222,235,236',life:28,...extras});
 }
 function spiritDamage(g,e,raw,force,dir,name,launch,element,source){
- if(e.moonBoard)return false;
+ if(e.moonBoard||e.shade?.hidden)return false;
  const s=e.spirit,f=g.frame;
  if(e.hp<=0)return false;
  const denji=source?.denji||/Denji Arashi/.test(name);
@@ -77,6 +77,7 @@ function spiritDamage(g,e,raw,force,dir,name,launch,element,source){
  }
  if(g.ruins?.moonveil&&amount>0)g.fx('number',e.x,e.y+SPIRIT.height+20,{amount,which:'spirit',life:30});
  if(!g.options.trollHP)e.hp=Math.max(0,Math.round((e.hp-amount)*100)/100);
+ if(e.shade){if(g.ruins.shadeHold?.e===e)shadeFree(g);e.shade.move=null;e.shade.next=f+18;}
  if(e.hp<=0){
   s.death={at:f,ice:element==='ice'};s.move=null;
   spiritEffect(g,s.death.ice?'freezeDeath':'death',e.x,e.y+70,s,{life:s.death.ice?36:40});
@@ -289,6 +290,7 @@ function updateSpirit(g,e){
   }
   return;
  }
+ if(e.shade){shadeUpdate(g,e);return;}
  if(!e.hp||s.inside||s.born+SPIRIT.spawn>f)return;
  // These actors never use the grounded knockdown, grabbing or ledge routines.
  e.down=0;e.vy=e.recoil=0;
@@ -492,6 +494,7 @@ function spiritDifficultyText(g){
  });
 }
 function paintSpirit(c,g,offset,e){
+ if(e.shade)return paintShade(c,g,offset,e);
  const s=e.spirit,m=s.move,f=g.frame,v=g.visualFrame,age=f-s.born;
  if(s.inside||age<0)return;
  const x=e.x-offset,y=FLOOR-e.y,bob=Math.sin(v*.105+e.x*.02)*4;

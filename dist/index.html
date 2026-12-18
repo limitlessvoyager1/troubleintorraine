@@ -170,6 +170,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="crimson-piranha.js"></script>
 <script src="lionfish.js"></script>
 <script src="sunmirror-lake.js"></script>
+<script src="moonveil-shade.js"></script>
 <script src="moonveil-river.js"></script>
 <script>
 /* BEGIN TORRAINE ELEMENTAL EFFECTS */
@@ -3202,6 +3203,7 @@ class Glade{
   }
  }
  command(cmd){
+  if(this.ruins?.shadeHold)return;
   if(this.underwaterTest){this.underwaterTest.action(cmd,true);return;}
   if(optiInputBlocked(this,cmd))return;
   if(this.ruins?.possession||this.ruins?.respawn||this.p.spiritFall||this.p.spiritFrozen>this.frame||this.ruins?.hang&&cmd!=='jump')return;
@@ -3327,6 +3329,10 @@ class Glade{
  }
  playerMove(id,power=1){
   const p=this.p,form=this.currentGem();
+  if(this.ruins?.shadeHold)return false;
+  if(this.ruins?.moonveil&&['normal','earth','magnetic'].includes(form)&&p.shadeEnergy<65&&['dragon','hyper','spin','power'].includes(id)){
+   this.ruins.notice(this,'ENERGY DRAINED');return false;
+  }
   if(id==='combo'&&form==='normal'&&optiAmnesiaLocked(this,'combo')||
    id==='flying'&&optiAmnesiaLocked(this,'dash')||id==='dodge'&&optiAmnesiaLocked(this,'dodge')||
    ['dragon','hyper','spin'].includes(id)&&optiAmnesiaLocked(this,'special'))return false;
@@ -3677,6 +3683,10 @@ class Glade{
  }
  applyDamage(which,raw,force,dir,move='',launch=0,element=this.currentGem(),part=0,source=null){
   const p=this.p,target=typeof which==='object'?which:which==='hero'?p:which==='dwarf'?this.d:this.t;
+  if(this.ruins?.moonveil){
+   if(target===p&&this.ruins.shadeHold&&!source?.shadeDrain)return false;
+   if(shadeActive(this))raw*=target===p?1.25:.75;
+  }
   if(target===p&&reinaTransforming(this))return false;
   if(typeof which==='object')which=this.enemyKey(target);
   if(target.golem)return strikeConstruct(this,target,raw,element,source);
@@ -3784,7 +3794,7 @@ class Glade{
     if(!source?.spiritDrain)amount*=stoneSkin?.10:this.ruins&&element==='normal'?RUINS.earthDefense:EARTH.defense;
     force*=stoneSkin?0:.65;launch*=stoneSkin?0:.78;
    }
-   if(!source?.snakeGrip&&!stoneSkin&&!sneezeActing(p)&&this.input.guard&&p.face===-dir){amount*=.35;force*=.47;launch=0;}
+   if(!source?.shadeDrain&&!source?.snakeGrip&&!stoneSkin&&!sneezeActing(p)&&this.input.guard&&p.face===-dir){amount*=.35;force*=.47;launch=0;}
   }else if(waterStormWeak(this,target,element)){
    amount*=ELEMENT_RULES.weak;
   }else if(target.elementRules){
@@ -3842,6 +3852,7 @@ class Glade{
   if(target.flameBird)flameBirdHurt(this,target,amount,element);
   if(target.ram&&amount>0)target.ram.move=null;
   if(target.kestrel)kestrelHurt(this,target,element,amount);
+  if(which==='hero'&&amount>0&&this.ruins?.moonveil)p.shadeContact=true;
   const lock=which==='hero'?this.options.heroHP:this.options.trollHP;
   if(!lock)target.hp=Math.max(0,Math.round((target.hp-amount)*100)/100);
   if(target.frostWolverine&&amount>0)target.stagger=Math.max(target.stagger||0,this.frame+7);
@@ -5254,7 +5265,7 @@ class Glade{
    if(this.frame>=p.surge){this.endRaijin();return;}
    const age=this.frame-p.surgeStarted;
    if(age>0&&(age<RAIJIN.warning?age%30===0:age%60===0))this.sound?.(age===RAIJIN.warning?'raijinFade':'raijinFlash');
-  }else if(form==='storm'&&p.hp>0&&p.stormEnergy<100&&this.frame%10===0){
+  }else if(form==='storm'&&p.hp>0&&p.stormEnergy<100&&!(p.shadeRecharge>this.frame)&&this.frame%10===0){
    p.stormEnergy++;
   }
  }
@@ -9641,6 +9652,7 @@ class Glade{
   }
  }
  tick(visualAdvanced=false){
+  if(this.ruins?.moonveil&&this.p.blight?.until<=this.frame+1)shadeRestore(this.p);
   const poisonedHP=this.p.poison?this.p.hp:Infinity;
   if(!visualAdvanced)this.visualFrame++;
   this.frame++;
@@ -9800,6 +9812,7 @@ class Glade{
     if(this.ruins.marsh)tickMarsh(this);
    }
   }
+  if(this.ruins?.moonveil)shadeResources(this);
   tickReinaBleed(this);
   if(this.p.poison&&this.p.hp>poisonedHP)this.p.hp=poisonedHP;
   this.updateVortex();
@@ -17906,7 +17919,12 @@ function paint(c,g,settings={}){
    const t=clamp((g.frame-g.ruins.passage.start)/36,0,1),x=g.p.x-offset,y=FLOOR-g.p.y;
    c.translate(x,y-t*21);c.scale(1-.52*t,1-.52*t);c.translate(-x,-y);c.globalAlpha*=1-t*t;
   }
-  const drawHero=()=>paintHero(c,g,offset);
+  const drawHero=()=>{
+   if(g.ruins?.shadeHold)return;
+   c.save();
+   if(g.p.blight?.until>g.frame&&g.frame%32<10)c.filter='brightness(0)';
+   paintHero(c,g,offset);c.restore();
+  };
   paintMarshActor(c,g,g.p,()=>g.ruins?.jungle?paintJungleReina(c,g,drawHero):drawHero());
  }
  if(g.ruins){paintSnakeWrap(c,g,offset);paintSnakeShots(c,g,offset);}
