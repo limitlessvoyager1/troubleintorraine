@@ -2,7 +2,7 @@
 """Articulate the approved Wingcutter concept and produce manifest-bound PNG animation/FX sheets."""
 from PIL import Image,ImageDraw,ImageChops,ImageFilter
 from pathlib import Path
-import math,json,random
+import math,json,random,sys
 R=Path(__file__).resolve().parents[1];OUT=R/'dist/assets/windcutter'
 CW,CH,CX,B=512,384,256,366
 N=12
@@ -18,7 +18,7 @@ near=poly(im,[(.73,0),(1,0),(1,.72),(.60,.71),(.59,.62),(.65,.47),(.73,.39)])
 body=ImageChops.invert(ImageChops.lighter(far,near))
 body=ImageChops.lighter(body,poly(im,[(.46,.42),(.57,.36),(.55,.30),(.68,.30),(.72,.37),(.73,.46),(.66,.53),(.59,.66),(.60,.71),(.65,.89),(.56,.99),(.16,.99),(.42,.64)]))
 parts=[(layer(im,far),(.55,.44)),(layer(im,near),(.65,.47)),(layer(im,body),(.58,.56))]
-tailmask=poly(im,[(.16,.99),(.44,.70),(.49,.65),(.52,.66),(.45,.81),(.40,.99)])
+tailmask=poly(im,[(.11,1),(.11,.87),(.25,.73),(.42,.62),(.49,.60),(.52,.63),(.47,.72),(.43,.80),(.41,.90),(.40,1)])
 tail=layer(im,ImageChops.multiply(body,tailmask));groundbody=layer(im,ImageChops.multiply(body,ImageChops.invert(tailmask)))
 def put(dst,l,anchor,xy,angle=0,sx=1,sy=1):
  a=math.radians(angle);co,si=math.cos(a),math.sin(a);ax,ay=anchor[0]*l.width,anchor[1]*l.height
@@ -57,7 +57,7 @@ def pose(name,i):
   return root[0]+math.cos(aa)*dx+math.sin(aa)*dy,root[1]-math.sin(aa)*dx+math.cos(aa)*dy
  for j,ang in [(0,f),(1,n)]:put(dest,*parts[j],joint(parts[j][1]),angle+ang,fold,1)
  if name in ['perch','pant','grounded','land','ground-takeoff','hop-slice']:
-  put(dest,tail,(.49,.72),joint((.49,.72)),angle-34)
+  put(dest,tail,(.49,.72),joint((.49,.72)),angle-55)
   put(dest,groundbody,parts[2][1],root,angle)
  else:put(dest,*parts[2],root,angle)
  box=dest.getbbox();art=dest.crop(box);out=Image.new('RGBA',(CW,CH))
@@ -68,9 +68,12 @@ def store(path,frames,cell):
  for i,cel in enumerate(frames):sheet.alpha_composite(cel,((i%6)*w,(i//6)*h))
  sheet.quantize(colors=256,method=Image.Quantize.FASTOCTREE,dither=Image.Dither.NONE).convert('RGBA').save(path,optimize=True)
 manifest={'creature':'windcutter','displayName':'Wingcutter','concept':'concept-wingcutter.png','cell':[CW,CH],'centerX':CX,'baseline':B,'idleHeight':180,'drawScale':.78,'moves':{},'projectiles':{}}
+ground_only='--ground-only' in sys.argv
 for name in MOVES:
+ if ground_only and name not in ['perch','pant','grounded','land','ground-takeoff','hop-slice']:continue
  store(OUT/(name+'.png'),[pose(name,i) for i in range(N)],(CW,CH));manifest['moves'][name]={'file':name+'.png','frames':N,'cols':6,'shifts':True,'motionCheck':True}
  print(name,flush=True)
+if ground_only:sys.exit(0)
 # Effects use separate atlas cels and transparent gradients; game controls their position and life.
 FX={'blast':(160,180),'whirlwind':(120,140),'crescent':(144,144),'crescent-charged':(208,208),'split':(144,144),'frozen-shatter':(144,144),'wingtip':(160,100),'debris':(160,128),'ride':(200,100)}
 def effect(name,i,size):
