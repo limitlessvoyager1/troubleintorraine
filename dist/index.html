@@ -11013,6 +11013,7 @@ function reinaImpactFrame(g,reaction){
   if(p.reinaImpact?.impact!==impact)p.reinaImpact={impact,at:f};
   return 'stage23_knockdown_'+Math.min(11,4+Math.floor((f-p.reinaImpact.at)/2));
  }
+ if(g.ruins?.mines&&p.hunterPainUntil>f)return 'stage23_hurt-torso_'+Math.min(5,Math.floor((f-p.hunterPainAt)/5));
  const flinch=f-(p.ruinsFlinch?.start??-Infinity),age=f-(p.hurtAt??-Infinity);
  if(p.move&&!(p.stagger>f))return null;
  if(flinch>=0&&flinch<13&&flinch<=age)return 'stage23_stagger_'+Math.floor(flinch*6/13);
@@ -18053,7 +18054,7 @@ function paint(c,g,settings={}){
   c.fillStyle=rgb('246,253,255',soenAge===0?.85:.30);c.fillRect(0,0,W,H);
  }
  if(kageroAge<2){
-  c.fillStyle=rgb(g.kageroImpact.blue?'223,248,255':'255,203,134',kageroAge===0?.52:.18);c.fillRect(0,0,W,H);
+  if(g.ruins?.mines){const f=g.effects.findLast(e=>e.kind==='number');mineGlow(c,(f?.x??g.p.x)-offset,FLOOR-(f?.y??g.p.y+90),60,'255,224,190',kageroAge===0?.52:.18);}else{c.fillStyle=rgb(g.kageroImpact.blue?'223,248,255':'255,203,134',kageroAge===0?.52:.18);c.fillRect(0,0,W,H);}
  }
  if(hanabiAge<2){
   c.fillStyle=rgb(hanabi.blue?'224,244,255':'255,209,151',hanabiAge===0?.68:.25);c.fillRect(0,0,W,H);
@@ -18066,7 +18067,7 @@ function paint(c,g,settings={}){
  if(tenkuHit<2){c.fillStyle=rgb('255,246,252',tenkuHit===0?.81:.34);c.fillRect(0,0,W,H);}
  if(burst===0&&sakura.kick){c.fillStyle='#fff9ffe0';c.fillRect(0,0,W,H);}
  for(const effect of g.effects)if(effect.kind==='hanafubukiSlash'||effect.kind==='hanafubukiImpact')paintHanafubuki(c,g,effect,offset);
- if(impact<3){c.fillStyle=rgb('255,255,255',.76*(1-impact/3));c.fillRect(0,0,W,H);}
+ if(impact<3){if(g.ruins?.mines){const f=g.effects.findLast(e=>e.kind==='number');mineGlow(c,(f?.x??g.p.x)-offset,FLOOR-(f?.y??g.p.y+90),60,'255,255,255',.72*(1-impact/3));}else{c.fillStyle=rgb('255,255,255',.76*(1-impact/3));c.fillRect(0,0,W,H);}}
  paintMagneticControl(c,g,offset);
  if(g.currentGem()==='magnetic'||g.p.move?.form==='magnetic'){
   const flight=magneticSword(g);

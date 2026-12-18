@@ -47,7 +47,7 @@ function hunterRelease(g,r,e,interrupted=false){
  s.pair=null;e.mine.attack=null;e.mine.next=f+32;s.phase=interrupted?'interrupted':'recover';
  p.x=q.reinaX;p.y=p.floorY=mineTop(r.areaInfo,ruinsLocal(p.x));p.recoil=p.vy=0;p.move=null;
  if(p.hp>0){
-  p.stagger=Math.max(p.stagger,q.start+VENOM_HUNTER.painFrames);p.hurtAt=f-8;p.hurtDir=q.dir;p.hurtZone='torso';
+  p.stagger=Math.max(p.stagger,q.start+VENOM_HUNTER.painFrames);p.hunterPainUntil=q.start+VENOM_HUNTER.painFrames;p.hunterPainAt=q.start;p.hurtAt=f-8;p.hurtDir=q.dir;p.hurtZone='torso';
  }
  hunterNote(g,e,interrupted?'bite interrupted':'pain release');
 }
@@ -73,7 +73,7 @@ function hunterBite(g,r,e,a,d){
  const q={mode:'bite',start:f,dir:a.dir,form:g.currentGem(),anchor,reinaX:px,anchorY:mineTop(r.areaInfo,ruinsLocal(px))};
  e.hunter.pair=q;e.mine.attack=null;e.x=clamp(anchor+a.dir*HUNTER_OFFSETS[0]*hunterScale(),W+55,2*W-55);e.floorY=e.y=mineTop(r.areaInfo,ruinsLocal(e.x));
  p.x=px;p.y=p.floorY=q.anchorY;p.stagger=Math.max(p.stagger,f+VENOM_HUNTER.painFrames);
- p.move=null;p.recoil=p.vy=0;p.face=-a.dir;p.hurtZone='torso';p.down=f;
+ p.move=null;p.recoil=p.vy=0;p.face=-a.dir;p.hurtZone='torso';p.down=f;p.hunterPainUntil=f+VENOM_HUNTER.painFrames;p.hunterPainAt=f;
  if(g.currentGem()!=='fire'){applySnakeVenom(g,a.dir);p.spiderVenomUntil=f+VENOM_HUNTER.venomFrames;}
  hunterNote(g,e,'hit bite',{hp:p.hp,stun:VENOM_HUNTER.painFrames,poison:Boolean(p.snakeVenom)});
  r.notice(g,g.currentGem()==='fire'?'PAINFUL BITE · FIRE RESISTS VENOM':'VENOMOUS BITE · REINA STUNNED IN PAIN');
@@ -152,12 +152,17 @@ function hunterFrame(g,e){
  const key=Math.abs(e.speed)>1?(s.phase==='rush'?'rush':'walk'):'idle';
  return {key,i:key==='idle'?Math.floor((f-m.born)/6)%12:Math.floor(m.travel/(key==='rush'?6:4.5))%12,dir:e.face};
 }
+function hunterShadow(g,e,offset,man=HUNTER_MANIFEST){
+ const sc=VENOM_HUNTER.height/(man?.idleHeight??206),air=clamp((e.y-e.floorY)/100,0,1),q=hunterFrame(g,e);
+ const cx=e.x-offset+q.dir*((man?.shadowCenterX??(man?.centerX??288)-25)-(man?.centerX??288))*sc;
+ return {x:cx,y:FLOOR-e.floorY+3,radius:75*(1-.38*air),alpha:.7*(1-.68*air)};
+}
 function paintVenomHunter(c,g,offset,e){
  const man=HUNTER_MANIFEST;if(!man)return;
  const q=hunterFrame(g,e),a=e.mine.attack,f=g.frame,sc=hunterScale(),pair=e.hunter.pair;
  const img=art.mines?.['venom-hunter-'+q.key]?.image;if(!img)return;
  const x=(pair?.anchor??e.x)-offset,y=FLOOR-(pair?.anchorY??e.y),ground=FLOOR-e.floorY,[w,h]=man.cell;
- if(e.hp>0)ellipse(c,e.x-offset,ground+3,105,6,'#090a0bd0');
+ if(e.hp>0){const sh=hunterShadow(g,e,offset,man);c.save();c.translate(sh.x,sh.y);c.scale(1,.092);const gr=c.createRadialGradient(0,0,0,0,0,sh.radius);gr.addColorStop(0,'rgba(9,10,11,'+sh.alpha+')');gr.addColorStop(.55,'rgba(9,10,11,'+(sh.alpha*.68)+')');gr.addColorStop(1,'#090a0b00');ellipse(c,0,0,sh.radius,sh.radius,gr);c.restore();}
  if(a&&f-a.start<VENOM_HUNTER.moves[a.id].tell){
   const d=VENOM_HUNTER.moves[a.id],green=a.id==='bite'||a.id==='leap';
   mineGlow(c,x+q.dir*71,y-59,55,green?'125,235,88':'255,158,76',.13+.24*(f-a.start)/d.tell);
@@ -199,7 +204,7 @@ function hunterTickLeap(g,r,e){
  e.x=clamp(q.anchor+q.dir*offsets[i]*hunterScale(),W+55,2*W-55);e.floorY=mineTop(r.areaInfo,ruinsLocal(e.x));e.y=e.floorY+lifts[i]*hunterScale();p.x=q.reinaX;p.floorY=p.y=q.anchorY;p.recoil=p.vy=0;p.move=null;p.face=-q.dir;p.downLanded=age>=VENOM_HUNTER.fallFrames;g.input.guard=false;
  s.phase=age<VENOM_HUNTER.fallFrames?'tackle':age<48?'pin-bite':'dismount';
  if(age===VENOM_HUNTER.fallFrames)hunterNote(g,e,'reina supine');
- if(age>=VENOM_HUNTER.leapBite&&!q.bitten){q.bitten=true;const old=p.hurtAt;if(p.downLanded&&g.applyDamage('hero',8,0,q.dir,'Ground Venom Bite',0,'normal',0,e)&&p.hurtAt===f&&old!==f){hunterNote(g,e,'hit ground bite',{supine:true,hp:p.hp});if(g.currentGem()!=='fire'&&p.hp>0){applySnakeVenom(g,q.dir);p.spiderVenomUntil=f+VENOM_HUNTER.venomFrames;}r.notice(g,'GROUNDED VENOM BITE');}}
+ if(age>=VENOM_HUNTER.leapBite&&!q.bitten){q.bitten=true;const old=p.hurtAt;if(p.downLanded&&g.applyDamage('hero',8,0,q.dir,'Ground Venom Bite',0,'normal',0,e)&&p.hurtAt===f&&old!==f){p.hunterPainUntil=f+VENOM_HUNTER.painFrames;p.hunterPainAt=f;hunterNote(g,e,'hit ground bite',{supine:true,hp:p.hp});if(g.currentGem()!=='fire'&&p.hp>0){applySnakeVenom(g,q.dir);p.spiderVenomUntil=f+VENOM_HUNTER.venomFrames;}r.notice(g,'GROUNDED VENOM BITE');}}
 }
 function spiderPaired(g){return g.ruins?.mineEnemies?.find(e=>(e.hunter?.pair||e.weaver?.pair||e.hollow?.hold)&&e.hp>0);}
 function spiderTickPoison(g){

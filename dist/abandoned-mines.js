@@ -64,7 +64,7 @@ class MineRun extends RuinsRun{
   let x=ruinsLocal(p.x),delta=next-p.x;
   if(onFloor(p)){for(const w of this.webs.filter(w=>Math.abs(x-w.x)<75&&this.time-w.burnAt<45)){if(weaverImmune(g)){if(w.burnAt===Infinity){w.burnAt=this.time;w.breakForm=g.currentGem();silkFX(g,ruinsWorld(w.x),p.y+70,g.currentGem());}}else delta*=.49;}}
   if(this.areaInfo.water&&x>this.areaInfo.water[0]&&x<this.areaInfo.water[1]&&this.iceUntil<g.frame)delta*=.78;
-  const to=clamp(p.x+delta,W+36,2*W-29),nx=ruinsLocal(to),s=this.surfaceAt(x,p.y);
+  const to=clamp(p.x+delta,p.move?.id==='dodge'?W+60:W+36,p.move?.id==='dodge'?2*W-60:2*W-29),nx=ruinsLocal(to),s=this.surfaceAt(x,p.y);
   if(s?.profile&&onFloor(p)&&nx>=s.left&&nx<=s.right&&p.vy<=0){p.y=p.floorY=this.ledgeTop(s,nx);return to;}
   return this.move(g,p,to);
  }
@@ -172,7 +172,7 @@ class MineRun extends RuinsRun{
   const up=g.input.y<-.5,down=g.input.y>.5;
   if(p.mineWeb&&!spiderPaired(g)){if(up&&!this.up)g.activate('fire');else if(down&&!this.webDown)g.activate('ice');}
   else if(up&&!this.up&&!spiderPaired(g)&&onFloor(p)&&ruinsLocal(p.x)<175){const forms=['normal','fire','ice','storm','magnetic','earth'];g.activate(forms[(forms.indexOf(g.currentGem())+1)%forms.length]);this.notice(g,'POWER STONE · '+g.currentGem().toUpperCase());}this.up=up;this.webDown=down;silkTickRestraint(g,this);
-  if(!this.climb(g))update();if(!this.hang)this.catchLedge(g);
+  if(!this.climb(g))update();if(p.move?.id==='dodge'&&!this.hang)p.x=clamp(p.x,W+60,2*W-60);if(!this.hang)this.catchLedge(g);
   const x=ruinsLocal(p.x);if(p.y<-220){this.startFall(g,'pit');return;}
   if(onFloor(p)&&this.surfaceAt(x,p.y)?.kind==='mineGround')this.safe={x:p.x,y:p.y};
   this.tickProps(g);this.tickEnemies(g);silkTickProjectiles(g,this);silkTickRestraint(g,this);spiderTickPoison(g);hollowTickPoison(g);hollowTickShots(g,this);
