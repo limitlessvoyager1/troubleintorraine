@@ -22,9 +22,9 @@ done, todo = [], []
 for enemy in roster:
     if only and enemy['id'] not in only:
         continue
-    manifest = root / 'dist' / 'assets' / enemy['id'] / 'manifest.json'
+    manifest = root / enemy['manifest'] if enemy.get('manifest') else root / 'dist' / 'assets' / enemy['id'] / 'manifest.json'
     if not manifest.exists():
-        todo.append((enemy, [f'no dist/assets/{enemy["id"]}/manifest.json yet (still on legacy art: {enemy["legacy"]})']))
+        todo.append((enemy, [f'no dist/assets/{enemy["id"]}/manifest.json yet (still on legacy art: {enemy.get("legacy", "no atlas")})']))
         continue
     problems = checker.check(manifest)
     moves = json.loads(manifest.read_text())['moves']

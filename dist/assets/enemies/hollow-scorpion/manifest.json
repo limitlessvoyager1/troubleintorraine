@@ -1,0 +1,189 @@
+{
+  "creature": "hollow-scorpion",
+  "cell": [
+    680,
+    520
+  ],
+  "baseline": 502,
+  "centerX": 225,
+  "idleHeight": 186,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "loop": true
+    },
+    "walk": {
+      "file": "walk.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "loop": true
+    },
+    "turn": {
+      "file": "turn.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "dig": {
+      "file": "dig.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "fx": "sand.png"
+    },
+    "surface": {
+      "file": "surface.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "fx": "sand.png"
+    },
+    "grab-warn": {
+      "file": "grab-warn.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "lunge": {
+      "file": "lunge.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "grab-miss": {
+      "file": "grab-miss.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "tail-warn": {
+      "file": "tail-warn.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "tail-strike": {
+      "file": "tail-strike.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "fx": "venom.png"
+    },
+    "tail-stuck": {
+      "file": "tail-stuck.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "spit": {
+      "file": "spit.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "fx": "venom.png"
+    },
+    "shell-up": {
+      "file": "shell-up.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "loop": true
+    },
+    "counter": {
+      "file": "counter.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "hit-front": {
+      "file": "hit-front.png",
+      "frames": 6,
+      "cols": 6,
+      "shifts": true,
+      "short": true
+    },
+    "hit-back": {
+      "file": "hit-back.png",
+      "frames": 6,
+      "cols": 6,
+      "shifts": true,
+      "short": true
+    },
+    "flip": {
+      "file": "flip.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "flipped": {
+      "file": "flipped.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "loop": true
+    },
+    "right-itself": {
+      "file": "right-itself.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "dazed": {
+      "file": "dazed.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "loop": true
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "hold-lift": {
+      "file": "hold-lift-{form}.png",
+      "frames": 12,
+      "cols": 6,
+      "paired": true,
+      "shifts": true,
+      "reinaX": 370
+    },
+    "hold-squeeze": {
+      "file": "hold-squeeze-{form}.png",
+      "frames": 12,
+      "cols": 6,
+      "paired": true,
+      "shifts": true,
+      "reinaX": 370
+    },
+    "hold-sting": {
+      "file": "hold-sting-{form}.png",
+      "frames": 12,
+      "cols": 6,
+      "paired": true,
+      "shifts": true,
+      "reinaX": 370
+    },
+    "hold-throw": {
+      "file": "hold-throw-{form}.png",
+      "frames": 12,
+      "cols": 6,
+      "paired": true,
+      "shifts": true,
+      "reinaX": 370
+    },
+    "hold-escape": {
+      "file": "hold-escape-{form}.png",
+      "frames": 12,
+      "cols": 6,
+      "paired": true,
+      "shifts": true,
+      "reinaX": 370
+    }
+  }
+}

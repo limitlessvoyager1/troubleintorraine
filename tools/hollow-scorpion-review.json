@@ -1,0 +1,1726 @@
+{
+  "recordedFrames": 3289,
+  "captureFPS": 30,
+  "source": "real Glade simulation + paint renderer; deterministic staged attack scenarios and live AI",
+  "tests": "702 passed",
+  "spriteChecker": "PASS",
+  "scenarios": [
+    {
+      "form": "normal",
+      "attack": "tail",
+      "label": "TAIL STRIKE \u00b7 VENOM",
+      "heroHP": 84,
+      "events": [
+        {
+          "frame": 0,
+          "name": "tail-warn"
+        },
+        {
+          "frame": 30,
+          "name": "tail-strike"
+        },
+        {
+          "frame": 32,
+          "name": "hit Tail strike"
+        },
+        {
+          "frame": 38,
+          "name": "recover"
+        },
+        {
+          "frame": 66,
+          "name": "stalk"
+        }
+      ],
+      "damage": 16
+    },
+    {
+      "form": "normal",
+      "attack": "grab",
+      "label": "PINCER GRAB \u00b7 SQUEEZE, STING & THROW",
+      "heroHP": 65,
+      "events": [
+        {
+          "frame": 0,
+          "name": "grab-warn"
+        },
+        {
+          "frame": 24,
+          "name": "lunge"
+        },
+        {
+          "frame": 25,
+          "name": "grab captured"
+        },
+        {
+          "frame": 55,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 55,
+          "name": "squeeze",
+          "presses": 14
+        },
+        {
+          "frame": 85,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 85,
+          "name": "squeeze",
+          "presses": 16
+        },
+        {
+          "frame": 115,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 115,
+          "name": "squeeze",
+          "presses": 18
+        },
+        {
+          "frame": 145,
+          "name": "hit Pincer hold venom sting"
+        },
+        {
+          "frame": 145,
+          "name": "hold sting"
+        },
+        {
+          "frame": 193,
+          "name": "recover"
+        },
+        {
+          "frame": 193,
+          "name": "grab threw Reina"
+        }
+      ],
+      "damage": 35
+    },
+    {
+      "form": "normal",
+      "attack": "spit",
+      "label": "ARCING VENOM GLOB",
+      "heroHP": 93,
+      "events": [
+        {
+          "frame": 0,
+          "name": "spit"
+        },
+        {
+          "frame": 24,
+          "name": "venom spit launched"
+        },
+        {
+          "frame": 59,
+          "name": "stalk"
+        },
+        {
+          "frame": 94,
+          "name": "hit Venom glob"
+        }
+      ],
+      "damage": 7
+    },
+    {
+      "form": "normal",
+      "attack": "burrow",
+      "label": "BURROW \u00b7 RIDGE / ERUPTION",
+      "heroHP": 84,
+      "events": [
+        {
+          "frame": 0,
+          "name": "dig"
+        },
+        {
+          "frame": 30,
+          "name": "travel"
+        },
+        {
+          "frame": 100,
+          "name": "warning"
+        },
+        {
+          "frame": 140,
+          "name": "surface"
+        },
+        {
+          "frame": 141,
+          "name": "hit Burrow eruption"
+        },
+        {
+          "frame": 152,
+          "name": "recover"
+        },
+        {
+          "frame": 182,
+          "name": "stalk"
+        }
+      ],
+      "damage": 16
+    },
+    {
+      "form": "normal",
+      "attack": "guard",
+      "label": "SHELL GUARD \u00b7 COUNTER SNAP",
+      "heroHP": 90,
+      "events": [
+        {
+          "frame": 0,
+          "name": "shell-up"
+        },
+        {
+          "frame": 30,
+          "name": "damage",
+          "amount": 0,
+          "front": true,
+          "element": "normal",
+          "factor": 0
+        },
+        {
+          "frame": 60,
+          "name": "counter"
+        },
+        {
+          "frame": 61,
+          "name": "hit Pincer counter"
+        },
+        {
+          "frame": 72,
+          "name": "recover"
+        },
+        {
+          "frame": 98,
+          "name": "stalk"
+        }
+      ],
+      "damage": 10
+    },
+    {
+      "form": "normal",
+      "attack": "grab",
+      "label": "PINCER GRAB \u00b7 MASH TO ESCAPE",
+      "heroHP": 96,
+      "events": [
+        {
+          "frame": 0,
+          "name": "grab-warn"
+        },
+        {
+          "frame": 24,
+          "name": "lunge"
+        },
+        {
+          "frame": 25,
+          "name": "grab captured"
+        },
+        {
+          "frame": 55,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 55,
+          "name": "squeeze",
+          "presses": 14
+        },
+        {
+          "frame": 74,
+          "name": "escape reached"
+        },
+        {
+          "frame": 98,
+          "name": "dazed"
+        },
+        {
+          "frame": 98,
+          "name": "grab escaped"
+        }
+      ],
+      "damage": 4
+    },
+    {
+      "form": "fire",
+      "attack": "tail",
+      "label": "TAIL STRIKE \u00b7 VENOM",
+      "heroHP": 84,
+      "events": [
+        {
+          "frame": 0,
+          "name": "tail-warn"
+        },
+        {
+          "frame": 30,
+          "name": "tail-strike"
+        },
+        {
+          "frame": 32,
+          "name": "hit Tail strike"
+        },
+        {
+          "frame": 38,
+          "name": "recover"
+        },
+        {
+          "frame": 66,
+          "name": "stalk"
+        }
+      ],
+      "damage": 16
+    },
+    {
+      "form": "fire",
+      "attack": "grab",
+      "label": "PINCER GRAB \u00b7 SQUEEZE, STING & THROW",
+      "heroHP": 65,
+      "events": [
+        {
+          "frame": 0,
+          "name": "grab-warn"
+        },
+        {
+          "frame": 24,
+          "name": "lunge"
+        },
+        {
+          "frame": 25,
+          "name": "grab captured"
+        },
+        {
+          "frame": 55,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 55,
+          "name": "squeeze",
+          "presses": 14
+        },
+        {
+          "frame": 85,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 85,
+          "name": "squeeze",
+          "presses": 16
+        },
+        {
+          "frame": 115,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 115,
+          "name": "squeeze",
+          "presses": 18
+        },
+        {
+          "frame": 145,
+          "name": "hit Pincer hold venom sting"
+        },
+        {
+          "frame": 145,
+          "name": "hold sting"
+        },
+        {
+          "frame": 193,
+          "name": "recover"
+        },
+        {
+          "frame": 193,
+          "name": "grab threw Reina"
+        }
+      ],
+      "damage": 35
+    },
+    {
+      "form": "fire",
+      "attack": "spit",
+      "label": "ARCING VENOM GLOB",
+      "heroHP": 93,
+      "events": [
+        {
+          "frame": 0,
+          "name": "spit"
+        },
+        {
+          "frame": 24,
+          "name": "venom spit launched"
+        },
+        {
+          "frame": 59,
+          "name": "stalk"
+        },
+        {
+          "frame": 94,
+          "name": "hit Venom glob"
+        }
+      ],
+      "damage": 7
+    },
+    {
+      "form": "fire",
+      "attack": "burrow",
+      "label": "BURROW \u00b7 RIDGE / ERUPTION",
+      "heroHP": 84,
+      "events": [
+        {
+          "frame": 0,
+          "name": "dig"
+        },
+        {
+          "frame": 30,
+          "name": "travel"
+        },
+        {
+          "frame": 100,
+          "name": "warning"
+        },
+        {
+          "frame": 140,
+          "name": "surface"
+        },
+        {
+          "frame": 141,
+          "name": "hit Burrow eruption"
+        },
+        {
+          "frame": 152,
+          "name": "recover"
+        },
+        {
+          "frame": 182,
+          "name": "stalk"
+        }
+      ],
+      "damage": 16
+    },
+    {
+      "form": "fire",
+      "attack": "guard",
+      "label": "SHELL GUARD \u00b7 COUNTER SNAP",
+      "heroHP": 90,
+      "events": [
+        {
+          "frame": 0,
+          "name": "shell-up"
+        },
+        {
+          "frame": 34,
+          "name": "damage",
+          "amount": 0,
+          "front": true,
+          "element": "fire",
+          "factor": 0
+        },
+        {
+          "frame": 60,
+          "name": "counter"
+        },
+        {
+          "frame": 61,
+          "name": "hit Pincer counter"
+        },
+        {
+          "frame": 72,
+          "name": "recover"
+        },
+        {
+          "frame": 98,
+          "name": "stalk"
+        }
+      ],
+      "damage": 10
+    },
+    {
+      "form": "fire",
+      "attack": "grab",
+      "label": "PINCER GRAB \u00b7 MASH TO ESCAPE",
+      "heroHP": 96,
+      "events": [
+        {
+          "frame": 0,
+          "name": "grab-warn"
+        },
+        {
+          "frame": 24,
+          "name": "lunge"
+        },
+        {
+          "frame": 25,
+          "name": "grab captured"
+        },
+        {
+          "frame": 55,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 55,
+          "name": "squeeze",
+          "presses": 14
+        },
+        {
+          "frame": 74,
+          "name": "escape reached"
+        },
+        {
+          "frame": 98,
+          "name": "dazed"
+        },
+        {
+          "frame": 98,
+          "name": "grab escaped"
+        }
+      ],
+      "damage": 4
+    },
+    {
+      "form": "ice",
+      "attack": "tail",
+      "label": "TAIL STRIKE \u00b7 VENOM",
+      "heroHP": 84,
+      "events": [
+        {
+          "frame": 0,
+          "name": "tail-warn"
+        },
+        {
+          "frame": 30,
+          "name": "tail-strike"
+        },
+        {
+          "frame": 32,
+          "name": "hit Tail strike"
+        },
+        {
+          "frame": 38,
+          "name": "recover"
+        },
+        {
+          "frame": 66,
+          "name": "stalk"
+        }
+      ],
+      "damage": 16
+    },
+    {
+      "form": "ice",
+      "attack": "grab",
+      "label": "PINCER GRAB \u00b7 SQUEEZE, STING & THROW",
+      "heroHP": 65,
+      "events": [
+        {
+          "frame": 0,
+          "name": "grab-warn"
+        },
+        {
+          "frame": 24,
+          "name": "lunge"
+        },
+        {
+          "frame": 25,
+          "name": "grab captured"
+        },
+        {
+          "frame": 55,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 55,
+          "name": "squeeze",
+          "presses": 14
+        },
+        {
+          "frame": 85,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 85,
+          "name": "squeeze",
+          "presses": 16
+        },
+        {
+          "frame": 115,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 115,
+          "name": "squeeze",
+          "presses": 18
+        },
+        {
+          "frame": 145,
+          "name": "hit Pincer hold venom sting"
+        },
+        {
+          "frame": 145,
+          "name": "hold sting"
+        },
+        {
+          "frame": 193,
+          "name": "recover"
+        },
+        {
+          "frame": 193,
+          "name": "grab threw Reina"
+        }
+      ],
+      "damage": 35
+    },
+    {
+      "form": "ice",
+      "attack": "spit",
+      "label": "ARCING VENOM GLOB",
+      "heroHP": 93,
+      "events": [
+        {
+          "frame": 0,
+          "name": "spit"
+        },
+        {
+          "frame": 24,
+          "name": "venom spit launched"
+        },
+        {
+          "frame": 59,
+          "name": "stalk"
+        },
+        {
+          "frame": 94,
+          "name": "hit Venom glob"
+        }
+      ],
+      "damage": 7
+    },
+    {
+      "form": "ice",
+      "attack": "burrow",
+      "label": "BURROW \u00b7 RIDGE / ERUPTION",
+      "heroHP": 84,
+      "events": [
+        {
+          "frame": 0,
+          "name": "dig"
+        },
+        {
+          "frame": 30,
+          "name": "travel"
+        },
+        {
+          "frame": 100,
+          "name": "warning"
+        },
+        {
+          "frame": 140,
+          "name": "surface"
+        },
+        {
+          "frame": 141,
+          "name": "hit Burrow eruption"
+        },
+        {
+          "frame": 152,
+          "name": "recover"
+        },
+        {
+          "frame": 182,
+          "name": "stalk"
+        }
+      ],
+      "damage": 16
+    },
+    {
+      "form": "ice",
+      "attack": "guard",
+      "label": "SHELL GUARD \u00b7 COUNTER SNAP",
+      "heroHP": 90,
+      "events": [
+        {
+          "frame": 0,
+          "name": "shell-up"
+        },
+        {
+          "frame": 31,
+          "name": "damage",
+          "amount": 0,
+          "front": true,
+          "element": "ice",
+          "factor": 0
+        },
+        {
+          "frame": 60,
+          "name": "counter"
+        },
+        {
+          "frame": 61,
+          "name": "hit Pincer counter"
+        },
+        {
+          "frame": 72,
+          "name": "recover"
+        },
+        {
+          "frame": 98,
+          "name": "stalk"
+        }
+      ],
+      "damage": 10
+    },
+    {
+      "form": "ice",
+      "attack": "grab",
+      "label": "PINCER GRAB \u00b7 MASH TO ESCAPE",
+      "heroHP": 96,
+      "events": [
+        {
+          "frame": 0,
+          "name": "grab-warn"
+        },
+        {
+          "frame": 24,
+          "name": "lunge"
+        },
+        {
+          "frame": 25,
+          "name": "grab captured"
+        },
+        {
+          "frame": 55,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 55,
+          "name": "squeeze",
+          "presses": 14
+        },
+        {
+          "frame": 74,
+          "name": "escape reached"
+        },
+        {
+          "frame": 98,
+          "name": "dazed"
+        },
+        {
+          "frame": 98,
+          "name": "grab escaped"
+        }
+      ],
+      "damage": 4
+    },
+    {
+      "form": "storm",
+      "attack": "tail",
+      "label": "TAIL STRIKE \u00b7 VENOM",
+      "heroHP": 84,
+      "events": [
+        {
+          "frame": 0,
+          "name": "tail-warn"
+        },
+        {
+          "frame": 30,
+          "name": "tail-strike"
+        },
+        {
+          "frame": 32,
+          "name": "hit Tail strike"
+        },
+        {
+          "frame": 38,
+          "name": "recover"
+        },
+        {
+          "frame": 66,
+          "name": "stalk"
+        }
+      ],
+      "damage": 16
+    },
+    {
+      "form": "storm",
+      "attack": "grab",
+      "label": "PINCER GRAB \u00b7 SQUEEZE, STING & THROW",
+      "heroHP": 65,
+      "events": [
+        {
+          "frame": 0,
+          "name": "grab-warn"
+        },
+        {
+          "frame": 24,
+          "name": "lunge"
+        },
+        {
+          "frame": 25,
+          "name": "grab captured"
+        },
+        {
+          "frame": 55,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 55,
+          "name": "squeeze",
+          "presses": 14
+        },
+        {
+          "frame": 85,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 85,
+          "name": "squeeze",
+          "presses": 16
+        },
+        {
+          "frame": 115,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 115,
+          "name": "squeeze",
+          "presses": 18
+        },
+        {
+          "frame": 145,
+          "name": "hit Pincer hold venom sting"
+        },
+        {
+          "frame": 145,
+          "name": "hold sting"
+        },
+        {
+          "frame": 193,
+          "name": "recover"
+        },
+        {
+          "frame": 193,
+          "name": "grab threw Reina"
+        }
+      ],
+      "damage": 35
+    },
+    {
+      "form": "storm",
+      "attack": "spit",
+      "label": "ARCING VENOM GLOB",
+      "heroHP": 93,
+      "events": [
+        {
+          "frame": 0,
+          "name": "spit"
+        },
+        {
+          "frame": 24,
+          "name": "venom spit launched"
+        },
+        {
+          "frame": 59,
+          "name": "stalk"
+        },
+        {
+          "frame": 94,
+          "name": "hit Venom glob"
+        }
+      ],
+      "damage": 7
+    },
+    {
+      "form": "storm",
+      "attack": "burrow",
+      "label": "BURROW \u00b7 RIDGE / ERUPTION",
+      "heroHP": 84,
+      "events": [
+        {
+          "frame": 0,
+          "name": "dig"
+        },
+        {
+          "frame": 30,
+          "name": "travel"
+        },
+        {
+          "frame": 100,
+          "name": "warning"
+        },
+        {
+          "frame": 140,
+          "name": "surface"
+        },
+        {
+          "frame": 141,
+          "name": "hit Burrow eruption"
+        },
+        {
+          "frame": 152,
+          "name": "recover"
+        },
+        {
+          "frame": 182,
+          "name": "stalk"
+        }
+      ],
+      "damage": 16
+    },
+    {
+      "form": "storm",
+      "attack": "guard",
+      "label": "SHELL GUARD \u00b7 COUNTER SNAP",
+      "heroHP": 90,
+      "events": [
+        {
+          "frame": 0,
+          "name": "shell-up"
+        },
+        {
+          "frame": 29,
+          "name": "damage",
+          "amount": 0,
+          "front": true,
+          "element": "storm",
+          "factor": 0
+        },
+        {
+          "frame": 60,
+          "name": "counter"
+        },
+        {
+          "frame": 61,
+          "name": "hit Pincer counter"
+        },
+        {
+          "frame": 72,
+          "name": "recover"
+        },
+        {
+          "frame": 98,
+          "name": "stalk"
+        }
+      ],
+      "damage": 10
+    },
+    {
+      "form": "storm",
+      "attack": "grab",
+      "label": "PINCER GRAB \u00b7 MASH TO ESCAPE",
+      "heroHP": 96,
+      "events": [
+        {
+          "frame": 0,
+          "name": "grab-warn"
+        },
+        {
+          "frame": 24,
+          "name": "lunge"
+        },
+        {
+          "frame": 25,
+          "name": "grab captured"
+        },
+        {
+          "frame": 55,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 55,
+          "name": "squeeze",
+          "presses": 14
+        },
+        {
+          "frame": 74,
+          "name": "escape reached"
+        },
+        {
+          "frame": 98,
+          "name": "dazed"
+        },
+        {
+          "frame": 98,
+          "name": "grab escaped"
+        }
+      ],
+      "damage": 4
+    },
+    {
+      "form": "magnetic",
+      "attack": "tail",
+      "label": "TAIL STRIKE \u00b7 VENOM",
+      "heroHP": 84,
+      "events": [
+        {
+          "frame": 0,
+          "name": "tail-warn"
+        },
+        {
+          "frame": 30,
+          "name": "tail-strike"
+        },
+        {
+          "frame": 32,
+          "name": "hit Tail strike"
+        },
+        {
+          "frame": 38,
+          "name": "recover"
+        },
+        {
+          "frame": 66,
+          "name": "stalk"
+        }
+      ],
+      "damage": 16
+    },
+    {
+      "form": "magnetic",
+      "attack": "grab",
+      "label": "PINCER GRAB \u00b7 SQUEEZE, STING & THROW",
+      "heroHP": 65,
+      "events": [
+        {
+          "frame": 0,
+          "name": "grab-warn"
+        },
+        {
+          "frame": 24,
+          "name": "lunge"
+        },
+        {
+          "frame": 25,
+          "name": "grab captured"
+        },
+        {
+          "frame": 55,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 55,
+          "name": "squeeze",
+          "presses": 14
+        },
+        {
+          "frame": 85,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 85,
+          "name": "squeeze",
+          "presses": 16
+        },
+        {
+          "frame": 115,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 115,
+          "name": "squeeze",
+          "presses": 18
+        },
+        {
+          "frame": 145,
+          "name": "hit Pincer hold venom sting"
+        },
+        {
+          "frame": 145,
+          "name": "hold sting"
+        },
+        {
+          "frame": 193,
+          "name": "recover"
+        },
+        {
+          "frame": 193,
+          "name": "grab threw Reina"
+        }
+      ],
+      "damage": 35
+    },
+    {
+      "form": "magnetic",
+      "attack": "spit",
+      "label": "ARCING VENOM GLOB",
+      "heroHP": 93,
+      "events": [
+        {
+          "frame": 0,
+          "name": "spit"
+        },
+        {
+          "frame": 24,
+          "name": "venom spit launched"
+        },
+        {
+          "frame": 59,
+          "name": "stalk"
+        },
+        {
+          "frame": 94,
+          "name": "hit Venom glob"
+        }
+      ],
+      "damage": 7
+    },
+    {
+      "form": "magnetic",
+      "attack": "burrow",
+      "label": "BURROW \u00b7 RIDGE / ERUPTION",
+      "heroHP": 84,
+      "events": [
+        {
+          "frame": 0,
+          "name": "dig"
+        },
+        {
+          "frame": 30,
+          "name": "travel"
+        },
+        {
+          "frame": 100,
+          "name": "warning"
+        },
+        {
+          "frame": 140,
+          "name": "surface"
+        },
+        {
+          "frame": 141,
+          "name": "hit Burrow eruption"
+        },
+        {
+          "frame": 152,
+          "name": "recover"
+        },
+        {
+          "frame": 182,
+          "name": "stalk"
+        }
+      ],
+      "damage": 16
+    },
+    {
+      "form": "magnetic",
+      "attack": "guard",
+      "label": "SHELL GUARD \u00b7 COUNTER SNAP",
+      "heroHP": 90,
+      "events": [
+        {
+          "frame": 0,
+          "name": "shell-up"
+        },
+        {
+          "frame": 49,
+          "name": "damage",
+          "amount": 0,
+          "front": true,
+          "element": "magnetic",
+          "factor": 0
+        },
+        {
+          "frame": 60,
+          "name": "counter"
+        },
+        {
+          "frame": 61,
+          "name": "hit Pincer counter"
+        },
+        {
+          "frame": 72,
+          "name": "recover"
+        },
+        {
+          "frame": 98,
+          "name": "stalk"
+        }
+      ],
+      "damage": 10
+    },
+    {
+      "form": "magnetic",
+      "attack": "grab",
+      "label": "PINCER GRAB \u00b7 MASH TO ESCAPE",
+      "heroHP": 96,
+      "events": [
+        {
+          "frame": 0,
+          "name": "grab-warn"
+        },
+        {
+          "frame": 24,
+          "name": "lunge"
+        },
+        {
+          "frame": 25,
+          "name": "grab captured"
+        },
+        {
+          "frame": 55,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 55,
+          "name": "squeeze",
+          "presses": 14
+        },
+        {
+          "frame": 74,
+          "name": "escape reached"
+        },
+        {
+          "frame": 98,
+          "name": "dazed"
+        },
+        {
+          "frame": 98,
+          "name": "grab escaped"
+        }
+      ],
+      "damage": 4
+    },
+    {
+      "form": "earth",
+      "attack": "tail",
+      "label": "TAIL STRIKE \u00b7 VENOM",
+      "heroHP": 87.9,
+      "events": [
+        {
+          "frame": 0,
+          "name": "tail-warn"
+        },
+        {
+          "frame": 30,
+          "name": "tail-strike"
+        },
+        {
+          "frame": 32,
+          "name": "hit Tail strike"
+        },
+        {
+          "frame": 38,
+          "name": "recover"
+        },
+        {
+          "frame": 66,
+          "name": "stalk"
+        }
+      ],
+      "damage": 12.099999999999994
+    },
+    {
+      "form": "earth",
+      "attack": "grab",
+      "label": "PINCER GRAB \u00b7 SQUEEZE, STING & THROW",
+      "heroHP": 75.5,
+      "events": [
+        {
+          "frame": 0,
+          "name": "grab-warn"
+        },
+        {
+          "frame": 24,
+          "name": "lunge"
+        },
+        {
+          "frame": 25,
+          "name": "grab captured"
+        },
+        {
+          "frame": 55,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 55,
+          "name": "squeeze",
+          "presses": 14
+        },
+        {
+          "frame": 85,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 85,
+          "name": "squeeze",
+          "presses": 16
+        },
+        {
+          "frame": 115,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 115,
+          "name": "squeeze",
+          "presses": 18
+        },
+        {
+          "frame": 145,
+          "name": "hit Pincer hold venom sting"
+        },
+        {
+          "frame": 145,
+          "name": "hold sting"
+        },
+        {
+          "frame": 193,
+          "name": "recover"
+        },
+        {
+          "frame": 193,
+          "name": "grab threw Reina"
+        }
+      ],
+      "damage": 24.5
+    },
+    {
+      "form": "earth",
+      "attack": "spit",
+      "label": "ARCING VENOM GLOB",
+      "heroHP": 95.1,
+      "events": [
+        {
+          "frame": 0,
+          "name": "spit"
+        },
+        {
+          "frame": 24,
+          "name": "venom spit launched"
+        },
+        {
+          "frame": 59,
+          "name": "stalk"
+        },
+        {
+          "frame": 94,
+          "name": "hit Venom glob"
+        }
+      ],
+      "damage": 4.900000000000006
+    },
+    {
+      "form": "earth",
+      "attack": "burrow",
+      "label": "BURROW \u00b7 RIDGE / ERUPTION",
+      "heroHP": 88.8,
+      "events": [
+        {
+          "frame": 0,
+          "name": "dig"
+        },
+        {
+          "frame": 30,
+          "name": "travel"
+        },
+        {
+          "frame": 100,
+          "name": "warning"
+        },
+        {
+          "frame": 170,
+          "name": "surface"
+        },
+        {
+          "frame": 171,
+          "name": "hit Burrow eruption"
+        },
+        {
+          "frame": 182,
+          "name": "recover"
+        },
+        {
+          "frame": 212,
+          "name": "stalk"
+        }
+      ],
+      "damage": 11.200000000000003
+    },
+    {
+      "form": "earth",
+      "attack": "guard",
+      "label": "SHELL GUARD \u00b7 COUNTER SNAP",
+      "heroHP": 93,
+      "events": [
+        {
+          "frame": 0,
+          "name": "shell-up"
+        },
+        {
+          "frame": 33,
+          "name": "damage",
+          "amount": 0,
+          "front": true,
+          "element": "earth",
+          "factor": 0
+        },
+        {
+          "frame": 60,
+          "name": "counter"
+        },
+        {
+          "frame": 61,
+          "name": "hit Pincer counter"
+        },
+        {
+          "frame": 72,
+          "name": "recover"
+        },
+        {
+          "frame": 98,
+          "name": "stalk"
+        }
+      ],
+      "damage": 7
+    },
+    {
+      "form": "earth",
+      "attack": "grab",
+      "label": "PINCER GRAB \u00b7 MASH TO ESCAPE",
+      "heroHP": 97.2,
+      "events": [
+        {
+          "frame": 0,
+          "name": "grab-warn"
+        },
+        {
+          "frame": 24,
+          "name": "lunge"
+        },
+        {
+          "frame": 25,
+          "name": "grab captured"
+        },
+        {
+          "frame": 55,
+          "name": "hit Pincer squeeze"
+        },
+        {
+          "frame": 55,
+          "name": "squeeze",
+          "presses": 14
+        },
+        {
+          "frame": 74,
+          "name": "escape reached"
+        },
+        {
+          "frame": 98,
+          "name": "dazed"
+        },
+        {
+          "frame": 98,
+          "name": "grab escaped"
+        }
+      ],
+      "damage": 2.799999999999997
+    },
+    {
+      "form": "normal",
+      "attack": "miss and opening",
+      "events": [
+        {
+          "frame": 0,
+          "name": "tail-warn"
+        },
+        {
+          "frame": 30,
+          "name": "tail-strike"
+        },
+        {
+          "frame": 38,
+          "name": "tail-stuck"
+        },
+        {
+          "frame": 73,
+          "name": "damage",
+          "amount": 20,
+          "front": true,
+          "element": "normal",
+          "factor": 1
+        },
+        {
+          "frame": 73,
+          "name": "flip"
+        },
+        {
+          "frame": 91,
+          "name": "flipped"
+        }
+      ],
+      "heroHP": 100
+    },
+    {
+      "form": "ice",
+      "attack": "miss and opening",
+      "events": [
+        {
+          "frame": 0,
+          "name": "tail-warn"
+        },
+        {
+          "frame": 30,
+          "name": "tail-strike"
+        },
+        {
+          "frame": 38,
+          "name": "tail-stuck"
+        },
+        {
+          "frame": 73,
+          "name": "damage",
+          "amount": 30,
+          "front": true,
+          "element": "ice",
+          "factor": 1
+        },
+        {
+          "frame": 73,
+          "name": "flip"
+        },
+        {
+          "frame": 91,
+          "name": "flipped"
+        }
+      ],
+      "heroHP": 100
+    },
+    {
+      "form": "earth",
+      "attack": "miss and opening",
+      "events": [
+        {
+          "frame": 0,
+          "name": "tail-warn"
+        },
+        {
+          "frame": 30,
+          "name": "tail-strike"
+        },
+        {
+          "frame": 38,
+          "name": "tail-stuck"
+        },
+        {
+          "frame": 73,
+          "name": "damage",
+          "amount": 10,
+          "front": true,
+          "element": "earth",
+          "factor": 1
+        },
+        {
+          "frame": 88,
+          "name": "dazed"
+        },
+        {
+          "frame": 128,
+          "name": "stalk"
+        }
+      ],
+      "heroHP": 100
+    },
+    {
+      "form": "magnetic",
+      "attack": "miss and opening",
+      "events": [
+        {
+          "frame": 0,
+          "name": "tail-warn"
+        },
+        {
+          "frame": 30,
+          "name": "tail-strike"
+        },
+        {
+          "frame": 38,
+          "name": "tail-stuck"
+        },
+        {
+          "frame": 73,
+          "name": "damage",
+          "amount": 20,
+          "front": true,
+          "element": "magnetic",
+          "factor": 1
+        },
+        {
+          "frame": 88,
+          "name": "dazed"
+        },
+        {
+          "frame": 128,
+          "name": "stalk"
+        }
+      ],
+      "heroHP": 100
+    },
+    {
+      "form": "storm",
+      "attack": "miss and opening",
+      "events": [
+        {
+          "frame": 0,
+          "name": "tail-warn"
+        },
+        {
+          "frame": 30,
+          "name": "tail-strike"
+        },
+        {
+          "frame": 32,
+          "name": "hit Tail strike"
+        },
+        {
+          "frame": 38,
+          "name": "recover"
+        },
+        {
+          "frame": 66,
+          "name": "stalk"
+        }
+      ],
+      "heroHP": 81
+    },
+    {
+      "form": "fire",
+      "attack": "miss and opening",
+      "events": [
+        {
+          "frame": 0,
+          "name": "tail-warn"
+        },
+        {
+          "frame": 30,
+          "name": "tail-strike"
+        },
+        {
+          "frame": 37,
+          "name": "damage",
+          "amount": 14,
+          "front": false,
+          "element": "fire",
+          "factor": 1
+        },
+        {
+          "frame": 38,
+          "name": "tail-stuck"
+        },
+        {
+          "frame": 51,
+          "name": "damage",
+          "amount": 39,
+          "front": false,
+          "element": "fire",
+          "factor": 1
+        },
+        {
+          "frame": 51,
+          "name": "flip"
+        },
+        {
+          "frame": 69,
+          "name": "flipped"
+        }
+      ],
+      "heroHP": 90
+    },
+    {
+      "form": "normal",
+      "attack": "live AI",
+      "events": [
+        {
+          "frame": 1,
+          "name": "tail-warn"
+        },
+        {
+          "frame": 31,
+          "name": "tail-strike"
+        },
+        {
+          "frame": 33,
+          "name": "hit Tail strike"
+        },
+        {
+          "frame": 39,
+          "name": "recover"
+        },
+        {
+          "frame": 67,
+          "name": "stalk"
+        },
+        {
+          "frame": 79,
+          "name": "tail-warn"
+        },
+        {
+          "frame": 109,
+          "name": "tail-strike"
+        },
+        {
+          "frame": 111,
+          "name": "hit Tail strike"
+        },
+        {
+          "frame": 117,
+          "name": "recover"
+        },
+        {
+          "frame": 145,
+          "name": "stalk"
+        },
+        {
+          "frame": 157,
+          "name": "dig"
+        },
+        {
+          "frame": 187,
+          "name": "travel"
+        },
+        {
+          "frame": 247,
+          "name": "warning"
+        },
+        {
+          "frame": 287,
+          "name": "surface"
+        },
+        {
+          "frame": 288,
+          "name": "hit Burrow eruption"
+        },
+        {
+          "frame": 299,
+          "name": "recover"
+        },
+        {
+          "frame": 320,
+          "name": "damage",
+          "amount": 1,
+          "front": true,
+          "element": "normal",
+          "factor": 0.1
+        },
+        {
+          "frame": 329,
+          "name": "stalk"
+        },
+        {
+          "frame": 341,
+          "name": "grab-warn"
+        },
+        {
+          "frame": 355,
+          "name": "damage",
+          "amount": 1.1,
+          "front": true,
+          "element": "normal",
+          "factor": 0.1
+        },
+        {
+          "frame": 365,
+          "name": "lunge"
+        },
+        {
+          "frame": 366,
+          "name": "grab captured"
+        }
+      ],
+      "heroHP": 46
+    }
+  ]
+}

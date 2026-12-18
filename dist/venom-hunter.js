@@ -201,7 +201,7 @@ function hunterTickLeap(g,r,e){
  if(age===VENOM_HUNTER.fallFrames)hunterNote(g,e,'reina supine');
  if(age>=VENOM_HUNTER.leapBite&&!q.bitten){q.bitten=true;const old=p.hurtAt;if(p.downLanded&&g.applyDamage('hero',8,0,q.dir,'Ground Venom Bite',0,'normal',0,e)&&p.hurtAt===f&&old!==f){hunterNote(g,e,'hit ground bite',{supine:true,hp:p.hp});if(g.currentGem()!=='fire'&&p.hp>0){applySnakeVenom(g,q.dir);p.spiderVenomUntil=f+VENOM_HUNTER.venomFrames;}r.notice(g,'GROUNDED VENOM BITE');}}
 }
-function spiderPaired(g){return g.ruins?.mineEnemies?.find(e=>(e.hunter?.pair||e.weaver?.pair)&&e.hp>0);}
+function spiderPaired(g){return g.ruins?.mineEnemies?.find(e=>(e.hunter?.pair||e.weaver?.pair||e.hollow?.hold)&&e.hp>0);}
 function spiderTickPoison(g){
  const p=g.p;if(!p.snakeVenom){delete p.spiderVenomUntil;return;}if(p.spiderVenomUntil!==undefined){if(g.frame>=p.spiderVenomUntil||g.currentGem()==='fire'){cureSnakeVenom(g,g.currentGem()==='fire'?'fire':'time');delete p.spiderVenomUntil;}else tickSnakeVenom(g);}
 }

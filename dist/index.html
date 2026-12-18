@@ -176,6 +176,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="abandoned-mines.js"></script>
 <script src="venom-hunter.js"></script>
 <script src="silk-weaver.js"></script>
+<script src="hollow-scorpion.js"></script>
 <script>
 /* BEGIN TORRAINE ELEMENTAL EFFECTS */
 (function(root){
@@ -3014,7 +3015,7 @@ class Glade{
   if(pressed&&optiInputBlocked(this,kind))return;
   if(this.ruins?.jungle&&this.ruins.action(this,kind,pressed))return;
   if(this.ruins?.moonveil&&this.ruins.action(this,kind,pressed))return;
-  if(spiderPaired(this)||this.p.mineWeb)return;
+  if(hollowInput(this,kind,pressed)||spiderPaired(this)||this.p.mineWeb)return;
   if(this.ruins?.mines&&this.ruins.action(this,kind,pressed))return;
   if(colossusInput(this,kind,pressed)||frostBearInput(this,kind,pressed)||this.ruins?.plantHold||this.ruins?.snakeHold)return;
   if(this.ruins?.marsh&&marshPlayerRules(this).zone==='deep'&&kind!=='jump'){
@@ -3699,6 +3700,7 @@ class Glade{
   }
   if(target===p&&reinaTransforming(this))return false;
   if(typeof which==='object')which=this.enemyKey(target);
+  if(target.hollow)return hollowDamage(this,target,raw,force,dir,move,launch,element,source);
   if(target.golem)return strikeConstruct(this,target,raw,element,source);
   if(target.spirit)return spiritDamage(this,target,raw,force,dir,move,launch,element,source);
   if(target.guardian)return damageGuardian(this,target,raw,force,dir,move,launch,element,source);
@@ -6983,10 +6985,10 @@ class Glade{
   if(!finisher){
    const stun=hit.recover+10+(robot&&!boss?10:0);
    enemy.stagger=Math.max(enemy.stagger,this.frame+stun);
-   if(enemy.y>0){enemy.kugutsuHeld=this.frame+stun;enemy.vy=0;}
+   if(enemy.y>0&&!enemy.hollow){enemy.kugutsuHeld=this.frame+stun;enemy.vy=0;}
   }else{
    enemy.kugutsuHeld=0;
-   if(enemy.y>0)enemy.vy=-520;
+   if(enemy.y>0&&!enemy.hollow)enemy.vy=-520;
    this.kugutsuImpact=this.visualFrame;
    if(robot&&!boss)enemy.kugutsuShutdown=this.frame+30;
   }
@@ -7050,7 +7052,7 @@ class Glade{
    this.magneticJumpHit(victim,spec.kick,m.dir,m.def.name,false);
    this.fx('magJumpKick',heelX,p.y,{life:22,dir:m.dir});
    this.hitstopFrames=Math.max(this.hitstopFrames,5);this.sound?.('magJumpKick');
-   const boss=Boolean(victim.spirit||victim.guardian)||ryuhyoBoss(victim),weight=ryuhyoWeight(victim),heavy=weight==='heavy';
+   const boss=Boolean(victim.hollow||victim.spirit||victim.guardian)||ryuhyoBoss(victim),weight=ryuhyoWeight(victim),heavy=weight==='heavy';
    const floor=victim.floorY??0;
    this.kusabi={target:victim,kickAt:this.frame,room:this.room,move:m,boss,floor,
     swordStart:magneticRest(this),pin:boss?0:(heavy?15:weight==='light'?40:30)+(magneticMachine(victim)?10:0)};
@@ -7083,7 +7085,7 @@ class Glade{
    Math.abs(e.x-x)<(e.guardian?enemyRadius(e)+24:e.kind==='troll'?60:49)).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];
   if(!target)return;
   m.contact=true;m.target=target;m.landingRecovery=18;m.def.length=m.landedAt-m.start+18;
-  const boss=Boolean(target.guardian)||ryuhyoBoss(target),heavy=ryuhyoWeight(target)==='heavy';
+  const boss=Boolean(target.hollow||target.guardian)||ryuhyoBoss(target),heavy=ryuhyoWeight(target)==='heavy';
   this.magneticJumpHit(target,MAG_JUMP.dive.damage,m.dir,m.def.name,!boss&&heavy);
   if(!boss&&!heavy){
    target.move=null;target.recoil=target.vy=0;
@@ -7247,7 +7249,7 @@ class Glade{
   if(!this.visibleEnemies().includes(target)||Math.abs(target.x-p.x)>171||target.y>p.y+130)return;
   counter.connected=true;
   const boss=ryuhyoBoss(target),heavy=ryuhyoWeight(target)==='heavy',robot=magneticMachine(target);
-  const knock=!boss&&(!heavy||counter.perfect);
+  const knock=!target.hollow&&!boss&&(!heavy||counter.perfect);
   this.applyDamage(target,counter.perfect?18:12,boss?100:heavy?180:0,m.dir,
    'Hanpatsu',0,'magnetic',0,{hanpatsu:true,hanpatsuKnock:knock});
   if(boss)target.stagger=Math.max(target.stagger,this.frame+9);
@@ -7319,7 +7321,7 @@ class Glade{
   if(target){
    this.applyDamage(target,HIKIYOSE.stab,0,dir,'Hikiyose · Stab',0,'magnetic',0,{hikiyose:true});
    const boss=ryuhyoBoss(target),heavy=ryuhyoWeight(target)==='heavy';
-   if(target.hp>0&&!boss){
+   if(target.hp>0&&!boss&&!target.hollow){
     target.move=null;target.recoil=0;
     if(!heavy){target.hikiHeld=true;target.vy=0;}
     else target.stagger=Math.max(target.stagger,this.frame+14);
@@ -8622,7 +8624,7 @@ class Glade{
     const dx=blast.x-enemy.x,dir=Math.sign(-dx)||blast.dir;
     const boss=ryuhyoBoss(enemy),heavy=ryuhyoWeight(enemy)==='heavy',robot=magneticMachine(enemy);
     if(age<3){
-     if(!boss){
+     if(!boss&&!enemy.hollow){
       enemy.move=null;enemy.stagger=Math.max(enemy.stagger,this.frame+6);
       enemy.recoil=0;
       const pull=robot?.23:heavy?.085:.16;
@@ -17943,6 +17945,7 @@ function paint(c,g,settings={}){
   const drawHero=()=>{
    if(g.ruins?.shadeHold)return;
    c.save();
+   if(g.p.hollowPoison)c.filter='sepia(.32) hue-rotate(52deg) saturate(1.3)';
    if(g.p.blight?.until>g.frame&&g.frame%32<10)c.filter='brightness(0)';
    paintHero(c,g,offset);c.restore();
   };
@@ -18568,6 +18571,7 @@ if(levelLink==='underwater')prefs.start='underwater';
 if(levelLink==='lake-dive')prefs.lakeDiveArea=clamp((Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,2);
 if(ruinsStarts.includes(levelLink))prefs.start=prefs.ruinsMode=levelLink;
 if(['marsh','treetops','volcano','frost','factory','jungle','moonveil','mines'].includes(levelLink))prefs.start=levelLink;
+if(levelLink==='hollow-scorpion'){prefs.start='mines';prefs.minesArea=0;}
 if(levelLink==='mines')prefs.minesArea=clamp(Math.floor(Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,MINE_SECTIONS.length-1);
 if(levelLink==='moonveil')prefs.moonveilArea=clamp(Math.floor(Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,MOONVEIL_AREAS.length-1);
 if(levelLink==='frost')prefs.frostArea=clamp((Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,FROST_ROOMS.length-1);
@@ -19405,7 +19409,7 @@ async function loadSprites(){
  for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku|shidare|hyakka)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all([
   ...critical.map(([form,key])=>loadSprite(form,key)),
-  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadMoonSpiritManifests(),loadMineManifests(),loadVenomHunterManifest()
+  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadMoonSpiritManifests(),loadMineManifests(),loadVenomHunterManifest(),loadHollowScorpionManifest()
  ]);
  if(prefs.start==='moonveil'||prefs.start==='mines')await loadReinaStage1();else void loadReinaStage1();
  if(prefs.start==='lake-dive'||prefs.start==='moonveil'||prefs.start==='mines')await Promise.all([loadUnderwaterArt(),loadSunmirrorArt()]);else {void loadUnderwaterArt();void loadSunmirrorArt();}
