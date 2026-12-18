@@ -57,3 +57,51 @@ test('storm effects: forked bolts stay on the beak hit line, lightning hits elec
  assert(hit,'lightning hit lands');assert.equal(g.p.altairisShock,g.frame);
  const m=JSON.parse(fs.readFileSync(path.join(dist,'assets/altairis/manifest.json'),'utf8'));for(const key of ['hover','gloat','beak-tell','maelstrom'])assert.equal(m.moves[key].align.length,m.moves[key].frames);
 });
+
+// No third-party image decoder needed in node --test: these are 8-bit RGBA PNGs.
+function countHoldRingPixels(file,bodyBounds){
+ const png=fs.readFileSync(file),width=png.readUInt32BE(16),height=png.readUInt32BE(20);
+ assert.equal(png[24],8);assert.equal(png[25],6);assert.equal(png[28],0);
+ assert.equal(width,672*6);assert.equal(height,480*2);
+ const chunks=[];for(let i=8;i<png.length;){const n=png.readUInt32BE(i),type=png.toString('ascii',i+4,i+8);if(type==='IDAT')chunks.push(png.subarray(i+8,i+8+n));i+=12+n;}
+ const pixels=require('node:zlib').inflateSync(Buffer.concat(chunks)),stride=width*4;
+ assert.equal(pixels.length,(stride+1)*height);
+ let prev=Buffer.alloc(stride),row=Buffer.alloc(stride),count=0;
+ const paeth=(a,b,c)=>{const p=a+b-c,pa=Math.abs(p-a),pb=Math.abs(p-b),pc=Math.abs(p-c);return pa<=pb&&pa<=pc?a:pb<=pc?b:c;};
+ for(let y=0;y<height;y++){
+  const off=y*(stride+1),filter=pixels[off];assert(filter<=4);
+  for(let i=0;i<stride;i++){const a=i>=4?row[i-4]:0,b=prev[i],c=i>=4?prev[i-4]:0;row[i]=pixels[off+1+i]+(filter===0?0:filter===1?a:filter===2?b:filter===3?(a+b)>>>1:paeth(a,b,c));}
+  for(let x=0;x<width;x++){
+   const j=x*4;if(row[j+3]<=35)continue;
+   const b=bodyBounds[Math.floor(y/480)*6+Math.floor(x/672)],xx=x%672,yy=y%480;
+   if(xx>=b[0]-2&&xx<b[2]+2&&yy>=b[1]-2&&yy<b[3]+2)continue;
+   const r=row[j],g=row[j+1],blue=row[j+2];
+   if(r>=115&&r<=185&&g>=175&&g<=225&&blue>=215)count++;
+  }
+  [prev,row]=[row,prev];
+ }
+ return count;
+}
+test('all 30 tornado holds have no baked blue rings outside the approved body bounds',()=>{
+ const folder=path.join(dist,'assets/altairis'),manifest=JSON.parse(fs.readFileSync(path.join(folder,'manifest.json'),'utf8'));
+ for(const key of ['tornado-lift','tornado-spin','tornado-slam-side','tornado-slam-ground','tornado-break']){
+  const d=manifest.moves[key];assert.equal(d.frames,12);assert.equal(d.cols,6);assert.equal(d.reinaX,336);
+  for(const form of a.ALTAIRIS_FORMS){const b=d.bodyBounds[form];assert.equal(b.length,12);assert.equal(d.alignByForm[form].length,12);
+   for(const q of b)assert(q[0]>=5&&q[1]>=5&&q[2]<=667&&q[3]<=475&&q[2]>q[0]&&q[3]>q[1]);
+   const file=path.join(folder,d.file.replace('{form}',form));const n=countHoldRingPixels(file,b);
+   assert(n<=12,form+' '+key+' contains '+n+' ring-blue pixels outside Reina');
+  }
+ }
+});
+test('tornado timeline uses all lift and spin frames, smooth release and a non-looping ending',()=>{
+ const pose=vm.runInNewContext('altairisHoldPose',context);
+ const p={x:1200,y:100},state={hold:{at:0}};
+ const lift=new Set(),spin=new Set();
+ for(let f=0;f<100;f++){const q=pose(state,p,f);(f<20?lift:spin).add(q.index);}
+ assert.equal(lift.size,12);assert.equal(spin.size,12);
+ for(const kind of ['tornado-slam-side','tornado-slam-ground','tornado-break']){
+  const q={pairEnd:{at:100,kind,fromX:1200,fromY:100}},target={x:1310,y:0};
+  assert.equal(pose(q,target,100).x,1200);assert.equal(pose(q,target,100).y,100);
+  assert.equal(pose(q,target,127).x,1310);assert.equal(pose(q,target,127).y,0);assert.equal(pose(q,target,127).index,11);
+ }
+});

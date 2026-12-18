@@ -8,15 +8,24 @@ const src=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>fs.read
 const atlasCode=src.slice(src.indexOf('const imageCache=new Map();'),src.indexOf('async function loadSprite(form,key)'));
 vm.runInNewContext(src.split("const $=q=>")[0]+'\n'+atlasCode+'\nthis.api={legacySpriteAsset,Glade,paint,ASSETS,art,loadReinaStage1,loadKestrelManifests,loadAltairisManifest,altairisStart,altairisGrab,altairisGloat,altairisGround,altairisBeginFinal,altairisMagnetic,ALTAIRIS_CHASE,ALTAIRIS_FORMS,sprite};',context);
 const a=context.api;
+const holdForm=process.argv.find(q=>q.startsWith('--hold-form='))?.split('=')[1]||(process.argv.includes('--hold-normal')?'normal':null);
 async function init(){
  for(const form of Object.keys(a.ASSETS))a.art[form]={};
- const groups=['altairis','treetops','background','normal','fire','ice','storm','magnetic','earth','gems','troll','dwarf','stoneFX','spirit'];
+ const groups=holdForm?['altairis','background','gems']:['altairis','treetops','background','normal','fire','ice','storm','magnetic','earth','gems','troll','dwarf','stoneFX','spirit'];
  async function load(form,key){
   const d=a.ASSETS[form]?.[key];if(!d)return;if(a.art[form][key])return a.art[form][key];
   if(d.alias)return a.art[form][key]=await load(form,d.alias);
   const img=new context.Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=e=>no(Error(form+'/'+key+' '+d.src+' '+e));try{img.src=d.src;}catch(e){throw Error(form+'/'+key+' '+d.src+': '+e.message);}});return a.art[form][key]=a.legacySpriteAsset(form,key,d,img);
  }
- for(const group of groups)await Promise.all(Object.keys(a.ASSETS[group]??{}).filter(k=>true).map(k=>load(group,k)));
+ for(const group of groups)await Promise.all(Object.keys(a.ASSETS[group]??{}).filter(k=>!holdForm||group!=='altairis'||['hover','tornado-grab','storm-sky','gloat','land','glide','wounded','rage','hurt'].includes(k)||k.startsWith('tornado-')&&k.endsWith('-'+holdForm)).map(k=>load(group,k)));
+ if(holdForm){
+  if(holdForm==='magnetic')await load('magnetic','weapon');
+  const read=context.fetch;context.fetch=async src=>{
+   const r=await read(src);if(!src.startsWith('assets/reina/'))return r;
+   const m=await r.json();m.moves=Object.fromEntries(Object.entries(m.moves).filter(([k])=>src.includes('/'+holdForm+'/')&&['idle','knockdown','getup','jump','stagger','hurt-torso'].includes(k)));
+   return {ok:true,json:async()=>m};
+  };await a.loadAltairisManifest();await a.loadReinaStage1();context.fetch=read;return;
+ }
  await Promise.all([a.loadKestrelManifests(),a.loadAltairisManifest(),a.loadReinaStage1()]);
  a.art.kuroganeMetal=await new Promise((ok,no)=>{const img=new context.Image;img.onload=()=>ok(img);img.onerror=no;img.src='assets/kurogane-metal.png';});
 }
@@ -29,6 +38,30 @@ async function main(){
  function draw(g,label,i,every=5){if(logic||i%every)return;a.paint(ctx,g);ctx.save();ctx.resetTransform();ctx.font='bold 14px sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#111b2be8';ctx.fillRect(15,107,Math.min(1060,ctx.measureText(label).width+24),24);ctx.fillStyle='#e3f2ff';ctx.fillText(label,26,119);ctx.restore();fs.writeFileSync(path.join(folder,'frame-'+String(n++).padStart(5,'0')+'.jpg'),c.toBuffer('image/jpeg',82));}
  function make(form,checkpoint=0){const g=new a.Glade({start:'altairis',altairisCheckpoint:checkpoint,gem:form,gemTime:'unlimited',heroHP:true,trollHP:false,ai:'idle'});for(let i=0;i<46;i++)g.tick();return g;}
  function run(g,label,len,act,every=5){for(let i=0;i<len;i++){act?.(i,g,g.d);g.tick();draw(g,g.currentGem().toUpperCase()+' · '+label,i,every);}report.push({form:g.currentGem(),label,hp:g.p.hp,enemyHp:g.d.hp,events:g.d.altairis.events.slice(-80)});}
+ if(process.argv.includes('--tornado-holds')||holdForm){
+  const forms=holdForm?[holdForm]:a.ALTAIRIS_FORMS;
+  for(const form of forms){
+   if(form==='earth'){
+    const h=make(form,2);h.p.x=1450;h.d.x=1700;h.d.y=50;
+    assert(!a.altairisGrab(h,h.d,{x:h.p.x,dir:1,life:100}));
+    run(h,'EARTH ANCHOR · IMMUNE TO GRAB',55,null,4);
+   }
+   for(const kind of ['slam-side','slam-ground','break']){
+    const h=make(form,2);h.p.x=1490;h.d.x=1730;h.d.y=50;h.p.face=1;
+    const q={x:h.p.x,dir:-1,life:100};
+    const captured=a.altairisGrab(h,h.d,q);
+    if(form==='earth'){assert(!captured);h.d.altairis.hold={at:h.frame,x:q.x,y:h.p.y,dir:q.dir,taps:0,side:false};}
+    else assert(captured);
+    h.d.altairis.hold.side=kind==='slam-side';
+    run(h,(form==='earth'?'ART-ONLY QA (normally immune) · ':'')+kind.replaceAll('-',' ').toUpperCase(),kind==='break'?115:153,(i,g)=>{
+      if(kind==='break'&&i>=38&&i<=62&&(i-38)%6===0)tap(g,'attack');
+    },4);
+    assert(h.d.altairis.events.some(q=>q.name==='tornado-'+kind),form+' '+kind);
+   }
+  }
+  fs.writeFileSync(path.join(out,'review.json'),JSON.stringify(report,null,2));if(logic)return;
+  const ff=spawnSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-threads','2','-framerate','15','-i',path.join(folder,'frame-%05d.jpg'),'-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-movflags','+faststart',path.join(out,'Altairis-Tornado-Holds-Gameplay.mp4')]);if(ff.status!==0)throw Error(ff.stderr.toString());return;
+ }
  const g=make('normal');g.p.x=1450;g.d.x=1740;g.d.y=60;g.p.face=1;
  if(process.argv.includes('--smoke')){draw(g,'REVIEW · SUMMIT',0);return;}
  run(g,'SUMMIT · THE EMPEROR ARRIVES',95);g.options.ai='live';run(g,'LIVE AI · REINA ENGAGES',200,(i,g)=>{if(i%50===12)tap(g,'attack');if(i%80===28)tap(g,'dodge');if(i%90===22)g.playerMove('shot');});g.options.ai='idle';

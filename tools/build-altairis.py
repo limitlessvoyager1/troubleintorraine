@@ -2,7 +2,8 @@
 """Articulate the approved Wingcutter concept and produce manifest-bound PNG animation/FX sheets."""
 from PIL import Image,ImageDraw,ImageChops,ImageFilter
 from pathlib import Path
-import math,json,random,sys
+import math,json,random,sys,runpy
+hold_art=runpy.run_path(str(Path(__file__).with_name('build-altairis-holds.py')))
 R=Path(__file__).resolve().parents[1];OUT=R/'dist/assets/altairis'
 CW,CH,CX,B=672,480,336,466
 N=12
@@ -100,13 +101,12 @@ def put_hero(dst,form,move,i,angle=0,x=None,b=None):
  cel=reina(form,move,i).rotate(angle,Image.Resampling.BICUBIC,expand=True);cel=cel.crop(cel.getbbox());x=dst.width//2 if x is None else x;b=dst.height-16 if b is None else b;dst.alpha_composite(cel,(int(x-cel.width/2),int(b-cel.height)))
 for form in forms:
  for name in ['tornado-lift','tornado-spin','tornado-slam-side','tornado-slam-ground','tornado-break','finish']:
+  if name!='finish':continue  # Body-only holds are generated below, not composited with FX.
   frames=[]
   for i in range(N):
    d=Image.new('RGBA',(CW,CH));u=i/11
    if name=='finish':
     bird=pose('struck',i);bird=bird.resize((int(CW*.82),int(CH*.82)),Image.Resampling.LANCZOS);d.alpha_composite(bird,(CW-bird.width-5,B-bird.height+12));put_hero(d,form,'combo',i,0,180,B)
-   else:
-    fx=effect('tornado-grab',i,(270,340));d.alpha_composite(fx,(CX-135,B-340));angle={'tornado-lift':-15,'tornado-spin':i*30,'tornado-slam-side':-i*7,'tornado-slam-ground':i*8,'tornado-break':i*4}[name];put_hero(d,form,'jump' if 'slam' not in name else 'knockdown',i,angle,CX+math.sin(i*.55)*18,B-5)
    # measure common baseline with a one-pixel transparent-safe shift of artwork as needed
    box=d.getbbox();d2=Image.new('RGBA',(CW,CH));d2.alpha_composite(d.crop(box),(box[0],B-box[3]+box[1]));frames.append(d2)
   key=name+'-'+form;file=key+'.png';store(OUT/file,frames,(CW,CH));manifest['moves'][key]={'file':file,'frames':12,'cols':6,'paired':True,'shifts':True,'motionCheck':True,'reinaX':180 if name=='finish' else CX}
@@ -117,8 +117,11 @@ for form in forms:
   key='height-'+name+'-'+form;file=key+'.png';store(OUT/file,frames,(320,320));heightman['moves'][key]={'file':file,'frames':12,'cols':6,'shifts':True,'motionCheck':True}
  print(form,flush=True)
 for name in ['tornado-lift','tornado-spin','tornado-slam-side','tornado-slam-ground','tornado-break','finish']:
- d=manifest['moves'].pop(name+'-normal')
- for form in forms[1:]:manifest['moves'].pop(name+'-'+form)
+ if name=='finish':
+  d=manifest['moves'].pop(name+'-normal')
+  for form in forms[1:]:manifest['moves'].pop(name+'-'+form)
+ else:d={'frames':12,'cols':6,'paired':True,'shifts':True,'motionCheck':True,'reinaX':CX}
  d['file']=name+'-{form}.png';manifest['moves'][name]=d
 (OUT/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+hold_art['run'](forms)
 (OUT/'heights-manifest.json').write_text(json.dumps(heightman,indent=2)+'\n')

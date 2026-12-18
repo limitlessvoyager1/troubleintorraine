@@ -124,8 +124,8 @@ class AltairisRun extends RuinsRun {
   if(p.hp<=0){if(!this.retryAt)this.retryAt=f+100;if(f>=this.retryAt)this.enter(g,this.area,72,true);else update();return;}
   if(a.final){if(a.final.phase==='done')this.done=true;return;}
   if(a.resolveAt>f)return;
-  if(a.hold){const q=a.hold,age=f-q.at;p.move=null;p.vy=p.recoil=0;p.x=altairisClamp(q.x+Math.sin(age*.22)*25,this.minX,this.maxX);p.y=q.y+(age<20?age*5:105+Math.sin(age*.13)*15);
-   if(q.taps>=5||age>=100){a.hold=null;p.y=Math.max(0,p.y);if(q.taps>=5){p.vy=100;altairisEvent(g,e,'tornado-break');}else{p.x=altairisClamp(p.x+q.dir*(q.side?135:45),this.minX,this.maxX);p.y=0;altairisStrike(g,e,16,q.dir,'Tornado slam',{force:490,big:true,unblockable:true});altairisEvent(g,e,q.side?'tornado-slam-side':'tornado-slam-ground');}a.pairEnd={at:f,kind:q.taps>=5?'tornado-break':q.side?'tornado-slam-side':'tornado-slam-ground'}; }return;}
+  if(a.hold){const q=a.hold,age=f-q.at;p.move=null;p.vy=p.recoil=0;p.x=altairisClamp(q.x+Math.sin(age*.22)*25,this.minX,this.maxX);p.y=q.y+(age<20?age*5:100+Math.sin((age-20)*.13)*15);
+   if(q.taps>=5||age>=100){const fromX=p.x,fromY=p.y;a.lastHold={x:q.x,y:q.y,at:q.at};a.hold=null;p.y=Math.max(0,p.y);if(q.taps>=5){p.vy=100;altairisEvent(g,e,'tornado-break');}else{p.x=altairisClamp(p.x+q.dir*(q.side?135:45),this.minX,this.maxX);p.y=0;altairisStrike(g,e,16,q.dir,'Tornado slam',{force:490,big:true,unblockable:true});altairisEvent(g,e,q.side?'tornado-slam-side':'tornado-slam-ground');}a.pairEnd={at:f,fromX,fromY,kind:q.taps>=5?'tornado-break':q.side?'tornado-slam-side':'tornado-slam-ground'}; }return;}
   if(a.teeter){const q=a.teeter;p.x=q.x+q.inside*3;p.y=p.floorY=0;if(Math.sign(g.input.x)===q.inside){a.teeter=null;p.x+=q.inside*60;altairisEvent(g,e,'teeter-recover');}else if(f-q.at>=90||Math.sign(g.input.x)===-q.inside)this.startCatch(g,q);return;}
   if(a.catch){const q=a.catch,u=altairisClamp((f-q.at)/120,0,1);p.x=q.x+q.inside*(5+u*55);p.y=-125+125*u;if(u>=1){a.catch=null;p.y=p.floorY=0;}return;}
   if(f>=this.windNext){this.wind.dir*=-1;this.windNext=f+altairisRange(480,720);altairisEvent(g,e,'wind-change',{dir:this.wind.dir});}
@@ -142,7 +142,7 @@ function altairisDrawSheet(c,key,index,x,y,face=1,scale=.82,heights=false,center
  const m=heights?altairisHeightManifest:altairisManifest,d=m?.moves?.[key]??m?.moves?.[key.replace(/-(normal|fire|ice|storm|magnetic|earth)$/,'')],img=art.altairis?.[key]?.image;
  if(!img||!d)return false;const [w,h]=m.cell,k=((Math.floor(index)%d.frames)+d.frames)%d.frames;
  // align: per-frame body offsets (cell px) so every pose keeps the torso in one place and the bird doesn't jitter between drawings or moves
- const [ax,ay]=d.align?.[k]??[0,0];c.save();c.translate(x,y);c.scale(face,1);c.drawImage(img,k%d.cols*w,Math.floor(k/d.cols)*h,w,h,-((center??m.centerX)+ax)*scale,-(m.baseline+ay)*scale,w*scale,h*scale);c.restore();return true;
+ const form=key.match(/-(normal|fire|ice|storm|magnetic|earth)$/)?.[1];const [ax,ay]=d.alignByForm?.[form]?.[k]??d.align?.[k]??[0,0];c.save();c.translate(x,y);c.scale(face,1);c.drawImage(img,k%d.cols*w,Math.floor(k/d.cols)*h,w,h,-((center??m.centerX)+ax)*scale,-(m.baseline+ay)*scale,w*scale,h*scale);c.restore();return true;
 }
 function altairisFX(c,key,index,x,y,w,h,dir=1){
  const d=altairisManifest?.projectiles?.[key],img=art.altairis?.['fx-'+key]?.image;if(!img||!d)return false;const [cw,ch]=d.cell,k=Math.abs(Math.floor(index))%d.frames;
@@ -203,6 +203,18 @@ function stormTornado(c,x,ground,f,{height=260,bottom=28,top=130,kind='fast',see
  for(let i=0;i<(fast?10:18);i++){const u=((i*.37+seed*.11)%1)*.9+.05,cx=centre(u),r=radius(u)*1.05,a=i*1.7+f*spin*1.3*(1.6-u),s2=Math.sin(a),px=cx+Math.cos(a)*r,py=ground-u*height+s2*r*.22;c.save();c.translate(px,py);c.rotate(a*2);
   if(fast){c.fillStyle='rgba(240,250,255,'+(.7*alpha)+')';c.fillRect(-1.5,-1.5,3,3);}else{c.fillStyle=i%3?'rgba(86,118,52,'+(.9*alpha)+')':'rgba(118,84,48,'+(.9*alpha)+')';c.beginPath();c.ellipse(0,0,5,2.4,0,0,Math.PI*2);c.fill();}c.restore();}
  c.restore();}
+// Composite the capture funnel as one translucent layer. Its many overlapping
+// puffs would otherwise become opaque and hide the body-only hold animation.
+let altairisGrabCanvas=null;
+function paintAltairisGrabTornado(c,x,y,f,seed,alpha){
+ const cfg={kind:'grab',height:330,bottom:50,top:250,seed,alpha:1};
+ if(typeof document==='undefined'||!c.getTransform){stormTornado(c,x,y,f,{...cfg,alpha:alpha*.5});return;}
+ const cv=altairisGrabCanvas??=document.createElement('canvas');
+ if(cv.width!==c.canvas.width||cv.height!==c.canvas.height){cv.width=c.canvas.width;cv.height=c.canvas.height;}
+ const o=cv.getContext('2d'),t=c.getTransform();o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,cv.width,cv.height);o.setTransform(t);
+ stormTornado(o,x,y,f,cfg);
+ c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha*=alpha*.57;c.drawImage(cv,0,0);c.restore();
+}
 // How charged Altairis is right now (0 to about 1.3): it builds through every lightning wind-up and peaks as the bolt fires.
 function altairisSurge(g,e){const a=e.altairis,m=a.attack,f=g.frame;if(!m)return a.phase==='absorb'?.6:0;const age=f-m.at;
  if(m.id==='beak'){if(age<m.tell)return .35+.65*age/m.tell;if(age<m.tell+m.active)return 1.3;return Math.max(0,1-(age-m.tell-m.active)/18);}
@@ -279,8 +291,8 @@ function paintAltairis(c,g,e,offset){
  if(m?.id==='return'&&f-m.at<m.tell){c.fillStyle='#f5d894';text(c,m.edge===1?'◀':'▶',m.edge===1?W-70:68,FLOOR-g.p.y-140,45,'#ffe899','center',true);}
  if(g.ruins.chaseTell){const q=g.ruins.chaseTell;c.strokeStyle='#a5dafd';c.setLineDash([9,12]);c.beginPath();c.moveTo(x,y-120);c.lineTo(q.x-offset,FLOOR-q.y);c.stroke();c.setLineDash([]);}
  for(const q of a.hazards){if(q.type==='crescent'){altairisFX(c,'crescent',f-q.born,q.x-offset,FLOOR-q.y,100,100,q.dir);}else{const fast=q.type==='fast';stormTornado(c,q.x-offset,FLOOR-q.y,f,{kind:fast?'fast':'grab',height:fast?250:320,bottom:fast?24:46,top:fast?130:240,seed:q.born%97,alpha:Math.min(1,(f-q.born)/12,q.life/20)});}}
- if(a.hold){const age=f-a.hold.at;a.lastHold={x:a.hold.x,y:a.hold.y,at:a.hold.at};stormTornado(c,a.hold.x-offset,FLOOR-(g.ruins?.area===1?a.hold.y:0),f,{kind:'grab',height:330,bottom:50,top:250,seed:a.hold.at%97,alpha:Math.min(1,age/8)});}
- else if(a.pairEnd&&a.lastHold&&f-a.pairEnd.at<28){const q=a.lastHold;stormTornado(c,q.x-offset,FLOOR-(g.ruins?.area===1?q.y:0),f,{kind:'grab',height:330,bottom:50,top:250,seed:q.at%97,alpha:1-(f-a.pairEnd.at)/28});}
+ if(a.hold){const age=f-a.hold.at;a.lastHold={x:a.hold.x,y:a.hold.y,at:a.hold.at};paintAltairisGrabTornado(c,a.hold.x-offset,FLOOR-(g.ruins?.area===1?a.hold.y:0),f,a.hold.at%97,Math.min(1,age/8));}
+ else if(a.pairEnd&&a.lastHold&&f-a.pairEnd.at<28){const q=a.lastHold;paintAltairisGrabTornado(c,q.x-offset,FLOOR-(g.ruins?.area===1?q.y:0),f,q.at%97,1-(f-a.pairEnd.at)/28);}
 
 }
 /* Electrocution: for about 2/3 of a second after a lightning hit, Reina flashes between an
@@ -324,10 +336,22 @@ function altairisPaintShock(c,g,offset){if(typeof document==='undefined'||!c.get
  // arcs crawling over her
  if(top<bottom){const r=stormRng(f*3+7),h=bottom-top,cx=body?.chest?.c??hp.x;for(let i=0;i<3;i++){const ax=cx+(r()-.5)*h*.22,ay=ry+top+r()*h,bx=ax+(r()-.5)*h*.3,by=ay+(r()-.5)*h*.25;stormDrawBolt(c,[{pts:stormJag(r,ax,ay,bx,by,10,4),w:1.4*sx}],.9,{sparkle:true,seed:f+i});}}
  c.restore();return true;}
+// Timeline is in simulation ticks, not atlas frames. Play all twelve lift
+// drawings within 20 ticks, loop the spin, and never wrap a slam back to frame 0.
+function altairisHoldPose(a,p,f){
+ if(a.hold){const age=f-a.hold.at;return {kind:age<20?'tornado-lift':'tornado-spin',index:age<20?Math.min(11,Math.floor(age*12/20)):Math.floor((age-20)*12/40)%12,x:p.x,y:p.y};}
+ const q=a.pairEnd,age=f-q.at,index=Math.min(11,Math.floor(age*12/24));
+ // The combat state resolves damage immediately. Interpolate the drawing from
+ // the released position to the real actor position so no teleport is visible.
+ const t=altairisClamp(age/(q.kind==='tornado-slam-side'?20:10),0,1),u=t*t*(3-2*t);
+ const fx=q.fromX??p.x,fy=q.fromY??p.y;
+ const slide=q.kind==='tornado-slam-side'?Math.min(1,age/8):u;
+ const bounce=q.kind==='tornado-slam-ground'&&age>=12&&age<=18?Math.sin((age-12)*Math.PI/6)*9:0;
+ return {kind:q.kind,index,x:fx+(p.x-fx)*slide,y:fy+(p.y-fy)*u+bounce};
+}
 function paintAltairisHero(c,g,offset){if(!g.ruins?.altairisRun)return false;const p=g.p,a=g.d.altairis,f=g.frame,form=g.currentGem(),x=p.x-offset,y=FLOOR-p.y;
  if(a.final?.phase==='counter')return !!art.altairis?.['finish-'+form]?.image;
- if(a.hold){const age=f-a.hold.at;return altairisDrawSheet(c,(age<20?'tornado-lift':'tornado-spin')+'-'+form,age/3,x,y,p.face);}
- if(a.pairEnd&&f-a.pairEnd.at<28)return altairisDrawSheet(c,a.pairEnd.kind+'-'+form,(f-a.pairEnd.at)/2,x,y,p.face);
+ if(a.hold||a.pairEnd&&f-a.pairEnd.at<28){const q=altairisHoldPose(a,p,f);return altairisDrawSheet(c,q.kind+'-'+form,q.index,q.x-offset,FLOOR-q.y,p.face);}
  if(!g._altairisShockPass&&p.altairisShock!=null&&f-p.altairisShock>=0&&f-p.altairisShock<ALTAIRIS_SHOCK&&altairisPaintShock(c,g,offset))return true;
  let key=a.teeter?'teeter':a.catch?'branch-catch':a.resolveAt>f?'resolve':!a.resolved&&!p.move&&g.ruins.edgeNear(p.x)?(Math.abs(g.input.x)>0?'wobble':'worry'):null;
  if(key)return altairisDrawSheet(c,'height-'+key+'-'+form,f/4,x,y,p.face,.82,true);return false;
