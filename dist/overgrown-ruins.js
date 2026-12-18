@@ -69,7 +69,7 @@ const ruinsStanding=(a,x,y,radius=24)=>Math.abs(ruinsLocal(a.x)-x)<=radius&&Math
 const ruinsElement={fire:['fire'],ice:['ice'],storm:['storm','wind','lightning'],magnetic:['magnetic'],earth:['earth']};
 
 class RuinsRun {
- constructor(g,test){Object.assign(this,ruinsStage(test));this.enter(g,test?clamp(Number(g.options[this.moonveil?'moonveilArea':this.frost?'frostArea':this.factory?'factoryArea':this.volcano?'volcanoArea':this.treetops?'treetopsArea':this.jungle?'jungleArea':this.marsh?'marshArea':'ruinsArea'])||0,0,this.areas.length-1):0);}
+ constructor(g,test){Object.assign(this,ruinsStage(test));this.enter(g,test?clamp(Number(g.options[this.mines?'minesArea':this.moonveil?'moonveilArea':this.frost?'frostArea':this.factory?'factoryArea':this.volcano?'volcanoArea':this.treetops?'treetopsArea':this.jungle?'jungleArea':this.marsh?'marshArea':'ruinsArea'])||0,0,this.areas.length-1):0);}
  get areas(){return RUINS_AREAS;}
  get areaInfo(){return this.areas[this.area];}
  enter(g,index,entryX=72){
@@ -98,7 +98,7 @@ class RuinsRun {
   g.chargeGesture=null;g.comboLink=null;
   Object.assign(g.p,{x:ruinsWorld(entryX),y:0,floorY:0,vx:0,vy:0,recoil:0,speed:0,stagger:0,down:0,leap:null,
    move:null,coverFloor:null,face:1,double:false,gust:false,ringoStuck:null,spiritChill:0,spiritFrozen:0,spiritIceCast:null,spiritIceBuild:0,spiritFall:null,spiritResidue:null,ruinsFlinch:null,defeatAt:undefined,defeatForm:undefined,shield:null});
-  if(this.moonveil||this.frost||this.marsh||this.treetops||this.volcano||this.factory){
+  if(this.mines||this.moonveil||this.frost||this.marsh||this.treetops||this.volcano||this.factory){
    this.spirits=[];this.lanterns=[];this.guardians=[];
    this.crocHold=null;
    setupRuinsSnakes(g,this,index,false);
