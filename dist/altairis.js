@@ -1,6 +1,9 @@
 /* Altairis, the Tempest Emperor — two arenas, a vertical chase and a counter finish. */
 const ALTAIRIS={name:'Altairis, the Tempest Emperor',hp:400,height:235,radius:103,scale:.82,phase2:200,desperation:80,superFirst:140,superLast:40,groundEarth:120,groundMagnetic:90,magneticCooldown:600,gloat:60,exhaust:300,announce:180,storm:360,eyeRadius:140,edgeNerves:120,teeter:90,catch:120};
 const ALTAIRIS_TUNING=[{gap:[70,90],chain:1,charge:60,batch:1,tornado:1,bolts:1,rec:1},{gap:[50,70],chain:2,charge:50,batch:1,tornado:1,bolts:1,rec:1},{gap:[40,60],chain:2,charge:40,batch:2,tornado:2,bolts:2,rec:1},{gap:[30,30],chain:3,charge:28,batch:3,tornado:2,bolts:2,rec:1.5}];
+// Tornado slam: a hard knockdown landing; Storm rides the wind down onto her feet; Earth is too heavy to lift.
+const ALTAIRIS_HOVER={step:5,bob:7};
+const ALTAIRIS_SLAM={hard:16,force:520,down:64,storm:7,earth:6};
 const ALTAIRIS_FORMS=['normal','fire','ice','storm','magnetic','earth'];
 const ALTAIRIS_POSES=['hover','glide','turn','climb','land','beak-tell','beak-fire','beak-recover','tornado-fast','tornado-grab','slice-tell','slice','slice-turn','return','parried','crescent','grand-pose','maelstrom','crash','exhausted','gloat','rage','wounded','impossible','desperate','hurt','earth-down','magnetic-down','frozen','absorb','last-dive','struck','plunge'];
 const ALTAIRIS_PAIRS=['tornado-lift','tornado-spin','tornado-slam-side','tornado-slam-ground','tornado-break','finish'];
@@ -54,7 +57,7 @@ function altairisScheduleStrikes(g,e,count=altairisTuning(e).batch,delay=altairi
 function altairisTickStrikes(g,e){const a=e.altairis,p=g.p,f=g.frame;for(const q of a.strikes){if(q.at===f){altairisEvent(g,e,'strike',{x:q.x});if(q.redirect){const raw=12;e.hp=Math.max(a.stage===0?200:1,e.hp-raw);g.log('Magnetic redirection · '+raw+' HP');}else if(Math.abs(p.x-q.x)<45&&(!q.chase||Math.abs(p.y-q.y)<150))altairisStrike(g,e,10,Math.sign(p.x-q.x)||1,'Darkened Sky',{element:'lightning',stun:12});if(q.plat&&p.y>q.plat.top+65&&!q.plat.safe)g.ruins.crumble.set(q.plat,f+60);}}a.strikes=a.strikes.filter(q=>q.at+14>f);}
 function altairisSpawnCrescent(g,e,dir,aimX,aimY){const a=e.altairis,x=e.x+dir*100,y=e.y+110,dx=aimX-x,dy=aimY-y,len=Math.hypot(dx,dy)||1;a.hazards.push({type:'crescent',x,y,vx:dx/len*10,vy:dy/len*10,dir:Math.sign(dx)||dir,life:150,born:g.frame});altairisEvent(g,e,'crescent');}
 function altairisTornado(g,e,type,dir){const a=e.altairis,[lo,hi]=altairisBounds(g);a.hazards.push({type,x:altairisClamp(e.x+dir*90,lo,hi),y:0,dir,vx:dir*(type==='fast'?6:3),life:360,born:g.frame,next:g.frame,count:0});altairisEvent(g,e,'tornado',{type});}
-function altairisGrab(g,e,q){const a=e.altairis,p=g.p;if(g.currentGem()==='earth'){altairisEvent(g,e,'earth-anchor');q.next=g.frame+70;return false;}if(a.hold||a.teeter||a.catch||altairisAvoiding(g))return false;a.hold={at:g.frame,x:q.x,y:p.y,dir:q.dir,taps:0,side:g.ruins?.edgeNear(p.x)?true:Math.random()<.5};p.move=null;p.leap=null;p.vy=p.recoil=0;q.life=0;altairisEvent(g,e,'tornado-grab');return true;}
+function altairisGrab(g,e,q){const a=e.altairis,p=g.p;if(g.currentGem()==='earth'){if(altairisAvoiding(g))return false;altairisStrike(g,e,ALTAIRIS_SLAM.earth,q.dir,'Tornado buffet',{force:150,unblockable:true});q.life=0;a.earthBreak={at:g.frame,x:q.x,y:q.y??p.floorY??0,seed:q.born??g.frame};g.activate('normal');altairisEvent(g,e,'earth-anchor');altairisEvent(g,e,'earth-cancelled');g.log('The wind tears away Earth form');return false;}if(a.hold||a.teeter||a.catch||altairisAvoiding(g))return false;a.hold={at:g.frame,x:q.x,y:p.y,dir:q.dir,taps:0,side:g.ruins?.edgeNear(p.x)?true:Math.random()<.5};p.move=null;p.leap=null;p.vy=p.recoil=0;q.life=0;altairisEvent(g,e,'tornado-grab');return true;}
 function altairisTickHazards(g,e){const a=e.altairis,p=g.p,f=g.frame,[lo,hi]=altairisBounds(g);for(const q of a.hazards){q.life--;q.x+=q.vx??0;q.y+=q.vy??0;if(q.type==='crescent'){const m=p.move,age=m?f-m.start:0;if(m&&['combo','charge','slash','dragon','spin'].includes(m.id)&&age>=3&&age<25&&Math.abs(p.x-q.x)<105&&Math.abs(p.y+85-q.y)<95){q.life=0;altairisEvent(g,e,'crescent-cut');continue;}if(Math.abs(p.x-q.x)<35&&Math.abs(p.y+70-q.y)<80){altairisStrike(g,e,8,q.dir,'Wind Crescent',{force:205,wind:true});q.life=0;}}else if(q.type==='fast'||q.type==='grab'){if(q.x<lo-70||q.x>hi+70){q.life=0;continue;}if(f>=q.next&&Math.abs(p.x-q.x)<(q.type==='fast'?45:78)&&p.y<130){if(q.type==='grab'){altairisGrab(g,e,q);q.next=f+35;}else if(q.count<5){if(altairisStrike(g,e,3,q.dir,'Multi-hit Tornado',{force:80,wind:true})){q.count++;q.next=f+19;if(q.count>=5)q.life=0;}else q.next=f+6;}}}}a.hazards=a.hazards.filter(q=>q.life>0&&q.x>=lo-180&&q.x<=hi+180&&q.y>=-160);}
 function altairisBoltLines(g,e,m){const [lo,hi]=altairisBounds(g),ex=m.dir>0?hi+40:lo-40;const mid=altairisClamp(m.ox+(ex-m.ox)*.52,lo,hi);return [[m.ox,m.oy,ex,m.ey],[mid,(m.oy+m.ey)/2,ex,m.ey+190],[mid,(m.oy+m.ey)/2,ex,m.ey-135]];}
 function altairisBoltHits(g,e,m){const p=g.p;for(const [x,y,xx,yy]of altairisBoltLines(g,e,m)){if(Math.abs(xx-x)<1)continue;const u=(p.x-x)/(xx-x);if(u>=0&&u<=1&&Math.abs(p.y+78-(y+(yy-y)*u))<56)return true;}return false;}
@@ -99,7 +102,7 @@ class AltairisRun extends RuinsRun {
  enter(g,index,entryX=72,retry=false){
   super.enter(g,index,entryX);this.minX=W+(index===2?25:55);this.maxX=W+(index===2?2*W-25:W-55);
   this.scroll=W;this.cameraY=0;this.windStart=g.frame;this.wind={dir:1,strength:.15};this.windNext=g.frame+altairisRange(480,720);
-  this.terrorEnemies=[];this.crumble=new Map();this.chaseBorn=g.frame;this.chaseNext=g.frame+85;this.chaseTell=null;this.retryAt=0;this.protected=g.frame+45;
+  this.terrorEnemies=[];this.crumble=new Map();this.chaseBorn=g.frame;this.chaseNext=g.frame+85;this.chaseTell=null;this.slamAt=null;this.retryAt=0;this.protected=g.frame+45;
   g.d=makeAltairis(g,W+(index===2?770:800),index);g.d.ruinsHidden=false;
   if(index===1){g.p.x=W+470;g.d.y=350;}
   if(index===2){g.p.x=W+220;g.d.y=75;}
@@ -125,7 +128,7 @@ class AltairisRun extends RuinsRun {
   if(a.final){if(a.final.phase==='done')this.done=true;return;}
   if(a.resolveAt>f)return;
   if(a.hold){const q=a.hold,age=f-q.at;p.move=null;p.vy=p.recoil=0;p.x=altairisClamp(q.x+Math.sin(age*.22)*25,this.minX,this.maxX);p.y=q.y+(age<20?age*5:100+Math.sin((age-20)*.13)*15);
-   if(q.taps>=5||age>=100){const fromX=p.x,fromY=p.y;a.lastHold={x:q.x,y:q.y,at:q.at};a.hold=null;p.y=Math.max(0,p.y);if(q.taps>=5){p.vy=100;altairisEvent(g,e,'tornado-break');}else{p.x=altairisClamp(p.x+q.dir*(q.side?135:45),this.minX,this.maxX);p.y=0;altairisStrike(g,e,16,q.dir,'Tornado slam',{force:490,big:true,unblockable:true});altairisEvent(g,e,q.side?'tornado-slam-side':'tornado-slam-ground');}a.pairEnd={at:f,fromX,fromY,kind:q.taps>=5?'tornado-break':q.side?'tornado-slam-side':'tornado-slam-ground'}; }return;}
+   if(q.taps>=5||age>=100){const fromX=p.x,fromY=p.y;a.lastHold={x:q.x,y:q.y,at:q.at};a.hold=null;p.y=Math.max(0,p.y);const storm=g.currentGem()==='storm';if(q.taps>=5){p.vy=100;altairisEvent(g,e,'tornado-break');}else if(storm){p.x=altairisClamp(p.x+q.dir*60,this.minX,this.maxX);p.y=0;altairisStrike(g,e,ALTAIRIS_SLAM.storm,q.dir,'Tornado throw',{force:180,unblockable:true});altairisEvent(g,e,'tornado-storm-landing');}else{p.x=altairisClamp(p.x+q.dir*(q.side?135:45),this.minX,this.maxX);p.y=0;altairisStrike(g,e,ALTAIRIS_SLAM.hard,q.dir,'Tornado slam',{force:ALTAIRIS_SLAM.force,big:true,unblockable:true});p.down=Math.max(p.down??0,f+ALTAIRIS_SLAM.down);this.slamAt=f+(q.side?20:10);altairisEvent(g,e,q.side?'tornado-slam-side':'tornado-slam-ground');}a.pairEnd={at:f,fromX,fromY,kind:q.taps>=5||storm?'tornado-break':q.side?'tornado-slam-side':'tornado-slam-ground'}; }return;}
   if(a.teeter){const q=a.teeter;p.x=q.x+q.inside*3;p.y=p.floorY=0;if(Math.sign(g.input.x)===q.inside){a.teeter=null;p.x+=q.inside*60;altairisEvent(g,e,'teeter-recover');}else if(f-q.at>=90||Math.sign(g.input.x)===-q.inside)this.startCatch(g,q);return;}
   if(a.catch){const q=a.catch,u=altairisClamp((f-q.at)/120,0,1);p.x=q.x+q.inside*(5+u*55);p.y=-125+125*u;if(u>=1){a.catch=null;p.y=p.floorY=0;}return;}
   if(f>=this.windNext){this.wind.dir*=-1;this.windNext=f+altairisRange(480,720);altairisEvent(g,e,'wind-change',{dir:this.wind.dir});}
@@ -233,6 +236,46 @@ function altairisBeakFeed(c,x,y,bx,by,f,surge){const n=Math.round(1+3*Math.min(1
 // Electricity crawling over Altairis: short forked arcs on its plumage, stronger when it charges or rages.
 function paintAltairisArcs(c,x,y,f,intensity,face,seed=3){if(intensity<=0)return;const n=1+Math.round(5*intensity),cy=y-128;for(let i=0;i<n;i++){const r=stormRng(seed+i*41+Math.floor((f+i*2)/3)*7);if(r()>.35+.65*intensity)continue;const a=r()*Math.PI*2,rx=40+r()*190,ry=20+r()*78,sx=x+Math.cos(a)*rx,sy=cy+Math.sin(a)*ry*.9,da=(r()-.5)*1.4,ex=x+Math.cos(a+da)*(rx+(r()-.3)*70),ey=cy+Math.sin(a+da)*ry*.9+(r()-.5)*30;
  stormDrawBolt(c,stormBoltTree(r,sx,sy,ex,ey,{width:1+.6*intensity,level:1,forks:2}),.55+.45*intensity,{sparkle:intensity>.6,seed:seed+i});}}
+/* Phase II arena: a giant tree trunk rises through the clouds; thick branches grow out of it and carry
+   plank decks lashed on with rope. Gaps between decks stay open (Reina is caught by a branch below if she falls). */
+const ALTAIRIS_TRUNK={x:1182,w:340};
+function altairisHash(n){n=Math.imul(n^61,2654435761)^Math.imul(n,40503);return ((n>>>0)%1000)/1000;}
+let altairisTrunkCache=null;
+function altairisTrunkArt(img){if(!img||typeof document==='undefined')return img||null;if(altairisTrunkCache?.src===img)return altairisTrunkCache.cv;const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;const o=cv.getContext('2d');o.drawImage(img,0,0);o.globalCompositeOperation='source-atop';
+ const side=o.createLinearGradient(0,0,img.width,0);side.addColorStop(0,'rgba(8,12,28,.6)');side.addColorStop(.35,'rgba(8,12,28,.1)');side.addColorStop(.7,'rgba(8,12,28,.15)');side.addColorStop(1,'rgba(8,12,28,.65)');o.fillStyle=side;o.fillRect(0,0,img.width,img.height);o.fillStyle='rgba(20,30,60,.18)';o.fillRect(0,0,img.width,img.height);altairisTrunkCache={src:img,cv};return cv;}
+function paintAltairisTree(c,g,r){const trunk=art.treetops?.trunk?.image,branch=art.treetops?.branch?.image,T=ALTAIRIS_TRUNK,deckY=FLOOR;
+ // branches first so the trunk covers their roots and they appear to grow out of it
+ const beams=[[20,T.x-40,1],[T.x+40,2226,-1],[855,T.x-60,1],[T.x+60,1510,-1]];
+ for(const [x0,x1,dir] of beams){const w=x1-x0,h=Math.min(118,Math.max(70,w*.13));c.save();if(branch){if(dir<0){c.translate(x0+x1,0);c.scale(-1,1);}c.drawImage(branch,x0,deckY+12,w,h);}else{c.fillStyle='#5b4330';c.fillRect(x0,deckY+14,w,h*.7);}c.restore();
+  // shade the underside so the branch reads as round
+  const sh=c.createLinearGradient(0,deckY+12,0,deckY+12+h);sh.addColorStop(0,'rgba(10,14,30,0)');sh.addColorStop(1,'rgba(10,14,30,.45)');c.fillStyle=sh;c.fillRect(x0,deckY+12,w,h);}
+ // the trunk, tiled from above the screen down into the clouds; shading is baked onto the bark only
+ const bark=altairisTrunkArt(trunk);if(bark){const th=T.w*bark.height/bark.width;for(let y=-th+((deckY+140)%th);y<H+40;y+=th)c.drawImage(bark,T.x-T.w/2,y,T.w,th);}else{c.fillStyle='#5b4330';c.fillRect(T.x-T.w/2,-40,T.w,H+80);}
+ const a=g.d.altairis;if(bark&&(a.attack?.id==='dark'||a.strikes.length)){c.save();c.globalAlpha=.1+.08*Math.sin(g.frame*.9);c.globalCompositeOperation='lighter';const th=T.w*bark.height/bark.width;for(let y=-th+((deckY+140)%th);y<H+40;y+=th)c.drawImage(bark,T.x-T.w/2,y,T.w,th);c.restore();}
+}
+function paintAltairisDeck(c,s,t){const y=FLOOR-s.top,x0=s.left,x1=s.right,th=24,seed=Math.round(x0);
+ c.save();
+ // shadow on the branch below
+ c.fillStyle='rgba(8,10,20,.5)';c.fillRect(x0+6,y+th,x1-x0-12,9);
+ // front edge: two long boards with grain running along them
+ for(const [by,bh,base] of [[y+5,10,[122,84,50]],[y+15,9,[96,64,38]]]){const gr=c.createLinearGradient(0,by,0,by+bh);gr.addColorStop(0,'rgb('+base.map(v=>v+22).join(',')+')');gr.addColorStop(1,'rgb('+base.map(v=>v-26).join(',')+')');c.fillStyle=gr;c.fillRect(x0,by,x1-x0,bh);
+  c.strokeStyle='rgba(52,32,16,.4)';c.lineWidth=1;for(let k=0;k<2;k++){c.beginPath();const gy=by+3+k*4;c.moveTo(x0,gy);for(let x=x0;x<=x1;x+=40)c.lineTo(x,gy+Math.sin(x*.05+k*2+seed)*1.2);c.stroke();}
+  for(let x=x0+60+altairisHash(seed+by)*80;x<x1-10;x+=170+altairisHash(x|0)*120){c.fillStyle='rgba(40,24,12,.8)';c.fillRect(x,by,2,bh);}
+  c.fillStyle='rgba(255,230,180,.16)';c.fillRect(x0,by,x1-x0,1);}
+ // walking surface: plank tops seen at a low angle, with seams, tone changes and nails
+ for(let x=x0,i=0;x<x1;x+=26,i++){const w=Math.min(26,x1-x),tone=(altairisHash(i*7+seed)-.5)*30;c.fillStyle='rgb('+(184+tone|0)+','+(140+tone|0)+','+(92+tone*.6|0)+')';c.fillRect(x,y-2,w,7);
+  c.fillStyle='rgba(60,36,18,.75)';c.fillRect(x,y-2,1.5,7);c.fillStyle='rgba(255,236,196,.35)';c.fillRect(x+1.5,y-2,w-2,1.5);c.fillStyle='#3a2a1e';c.fillRect(x+12,y+2,2,1.5);}
+ // joist ends under the deck
+ for(let x=x0+30;x<x1-20;x+=96){c.fillStyle='#5d3f26';c.fillRect(x,y+th,14,10);c.fillStyle='rgba(30,18,10,.55)';c.fillRect(x,y+th+7,14,3);}
+ // rope lashings binding the deck to its branch
+ for(let x=x0+48;x<x1-30;x+=150){c.strokeStyle='#cfae74';c.lineWidth=2.4;for(let k=0;k<3;k++){c.beginPath();c.moveTo(x+k*4,y-1);c.quadraticCurveTo(x+k*4+5,y+th*.6,x+k*4+2,y+th+16);c.stroke();}}
+ // moss along the deck in places
+ for(let x=x0+10,i=0;x<x1-10;x+=55,i++){if(altairisHash(i*17+seed)<.55)continue;const len=14+altairisHash(i*3)*28;c.fillStyle='rgba(112,148,56,.95)';for(let m=0;m<len;m+=4){c.beginPath();c.ellipse(x+m,y-1+Math.sin(m+i)*.8,3.2,2.2,0,0,Math.PI*2);c.fill();}}
+ // splintered ends at the open edges
+ for(const [ex,d] of [[x0,1],[x1,-1]]){c.fillStyle='#3f2a19';c.beginPath();c.moveTo(ex,y-2);for(let k=0;k<6;k++)c.lineTo(ex+d*(k%2?8:1),y-2+k*(th+2)/5);c.lineTo(ex,y+th);c.closePath();c.fill();}
+ // ivy hanging from the edge, swaying
+ for(let x=x0+25,i=0;x<x1-20;x+=70+altairisHash(i*5+seed)*60,i++){const len=18+altairisHash(i*11+1)*34,sw=Math.sin(t*.03+i)*4;c.strokeStyle='#3f6a2e';c.lineWidth=1.5;c.beginPath();c.moveTo(x,y+th-2);c.quadraticCurveTo(x+sw,y+th+len*.5,x+sw*1.6,y+th+len);c.stroke();c.fillStyle='#5f9a3e';for(let k=1;k<4;k++){c.beginPath();c.ellipse(x+sw*k*.5,y+th+len*k/3.4,3.4,2.2,k,0,Math.PI*2);c.fill();}}
+ c.restore();}
 function paintAltairisBackdrop(c,g){
  const r=g.ruins,e=g.d,a=e.altairis,t=g.visualFrame/60,sky=art.altairis?.['storm-sky']?.image;const dim=a.attack?.id==='dark'||a.attack?.id==='maelstrom';
  if(sky)c.drawImage(sky,0,0,W,H);else{const grad=c.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#1b243e');grad.addColorStop(1,'#7899ad');c.fillStyle=grad;c.fillRect(0,0,W,H);}
@@ -243,11 +286,9 @@ function paintAltairisBackdrop(c,g){
  c.translate(0,r.cameraY);
  c.save();c.translate(W-r.scroll,0);
  if(r.area===1){const trunk=art.treetops?.trunk?.image;if(trunk){for(let top=-450;top<ALTAIRIS_CHASE.at(-1).top+380;top+=460)c.drawImage(trunk,485,FLOOR-top-460,145,470);}}
+ if(r.area===2)paintAltairisTree(c,g,r);
  for(const s of r.solids(g)){const moving=r.crumble.get(s);c.save();if(moving&&moving-g.frame<20)c.translate(Math.sin(g.frame*1.9)*4,0);
-  paintCanopyLedge(c,{...s,style:r.area===2?'deck':'branch',trunk:(s.left+s.right)/2});
-  if(r.area===2){const y=FLOOR-s.top,wood=c.createLinearGradient(0,y,0,y+26);wood.addColorStop(0,'#e1ba78');wood.addColorStop(.24,'#97673e');wood.addColorStop(.8,'#513620');wood.addColorStop(1,'#291c13');c.fillStyle=wood;c.fillRect(s.left,y,s.right-s.left,24);
-   for(let x=s.left;x<s.right;x+=27){c.fillStyle='#372718aa';c.fillRect(x,y+3,2,20);c.fillStyle='#f0c992';c.fillRect(x+3,y+1,19,3);c.fillStyle='#30261c';c.fillRect(x+7,y+11,3,3);}
-   for(const x of [s.left+22,s.right-22]){c.fillStyle='#735137';c.fillRect(x-5,y+24,10,57);}}
+  if(r.area===2)paintAltairisDeck(c,s,g.visualFrame);else paintCanopyLedge(c,{...s,style:'branch',trunk:(s.left+s.right)/2});
 
   if(r.area===1&&s.draft){for(let j=0;j<4;j++)altairisFX(c,'wind',g.frame/4+j*2,(s.left+s.right)/2,FLOOR-s.top-30-j*28,130,38);}
   c.restore();}
@@ -273,8 +314,11 @@ function paintAltairis(c,g,e,offset){
   if(altairisDrawSheet(c,'finish-'+g.currentGem(),(f-a.final.at)/4,g.p.x-offset,FLOOR-g.p.y,g.p.face,.82,false,180))return;
  }
  if(a.phase!=='defeated'&&!(a.stage===1&&y+g.ruins.cameraY<-100)){
-  const key=ALTAIRIS_POSES.includes(a.phase)?a.phase:'hover';let drawY=y;
-  if(!altairisDrawSheet(c,key,frame,x-((e.face||1)*20),drawY,e.face||1)){
+  const key=ALTAIRIS_POSES.includes(a.phase)?a.phase:'hover';
+  // Hovering: a slower, steady wingbeat. The drawings keep the torso still and one smooth bob is added in time with
+  // the beat (body lifts on the downstroke), so it floats instead of jittering between drawings.
+  const hovering=key==='hover',beat=hovering?(g.visualFrame/ALTAIRIS_HOVER.step)%12:frame,drawY=y-(hovering?Math.sin(beat/12*Math.PI*2)*ALTAIRIS_HOVER.bob:0);
+  if(!altairisDrawSheet(c,key,hovering?beat:frame,x-((e.face||1)*20),drawY,e.face||1)){
    const img=art.altairis?.concept?.image;if(img){c.save();c.translate(x,y);c.scale(e.face,1);c.drawImage(img,-250,-250,500,250);c.restore();}
   }
   if(a.phase==='frozen'){c.strokeStyle='#b9eeff95';c.lineWidth=5;c.beginPath();c.ellipse(x,y-98,105,82,0,0,Math.PI*2);c.stroke();}
@@ -291,6 +335,12 @@ function paintAltairis(c,g,e,offset){
  if(m?.id==='return'&&f-m.at<m.tell){c.fillStyle='#f5d894';text(c,m.edge===1?'◀':'▶',m.edge===1?W-70:68,FLOOR-g.p.y-140,45,'#ffe899','center',true);}
  if(g.ruins.chaseTell){const q=g.ruins.chaseTell;c.strokeStyle='#a5dafd';c.setLineDash([9,12]);c.beginPath();c.moveTo(x,y-120);c.lineTo(q.x-offset,FLOOR-q.y);c.stroke();c.setLineDash([]);}
  for(const q of a.hazards){if(q.type==='crescent'){altairisFX(c,'crescent',f-q.born,q.x-offset,FLOOR-q.y,100,100,q.dir);}else{const fast=q.type==='fast';stormTornado(c,q.x-offset,FLOOR-q.y,f,{kind:fast?'fast':'grab',height:fast?250:320,bottom:fast?24:46,top:fast?130:240,seed:q.born%97,alpha:Math.min(1,(f-q.born)/12,q.life/20)});}}
+ {const sl=g.ruins.slamAt;if(sl!=null&&f>=sl&&f-sl<26){const u=(f-sl)/26,px=g.p.x-offset,py=FLOOR-g.p.y;c.save();for(let i=0;i<14;i++){const ang=Math.PI*(i/13),d=18+u*(60+(i%3)*18),rr=8+u*20;c.fillStyle='rgba(190,170,140,'+(.5*(1-u))+')';c.beginPath();c.arc(px+Math.cos(ang)*d*1.4,py-Math.sin(ang)*d*.35-4,rr,0,Math.PI*2);c.fill();}
+  c.strokeStyle='rgba(255,240,210,'+(.7*(1-u))+')';c.lineWidth=3*(1-u)+1;c.beginPath();c.ellipse(px,py,30+u*90,6+u*12,0,0,Math.PI*2);c.stroke();for(let i=0;i<8;i++){const ang=-Math.PI*(i+.5)/8,len=10+u*30;c.beginPath();c.moveTo(px+Math.cos(ang)*20,py+Math.sin(ang)*5);c.lineTo(px+Math.cos(ang)*(20+len),py+Math.sin(ang)*(5+len*.5));c.stroke();}c.restore();}}
+ // Earth is not captured, so its vortex has no hold to fade. Collapse it
+ // around the grounded actor rather than removing the effect in one frame.
+ if(a.earthBreak&&f-a.earthBreak.at<20){const q=a.earthBreak,u=(f-q.at)/20;
+  stormTornado(c,q.x-offset,FLOOR-q.y,f,{kind:'grab',height:Math.max(28,320*(1-u)),bottom:46*(1-u)+8,top:240*(1-u)+20,seed:q.seed%97,alpha:.65*(1-u)});}
  if(a.hold){const age=f-a.hold.at;a.lastHold={x:a.hold.x,y:a.hold.y,at:a.hold.at};paintAltairisGrabTornado(c,a.hold.x-offset,FLOOR-(g.ruins?.area===1?a.hold.y:0),f,a.hold.at%97,Math.min(1,age/8));}
  else if(a.pairEnd&&a.lastHold&&f-a.pairEnd.at<28){const q=a.lastHold;paintAltairisGrabTornado(c,q.x-offset,FLOOR-(g.ruins?.area===1?q.y:0),f,q.at%97,1-(f-a.pairEnd.at)/28);}
 
@@ -353,7 +403,7 @@ function paintAltairisHero(c,g,offset){if(!g.ruins?.altairisRun)return false;con
  if(a.final?.phase==='counter')return !!art.altairis?.['finish-'+form]?.image;
  if(a.hold||a.pairEnd&&f-a.pairEnd.at<28){const q=altairisHoldPose(a,p,f);return altairisDrawSheet(c,q.kind+'-'+form,q.index,q.x-offset,FLOOR-q.y,p.face);}
  if(!g._altairisShockPass&&p.altairisShock!=null&&f-p.altairisShock>=0&&f-p.altairisShock<ALTAIRIS_SHOCK&&altairisPaintShock(c,g,offset))return true;
- let key=a.teeter?'teeter':a.catch?'branch-catch':a.resolveAt>f?'resolve':!a.resolved&&!p.move&&g.ruins.edgeNear(p.x)?(Math.abs(g.input.x)>0?'wobble':'worry'):null;
+ let key=a.teeter?'teeter':a.catch?'branch-catch':a.resolveAt>f?'resolve':!a.resolved&&!p.move&&!(p.down>f)&&g.ruins.edgeNear(p.x)?(Math.abs(g.input.x)>0?'wobble':'worry'):null;
  if(key)return altairisDrawSheet(c,'height-'+key+'-'+form,f/4,x,y,p.face,.82,true);return false;
 }
 function paintAltairisHUD(c,g){const r=g.ruins,e=g.d,a=e.altairis,p=g.p;round(c,20,18,320,49,6,'#101d2be8');text(c,'REINA',32,36,13,'#ecf5f8','left',true);c.fillStyle='#324459';c.fillRect(32,44,292,11);c.fillStyle='#70cf94';c.fillRect(32,44,292*altairisClamp(p.hp/p.max,0,1),11);

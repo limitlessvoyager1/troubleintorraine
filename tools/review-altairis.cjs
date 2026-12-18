@@ -11,18 +11,18 @@ const a=context.api;
 const holdForm=process.argv.find(q=>q.startsWith('--hold-form='))?.split('=')[1]||(process.argv.includes('--hold-normal')?'normal':null);
 async function init(){
  for(const form of Object.keys(a.ASSETS))a.art[form]={};
- const groups=holdForm?['altairis','background','gems']:['altairis','treetops','background','normal','fire','ice','storm','magnetic','earth','gems','troll','dwarf','stoneFX','spirit'];
+ const groups=holdForm?['altairis','treetops','background','gems']:['altairis','treetops','background','normal','fire','ice','storm','magnetic','earth','gems','troll','dwarf','stoneFX','spirit'];
  async function load(form,key){
   const d=a.ASSETS[form]?.[key];if(!d)return;if(a.art[form][key])return a.art[form][key];
   if(d.alias)return a.art[form][key]=await load(form,d.alias);
   const img=new context.Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=e=>no(Error(form+'/'+key+' '+d.src+' '+e));try{img.src=d.src;}catch(e){throw Error(form+'/'+key+' '+d.src+': '+e.message);}});return a.art[form][key]=a.legacySpriteAsset(form,key,d,img);
  }
- for(const group of groups)await Promise.all(Object.keys(a.ASSETS[group]??{}).filter(k=>!holdForm||group!=='altairis'||['hover','tornado-grab','storm-sky','gloat','land','glide','wounded','rage','hurt'].includes(k)||k.startsWith('tornado-')&&k.endsWith('-'+holdForm)).map(k=>load(group,k)));
+ for(const group of groups)await Promise.all(Object.keys(a.ASSETS[group]??{}).filter(k=>!holdForm||group==='treetops'&&['trunk','branch'].includes(k)||!['altairis','treetops'].includes(group)||group==='altairis'&&(['hover','tornado-grab','storm-sky','gloat','land','glide','wounded','rage','hurt'].includes(k)||k.startsWith('tornado-')&&k.endsWith('-'+holdForm))).map(k=>load(group,k)));
  if(holdForm){
   if(holdForm==='magnetic')await load('magnetic','weapon');
   const read=context.fetch;context.fetch=async src=>{
    const r=await read(src);if(!src.startsWith('assets/reina/'))return r;
-   const m=await r.json();m.moves=Object.fromEntries(Object.entries(m.moves).filter(([k])=>src.includes('/'+holdForm+'/')&&['idle','knockdown','getup','jump','stagger','hurt-torso'].includes(k)));
+   const m=await r.json();m.moves=Object.fromEntries(Object.entries(m.moves).filter(([k])=>(src.includes('/'+holdForm+'/')||holdForm==='earth'&&src.includes('/normal/'))&&['idle','walk','knockdown','getup','jump','stagger','hurt-torso'].includes(k)));
    return {ok:true,json:async()=>m};
   };await a.loadAltairisManifest();await a.loadReinaStage1();context.fetch=read;return;
  }
@@ -41,22 +41,28 @@ async function main(){
  if(process.argv.includes('--tornado-holds')||holdForm){
   const forms=holdForm?[holdForm]:a.ALTAIRIS_FORMS;
   for(const form of forms){
-   if(form==='earth'){
-    const h=make(form,2);h.p.x=1450;h.d.x=1700;h.d.y=50;
-    assert(!a.altairisGrab(h,h.d,{x:h.p.x,dir:1,life:100}));
-    run(h,'EARTH ANCHOR · IMMUNE TO GRAB',55,null,4);
+   function setup(){
+    const h=make(form,2);h.options.heroHP=false;h.p.x=2370;h.d.x=2640;h.d.y=50;h.p.face=1;
+    for(let i=0;i<8;i++)h.tick();return h;
    }
-   for(const kind of ['slam-side','slam-ground','break']){
-    const h=make(form,2);h.p.x=1490;h.d.x=1730;h.d.y=50;h.p.face=1;
-    const q={x:h.p.x,dir:-1,life:100};
-    const captured=a.altairisGrab(h,h.d,q);
-    if(form==='earth'){assert(!captured);h.d.altairis.hold={at:h.frame,x:q.x,y:h.p.y,dir:q.dir,taps:0,side:false};}
-    else assert(captured);
+   if(form==='earth'){
+    const h=setup(),hp=h.p.hp,q={x:h.p.x,dir:-1,life:100};
+    run(h,'EARTH · TOO HEAVY TO LIFT',32,null,4);
+    assert(!a.altairisGrab(h,h.d,q));assert.equal(h.currentGem(),'normal');assert.equal(q.life,0);assert(h.p.hp<hp);
+    run(h,'EARTH CANCELLED · WIND BUFFET '+(hp-h.p.hp).toFixed(1)+' HP',75,null,4);
+    continue;
+   }
+   const kinds=form==='storm'?['storm-landing','break']:['slam-side','slam-ground','break'];
+   for(const kind of kinds){
+    const h=setup(),hp=h.p.hp;
+    assert(a.altairisGrab(h,h.d,{x:h.p.x,dir:-1,life:100}));
     h.d.altairis.hold.side=kind==='slam-side';
-    run(h,(form==='earth'?'ART-ONLY QA (normally immune) · ':'')+kind.replaceAll('-',' ').toUpperCase(),kind==='break'?115:153,(i,g)=>{
+    run(h,kind==='storm-landing'?'WIND-RIDE LANDING · 7 HP':kind==='break'?'MASH TO ESCAPE':kind.replaceAll('-',' ').toUpperCase()+' · 16 HP / KNOCKDOWN',kind==='break'?115:190,(i,g)=>{
       if(kind==='break'&&i>=38&&i<=62&&(i-38)%6===0)tap(g,'attack');
     },4);
     assert(h.d.altairis.events.some(q=>q.name==='tornado-'+kind),form+' '+kind);
+    if(kind==='break')assert.equal(h.p.hp,hp);
+    else assert.equal(hp-h.p.hp,kind==='storm-landing'?7:16);
    }
   }
   fs.writeFileSync(path.join(out,'review.json'),JSON.stringify(report,null,2));if(logic)return;
