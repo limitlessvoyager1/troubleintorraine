@@ -515,6 +515,66 @@
       "file": "combo.png",
       "frames": 24,
       "cols": 6
+    },
+    "idle-up": {
+      "file": "idle-up.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "slope": 20,
+      "slopeAnchor": 400
+    },
+    "idle-down": {
+      "file": "idle-down.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "slope": -20,
+      "slopeAnchor": 400
+    },
+    "walk-up": {
+      "file": "walk-up.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "slope": 20,
+      "slopeAnchor": 400
+    },
+    "walk-down": {
+      "file": "walk-down.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "slope": -20,
+      "slopeAnchor": 400
+    },
+    "run-up": {
+      "file": "run-up.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "slope": 20,
+      "slopeAnchor": 400,
+      "airborne": [
+        3,
+        4,
+        9,
+        10
+      ]
+    },
+    "run-down": {
+      "file": "run-down.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "slope": -20,
+      "slopeAnchor": 400,
+      "airborne": [
+        3,
+        4,
+        9,
+        10
+      ]
     }
   },
   "wristLauncher": true

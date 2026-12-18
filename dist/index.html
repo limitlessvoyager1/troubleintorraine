@@ -11117,7 +11117,8 @@ function heroPlacement(g,offset){
  const stage23=raftCel&&art[form]?.[raftCel]?raftCel:ordinary&&reinaStage23Frame(g,form,basePose);
  if(!ordinary||stage23||p.move)p.reinaStride=null;
  const stage1=ordinary&&!stage23&&reinaStage1Frame(g,form,basePose);
- const pose=stage23&&art[form]?.[stage23]?stage23:stage1&&art[form]?.[stage1]?stage1:basePose;
+ const slopePose=stage1&&reinaSlopePose(g,form,stage1);
+ const pose=stage23&&art[form]?.[stage23]?stage23:slopePose?.pose??(stage1&&art[form]?.[stage1]?stage1:basePose);
  const lender=REINA_REACTIONS[form]?.borrow;
  const borrowed=Boolean(lender&&!art[form]?.[pose]&&BORROWED_REACTION_POSES.has(pose)&&art[lender]?.[pose]);
  const native=borrowed||Boolean(art[form]?.[pose]);
@@ -11241,6 +11242,11 @@ function heroPlacement(g,offset){
   const lean=.5+.5*Math.sin(p.distance*.11);
   tilt=p.face*(wade.heavy?.068+.075*lean:.031+.041*lean);
   compression=wade.heavy?.965+.027*lean:.983+.016*lean;
+ }
+ // Slope cels already have their feet on an inclined line through the pivot.
+ // A rotation about that pivot changes the drawn 20° line to the real ground angle.
+ if(slopePose&&pose===slopePose.pose){
+  return {key,pose,form,placedY:y,x,y,mirror,tilt:slopePose.tilt,compression:1,slopeArt:true,flatPose:stage1};
  }
  const support=(g.ruins?.moonveil||g.ruins?.mines)&&onFloor(p)&&key.footContact!==undefined?{...key,support:[[key.px,key.footContact]]}:g.ruins&&onFloor(p)&&/^(idle|walk\d|run\d)$/.test(pose)?ruinsFootSupport(asset.image,key):key;
  const placedY=y-spriteBottom(support,mirror,tilt)*compression-kipLift-(pose.startsWith('denjiCurl')?35:0);
@@ -11517,7 +11523,20 @@ function paintRaijinEffects(c,g,offset){
 // would sink and the other float. The legs are bent onto the ground under each
 // foot (a vertical shear that fades out at the hips); a body lying down follows
 // the slope completely. The upper body is untouched, so sword and aura anchors hold.
-const REINA_SLOPE={sample:10,max:.95,minDraw:.03,hip:.43,band:3,ease:.35,pad:[270,350,45]};
+const REINA_SLOPE={sample:10,max:.95,minDraw:.03,hip:.43,band:3,ease:.35,pad:[270,350,45],atlasMin:8};
+const reinaSlopeMove=move=>/^(idle|walk|run)-(up|down)$/.test(move);
+function reinaSlopePose(g,form,flatPose){
+ const m=/^stage1_(idle|walk|run)_(\d+)$/.exec(flatPose),p=g.p;
+ if(!m||p.move||p.leap||p.shield||p.ringoStuck||p.ruinsFlinch&&g.frame-p.ruinsFlinch.start<13||
+    p.stagger>g.frame||p.down>g.frame||p.hp<=0||g.chargeGesture||g.input?.guard||
+    g.ruins?.possession||g.ruins?.hang||g.ruins?.frost&&g.ruins.passage||
+    g.kugutsu||g.kusabi||g.magneticBlade||g.manipulation)return null;
+ const slope=heroGroundSlope(g),actual=Math.atan(slope);
+ if(Math.abs(actual)<REINA_SLOPE.atlasMin*Math.PI/180)return null;
+ const dir=slope*p.face>0?'up':'down',pose='stage1_'+m[1]+'-'+dir+'_'+m[2],asset=art[form]?.[pose];
+ if(!asset||!Number.isFinite(asset.slope))return null;
+ return {pose,tilt:asset.slope*Math.PI/180*p.face-actual};
+}
 function heroGroundSlope(g){
  const p=g.p,R=g.ruins;
  if(!R?.floor||R.raft||p.hp<=0&&!(p.down>g.frame)||!onFloor(p)||heightAboveFloor(p)>1.5)return 0;
@@ -11643,13 +11662,24 @@ function paintHero(c,g,offset){
    if(compression!==1){c.translate(0,placedY);c.scale(1,compression);c.translate(0,-placedY);}
    const lit=p.flash>g.frame&&!surge&&!pose.startsWith('hurt'),slope=heroSlopeVisual(g);
    const body=target=>{sprite(target,key,x,placedY,mirror,tilt,lit);paintHeroHandGear(target,g,placement,key,lit);};
+   // Only flat/non-locomotion cels need the old leg shear. Applying it to
+   // slope art would bend the already-angled feet a second time.
+   const groundDraw=(target,draw)=>placement.slopeArt?draw(target):slopeWarp(target,g,placement,slope,draw);
    if(p.snakeVenom&&!g.ruins?.mines){
     c.shadowColor=p.snakeVenom.stacks===2?'#c769f7a3':'#b95cf273';
     c.shadowBlur=10;
-    paintVenomTint(c,p.snakeVenom.stacks,target=>slopeWarp(target,g,placement,slope,t=>sprite(t,key,x,placedY,mirror,tilt,lit)));
+    paintVenomTint(c,p.snakeVenom.stacks,target=>groundDraw(target,t=>sprite(t,key,x,placedY,mirror,tilt,lit)));
     paintHeroHandGear(c,g,placement,key,lit);
    }
-   else slopeWarp(c,g,placement,slope,body);
+   else groundDraw(c,body);
+   // The existing Earth stride dust sheet is flat; bend just that effect
+   // to the terrain, without shearing the new slope body.
+   const strideFx=placement.slopeArt&&art[form]?.[placement.flatPose];
+   if(strideFx?.effectSource){
+    const fx={...strideFx,image:strideFx.effectSource,effectSource:null};
+    slopeWarp(c,g,{...placement,key:fx,pose:placement.flatPose,tilt:0},heroGroundSlope(g),
+     target=>sprite(target,fx,x,placedY,mirror,0,lit));
+   }
   }
   c.restore();
   if(form==='earth')paintEarthAura(c,g,placement,true);
@@ -11668,9 +11698,11 @@ function paintHero(c,g,offset){
   const length=(sword.image.width-sword.px)*sword.scale;
   paintHikiyoseMotion(c,g,offset,placement);
   const swordInHand=(pose.startsWith('hurt')||placement.borrowedReaction)&&!flight.hiki&&!flight.denji&&!flight.outbound&&!g.kusabi&&!g.kugutsu;
-  if(flight.linked!==false&&!swordInHand)TorraineElementalEffects.paintMagneticSword(c,
+  // Stage 1 locomotion art already contains the floating sword.
+  const embeddedSword=key.embeddedSword&&!flight.hiki&&!flight.denji&&!flight.outbound&&!g.kusabi&&!g.kugutsu;
+  if(flight.linked!==false&&!swordInHand&&!embeddedSword)TorraineElementalEffects.paintMagneticSword(c,
    auraState(g,x,y,form,true,placement),{x:sx,y:sy,angle,length,remote:Boolean(flight.hiki||flight.denji||g.kugutsu||g.kusabi&&flight.outbound||boomerangRipping(p.move,g.frame))});
-  if(!flight.comboBlade&&!(g.kusabi&&flight.outbound)&&!swordInHand)sprite(c,sword,sx,sy,false,angle);
+  if(!flight.comboBlade&&!(g.kusabi&&flight.outbound)&&!swordInHand&&!embeddedSword)sprite(c,sword,sx,sy,false,angle);
   paintMagJumpFist(c,g,placement);
   paintHanpatsuShield(c,g,placement);
   paintHanpatsuAura(c,g,offset,placement);
@@ -19407,6 +19439,10 @@ function reinaStage1FallbackManifest(form){
  const move=(name,frames,fx)=>({file:name+'.png',frames,cols:6,loop:frames===12,fx:fx?name+'-fx.png':undefined});
  return {cell:[448,448],baseline:432,centerX:224,idleHeight:216,wristLauncher:true,moves:{
   idle:move('idle',12),walk:move('walk',12,form==='earth'),run:{...move('run',12,form==='earth'),airborne:[3,4,9,10]},
+  ...Object.fromEntries(['idle','walk','run'].flatMap(m=>['up','down'].map(d=>{
+   const name=m+'-'+d;
+   return [name,{...move(name,12),slope:d==='up'?20:-20,slopeAnchor:400,...(m==='run'?{airborne:[3,4,9,10]}:{})}];
+  }))),
   rest:{...move('rest',24,['ice','storm','magnetic','earth'].includes(form)),tell:[0,5],active:[6,17],recover:[18,23]},
   raft:move('raft',12),jump:move('jump',12),combo:move('combo',({normal:30,fire:18,ice:24,storm:36,magnetic:18,earth:30})[form]),
   knockdown:move('knockdown',12),...Object.fromEntries(['getup','hurt-leg','hurt-torso','stagger'].map(k=>[k,move(k,6)])),
@@ -19446,7 +19482,7 @@ async function loadReinaStage1(){
    const [cellWidth,cellHeight]=manifest.cell;
    const scale=REINA_STANDING_HEIGHT/manifest.idleHeight;
    art[form].stage23Moves=manifest.moves;
-   await Promise.all(Object.entries(manifest.moves).filter(([move])=>['idle','walk','run','rest','willow-grab','willow-swing','raft','combo','jump','knockdown','getup','hurt-leg','hurt-torso','stagger'].includes(move)||
+   await Promise.all(Object.entries(manifest.moves).filter(([move,def])=>reinaSlopeMove(move)&&Number.isFinite(def.slope)&&Number.isFinite(def.slopeAnchor)||['idle','walk','run','rest','willow-grab','willow-swing','raft','combo','jump','knockdown','getup','hurt-leg','hurt-torso','stagger'].includes(move)||
     (form==='normal'?['slash','drop','dodge','shot','power'].includes(move):
      ['jump','combo','charge','flying','slash','drop','drop-kip','dodge','dragon','hyper','spin','shot','power'].includes(move))).map(async ([move,def])=>{
     const sheet=await loadImage('assets/reina/'+form+'/'+def.file);
@@ -19461,11 +19497,13 @@ async function loadReinaStage1(){
     };
     for(let i=0;i<def.frames;i++){
      const x=(i%def.cols)*cellWidth,y=Math.floor(i/def.cols)*cellHeight;
-     const px=manifest.centerX-box.x,py=manifest.baseline-box.y-(REINA_ATLAS_ARC[move]?.[i]??0);
+     const px=manifest.centerX-box.x,py=def.slopeAnchor!==undefined?def.slopeAnchor-box.y:manifest.baseline-box.y-(REINA_ATLAS_ARC[move]?.[i]??0);
      // Normal's fully extended landing is 235 source pixels high versus 217
      // in idle. Use one calibration for the whole cycle, preserving the tuck.
      const drawScale=form==='normal'&&move==='jump'?scale*217/235:scale;
      const asset={image:cut(sheet,x,y),px,py,scale:drawScale,exact:true,wristLauncher:Boolean(manifest.wristLauncher),renderHeight:manifest.idleHeight,support:[[px,py]]};
+     if(reinaSlopeMove(move))asset.slope=def.slope;
+     if(form==='magnetic'&&(/^(idle|walk|run)$/.test(move)||reinaSlopeMove(move)))asset.embeddedSword=true;
      if(fx)asset.effectSource=cut(fx,x,y);
      if(['idle','walk','run','raft'].includes(move)&&!(def.airborne??[]).includes(i)){
       // Actual opaque foot contact. The atlas baseline permits ±4 pixels;
@@ -19477,7 +19515,7 @@ async function loadReinaStage1(){
      }
           if(def.grip?.[i])asset.grip=def.grip[i].map((v,j)=>v-(j?box.y:box.x));
      if(def.footY?.[i]!==undefined)asset.footY=def.footY[i]-box.y;
-     const stage=['idle','walk','run','rest'].includes(move)?'stage1_':'stage23_';
+     const stage=['idle','walk','run','rest'].includes(move)||reinaSlopeMove(move)?'stage1_':'stage23_';
      const key=stage+move+'_'+i;art[form][key]=asset;
      if(move==='rest')art[form]['rest'+i]=asset;
     }
