@@ -175,7 +175,7 @@
       "frames": 12,
       "cols": 6,
       "paired": true,
-      "reinaX": 433,
+      "reinaX": 482,
       "shifts": true,
       "active": [
         0,
@@ -186,6 +186,20 @@
         11
       ],
       "hit": 0
+    },
+    "turn": {
+      "file": "turn.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "web-caught": {
+      "file": "web-caught-{form}.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
     }
   }
 }

@@ -1,9 +1,9 @@
 /* Silk Weaver — non-venomous ceiling/background ambusher and defensive web trapper. */
 'use strict';
-const WEAVER={name:'Silk Weaver',hp:70,height:118,radius:79,speed:2.4,rush:5.5,reach:112,webFrames:180,
+const WEAVER={name:'Silk Weaver',hp:70,height:118,radius:79,speed:2.4,rush:5.5,reach:112,webFrames:180,spacing:106,turnFrames:24,escapePresses:12,
  moves:{web:{tell:22,active:9,recover:26},wall:{tell:19,active:9,recover:28},'claw-left':{tell:17,active:10,recover:20,damage:8,reach:123},'claw-right':{tell:17,active:10,recover:20,damage:8,reach:123},bite:{tell:14,active:10,recover:26,damage:14,reach:116}}};
-const WEAVER_FORMS=['normal','fire','ice','storm','magnetic','earth'],WEAVER_MOVES=['rush','web','wall','ambush','ceiling-ambush','claw-left','claw-right','bite'];
-Object.assign(MINE_ART,Object.fromEntries([...WEAVER_MOVES,...WEAVER_FORMS.map(f=>'web-bite-'+f)].map(k=>['cave-spider-'+k,{src:'assets/cave-spider/'+k+'.png'}])));
+const WEAVER_FORMS=['normal','fire','ice','storm','magnetic','earth'],WEAVER_MOVES=['turn','rush','web','wall','ambush','ceiling-ambush','claw-left','claw-right','bite'];
+Object.assign(MINE_ART,Object.fromEntries([...WEAVER_MOVES,...WEAVER_FORMS.flatMap(f=>['web-bite-'+f,'web-caught-'+f])].map(k=>['cave-spider-'+k,{src:'assets/cave-spider/'+k+'.png'}])));
 function weaverImmune(g,form=g.currentGem()){return form==='fire'||form==='ice';}
 function weaverNote(g,e,name,extra={}){const events=e.weaver.events;events.push({frame:g.frame,name,...extra});if(events.length>100)events.shift();g.log(name);}
 function makeSilkWeaver(g,r,local,drop){
@@ -25,9 +25,25 @@ function silkCapture(g,r,source){
  if(p.hp<=0||r.protected>f||p.mineWeb||p.webImmuneUntil>f||spiderPaired(g)||p.down>f||p.move?.id==='dodge'||p.move?.id==='evade')return false;
  if(weaverImmune(g)){silkFX(g,p.x,p.y+70,g.currentGem());r.notice(g,g.currentGem()==='fire'?'FIRE · WEB IMMUNITY':'ICE · WEB IMMUNITY');return false;}
  if(Math.abs(p.y-mineTop(r.areaInfo,ruinsLocal(p.x)))>25)return false;
- p.mineWeb={at:f,until:f+WEAVER.webFrames,x:p.x,source};p.stagger=Math.max(p.stagger,f+2);p.recoil=p.vy=0;p.speed=0;p.move=null;g.chargeGesture=null;g.comboLink=null;
- r.notice(g,'WEBBED · ↑ FIRE / ↓ ICE TO BREAK FREE');
+ p.mineWeb={at:f,until:f+WEAVER.webFrames,x:p.x,source,presses:0};p.face=Math.sign(source?.x-p.x)||p.face;p.stagger=Math.max(p.stagger,f+2);p.recoil=p.vy=0;p.speed=0;p.move=null;g.chargeGesture=null;g.comboLink=null;
+ r.notice(g,'WEBBED · MASH ATTACK / ↑ FIRE / ↓ ICE');
  g.log('Silk Weaver wrapped Reina');if(source?.weaver)weaverNote(g,source,'web caught Reina');return true;
+}
+function silkInput(g,kind,pressed){
+ const q=g.p.mineWeb;if(!q)return false;
+ if(kind==='attack'&&pressed){q.presses++;if(q.presses>=WEAVER.escapePresses)silkBreak(g,'escape');}
+ return true;
+}
+function weaverSpace(g,r,e){
+ const p=g.p,dx=p.x-e.x,dir=Math.sign(dx)||e.face,need=WEAVER.spacing;
+ if(Math.abs(dx)>=need||Math.abs(p.y-e.floorY)>75)return;
+ const nx=clamp(p.x-dir*need,W+55,2*W-55);
+ if(r.surfaceAt(ruinsLocal(nx))){e.x=nx;e.y=e.floorY=mineTop(r.areaInfo,ruinsLocal(nx));}
+ if(Math.abs(p.x-e.x)<need&&!p.mineWeb){p.x=clamp(e.x+dir*need,W+60,2*W-60);}
+}
+function weaverTurn(g,e,dir,pending=null){
+ if(dir===e.face)return false;
+ e.weaver.turn={at:g.frame,from:e.face,to:dir,pending};e.weaver.phase='turn';e.speed=0;weaverNote(g,e,'turn toward Reina');return true;
 }
 function silkTickRestraint(g,r){
  const p=g.p,f=g.frame,q=p.mineWeb;if(!q)return;
@@ -60,19 +76,19 @@ function silkTickProjectiles(g,r){
 }
 function weaverStart(g,r,e,id){
  const p=g.p,f=g.frame,s=e.weaver,m=e.mine,d=WEAVER.moves[id];
- if(!d||m.attack||s.pair||s.perch||e.hp<=0||f<m.next||e.stagger>f||e.frozenUntil>f||spiderPaired(g))return false;
- const dir=Math.sign(p.x-e.x)||e.face;e.face=dir;m.attack={id,dir,start:f,targetX:p.x,targetY:p.y+72,origin:e.x,hit:false,attempted:false};
+ if(!d||m.attack||s.turn||s.pair||s.perch||e.hp<=0||f<m.next||e.stagger>f||e.frozenUntil>f||spiderPaired(g))return false;
+ const dir=Math.sign(p.x-e.x)||e.face;if(weaverTurn(g,e,dir,id))return true;m.attack={id,dir,start:f,targetX:p.x,targetY:p.y+72,origin:e.x,hit:false,attempted:false};
  s.ready[id]=f+(id==='web'?145:id==='wall'?180:id==='bite'?80:54);s.phase='tell';weaverNote(g,e,'tell '+id);
  r.notice(g,id==='web'?'SILK WEAVER · WEB SHOT':id==='wall'?'SILK WEAVER · DEFENSIVE WEB':id==='bite'?'SILK WEAVER · RUSHING BITE':id==='claw-left'?'SILK WEAVER · LEFT CLAW':'SILK WEAVER · RIGHT CLAW');return true;
 }
 function weaverBite(g,r,e,a,d){
  const p=g.p,f=g.frame,dir=a.dir,gap=(p.x-e.x)*dir;
- if(a.attempted||!p.mineWeb||weaverImmune(g)||spiderPaired(g)||gap<28||gap>d.reach||Math.abs(p.y-e.floorY)>45)return false;
+ if(a.attempted||!p.mineWeb||weaverImmune(g)||spiderPaired(g)||gap<WEAVER.spacing-6||gap>d.reach||Math.abs(p.y-e.floorY)>45)return false;
  a.attempted=true;const old=p.hurtAt;
  if(!g.applyDamage('hero',d.damage,120,dir,'Non-venomous Silk Weaver Bite',0,'normal',0,e)||p.hurtAt!==f||old===f)return false;
  a.hit=true;weaverNote(g,e,'webbed bite',{hp:p.hp,venom:false});silkBreak(g,'bite');
  if(p.hp<=0)return true;
- const man=MINE_MANIFESTS['cave-spider'],scale=WEAVER.height/(man?.idleHeight??201),gapArt=((man?.moves['web-bite']?.reinaX??433)-(man?.centerX??282))*scale;
+ const man=MINE_MANIFESTS['cave-spider'],scale=WEAVER.height/(man?.idleHeight??201),gapArt=((man?.moves['web-bite']?.reinaX??482)-(man?.centerX??282))*scale;
  const anchor=clamp(p.x-dir*gapArt,W+55,2*W-55),px=clamp(anchor+dir*gapArt,W+36,2*W-29);
  e.weaver.pair={start:f,dir,form:g.currentGem(),anchor,reinaX:px,anchorY:mineTop(r.areaInfo,ruinsLocal(px))};e.mine.attack=null;e.x=anchor;e.floorY=e.y=mineTop(r.areaInfo,ruinsLocal(e.x));
  p.x=px;p.y=p.floorY=mineTop(r.areaInfo,ruinsLocal(px));p.stagger=Math.max(p.stagger,f+30);p.recoil=p.vy=0;p.move=null;p.face=-dir;
@@ -89,10 +105,10 @@ function weaverStep(g,r,e){
   const q=s.pair,age=f-q.start;
   if(age>=24||!p.hp){weaverReleasePair(g,r,e);return;}
   if(e.hp<=0||e.frozenUntil>f||e.stagger>f||e.magneticCarry||e.tornadoCarry||e.manipulated){weaverReleasePair(g,r,e,true);return;}
-  e.x=clamp(q.anchor-q.dir*age*.45,W+55,2*W-55);e.floorY=e.y=mineTop(r.areaInfo,ruinsLocal(e.x));p.x=q.reinaX;p.floorY=p.y=q.anchorY;p.recoil=p.vy=0;p.move=null;p.face=-q.dir;p.stagger=Math.max(p.stagger,q.start+30);return;
+  e.x=clamp(q.anchor,W+55,2*W-55);e.floorY=e.y=mineTop(r.areaInfo,ruinsLocal(e.x));p.x=q.reinaX;p.floorY=p.y=q.anchorY;p.recoil=p.vy=0;p.move=null;p.face=-q.dir;p.stagger=Math.max(p.stagger,q.start+30);return;
  }
  if(e.hp<=0){m.attack=null;s.perch=null;e.y=e.floorY;s.phase='defeat';return;}
- if(e.frozenUntil>f||e.magneticCarry||e.tornadoCarry||e.manipulated){m.attack=null;s.phase='interrupted';return;}
+ if(e.frozenUntil>f||e.magneticCarry||e.tornadoCarry||e.manipulated){m.attack=null;s.turn=null;s.phase='interrupted';return;}
  if(s.perch){
   if(g.options.ai==='idle'||r.protected>f||p.hp<=0)return;
   if(s.ambushAt===undefined&&abs<(s.perch==='ceiling'?330:440)){
@@ -104,28 +120,35 @@ function weaverStep(g,r,e){
   if(age<16){s.phase='ambush-tell';return;}
   const t=clamp((age-16)/32,0,1);s.depth=t;s.phase='ambush';
   if(s.perch==='background'){e.x=s.origin+(s.target-s.origin)*t;e.floorY=mineTop(r.areaInfo,ruinsLocal(e.x));e.y=e.floorY+130*(1-t)+90*4*t*(1-t);}
-  else{e.floorY=mineTop(r.areaInfo,ruinsLocal(e.x));e.y=e.floorY+220*(1-t*t);}
+  else{e.x=s.origin+(s.target-s.origin)*t;e.floorY=mineTop(r.areaInfo,ruinsLocal(e.x));e.y=e.floorY+220*(1-t*t);}
   if(t===1){s.landed=true;s.perch=null;e.y=e.floorY;m.next=f+18;s.phase='recover';weaverNote(g,e,'ambush landed');
-   if(Math.abs(p.x-e.x)<80&&Math.abs(p.y-e.y)<40)g.applyDamage('hero',7,180,e.face,'Silk Weaver landing strike',0,'normal',0,e);
+   if(Math.abs(p.x-e.x)<130&&Math.abs(p.y-e.y)<40)g.applyDamage('hero',7,180,e.face,'Silk Weaver landing strike',0,'normal',0,e);
   }
   return;
  }
- e.floorY=mineTop(r.areaInfo,ruinsLocal(e.x));e.y=e.floorY;
- if(e.down>f||e.stagger>f||e.reel>f){m.attack=null;e.x=clamp(e.x+e.recoil/60,W+64,2*W-64);e.y=e.floorY=mineTop(r.areaInfo,ruinsLocal(e.x));e.recoil*=.82;m.next=Math.max(m.next,f+12);s.phase='hurt';return;}
+ e.floorY=mineTop(r.areaInfo,ruinsLocal(e.x));e.y=e.floorY;weaverSpace(g,r,e);
+ if(e.down>f||e.stagger>f||e.reel>f){m.attack=null;s.turn=null;e.x=clamp(e.x+e.recoil/60,W+64,2*W-64);e.y=e.floorY=mineTop(r.areaInfo,ruinsLocal(e.x));e.recoil*=.82;m.next=Math.max(m.next,f+12);s.phase='hurt';return;}
+ if(s.turn){
+  const q=s.turn;if(f-q.at<WEAVER.turnFrames)return;
+  e.face=q.to;s.turn=null;const dir=Math.sign(p.x-e.x)||e.face;
+  if(weaverTurn(g,e,dir,q.pending))return;
+  if(q.pending)weaverStart(g,r,e,q.pending);return;
+ }
  if(m.attack){
-  const a=m.attack,d=WEAVER.moves[a.id],age=f-a.start;if(age<d.tell){s.phase='tell';return;}
+  const a=m.attack,d=WEAVER.moves[a.id],age=f-a.start;if(age<d.tell){const dir=Math.sign(p.x-e.x)||e.face;if(dir!==a.dir){m.attack=null;weaverTurn(g,e,dir,a.id);return;}s.phase='tell';return;}
   const strike=age-d.tell;
   if(strike<d.active){s.phase='active';
    if((a.id==='web'||a.id==='wall')&&strike===3)silkSpawnShot(g,r,e,a,a.id==='wall');
    else if(a.id==='bite'&&strike>=3&&strike<8)weaverBite(g,r,e,a,d);
    else if(a.id.startsWith('claw')&&!a.attempted&&strike>=3&&strike<8){
-    const gap=(p.x-e.x)*a.dir;if(gap>25&&gap<=d.reach&&p.y<e.y+80&&p.y+90>e.y){a.attempted=true;if(g.applyDamage('hero',d.damage,190,a.dir,a.id,0,'normal',0,e)){a.hit=true;weaverNote(g,e,'hit '+a.id);}}
+    const gap=(p.x-e.x)*a.dir;if(gap>=WEAVER.spacing-6&&gap<=d.reach&&p.y<e.y+80&&p.y+90>e.y){a.attempted=true;if(g.applyDamage('hero',d.damage,190,a.dir,a.id,0,'normal',0,e)){a.hit=true;weaverNote(g,e,'hit '+a.id);}}
    }return;
   }
   s.phase='recover';if(age>=d.tell+d.active+d.recover){m.attack=null;m.next=f+11;s.phase='idle';}return;
  }
- e.face=Math.sign(dx)||e.face;s.phase='idle';
+ s.phase='idle';
  if(g.options.ai==='idle'||r.protected>f||p.hp<=0||spiderPaired(g))return;
+ if(weaverTurn(g,e,Math.sign(p.x-e.x)||e.face))return;
  const ready=id=>f>=(s.ready[id]??0),bound=Boolean(p.mineWeb)&&!weaverImmune(g);
  if(f>=m.next){
   let move=null;
@@ -136,8 +159,8 @@ function weaverStep(g,r,e){
   else if(!bound&&abs>=150&&abs<510&&ready('web')&&!weaverImmune(g))move='web';
   if(move&&weaverStart(g,r,e,move))return;
  }
- if(abs>(bound?84:93)&&abs<650){
-  const speed=(bound?WEAVER.rush:WEAVER.speed)*(e.slow>f?.5:1),nx=clamp(e.x+e.face*speed,W+55,2*W-55);
+ if(abs>WEAVER.spacing&&abs<650){
+  const speed=(bound?WEAVER.rush:WEAVER.speed)*(e.slow>f?.5:1),nx=clamp(e.x+e.face*Math.min(speed,abs-WEAVER.spacing),W+55,2*W-55);
   if(r.surfaceAt(ruinsLocal(nx))){e.x=nx;e.y=e.floorY=mineTop(r.areaInfo,ruinsLocal(nx));e.speed=e.face*speed*60;m.travel+=Math.abs(speed);s.phase=bound?'rush':'walk';if(bound&&!s.rushed){weaverNote(g,e,'rush trapped Reina');s.rushed=true;}}
  }if(!bound)s.rushed=false;
 }
@@ -146,6 +169,7 @@ function weaverFrame(g,e){
  if(s.pair)return {key:'web-bite-'+s.pair.form,i:clamp(Math.floor((f-s.pair.start)/2),0,11),dir:s.pair.dir};
  if(e.hp<=0)return {key:'defeat',i:clamp(Math.floor((f-(e.defeatAt??f))/4),0,11),dir:e.face};
  if(s.perch)return {key:s.ambushAt===undefined?'idle':s.perch==='ceiling'?'ceiling-ambush':'ambush',i:s.ambushAt===undefined?Math.floor(f/7)%12:clamp(Math.floor((f-s.ambushAt)/4),0,11),dir:e.face};
+ if(s.turn)return {key:'turn',i:clamp(Math.floor((f-s.turn.at)/2),0,11),dir:s.turn.from};
  if(e.hurtAt>=f-18&&!a)return {key:'hurt',i:clamp(Math.floor((f-e.hurtAt)/3),0,5),dir:e.face};
  if(a){const d=WEAVER.moves[a.id],age=f-a.start,key=a.id,spec=MINE_MANIFESTS['cave-spider']?.moves[key]??{tell:[0,4],active:[5,7],recover:[8,11]},range=age<d.tell?spec.tell:age<d.tell+d.active?spec.active:spec.recover,u=age<d.tell?age/d.tell:age<d.tell+d.active?(age-d.tell)/d.active:(age-d.tell-d.active)/d.recover;return {key,i:range[0]+Math.min(range[1]-range[0],Math.floor(clamp(u,0,.999)*(range[1]-range[0]+1))),dir:a.dir};}
  const key=Math.abs(e.speed)>1?s.phase==='rush'?'rush':'walk':'idle';return {key,i:key==='idle'?Math.floor((f-m.born)/6)%12:Math.floor(m.travel/5)%12,dir:e.face};
@@ -167,12 +191,18 @@ function silkPaintWebs(c,g){
  const r=g.ruins,p=g.p,f=g.frame;
  for(const q of r.weaverShots){const x=q.x-W,y=FLOOR-q.y;for(let j=0;j<7;j++){const a=j*Math.PI/3.5+f*.08;stroke(c,x,y,x+Math.cos(a)*12,y+Math.sin(a)*10,'#eef5efc9',1.8);}ellipse(c,x,y,6,5,'#e0e9dfc9');}
  for(const q of r.weaverBarriers){const x=q.x-W,y=FLOOR-q.y-65;mineWeb(c,x,y,58,g.visualFrame);stroke(c,x-41,y+66,x+42,y-52,'#eff6e7c9',2);}
- if(p.mineWeb){const x=p.x-W,y=FLOOR-p.y;
-  for(let j=0;j<11;j++){const yy=y-20-j*11;stroke(c,x-22,yy-5,x+20,yy+6,'#eff5eef0',2.4);stroke(c,x+21,yy+6,x-18,yy+12,'#d4dfdcd9',1.7);}
-  stroke(c,x-19,y-2,x+18,y-140,'#dce6e4cc',2.2);stroke(c,x+17,y-5,x-19,y-124,'#f1f5f0d9',2.2);
- }
  for(const q of r.webBreaks){const age=f-q.at,u=age/38,x=q.x-W,y=FLOOR-q.y,ice=q.kind==='ice',fire=q.kind==='fire';
   if(fire||ice)mineGlow(c,x,y,65+age,fire?'255,126,37':'117,222,255',.5*(1-u));
   for(let j=0;j<15;j++){const a=j*2.39,rad=12+age*(1.3+(j%4)*.3),xx=x+Math.cos(a)*rad,yy=y+Math.sin(a)*rad*.72;if(ice){stroke(c,xx,yy,xx+5,yy-7,'rgba(189,239,255,'+(1-u)+')',2);}else if(fire){ellipse(c,xx,yy,2.4,4,'rgba(255,154,54,'+(1-u)+')');}else stroke(c,xx,yy,xx+8,yy+3,'rgba(231,239,231,'+(1-u)+')',1.8);}
  }
+}
+
+function paintSilkCocoon(c,g,offset){
+ const p=g.p,q=p.mineWeb,man=MINE_MANIFESTS['cave-spider'];if(!q||!man)return false;
+ const im=art.mines?.['cave-spider-web-caught-'+g.currentGem()]?.image;if(!im)return false;
+ const [w,h]=man.cell,sc=WEAVER.height/man.idleHeight,
+ i=clamp(Math.floor(q.presses/3)*3+Math.floor((g.frame-q.at)/5)%3,0,11);
+ c.save();c.translate(p.x-offset,FLOOR-p.y);c.scale(p.face,1);
+ c.drawImage(im,(i%6)*w,Math.floor(i/6)*h,w,h,-man.centerX*sc,-man.baseline*sc,w*sc,h*sc);c.restore();
+ return true;
 }

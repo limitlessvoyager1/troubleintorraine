@@ -3015,7 +3015,7 @@ class Glade{
   if(pressed&&optiInputBlocked(this,kind))return;
   if(this.ruins?.jungle&&this.ruins.action(this,kind,pressed))return;
   if(this.ruins?.moonveil&&this.ruins.action(this,kind,pressed))return;
-  if(hollowInput(this,kind,pressed)||spiderPaired(this)||this.p.mineWeb)return;
+  if(hollowInput(this,kind,pressed)||spiderPaired(this)||silkInput(this,kind,pressed))return;
   if(this.ruins?.mines&&this.ruins.action(this,kind,pressed))return;
   if(colossusInput(this,kind,pressed)||frostBearInput(this,kind,pressed)||this.ruins?.plantHold||this.ruins?.snakeHold)return;
   if(this.ruins?.marsh&&marshPlayerRules(this).zone==='deep'&&kind!=='jump'){
@@ -11472,7 +11472,7 @@ function paintRaijinEffects(c,g,offset){
  }
 }
 function paintHero(c,g,offset){
- if(spiderPaired(g))return;
+ if(spiderPaired(g)||paintSilkCocoon(c,g,offset))return;
  if(g.ruins?.frost&&splashReina(c,g))return;
  if(g.ruins?.frost&&frostReinaInPairedSheet(g))return;
  if(g.ruins?.moonveil&&moonPaintWillowHero(c,g,offset))return;
@@ -17878,7 +17878,7 @@ function paint(c,g,settings={}){
  }
  const heroInFront=isTenrai(g.p.move)||isStormAir(g.p.move)||isRyuhyo(g.p.move)||isIceJumpAttack(g.p.move)||Boolean(hyokaStep(g.p.move))||isKaryu(g.p.move)||Boolean(g.p.move?.counter&&isKagero(g.p.move))||Boolean(enbuStep(g.p.move))||isHyakka(g.p.move)||isShidare(g.p.move)||isTenku(g.p.move)||isHienZan(g.p.move)||isKasha(g.p.move);
  const sceneEnemies=g.ruins?.marsh?g.enemies().sort((a,b)=>(b.floorY??0)-(a.floorY??0)):g.enemies();
- const drawBehind=enemy=>enemy.golem&&g.frame-enemy.golem.crushed<110?true:g.ruins?.marsh&&!g.ruins.jungle&&(enemy.snake||enemy.croc)?true:g.ruins?.marsh?(enemy.floorY??0)>=(g.p.floorY??0):renderEnemyBehindHero(enemy,g.p,heroInFront);
+ const drawBehind=enemy=>enemy.weaver?(!enemy.weaver.pair&&(Boolean(enemy.weaver.perch)||(enemy.floorY??0)>=(g.p.floorY??0))):enemy.golem&&g.frame-enemy.golem.crushed<110?true:g.ruins?.marsh&&!g.ruins.jungle&&(enemy.snake||enemy.croc)?true:g.ruins?.marsh?(enemy.floorY??0)>=(g.p.floorY??0):renderEnemyBehindHero(enemy,g.p,heroInFront);
  const drawEnemy=enemy=>{
   const draw=()=>g.ruins?.jungle?paintJungleEnemy(c,g,offset,enemy,()=>paintEnemy(c,g,offset,enemy)):paintEnemy(c,g,offset,enemy);
   if(!g.corruptedGlade){draw();return;}

@@ -33,3 +33,6 @@ test('redesigned Weaver has the Venom Hunter standing height and dedicated web w
   assert.equal(weaverFrame(g,e).key,name);
  }
 });
+test('wrong-way Weaver must play twelve pivot drawings before beginning wind-up',()=>{const g=make(),e=place(g,390,500);e.face=1;assert(weaverStart(g,g.ruins,e,'claw-left'));assert.equal(e.mine.attack,null);const frames=new Set();for(let i=0;i<24;i++){frames.add(weaverFrame(g,e).i);g.tick();}assert.equal(frames.size,12);assert.equal(e.face,-1);assert.equal(e.mine.attack.id,'claw-left');assert.equal(e.mine.attack.dir,-1);});
+test('web restraints require individual attack presses; each press progresses escape',()=>{const g=make(),e=place(g,370,700);assert(silkCapture(g,g.ruins,e));for(let i=0;i<WEAVER.escapePresses-1;i++){g.actionInput('attack',true);g.actionInput('attack',false);assert.equal(g.p.mineWeb.presses,i+1);}g.actionInput('attack',true);assert(!g.p.mineWeb);});
+test('nonpaired grounded Weaver separates its body from Reina',()=>{const g=make(),e=place(g,510,500);tick(g,1);assert(Math.abs(g.p.x-e.x)>=WEAVER.spacing);});
