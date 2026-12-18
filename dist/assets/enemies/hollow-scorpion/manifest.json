@@ -6,20 +6,19 @@
   ],
   "baseline": 502,
   "centerX": 225,
-  "idleHeight": 186,
+  "idleHeight": 210,
+  "motionCheck": true,
   "moves": {
     "idle": {
       "file": "idle.png",
       "frames": 12,
       "cols": 6,
-      "shifts": true,
       "loop": true
     },
     "walk": {
       "file": "walk.png",
       "frames": 12,
       "cols": 6,
-      "shifts": true,
       "loop": true
     },
     "turn": {
@@ -32,21 +31,18 @@
       "file": "dig.png",
       "frames": 12,
       "cols": 6,
-      "shifts": true,
       "fx": "sand.png"
     },
     "surface": {
       "file": "surface.png",
       "frames": 12,
       "cols": 6,
-      "shifts": true,
       "fx": "sand.png"
     },
     "grab-warn": {
       "file": "grab-warn.png",
       "frames": 12,
-      "cols": 6,
-      "shifts": true
+      "cols": 6
     },
     "lunge": {
       "file": "lunge.png",
@@ -63,8 +59,7 @@
     "tail-warn": {
       "file": "tail-warn.png",
       "frames": 12,
-      "cols": 6,
-      "shifts": true
+      "cols": 6
     },
     "tail-strike": {
       "file": "tail-strike.png",
@@ -83,34 +78,29 @@
       "file": "spit.png",
       "frames": 12,
       "cols": 6,
-      "shifts": true,
       "fx": "venom.png"
     },
     "shell-up": {
       "file": "shell-up.png",
       "frames": 12,
       "cols": 6,
-      "shifts": true,
       "loop": true
     },
     "counter": {
       "file": "counter.png",
       "frames": 12,
-      "cols": 6,
-      "shifts": true
+      "cols": 6
     },
     "hit-front": {
       "file": "hit-front.png",
       "frames": 6,
       "cols": 6,
-      "shifts": true,
       "short": true
     },
     "hit-back": {
       "file": "hit-back.png",
       "frames": 6,
       "cols": 6,
-      "shifts": true,
       "short": true
     },
     "flip": {
@@ -123,7 +113,6 @@
       "file": "flipped.png",
       "frames": 12,
       "cols": 6,
-      "shifts": true,
       "loop": true
     },
     "right-itself": {
@@ -136,11 +125,22 @@
       "file": "dazed.png",
       "frames": 12,
       "cols": 6,
-      "shifts": true,
       "loop": true
     },
     "defeat": {
       "file": "defeat.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "tail-strike-body": {
+      "file": "tail-strike-body.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "tail-stuck-body": {
+      "file": "tail-stuck-body.png",
       "frames": 12,
       "cols": 6,
       "shifts": true
@@ -151,7 +151,7 @@
       "cols": 6,
       "paired": true,
       "shifts": true,
-      "reinaX": 370
+      "reinaX": 401
     },
     "hold-squeeze": {
       "file": "hold-squeeze-{form}.png",
@@ -159,7 +159,7 @@
       "cols": 6,
       "paired": true,
       "shifts": true,
-      "reinaX": 370
+      "reinaX": 401
     },
     "hold-sting": {
       "file": "hold-sting-{form}.png",
@@ -167,7 +167,7 @@
       "cols": 6,
       "paired": true,
       "shifts": true,
-      "reinaX": 370
+      "reinaX": 401
     },
     "hold-throw": {
       "file": "hold-throw-{form}.png",
@@ -175,7 +175,8 @@
       "cols": 6,
       "paired": true,
       "shifts": true,
-      "reinaX": 370
+      "reinaX": 401,
+      "reinaReleaseX": 513
     },
     "hold-escape": {
       "file": "hold-escape-{form}.png",
@@ -183,7 +184,8 @@
       "cols": 6,
       "paired": true,
       "shifts": true,
-      "reinaX": 370
+      "reinaX": 401,
+      "reinaReleaseX": 485
     }
   }
 }

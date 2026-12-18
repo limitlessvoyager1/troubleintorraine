@@ -10,7 +10,7 @@ import json, sys
 from pathlib import Path
 
 try:
-    from PIL import Image
+    from PIL import Image, ImageChops
 except ImportError:
     sys.exit('Pillow is needed: pip install pillow')
 
@@ -110,6 +110,7 @@ def check(manifest_path):
                             f'({cols} columns x {rows} rows of {cw}x{ch} cells)')
             continue
         airborne = set(move.get('airborne', []))
+        outlines = []
         for i, cell in cell_boxes(img, cw, ch, cols, frames):
             alpha = cell.getchannel('A').point(lambda a: 255 if a > ALPHA else 0)
             box = alpha.getbbox()
@@ -119,6 +120,9 @@ def check(manifest_path):
                 problems.append(f'{name} frame {i}: empty cell')
                 continue
             x0, y0, x1, y1 = box
+            if (m.get('motionCheck') or move.get('motionCheck')) and not move.get('_fx') and not move.get('_projectile'):
+                # Tight-cropping removes translation. Binary outlines retain actual limb articulation.
+                outlines.append((i, alpha.crop(box)))
             if x0 < EDGE_MARGIN or y0 < EDGE_MARGIN or x1 > cw - EDGE_MARGIN or y1 > ch - EDGE_MARGIN:
                 problems.append(f'{name} frame {i}: art touches the cell edge {box}; keep {EDGE_MARGIN}px clear')
             if move.get('_fx') or move.get('_projectile'):
@@ -132,6 +136,23 @@ def check(manifest_path):
                 problems.append(f'{name} frame {i}: body centre x={(x0 + x1) / 2:.0f} is far from centreX {center_x}')
             if not centered and name in ('idle', 'walk') and not move.get('paired'):
                 idle_heights.append(y1 - y0)
+        if len(outlines) >= MIN_SHORT:
+            # Reject translated copies and sequences with virtually identical normalized outlines.
+            # Compare at their original scale (no stretching); center crop on a common work canvas.
+            masks=[]
+            for frame, mask in outlines:
+                canvas=Image.new('L',(cw,ch));canvas.paste(mask,((cw-mask.width)//2,(ch-mask.height)//2));masks.append((frame,canvas))
+            distinct=[]
+            for frame,mask in masks:
+                area=mask.histogram()[255]
+                for _,prev in distinct:
+                    overlap=ImageChops.multiply(mask,prev).histogram()[255]
+                    union=area+prev.histogram()[255]-overlap
+                    if union and overlap/union >= .987:
+                        break
+                else:distinct.append((frame,mask))
+            if len(distinct) < min(len(outlines), max(MIN_SHORT, round(len(outlines)*.75))):
+                problems.append(f'{name}: only {len(distinct)} of {len(outlines)} distinct aligned outlines; translated or near-identical drawings are not animation')
         corner = img.getpixel((0, 0))
         if corner[3] > ALPHA:
             problems.append(f'{name}: top-left pixel is not transparent; remove the background')
