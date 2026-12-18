@@ -11513,6 +11513,69 @@ function paintRaijinEffects(c,g,offset){
   }
  }
 }
+// Sloped ground: the cels are drawn on a flat baseline, so on a slope one foot
+// would sink and the other float. The legs are bent onto the ground under each
+// foot (a vertical shear that fades out at the hips); a body lying down follows
+// the slope completely. The upper body is untouched, so sword and aura anchors hold.
+const REINA_SLOPE={sample:10,max:.95,minDraw:.03,hip:.43,band:3,ease:.35,pad:[270,350,45]};
+function heroGroundSlope(g){
+ const p=g.p,R=g.ruins;
+ if(!R?.floor||R.raft||p.hp<=0&&!(p.down>g.frame)||!onFloor(p)||heightAboveFloor(p)>1.5)return 0;
+ const d=REINA_SLOPE.sample,save={x:p.x,y:p.y,vy:p.vy,floorY:p.floorY},f0=p.floorY??0,h=[];
+ try{for(const dx of [-d,d]){p.x=save.x+dx;p.y=f0+d*1.3;p.vy=.001;R.floor(g,p,p.y);h.push(p.floorY??0);}}
+ catch(e){return 0;}
+ finally{p.x=save.x;p.y=save.y;p.vy=save.vy;p.floorY=save.floorY;}
+ const l=(f0-h[0])/d,r=(h[1]-f0)/d,ok=v=>Math.abs(v)<REINA_SLOPE.max;
+ return ok(l)&&ok(r)?(l+r)/2:ok(l)?l:ok(r)?r:0;
+}
+function heroSlopeVisual(g){
+ const target=heroGroundSlope(g),last=g._heroSlope??0,frames=clamp(g.frame-(g._heroSlopeFrame??g.frame-1),1,30);
+ g._heroSlopeFrame=g.frame;
+ g._heroSlope=Math.abs(target-last)>.5?target:last+(target-last)*(1-(1-REINA_SLOPE.ease)**frames);
+ if(Math.abs(g._heroSlope)<.002)g._heroSlope=0;
+ return g._heroSlope;
+}
+// Screen-space vertical offset applied to a point dx from Reina's x at height
+// above her feet: what slopeWarp draws, for tests and attachments.
+function heroSlopeShift(slope,dx,height,lying=false){
+ const hip=REINA_STANDING_HEIGHT*REINA_SLOPE.hip,w=lying?1:clamp(1-height/hip,0,1);
+ return -slope*dx*w;
+}
+let slopeLayers=null;
+function slopeWarp(c,g,placement,slope,draw){
+ const p=g.p;
+ if(Math.abs(slope)<REINA_SLOPE.minDraw||typeof document==='undefined'||!c.getTransform){draw(c);return;}
+ const key=placement.key,fw=(key.frameWidth||key.image?.width||0)*key.scale,fh=(key.frameHeight||key.image?.height||0)*key.scale;
+ const r=knockdownMotion(p,g.frame);
+ const lying=Boolean(r&&!r.air&&r.fall>=1&&r.rise<.5||/supine|prone|lying/i.test(placement.pose??''))&&fw>fh*1.05;
+ const t=c.getTransform(),sc=Math.max(1,Math.hypot(t.a,t.b));
+ const [half,up,below]=REINA_SLOPE.pad,gy=FLOOR-(p.floorY??0),px=placement.x;
+ // Room for the whole cel (long swings, tilted bodies) plus hand gear.
+ const ws=Math.abs(key.widthScale??1),sx0=key.px*key.scale*ws,sx1=fw*ws-sx0,sy0=placement.placedY-key.py*key.scale;
+ const reach=placement.tilt?Math.hypot(fw*ws,fh):0;
+ const left=Math.max(half,sx0+60,sx1+60,reach+40),topY=Math.min(gy-up,sy0-60,placement.placedY-reach-40),botY=Math.max(gy+below,sy0+fh+30,placement.placedY+reach+30);
+ const L=Math.floor(px-Math.min(left,900)),T=Math.floor(Math.max(topY,gy-900)),Wd=Math.ceil(2*Math.min(left,900)),Hd=Math.ceil(Math.min(botY,gy+300)-T),dw=Math.ceil(Wd*sc),dh=Math.ceil(Hd*sc);
+ slopeLayers??=[document.createElement('canvas'),document.createElement('canvas')];
+ for(const o of slopeLayers)if(o.width!==dw||o.height!==dh){o.width=dw;o.height=dh;}
+ const [src,out]=slopeLayers,q=src.getContext('2d'),o=out.getContext('2d');
+ q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,dw,dh);q.setTransform(sc,0,0,sc,-L*sc,-T*sc);
+ draw(q);
+ o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,dw,dh);
+ const k=-slope,blit=(y0,y1,w)=>{
+  o.setTransform(sc,k*w*sc,0,sc,-L*sc,(-T-k*w*px)*sc);
+  o.drawImage(src,0,(y0-T)*sc,dw,(y1-y0)*sc,L,y0,Wd,y1-y0);
+ };
+ if(lying)blit(T,T+Hd,1);
+ else{
+  const hipY=gy-REINA_STANDING_HEIGHT*REINA_SLOPE.hip,step=REINA_SLOPE.band;
+  blit(T,hipY+1,0);
+  for(let y=hipY;y<T+Hd;y+=step){
+   const w=clamp((y+step/2-hipY)/(gy-hipY),0,1);
+   blit(y,Math.min(T+Hd,y+step+2),w*w*(3-2*w)*.35+w*.65);
+  }
+ }
+ c.save();c.setTransform(t);c.drawImage(out,L,T,Wd,Hd);c.restore();
+}
 function paintHero(c,g,offset){
  const pair=eliminatorPair(g);if(pair&&art.eliminator?.[(pair.eliminator.final?'final':'standard')+'/'+eliminatorArtKey(g,pair)]?.image)return;
  if(paintAltairisHero(c,g,offset))return;
@@ -11578,13 +11641,15 @@ function paintHero(c,g,offset){
   if(sneeze)paintGroundedSneeze(c,key,x,placedY,mirror,sneeze.headShift,p.flash>g.frame&&!surge&&!pose.startsWith('hurt'));
   else {
    if(compression!==1){c.translate(0,placedY);c.scale(1,compression);c.translate(0,-placedY);}
+   const lit=p.flash>g.frame&&!surge&&!pose.startsWith('hurt'),slope=heroSlopeVisual(g);
+   const body=target=>{sprite(target,key,x,placedY,mirror,tilt,lit);paintHeroHandGear(target,g,placement,key,lit);};
    if(p.snakeVenom&&!g.ruins?.mines){
     c.shadowColor=p.snakeVenom.stacks===2?'#c769f7a3':'#b95cf273';
     c.shadowBlur=10;
-    paintVenomTint(c,p.snakeVenom.stacks,target=>sprite(target,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge&&!pose.startsWith('hurt')));
+    paintVenomTint(c,p.snakeVenom.stacks,target=>slopeWarp(target,g,placement,slope,t=>sprite(t,key,x,placedY,mirror,tilt,lit)));
+    paintHeroHandGear(c,g,placement,key,lit);
    }
-   else sprite(c,key,x,placedY,mirror,tilt,p.flash>g.frame&&!surge&&!pose.startsWith('hurt'));
-   paintHeroHandGear(c,g,placement,key,p.flash>g.frame&&!surge&&!pose.startsWith('hurt'));
+   else slopeWarp(c,g,placement,slope,body);
   }
   c.restore();
   if(form==='earth')paintEarthAura(c,g,placement,true);
