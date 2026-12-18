@@ -79,7 +79,7 @@ summary{cursor:pointer;color:var(--light)}
  <fieldset>
   <legend>Starting setup</legend>
   <div class="grid">
-   <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="corrupted-glade">Corrupted Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option><option value="jungle">Stormwild Jungle</option><option value="moonveil">Moonveil River</option><option value="mines">Abandoned Mines</option><option value="treetops">Treetops</option><option value="altairis">Treetops — Altairis boss</option><option value="duskrise">Duskrise Cliffs</option><option value="volcano">Volcano</option><option value="frost">Frostspire Mountain</option><option value="factory">Factory</option><option value="underwater">Underwater Test Pool</option></select></label>
+   <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="corrupted-glade">Corrupted Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option><option value="jungle">Stormwild Jungle</option><option value="moonveil">Moonveil River</option><option value="mines">Abandoned Mines</option><option value="treetops">Treetops</option><option value="altairis">Treetops — Altairis boss</option><option value="duskrise">Duskrise Cliffs</option><option value="volcano">Volcano</option><option value="frost">Frostspire Mountain</option><option value="eliminator">Eliminator — review encounter</option><option value="eliminator-final">Eliminator — final form review</option><option value="factory">Factory</option><option value="underwater">Underwater Test Pool</option></select></label>
    <label class="control">Starting gem<select data-setting="gem"><option value="normal">Regular</option><option value="fire">Fire</option><option value="ice">Ice</option><option value="storm">Storm</option><option value="magnetic">Magnetic</option><option value="earth">Earth</option></select></label>
    <label class="control">Gem duration<select data-setting="gemTime"><option value="standard">Standard</option><option value="unlimited">Unlimited</option></select></label>
    <label class="control">Starting screen<select id="glade-start" data-setting="start"><option value="entry">Woodland Entrance</option><option value="arena">Streamside Clearing</option><option value="lake">Sunmirror Lake</option><option value="lake-dive">Sunmirror Lake — Underwater</option><option value="falls">Sunveil Falls</option></select></label>
@@ -180,6 +180,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="venom-hunter.js"></script>
 <script src="silk-weaver.js"></script>
 <script src="hollow-scorpion.js"></script>
+<script src="hunter-machine.js"></script>
 <script>
 /* BEGIN TORRAINE ELEMENTAL EFFECTS */
 (function(root){
@@ -1548,8 +1549,8 @@ const isJirai=m=>m?.form==='magnetic'&&(m.id==='dragon'||m.id==='jiraiThrow');
 const HANPATSU={startup:2,active:20,activeEnd:22,perfect:6,repel:3,palmAt:10,palmEnd:14,cooldown:20,whiff:14};
 const isHanpatsu=m=>m?.form==='magnetic'&&m.id==='dodge';
 const hanpatsuActive=(m,frame)=>isHanpatsu(m)&&!m.hanpatsu&&frame-m.start>=HANPATSU.startup&&frame-m.start<HANPATSU.activeEnd;
-const enemyHeight=actor=>actor.altairis?ALTAIRIS.height:actor.mine?actor.mine.cfg.height:actor.golem?290:actor.optiEye?OPTI_EYE_HEIGHT:actor.assassin?198:actor.oreman?OREMAN.height:actor.caldera?CALDERA_BRUTE.height:actor.windcutter?WINDCUTTER.height:actor.kestrel?KESTREL.height:actor.frostWolverine?FROST_WOLVERINE.height:actor.frostBear?FROST_BEAR.height:actor.ram?MOUNTAIN_RAM.height:actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
-const enemyRadius=actor=>actor.altairis?ALTAIRIS.radius:actor.mine?actor.mine.cfg.radius:actor.golem?106:actor.optiEye?OPTI_EYE.radius:actor.assassin?68:actor.oreman?OREMAN.radius:actor.caldera?CALDERA_BRUTE.radius:actor.windcutter?WINDCUTTER.radius:actor.kestrel?KESTREL.radius:actor.frostWolverine?FROST_WOLVERINE.radius:actor.frostBear?FROST_BEAR.radius:actor.ram?MOUNTAIN_RAM.radius:actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?snakeSpec(actor).radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?actor.guardAI.config.radius:actor.kind==='dwarf'?26:38;
+const enemyHeight=actor=>actor.eliminator?(actor.eliminator.final?240:216):actor.altairis?ALTAIRIS.height:actor.mine?actor.mine.cfg.height:actor.golem?290:actor.optiEye?OPTI_EYE_HEIGHT:actor.assassin?198:actor.oreman?OREMAN.height:actor.caldera?CALDERA_BRUTE.height:actor.windcutter?WINDCUTTER.height:actor.kestrel?KESTREL.height:actor.frostWolverine?FROST_WOLVERINE.height:actor.frostBear?FROST_BEAR.height:actor.ram?MOUNTAIN_RAM.height:actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
+const enemyRadius=actor=>actor.eliminator?(actor.eliminator.final?47:38):actor.altairis?ALTAIRIS.radius:actor.mine?actor.mine.cfg.radius:actor.golem?106:actor.optiEye?OPTI_EYE.radius:actor.assassin?68:actor.oreman?OREMAN.radius:actor.caldera?CALDERA_BRUTE.radius:actor.windcutter?WINDCUTTER.radius:actor.kestrel?KESTREL.radius:actor.frostWolverine?FROST_WOLVERINE.radius:actor.frostBear?FROST_BEAR.radius:actor.ram?MOUNTAIN_RAM.radius:actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?snakeSpec(actor).radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?actor.guardAI.config.radius:actor.kind==='dwarf'?26:38;
 const enemyCenter=actor=>actor.y+enemyHeight(actor)*.56;
 const EARTH_NEW_ART={"earthIdle":{"src":"./earth-idle.webp","scale":0.419192,"px":145.82,"py":395,"renderHeight":166,"support":[[145.82,395]]},"earthWalk0":{"src":"./earth-walk0.webp","scale":0.439153,"px":170.0,"py":377,"renderHeight":166,"support":[[170.0,377]]},"earthWalk1":{"src":"./earth-walk1.webp","scale":0.439153,"px":131.0,"py":377,"renderHeight":166,"support":[[131.0,377]]},"earthWalk2":{"src":"./earth-walk2.webp","scale":0.441489,"px":168.48,"py":375,"renderHeight":166,"support":[[168.48,375]]},"earthRun0":{"src":"./earth-run0.webp","scale":0.439776,"px":182.32,"py":356,"renderHeight":158,"support":[[182.32,356]]},"earthRun1":{"src":"./earth-run1.webp","scale":0.475884,"px":174.9,"py":310,"renderHeight":158,"support":[[174.9,310]]},"earthRun2":{"src":"./earth-run2.webp","scale":0.429348,"px":198.45,"py":367,"renderHeight":158,"support":[[198.45,367]]},"earthJump":{"src":"./earth-jump.webp","scale":0.435606,"px":176.0,"py":263},"earthDraw":{"src":"./earth-draw.webp","scale":0.492114,"px":199.92,"py":316},"earthCut":{"src":"./earth-cut.webp","scale":0.492212,"px":146.19,"py":320},"earthShoulder":{"src":"./earth-shoulder.webp","scale":0.478142,"px":136.3,"py":365},"earthDown":{"src":"./earth-down.webp","scale":0.487421,"px":149.85,"py":317},"earthDrag":{"src":"./earth-drag.webp","scale":0.503425,"px":215.8,"py":291},"earthRaise":{"src":"./earth-raise.webp","scale":0.459799,"px":158.4,"py":397},"earthSpin":{"src":"./earth-spin.webp","scale":0.464387,"px":140.35,"py":350},"earthOverhead":{"src":"./earth-overhead.webp","scale":0.472585,"px":178.08,"py":382},"earthThrust":{"src":"./earth-thrust.webp","scale":0.498339,"px":166.25,"py":300},"earthCleave":{"src":"./earth-cleave.webp","scale":0.459075,"px":161.0,"py":280},"earthSideKick":{"src":"./earth-sidekick.webp","scale":0.442379,"px":198.0,"py":268},"earthStomp":{"src":"./earth-stomp.webp","scale":0.425474,"px":168.81,"py":368},"earthBrace":{"src":"./earth-brace.webp","scale":0.47619,"px":169.52,"py":335},"earthLauncher":{"src":"./earth-launcher.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthRecoil":{"src":"./earth-recoil.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthMeteor":{"src":"./earth-meteor.webp","scale":0.389034,"px":248.39,"py":382}};
 Object.assign(ASSETS.earth,EARTH_NEW_ART);
@@ -1915,6 +1916,7 @@ class Glade{
   if(place==='factory')this.ruins=new FactoryRun(this,true);
   if(place==='underwater')this.underwaterTest=new UnderwaterPool(this);
   if(place==='lake-dive')this.underwaterTest=new SunmirrorDive(this,{left:LAKE.marker,right:LAKE.right,checkpoint:this.options.lakeDiveArea||0});
+  eliminatorInit(this);
  }
  // Factions enemies (Glade Troll, Axe Dwarf) are held back from the story Sunny Glade unless asked for.
  factionsHeld(){return !this.options.factions&&this.options.practiceEnemy==='both';}
@@ -2776,7 +2778,7 @@ class Glade{
  moths(){return [this.d,...this.extraMoths].filter(actor=>actor.moth);}
  encounterEnemies(){
   return [this.t,this.d,...this.extraMoths,...this.extraGuards,...this.extraBeetles,...this.extraJackets,...(this.extraFrostWolverines??[]),...(this.extraFrostBears??[])]
-   .filter(actor=>this.ruins?!actor.ruinsHidden:this.hasEnemy(actor.kind)&&!(this.factionsHeld()&&(actor===this.t||actor===this.d))).concat(this.ruins?.spirits??[],this.ruins?.guardians.filter(e=>!e.guardian.decoy)??[],this.ruins?.snakes??[],this.ruins?.colossi??[],this.ruins?.plants??[],this.ruins?.terrorEnemies??[],this.ruins?.optiEyes??[],this.ruins?.mineEnemies??[]);
+   .filter(actor=>this.ruins?!actor.ruinsHidden:this.hasEnemy(actor.kind)&&!(this.factionsHeld()&&(actor===this.t||actor===this.d))).concat(this.ruins?.spirits??[],this.ruins?.guardians.filter(e=>!e.guardian.decoy)??[],this.ruins?.snakes??[],this.ruins?.colossi??[],this.ruins?.plants??[],this.ruins?.terrorEnemies??[],this.ruins?.optiEyes??[],this.ruins?.mineEnemies??[],this.eliminator?.actor?[this.eliminator.actor]:[]);
  }
  enemies(){return this.encounterEnemies().filter(actor=>actor.moth?.phase!=='hidden'&&!snakeHidden(actor)&&!colossusHidden(actor));}
  encounterLocked(){return this.encounterEnemies().some(actor=>actor.hp>0);}
@@ -2857,6 +2859,7 @@ class Glade{
  currentGem(){if(this.underwaterTest?.wet)return 'normal';return this.gem.begun+this.gem.limit>this.frame?this.gem.type:'normal';}
  activate(type){
   if(this.underwaterTest?.wet)return;
+  if(type!=='normal'&&this.p?.eliminatorCancelled>this.frame)return;
   const previous=this.gem?.type;
   if(this.ruins?.mines&&this.p.mineWeb&&(type==='fire'||type==='ice'))silkBreak(this,type);
   if(type==='ice')stopReinaBleed(this,'ice');
@@ -2878,6 +2881,7 @@ class Glade{
   }
   if(type!=='ice'&&this.p.shield)this.endHyoheki(false);
   this.p.leap=null;this.p.normalLandAt=undefined;
+  if(this.eliminator?.actor&&typeof loadEliminatorAssets==='function'&&art.eliminator)void loadEliminatorAssets(this.eliminator.actor.eliminator.final?'final':'standard',type);
   this.gem={type,begun:this.frame,limit:type==='normal'?0:this.options.gemTime==='unlimited'?Infinity:GEM[type].duration*HZ};
   if(this.p.infernal>this.frame)this.p.soenReady=this.frame+SOEN.cooldown;
   if(isSoen(this.p.move)||type!=='fire'&&isEngetsu(this.p.move))this.p.move=null;
@@ -3013,6 +3017,7 @@ class Glade{
   this.sound?.('stormGustBurst');
  }
  actionInput(kind,pressed,source='keyboard'){
+  if(eliminatorInput(this,kind,pressed))return;
   if(this.underwaterTest){this.underwaterTest.action(kind,pressed);return;}
   if(altairisInput(this,kind,pressed))return;
   if(pressed&&this.p.transform)this.p.transform=null;
@@ -3665,6 +3670,7 @@ class Glade{
   this.fireFX('fireSweep',x+move.dir*shift,this.p.y+height,{move:move.id,dir:move.dir,part,life:42});
  }
  applyIceFreeze(target,duration,source){
+  if(target.eliminator)return false;
   if(target.golem)return false;
   if(target.guardian||target.optiEye&&(target.optiEye.move?.id==='repair'||optiEyeIncoming(this,target,'ice',0).blocked)||target.assassin&&assassinMode(this,target)==='elemental')return;
   if(target.spirit)return;
@@ -3708,6 +3714,10 @@ class Glade{
   }
   if(target===p&&reinaTransforming(this))return false;
   if(typeof which==='object')which=this.enemyKey(target);
+  if(target.eliminator)return eliminatorDamage(this,target,raw,force,dir,move,launch,element,source);
+  if(target===p&&this.eliminator?.actor&&source&&source!==this.eliminator.actor&&this.eliminator.actor.hp>0){
+   const attacker=source.owner??source;if(this.enemies().includes(attacker)){if(p.eliminatorSweep||this.eliminator.otherHits.get(attacker)>this.frame)return false;this.eliminator.otherHits.set(attacker,this.frame+120);}
+  }
   if(target.altairis)return altairisDamage(this,target,raw,force,dir,move,launch,element,source);
   if(target.hollow)return hollowDamage(this,target,raw,force,dir,move,launch,element,source);
   if(target.golem)return strikeConstruct(this,target,raw,element,source);
@@ -9707,6 +9717,7 @@ class Glade{
   if(isKuroganeGesture(gesture)&&this.visualFrame-gesture.start>=CHARGE_FRAMES&&
     this.currentGem()==='magnetic'&&!this.manipulation)this.playerMove('charge');
   const previousX=this.p.x,previousY=this.p.y;
+  if(this.p.eliminatorDisorient>this.frame)this.input.guard=false;
   if(this.p.chokedUntil>this.frame){
    const move=this.p.move;
    const state=phase(move,this.frame).state;
@@ -9714,6 +9725,8 @@ class Glade{
   }
   if(this.ruins)this.ruins.tick(this,()=>this.ruins.marsh?moveReinaInMarsh(this):this.updatePlayer());
   else this.updatePlayer();
+  if(this.p.eliminatorDisorient>this.frame)this.p.x=previousX+(this.p.x-previousX)*.62;
+  eliminatorTick(this);
   if(this.p.ringoStuck){
    this.p.x=this.p.ringoStuck.x;this.p.coverFloor=null;this.p.floorY=0;this.p.y=0;
    this.p.recoil=this.p.vy=this.p.speed=0;
@@ -9764,7 +9777,7 @@ class Glade{
   this.updateRaikoChains();
   for(const q of this.projectiles){
    if(q.fired===this.frame||q.manipulated||q.life<=0)continue;
-   if(altairisPlayerProjectile(this,q)||windcutterProjectile(this,q))continue;
+   if(eliminatorProjectile(this,q)||altairisPlayerProjectile(this,q)||windcutterProjectile(this,q))continue;
    if(this.ringoSap.length&&q.form==='fire'&&!q.hostile){
     const nextX=q.x+(q.vx??q.dir*q.speed)*DT,nextY=q.y+(q.vy??0)*DT;
     const radius=q.radius??0,height=q.height??radius;
@@ -9930,6 +9943,7 @@ ASSETS.mountainRam=MOUNTAIN_RAM_ART;
 ASSETS.kestrel=KESTREL_ART;
 ASSETS.windcutter=WINDCUTTER_ART;
 ASSETS.altairis=ALTAIRIS_ART;
+ASSETS.eliminator=ELIMINATOR_ART;
 for(const [form,py] of [['normal',111],['earth',115]]){
  ASSETS[form].ramSupine={src:'./reina-ram-supine-'+form+'.webp',exact:true,
   scale:188/720,px:360,py,support:[[0,py],[720,py]]};
@@ -11500,6 +11514,7 @@ function paintRaijinEffects(c,g,offset){
  }
 }
 function paintHero(c,g,offset){
+ const pair=eliminatorPair(g);if(pair&&art.eliminator?.[(pair.eliminator.final?'final':'standard')+'/'+eliminatorArtKey(g,pair)]?.image)return;
  if(paintAltairisHero(c,g,offset))return;
  const birdHold=kestrelPaired(g);
  if((birdHold&&art.kestrel?.[birdHold.kestrel.variant+'-'+(birdHold.kestrel.phase==='impact'?'impact':'pester')+'-'+g.currentGem()]?.image)||spiderPaired(g)||paintSilkCocoon(c,g,offset))return;
@@ -12422,6 +12437,7 @@ function paintWingedEnemy(c,g,t,x,y){
  }
 }
 function paintEnemy(c,g,offset,t){
+ if(t.eliminator){eliminatorPaint(c,g,t,offset);return;}
  if(t.altairis){paintAltairis(c,g,t,offset);return;}
  if(t.mine){minePaintEnemy(c,g,offset,t);return;}
  if(t.optiEye){paintOptiEye(c,g,offset,t);return;}
@@ -18119,11 +18135,13 @@ function paint(c,g,settings={}){
  if(g.ruins?.marsh&&g.options.marshDebug)paintMarshDebug(c,g,offset);
  else if(g.ruins?.test&&g.options.snakeDebug)paintSnakeDebug(c,g,offset);
  c.restore();
- if(g.ruins?.jungle){paintJungleHUD(c,g);return;}
- if(g.ruins?.moonveil){moonPaintHUD(c,g);return;}
+ eliminatorPaintEffects(c,g,offset);
+ if(g.ruins?.jungle){paintJungleHUD(c,g);eliminatorHUD(c,g);return;}
+ if(g.ruins?.moonveil){moonPaintHUD(c,g);eliminatorHUD(c,g);return;}
+ eliminatorHUD(c,g);
  if(g.ruins?.mines){minePaintHUD(c,g);minePaintDamageNumbers(c,g,offset);return;}
  if(sanctuary){finishSanctuary(output,g,c.canvas);return;}
- if(g.ruins?.frost){frostWeather(c,g);return;}
+ if(g.ruins?.frost){frostWeather(c,g);eliminatorHUD(c,g);return;}
  if(g.ruins?.factory){paintFactoryHUD(c,g);return;}
  if(g.ruins?.volcano){paintVolcanoHUD(c,g);return;}
  if(g.ruins?.altairisRun){paintAltairisHUD(c,g);return;}
@@ -18599,6 +18617,7 @@ prefs.gladeStart=gladeStarts.includes(prefs.start)?prefs.start:
  gladeStarts.includes(prefs.gladeStart)?prefs.gladeStart:'entry';
 prefs.ruinsMode=ruinsStarts.includes(prefs.start)?prefs.start:
  ruinsStarts.includes(prefs.ruinsMode)?prefs.ruinsMode:'ruins-test';
+prefs.eliminatorTest=false;delete prefs.eliminatorEncounter;
 const levelLink=typeof location==='undefined'?null:new URLSearchParams(location.search).get('level');
 if(levelLink==='glade')prefs.start=prefs.gladeStart;
 if(gladeStarts.includes(levelLink))prefs.start=prefs.gladeStart=levelLink;
@@ -18608,6 +18627,7 @@ if(levelLink==='lake-dive')prefs.lakeDiveArea=clamp((Number(new URLSearchParams(
 if(ruinsStarts.includes(levelLink))prefs.start=prefs.ruinsMode=levelLink;
 if(['marsh','treetops','altairis','volcano','frost','factory','jungle','moonveil','mines'].includes(levelLink))prefs.start=levelLink;
 if(levelLink==='altairis')prefs.altairisCheckpoint=clamp((Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,2);
+if(['eliminator','eliminator-final'].includes(levelLink)){prefs.start='frost';prefs.frostArea=0;prefs.eliminatorTest=true;prefs.eliminatorEncounter=levelLink==='eliminator-final'?5:clamp(Number(new URLSearchParams(location.search).get('encounter'))||1,1,5);const form=new URLSearchParams(location.search).get('form');if(GEM[form])prefs.gem=form;}
 if(levelLink==='hollow-scorpion'){prefs.start='mines';prefs.minesArea=0;}
 if(levelLink==='mines')prefs.minesArea=clamp(Math.floor(Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,MINE_SECTIONS.length-1);
 if(levelLink==='moonveil')prefs.moonveilArea=clamp(Math.floor(Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,MOONVEIL_AREAS.length-1);
@@ -18947,7 +18967,7 @@ for(const el of panel.querySelectorAll('[data-setting]')){
  else if(value!==undefined)el.value=value;
  el.addEventListener('change',()=>{
   if(key==='level'){
-   if(inCliffs||g.underwaterTest||el.value==='underwater'||el.value==='duskrise'){
+   if(inCliffs||g.underwaterTest||g.options.eliminatorTest||['underwater','duskrise','eliminator','eliminator-final'].includes(el.value)){
     if(inCliffs&&el.value==='duskrise')return;
     const level=el.value==='ruins'?g.options.ruinsMode:el.value;
     location.search=new URLSearchParams({level}).toString();
@@ -19272,7 +19292,7 @@ function refresh(){
  if(jungleCheckpoint){jungleCheckpoint.disabled=!jungle;if(jungle)jungleCheckpoint.value=String(g.ruins.area);}
  if(factoryCheckpoint){factoryCheckpoint.disabled=!factory;if(factory)factoryCheckpoint.value=String(g.ruins.area);}
  if(volcanoCheckpoint){volcanoCheckpoint.disabled=!volcano;if(volcano)volcanoCheckpoint.value=String(g.ruins.area);}
- if(developerLevel)developerLevel.value=altairis?'altairis':mines?'mines':moonveil?'moonveil':g.underwaterTest?(g.underwaterTest.isSunmirror?'glade':'underwater'):g.corruptedGlade?'corrupted-glade':frost?'frost':jungle?'jungle':factory?'factory':volcano?'volcano':treetops?'treetops':marsh?'marsh':inRuins?'ruins':'glade';
+ if(developerLevel)developerLevel.value=g.options.eliminatorTest?(g.options.eliminatorEncounter===5?'eliminator-final':'eliminator'):altairis?'altairis':mines?'mines':moonveil?'moonveil':g.underwaterTest?(g.underwaterTest.isSunmirror?'glade':'underwater'):g.corruptedGlade?'corrupted-glade':frost?'frost':jungle?'jungle':factory?'factory':volcano?'volcano':treetops?'treetops':marsh?'marsh':inRuins?'ruins':'glade';
  if(treetopsCheckpoint){treetopsCheckpoint.disabled=!treetops;if(treetops)treetopsCheckpoint.value=String(g.ruins.area);}
  const marshCheckpoint=$('#marsh-checkpoint'),marshDifficulty=$('#marsh-difficulty');
  if(marshCheckpoint){marshCheckpoint.disabled=!marsh;if(marsh)marshCheckpoint.value=String(g.ruins.area);}
@@ -19430,8 +19450,10 @@ async function loadSprite(form,key){
  if(def.alias){
   await loadSprite(form,def.alias);
   art[form][key]=art[form][def.alias];
- }else art[form][key]=legacySpriteAsset(form,key,def,await loadImage(def.src));
+ }else{const src=def.src.endsWith('.webp.b64')?'data:image/webp;base64,'+(await fetch(def.src).then(r=>{if(!r.ok)throw Error('Missing encoded atlas '+def.src);return r.text();})).trim():def.src;art[form][key]=legacySpriteAsset(form,key,def,await loadImage(src));}
 }
+const eliminatorLoads={};
+function loadEliminatorAssets(v,form='normal'){const tag=v+'/'+form;return eliminatorLoads[tag]??=Promise.all(Object.keys(ELIMINATOR_ART).filter(k=>k.startsWith(v+'/')&&(!ELIMINATOR_PAIRS.some(p=>k.startsWith(v+'/'+p+'-'))||k.endsWith('-'+form))).map(k=>loadSprite('eliminator',k)));}
 let altairisLoad;
 function loadAltairisAssets(){if(!art.altairis)return Promise.resolve();return altairisLoad??=Promise.all([...Object.keys(ALTAIRIS_ART).map(k=>loadSprite('altairis',k)),loadAltairisManifest()]);}
 async function loadSprites(){
@@ -19451,13 +19473,13 @@ async function loadSprites(){
  for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku|shidare|hyakka)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all([
   ...critical.map(([form,key])=>loadSprite(form,key)),
-  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadMoonSpiritManifests(),loadMineManifests(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
+  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadMoonSpiritManifests(),loadMineManifests(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),loadEliminatorManifests(),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
  ]);
  if(prefs.start==='moonveil'||prefs.start==='mines'||prefs.start==='altairis')await loadReinaStage1();else void loadReinaStage1();
  if(prefs.start==='lake-dive'||prefs.start==='moonveil'||prefs.start==='mines')await Promise.all([loadUnderwaterArt(),loadSunmirrorArt()]);else {void loadUnderwaterArt();void loadSunmirrorArt();}
 }
 async function warmSprites(){
- const queue=Object.entries(ASSETS).flatMap(([form,entries])=>Object.keys(entries).map(key=>[form,key]));
+ const queue=Object.entries(ASSETS).filter(([form])=>form!=='eliminator').flatMap(([form,entries])=>Object.keys(entries).map(key=>[form,key]));
  const worker=async()=>{
   while(queue.length){
    const [form,key]=queue.shift();
