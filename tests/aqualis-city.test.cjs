@@ -47,3 +47,20 @@ test('Mid-canal dock stops the sled and resumes from the same checkpoint',()=>{
 test('Cavern Shore pool shortcut uses swimming and exits on the opposite bank',()=>{
  const g=room(9),a=g.underwaterTest;go(g,475);act(g,'unique');assert(a.wet&&a.shorePool);g.input.x=1;g.input.y=-1;for(let i=0;i<150&&a.shorePool;i++){if(a.x<570)g.input.y=0;else g.input.y=-1;g.tick();}assert(!a.shorePool&&!a.wet&&a.x>=600);
 });
+test('video fixes: shallow water is waded on foot, deep water is swum, and floating never sinks through the floor',()=>{
+ // The Archive's water (432) over its floor (548) is shallower than Reina is tall.
+ let g=room(5),a=g.underwaterTest;go(g,640);tick(g,20);
+ assert.equal(a.wet,false,'waded, not swum');assert.equal(FLOORY(g),548,'standing on the Archive floor');
+ // The Undercity's flooded room is deep enough to swim.
+ g=room(6);a=g.underwaterTest;go(g,300);tick(g,40);
+ if(!a.wet){a.x=g.p.x=300;g.input.x=1;tick(g,60);g.input.x=0;}
+ a.enterWater(800,a.groundAt(800)-60);tick(g,120);assert(a.wet,'188 px of water is deep enough to swim');
+ assert(a.y<=a.groundAt(a.x)-86+1,'idle float keeps her feet above the floor');
+ function FLOORY(g){return 477-g.p.y;}
+});
+test('video fixes: piranhas keep a body length apart',()=>{
+ const g=room(8,{ai:'normal'}),a=g.underwaterTest;assert.equal(a.enemies.length,2);
+ a.enemies[1].x=a.enemies[0].x+5;a.enemies[1].y=a.enemies[0].y;
+ for(let i=0;i<40;i++)a.updateEnemies();
+ const [p,q]=a.enemies;assert(Math.hypot(p.x-q.x,(p.y-q.y)*1.6)>60,'fish no longer stack');
+});
