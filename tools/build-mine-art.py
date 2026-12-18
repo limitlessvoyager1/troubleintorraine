@@ -82,8 +82,8 @@ def sprite(kind,move,i):
    u=j/5;xx=p[0]+vx*u;yy=p[1]+vy*u;ln([(xx-nx*wd*.24,yy-ny*wd*.24),(xx+nx*wd*.24,yy+ny*wd*.24)],.8,tuple(max(0,c-22) for c in col)+(255,))
   el(*p,wd*.45,wd*.45,tuple(max(0,c-20) for c in col)+(255,));el(*q,wd*.36,wd*.36,col+(255,))
  phase=i*math.tau/12
- sc=kind=='mine-scorpion'; boss=kind=='silk-queen'; fungal=kind=='spore-spider'
- col=(137,100,64) if sc else (82,57,99) if boss else (65,103,91) if fungal else (79,65,57)
+ sc=kind=='mine-scorpion'; boss=kind=='silk-queen'
+ col=(137,100,64) if sc else (82,57,99) if boss else (79,65,57)
  if move=='attack':act=math.sin(math.pi*i/11)**3;act*=1 if i>=4 else .55
  else:act=0
  die=move=='defeat';hurt=move=='hurt'; fall=(i/11) if die else 0
@@ -118,8 +118,7 @@ def sprite(kind,move,i):
   for k in range(14):
    a=k*2.39996;rad=(k%4+1)/4
    px=x-20+math.cos(a)*rad*27;py=y-12+math.sin(a)*rad*23
-   if fungal:el(px,py,4+(k%3),3+(k%3),(141,228,178,255),(43,91,92,255))
-   else:el(px,py,2.4,1.3,tuple(min(255,c+27) for c in col)+(255,))
+   el(px,py,2.4,1.3,tuple(min(255,c+27) for c in col)+(255,))
   for side in (-1,1):
    seg((x+38,y+12+side*4),(x+50+act*15,y+side*14+17),5,col)
    ln([(x+50+act*15,y+side*14+17),(x+57+act*19,y+side*14+11)],4,(31,18,23,255))
@@ -130,7 +129,7 @@ def sprite(kind,move,i):
   # fade only at runtime, all drawings retain contact
   pass
  return im.resize(CELL,Image.Resampling.LANCZOS)
-for kind in ['mine-scorpion','cave-spider','spore-spider','silk-queen']:
+for kind in ['mine-scorpion','cave-spider','silk-queen']:
  out=base/kind;out.mkdir(exist_ok=True);moves={}
  for move,n in [('idle',12),('walk',12),('attack',12),('hurt',6),('defeat',12)]:
   sheet=Image.new('RGBA',(CELL[0]*6,CELL[1]*math.ceil(n/6)));b=[]

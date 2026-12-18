@@ -1,0 +1,270 @@
+{
+  "creature": "venom-hunter",
+  "cell": [
+    680,
+    416
+  ],
+  "baseline": 392,
+  "centerX": 288,
+  "idleHeight": 206,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "walk": {
+      "file": "walk.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "rush": {
+      "file": "rush.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "threat": {
+      "file": "threat.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "shifts": true
+    },
+    "sweep": {
+      "file": "sweep.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "shifts": true
+    },
+    "bite": {
+      "file": "bite.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "shifts": true
+    },
+    "leap": {
+      "file": "leap.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "shifts": true
+    },
+    "pounce": {
+      "file": "pounce.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "shifts": true
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 6,
+      "cols": 6,
+      "short": true
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 6
+    },
+    "bite-impact": {
+      "file": "bite-impact-{form}.png",
+      "frames": 18,
+      "cols": 6,
+      "paired": true,
+      "reinaX": 478,
+      "shifts": true,
+      "active": [
+        0,
+        5
+      ],
+      "recover": [
+        6,
+        17
+      ],
+      "hit": 0,
+      "spiderOffsets": [
+        16,
+        16,
+        13,
+        9,
+        5,
+        0,
+        -5,
+        -11,
+        -18,
+        -26,
+        -34,
+        -42,
+        -48,
+        -53,
+        -57,
+        -60,
+        -62,
+        -63
+      ]
+    },
+    "leap-impact": {
+      "file": "leap-impact-{form}.png",
+      "frames": 36,
+      "cols": 6,
+      "paired": true,
+      "reinaX": 478,
+      "shifts": true,
+      "tell": [
+        0,
+        11
+      ],
+      "active": [
+        12,
+        23
+      ],
+      "recover": [
+        24,
+        35
+      ],
+      "hit": 18,
+      "spiderOffsets": [
+        0,
+        5,
+        10,
+        15,
+        25,
+        38,
+        51,
+        60,
+        67,
+        71,
+        74,
+        76,
+        76,
+        76,
+        76,
+        76,
+        76,
+        76,
+        76,
+        76,
+        76,
+        76,
+        76,
+        76,
+        76,
+        73,
+        65,
+        56,
+        40,
+        20,
+        0,
+        -19,
+        -36,
+        -49,
+        -58,
+        -61
+      ],
+      "spiderLifts": [
+        20,
+        15,
+        10,
+        5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        17,
+        35,
+        43,
+        30,
+        15,
+        0,
+        0
+      ]
+    }
+  }
+}

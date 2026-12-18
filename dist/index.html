@@ -174,6 +174,8 @@ summary{cursor:pointer;color:var(--light)}
 <script src="moonveil-shade.js"></script>
 <script src="moonveil-river.js"></script>
 <script src="abandoned-mines.js"></script>
+<script src="venom-hunter.js"></script>
+<script src="silk-weaver.js"></script>
 <script>
 /* BEGIN TORRAINE ELEMENTAL EFFECTS */
 (function(root){
@@ -2846,6 +2848,7 @@ class Glade{
  activate(type){
   if(this.underwaterTest?.wet)return;
   const previous=this.gem?.type;
+  if(this.ruins?.mines&&this.p.mineWeb&&(type==='fire'||type==='ice'))silkBreak(this,type);
   if(type==='ice')stopReinaBleed(this,'ice');
   if(type==='fire')cureSnakeVenom(this,'fire');
   if(type==='fire'||type==='ice')stopReinaBurn(this,type==='ice'?'Ice smothered the flames':'Fire form shrugs off the flames');
@@ -3009,6 +3012,7 @@ class Glade{
   if(pressed&&optiInputBlocked(this,kind))return;
   if(this.ruins?.jungle&&this.ruins.action(this,kind,pressed))return;
   if(this.ruins?.moonveil&&this.ruins.action(this,kind,pressed))return;
+  if(spiderPaired(this)||this.p.mineWeb)return;
   if(this.ruins?.mines&&this.ruins.action(this,kind,pressed))return;
   if(colossusInput(this,kind,pressed)||frostBearInput(this,kind,pressed)||this.ruins?.plantHold||this.ruins?.snakeHold)return;
   if(this.ruins?.marsh&&marshPlayerRules(this).zone==='deep'&&kind!=='jump'){
@@ -3703,6 +3707,7 @@ class Glade{
   if(target.terror?.action?.id==='guard'&&Math.sign(this.p.x-target.x)===target.face)raw*=TERROR_AI.guardCut;
   if(which==='hero'&&this.ruins){
    if(this.ruins.crocHold&&source!==this.ruins.crocHold.e||this.ruins.plantHold&&source!==this.ruins.plantHold.owner||this.ruins.snakeHold&&source?.owner!==this.ruins.snakeHold.e||this.ruins.bearHold&&source!==this.ruins.bearHold.e)return false;
+   const spiderHold=spiderPaired(this);if(spiderHold&&source!==spiderHold)return false;
    if(this.ruins.respawn||this.ruins.possession||this.p.spiritFall||this.ruins.protected>this.frame)return false;
    if(element!=='normal'&&this.ruins.immune(this,element)){
     if(!source?.physicalDamage)return false;
@@ -11463,6 +11468,7 @@ function paintRaijinEffects(c,g,offset){
  }
 }
 function paintHero(c,g,offset){
+ if(spiderPaired(g))return;
  if(g.ruins?.frost&&splashReina(c,g))return;
  if(g.ruins?.frost&&frostReinaInPairedSheet(g))return;
  if(g.ruins?.moonveil&&moonPaintWillowHero(c,g,offset))return;
@@ -19391,7 +19397,7 @@ async function loadSprites(){
  for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku|shidare|hyakka)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all([
   ...critical.map(([form,key])=>loadSprite(form,key)),
-  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadMoonSpiritManifests(),loadMineManifests()
+  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadMoonSpiritManifests(),loadMineManifests(),loadVenomHunterManifest()
  ]);
  if(prefs.start==='moonveil'||prefs.start==='mines')await loadReinaStage1();else void loadReinaStage1();
  if(prefs.start==='lake-dive'||prefs.start==='moonveil'||prefs.start==='mines')await Promise.all([loadUnderwaterArt(),loadSunmirrorArt()]);else {void loadUnderwaterArt();void loadSunmirrorArt();}

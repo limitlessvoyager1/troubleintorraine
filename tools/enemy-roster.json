@@ -38,8 +38,8 @@
     {"id": "crimson-piranha", "name": "Crimson Piranha", "where": "Sunny Glade — Sunmirror Lake", "code": "dist/crimson-piranha.js", "paired": [], "brief": "art-briefs/crimson-piranha.md"},
     {"id":"lionfish","name":"Lionfish","where":"Sunny Glade — Sunken Ruins","code":"dist/lionfish.js","legacy":"Concept cutout for AI playtest","paired":[]},
     {"id": "mine-scorpion", "name": "Deep Mine Scorpion", "where": "Abandoned Mines", "code": "dist/abandoned-mines.js", "manifest": "dist/assets/mine-scorpion/manifest.json", "paired": []},
-    {"id": "cave-spider", "name": "Silk Weaver", "where": "Abandoned Mines", "code": "dist/abandoned-mines.js", "manifest": "dist/assets/cave-spider/manifest.json", "paired": []},
-    {"id": "spore-spider", "name": "Spore Spider", "where": "Abandoned Mines", "code": "dist/abandoned-mines.js", "manifest": "dist/assets/spore-spider/manifest.json", "paired": []},
-    {"id": "silk-queen", "name": "Silk Queen", "where": "Abandoned Mines", "code": "dist/abandoned-mines.js", "manifest": "dist/assets/silk-queen/manifest.json", "paired": []}
+    {"id": "cave-spider", "name": "Silk Weaver", "where": "Abandoned Mines", "code": "dist/silk-weaver.js", "manifest": "dist/assets/cave-spider/manifest.json", "paired": ["web-bite"], "brief": "art-briefs/silk-weaver.md"},
+    {"id": "silk-queen", "name": "Silk Queen", "where": "Abandoned Mines", "code": "dist/abandoned-mines.js", "manifest": "dist/assets/silk-queen/manifest.json", "paired": []},
+    {"id":"venom-hunter","name":"Venom Hunter Spider","where":"Abandoned Mines — Silkfall Galleries and Bone Pits","code":"dist/venom-hunter.js","manifest":"dist/assets/venom-hunter/manifest.json","paired":["bite-impact","leap-impact"],"brief":"art-briefs/venom-hunter.md"}
   ]
 }

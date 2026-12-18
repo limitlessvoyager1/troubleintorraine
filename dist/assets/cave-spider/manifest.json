@@ -1,12 +1,12 @@
 {
   "creature": "cave-spider",
   "cell": [
-    384,
-    270
+    680,
+    432
   ],
-  "baseline": 248,
-  "centerX": 192,
-  "idleHeight": 119,
+  "baseline": 408,
+  "centerX": 282,
+  "idleHeight": 201,
   "moves": {
     "idle": {
       "file": "idle.png",
@@ -20,8 +20,128 @@
       "cols": 6,
       "loop": true
     },
-    "attack": {
-      "file": "attack.png",
+    "rush": {
+      "file": "rush.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "web": {
+      "file": "web.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "shifts": true
+    },
+    "wall": {
+      "file": "wall.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "shifts": true
+    },
+    "ambush": {
+      "file": "ambush.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "shifts": true
+    },
+    "ceiling-ambush": {
+      "file": "ceiling-ambush.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "shifts": true
+    },
+    "claw-left": {
+      "file": "claw-left.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "shifts": true
+    },
+    "claw-right": {
+      "file": "claw-right.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "shifts": true
+    },
+    "bite": {
+      "file": "bite.png",
       "frames": 12,
       "cols": 6,
       "tell": [
@@ -49,6 +169,23 @@
       "file": "defeat.png",
       "frames": 12,
       "cols": 6
+    },
+    "web-bite": {
+      "file": "web-bite-{form}.png",
+      "frames": 12,
+      "cols": 6,
+      "paired": true,
+      "reinaX": 433,
+      "shifts": true,
+      "active": [
+        0,
+        4
+      ],
+      "recover": [
+        5,
+        11
+      ],
+      "hit": 0
     }
   }
 }

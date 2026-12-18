@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const dist=path.resolve(__dirname,'../dist'),html=fs.readFileSync(path.join(dist,'index.html'),'utf8'),context={Math:Object.create(Math)};
 const code=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>fs.readFileSync(path.join(dist,m[1]),'utf8')).join('\n')+'\n'+html.split('<script>')[1].split('</script>')[0];
 vm.runInNewContext(code.split("const $=q=>")[0]+'\nthis.api={Glade,MINE_SECTIONS,MINE_CREATURES,mineTop,enemyHeight};',context);
-const {Glade,MINE_SECTIONS,mineTop,enemyHeight}=context.api;
+const {Glade,MINE_SECTIONS,MINE_CREATURES,mineTop,enemyHeight}=context.api;
 function make(i,gem='normal',ai='idle'){return new Glade({start:'mines',minesArea:i,gem,gemTime:'unlimited',ai,heroHP:false});}
 function place(g,x){const y=mineTop(g.ruins.areaInfo,x);Object.assign(g.p,{x:1120+x,y,floorY:y,vy:0,recoil:0,speed:0});}
 const tick=(g,n)=>{for(let i=0;i<n;i++)g.tick();};
@@ -41,4 +41,16 @@ test('entire 12-room route is traversable using movement, jumps and swimming',()
   g.tick();
  }
  assert.equal(seen.size,12,'stuck at '+g.ruins.area+' x '+g.p.x+' y '+g.p.y);assert(g.ruins.done);
+});
+
+test('Spore Spider is completely retired; the Fungal Warren retains silk weaver and spore hazards, Crystal Veins remains traversable',()=>{
+ assert(!MINE_CREATURES['spore-spider']);
+ assert(MINE_SECTIONS.every(a=>a.enemies.every(([,id])=>id!=='spore-spider')));
+ assert(!fs.existsSync(path.join(dist,'assets/spore-spider')));
+ const roster=JSON.parse(fs.readFileSync(path.resolve(dist,'../tools/enemy-roster.json'),'utf8'));
+ assert(!roster.enemies.some(e=>e.id==='spore-spider'));
+ const fungal=make(2,'storm','live');assert.deepEqual(Array.from(fungal.ruins.mineEnemies,e=>e.kind),['cave-spider']);
+ assert.equal(fungal.ruins.clouds.length,2);assert.equal(fungal.ruins.areaInfo.spores.length,2);
+ const crystal=make(8,'storm','live');assert.equal(crystal.ruins.mineEnemies.length,0);
+ assert.equal(crystal.ruins.areaInfo.crystals.length,3);place(crystal,1064);tick(crystal,1);assert.equal(crystal.ruins.area,9);
 });
