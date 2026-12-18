@@ -45,10 +45,10 @@ const TREETOPS_AREAS=[
  {name:'Orchid Falls',plate:6,trunks:[110,998],winds:[[0,98],[1,149],[0,136],[-1,106]],
   ...paintedCanopy(343,[['branch',[0,343],[240,343],[376,346]],['branch',[469,346],[630,343],[800,343]]])
  },
- {name:'Lantern Village',plate:7,trunks:[228,982],winds:[[0,77],[-1,165],[0,90],[1,138]],
+ {name:'Lantern Village',plate:7,kestrel:660,kestrelPair:915,trunks:[228,982],winds:[[0,77],[-1,165],[0,90],[1,138]],
   ...paintedCanopy(344,[['deck',[0,344],[800,344]]])
  },
- {name:'Windswept Summit',plate:4,trunks:[26,276,589,879,1102],winds:[[0,135],[-1,140],[0,130],[1,160],[0,126],[1,125],[0,130],[-1,155]],stone:[
+ {name:'Windswept Summit',plate:4,kestrel:690,kestrelPair:1047,trunks:[26,276,589,879,1102],winds:[[0,135],[-1,140],[0,130],[1,160],[0,126],[1,125],[0,130],[-1,155]],stone:[
   canopyLedge(0,155,0,26),canopyLedge(213,302,45,276),
   canopyLedge(272,419,102,276,'deck'),canopyLedge(477,622,150,589),
   canopyLedge(588,735,207,589,'deck'),canopyLedge(798,908,256,879),
@@ -99,6 +99,7 @@ class TreetopsRun extends RuinsRun {
   if(kestrel!==undefined){
    g.d=makeTreetopsKestrel(g,ruinsWorld(kestrel));
    g.d.y+=this.kestrelPlatformFloor(g.d.x,g.d.y);
+   if(this.areaInfo.kestrelPair!==undefined){const e=makeTreetopsKestrel(g,ruinsWorld(this.areaInfo.kestrelPair));e.y+=this.kestrelPlatformFloor(e.x,e.y);g.extraJackets.push(e);}
   }
   this.terrorEnemies=index===2&&factions?[makeTerrorDactyl(g,this)]:[];
  }

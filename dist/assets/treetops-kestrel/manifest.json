@@ -1,0 +1,193 @@
+{
+  "creature": "treetops-kestrel",
+  "cell": [
+    420,
+    360
+  ],
+  "baseline": 342,
+  "centerX": 210,
+  "idleHeight": 146,
+  "approvedDesign": "exec-38361ec7-8919-4121-b885-5c250615cf51.png",
+  "moves": {
+    "hover": {
+      "file": "hover.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "perch": {
+      "file": "perch.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "stare": {
+      "file": "stare.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "cruise": {
+      "file": "cruise.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "turn": {
+      "file": "turn.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "climb": {
+      "file": "climb.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "wing-tell": {
+      "file": "wing-tell.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "wing-left": {
+      "file": "wing-left.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "wing-right": {
+      "file": "wing-right.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "wing-both": {
+      "file": "wing-both.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "recover": {
+      "file": "recover.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "exit": {
+      "file": "exit.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "flyby": {
+      "file": "flyby.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "parry": {
+      "file": "parry.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "dazed": {
+      "file": "dazed.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "glint": {
+      "file": "glint.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "dive": {
+      "file": "dive.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "stuck": {
+      "file": "stuck.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "burn": {
+      "file": "burn.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "weighted": {
+      "file": "weighted.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
+    },
+    "pester": {
+      "file": "pester-{form}.png",
+      "frames": 48,
+      "cols": 6,
+      "paired": true,
+      "reinaX": 210,
+      "shifts": true,
+      "segments": {
+        "pester-latch": [
+          0,
+          11
+        ],
+        "pester-rake": [
+          12,
+          23
+        ],
+        "pester-flip": [
+          24,
+          35
+        ],
+        "pester-release": [
+          36,
+          47
+        ]
+      }
+    }
+  }
+}

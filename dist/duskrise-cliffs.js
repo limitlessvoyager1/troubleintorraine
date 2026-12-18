@@ -71,6 +71,17 @@ class DuskriseCliffs {
   tick(dt,input) {
     const p=this.hero;
     this.time+=dt;
+    const birds=[this.kestrel,...this.pack].filter(v=>v?.actor.kestrel&&v.actor.hp>0);
+    const hold=birds.find(v=>v.actor.kestrel.phase==='latched');
+    if(hold){
+      const ai=hold.actor.kestrel.move;
+      if(input.attack&&!p.kestrelAttackDown)kestrelPesterInput(hold.engine,'attack',true);
+      if(input.jump&&!p.kestrelJumpDown)kestrelPesterInput(hold.engine,'jump',true);
+      if(input.wind)kestrelPesterInput(hold.engine,'special',true);
+      p.kestrelAttackDown=!!input.attack;p.kestrelJumpDown=!!input.jump;
+      input={...input,attack:false,jump:false,wind:false,dodge:false,move:(input.move??0)*.27};
+    }else{p.kestrelAttackDown=false;p.kestrelJumpDown=false;}
+    this.kestrelInput=input;
     if(input.restart){this.ramDefeated=this.kestrelDefeated=false;this.enter(this.cleared?0:this.index);return;}
     if(this.cleared)return;
     this.storm=Math.max(0,this.storm-dt);
@@ -229,7 +240,8 @@ function makeDuskriseRamEncounter(game,kind='ram',spawn){
     fx(kind,x,y){if(kind==='dust')effects.push({x:x-W,y:base-y,at:this.frame});},
     applyDamage(who,amount,force,dir,move,launch){
       if(hero.dodge||hero.ledge||hero.ramDown||oreman&&hero.hurt)return false;
-      const knocked=RAM_KNOCKDOWN_MOVES.has(move);
+      const knocked=RAM_KNOCKDOWN_MOVES.has(move)||move==='Kestrel · Talon Dive';
+      if(this.input.guard&&hero.face===-dir){amount*=.35;force*=.47;}
       hero.hp=Math.max(0,hero.hp-amount);
       hero.ramDown=knocked?RAM_DOWN.frames/60:0;
       hero.hurt=knocked?hero.ramDown:.49;
@@ -251,14 +263,20 @@ function makeDuskriseRamEncounter(game,kind='ram',spawn){
   return {actor,engine,base,
     hit(amount,dir,wind=false){
       if(oreman&&wind)oremanHurt(engine,actor,amount,"wind","Gale Slash");
+      if(flying&&wind)amount*=.5;
       damage=amount;
       actor.hp=Math.max(0,actor.hp-amount);
+      if(flying)kestrelHurt(engine,actor,wind?'wind':'normal',amount);
       actor.stagger=actor.flash=engine.frame+12;actor.recoil=dir*138;hitAt=engine.frame;
       if(!actor.hp){actor.defeatAt=engine.frame;if(!spawn)game[kind+'Defeated']=true;}
     },
     tick(){
       engine.frame++;
-
+      engine.kestrelForm=game.storm?'storm':'normal';
+      engine.input={x:game.kestrelInput?.move??0,guard:!!game.kestrelInput?.guard};
+      engine.kestrels=[game.kestrel,...game.pack].map(v=>v?.actor).filter(v=>v?.kestrel&&v.hp>0);
+      engine.enemies=()=>[game.kestrel,game.ram,game.oreman,...game.pack].map(v=>v?.actor).filter(v=>v&&v.hp>0);
+      engine.kestrelParry=()=>hero.swing>.13&&hero.swing<.23;
       Object.assign(engine.p,{x:worldX(hero.x),y:localY(hero.y),vy:-hero.vy,face:hero.face,speed:hero.vx,
         hp:hero.hp,down:hero.ramDown?Infinity:0,floorY:hero.ground?localY(hero.ground.y):-Infinity});
       const ahead=(actor.x-engine.p.x)*hero.face;
@@ -266,7 +284,10 @@ function makeDuskriseRamEncounter(game,kind='ram',spawn){
          ahead>=0&&ahead<(oreman?OREMAN:flying?KESTREL:MOUNTAIN_RAM).radius+65&&Math.abs(engine.p.y-actor.y)<85){
         hero.ramSwingHit=true;this.hit(18,hero.face);
       }
-      if(oreman)updateOreman(engine,actor);else if(flying)updateKestrel(engine,actor);else updateMountainRam(engine,actor);
+      if(oreman)updateOreman(engine,actor);else if(flying){
+        updateKestrel(engine,actor);
+        if(['latched','release'].includes(actor.kestrel.phase)){hero.x=engine.p.x-W;hero.swing=0;hero.hurt=0;}
+      }else updateMountainRam(engine,actor);
       while(effects.length&&engine.frame-effects[0].at>=21)effects.shift();
     },
     paint(c){
@@ -429,7 +450,7 @@ function startDuskrise(canvas,assets,renderSprite,index=0,{isPaused=()=>false,me
     game.kestrel?.paint(c);
     game.oreman?.paint(c);
     if(p.ledge)ledgePose(p);
-    else{
+    else if(![game.kestrel,...game.pack].some(v=>v?.actor.kestrel&&['latched','release','impact'].includes(v.actor.kestrel.phase))){
       const supine=p.ramDown&&p.ground&&p.ramAge>=3;
       const pose=supine?'ramSupine':p.ramDown?'knockAir':p.hurt?'stagger':p.dodge?'dodge1':p.swing?'combo'+(p.swing>.22?0:p.swing>.13?1:2):
         !p.ground?(p.jumps===2?'spin1':p.vy<0?'jump1':'jump3'):

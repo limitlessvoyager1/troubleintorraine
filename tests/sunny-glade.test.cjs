@@ -6529,26 +6529,14 @@ test('Duskrise ram uses the quicker stomp and grounded supine reaction, and take
  }
 });
 
-test('Duskrise Kestrel fires up to three gusts on separate downbeats and can hit with a tracked talon pass',()=>{
+test('Kestrel wing strikes have a readable tell, distinct hits, and a recovery',()=>{
  const {kestrelStart}=vm.runInNewContext('({kestrelStart})',context);
- const arena=new Glade({start:'arena',practiceEnemy:'kestrel',ai:'idle'}),bird=arena.d;
- arena.p.x=bird.x-354;
- const m=kestrelStart(arena,bird,'gust');
- assert.equal(m.shots,3);
- const launch=[];
- let previous;
- for(let i=0;i<75;i++){
-  arena.tick();
-  if(bird.kestrel.flapAt!==previous){previous=bird.kestrel.flapAt;if(previous!==undefined)launch.push(previous);}
- }
- assert.equal(launch.length,3);
- assert(launch[2]-launch[0]<180);
- assert(arena.timeline.some(h=>h.move==='Kestrel · Wind Gust'));
- arena.p.x=bird.x-158;arena.p.hp=100;
- bird.y=163;
- kestrelStart(arena,bird,'talons');
- ticks(arena,42);
- assert(arena.timeline.some(h=>h.move==='Kestrel · Talon Swipe'));
+ const g=new Glade({start:'arena',practiceEnemy:'kestrel',ai:'idle'}),bird=g.d;
+ Object.assign(g.p,{x:bird.x-110,y:0,face:1});bird.y=20;bird.face=-1;
+ kestrelStart(g,bird,'wings');ticks(g,55);
+ const ev=bird.kestrel.events, tell=ev.find(e=>e.name==='wing-tell'),first=ev.find(e=>e.name==='wing-left');
+ assert(first.frame-tell.frame>=14);
+ assert(ev.some(e=>e.name==='recover'));assert(ev.some(e=>e.name==='hit'&&e.move==='Kestrel · Wing 1'));
 });
 
 test('Kestrel burns off Fire and Earth holds it in a hover; Storm deals half damage',()=>{
@@ -6562,27 +6550,35 @@ test('Kestrel burns off Fire and Earth holds it in a hover; Storm deals half dam
  g.applyDamage(bird,10,0,1,'Test Earth',0,'earth',0,{earthMove:true});
  assert.equal(bird.hp,bird.max-35);
  const weightedX=bird.x;
- ticks(g,70);assert.equal(bird.x,weightedX);assert.equal(bird.kestrel.phase,'weighted');assert(bird.y>=24&&bird.y<37);
+ ticks(g,70);assert.equal(bird.x,weightedX);assert.equal(bird.kestrel.phase,'weighted');assert(bird.y>=8&&bird.y<18);
  ticks(g,75);assert.equal(bird.kestrel.phase,'cruise');
 });
 
-test('Kestrel leaves the room, then returns from distinct high and low approach lanes',()=>{
+test('Treetops flyby warns for at least 12 frames, remains hidden, and forbids consecutive signatures',()=>{
+ const {kestrelStart,makeTreetopsKestrel}=vm.runInNewContext('({kestrelStart,makeTreetopsKestrel})',context);
+ const g=new Glade({start:'arena',practiceEnemy:'kestrel',ai:'idle'}),bird=g.d=makeTreetopsKestrel(g,1800);
+ g.p.x=1600;const m=kestrelStart(g,bird,'flyby');m.maxLoops=1;
+ for(let i=0;i<200&&bird.kestrel.phase!=='warning';i++)g.tick();
+ assert.equal(bird.kestrel.phase,'warning');assert(!g.visibleEnemies().includes(bird));
+ assert.equal(g.applyDamage(bird,8,0,1,'Hidden',0,'fire'),false);
+ const at=g.frame;while(bird.kestrel.phase==='warning'&&g.frame<at+30)g.tick();
+ assert.equal(bird.kestrel.phase,'cross');assert(g.frame-at>=12);
+ ticks(g,100);assert.equal(bird.kestrel.last,'flyby');assert.equal(kestrelStart(g,bird,'flyby'),null);
+});
+test('Pester has a six-second cooldown, mash release, and a hard 180-frame latch cap',()=>{
  const {kestrelStart}=vm.runInNewContext('({kestrelStart})',context);
- const g=new Glade({start:'arena',practiceEnemy:'kestrel',ai:'idle'}),bird=g.d;
- const lanes=['top','lowLeft','right'];
- for(const edge of lanes){
-  const move=kestrelStart(g,bird,'reentry');move.edge=edge;
-  for(let i=0;i<150&&bird.kestrel.phase!=='offscreen';i++)g.tick();
-  assert.equal(bird.kestrel.phase,'offscreen');
-  assert(!g.visibleEnemies().includes(bird));
-  assert.equal(g.applyDamage(bird,8,0,1,'Test Fire',0,'fire'),false);
-  for(let i=0;i<50&&bird.kestrel.phase!=='reentry';i++)g.tick();
-  assert.equal(bird.kestrel.phase,'reentry');
-  if(edge==='top')assert(bird.y>600);
-  if(edge==='lowLeft')assert(bird.x<1120&&bird.y<65);
-  if(edge==='right')assert(bird.x>2240);
-  ticks(g,72);
- }
+ const make=()=>{const g=new Glade({start:'arena',practiceEnemy:'kestrel',ai:'idle'}),bird=g.d;g.p.x=1600;bird.x=1680;bird.y=100;kestrelStart(g,bird,'pester');for(let i=0;i<100&&bird.kestrel.phase!=='latched';i++)g.tick();assert.equal(bird.kestrel.phase,'latched');return{g,bird};};
+ let {g,bird}=make();for(let i=0;i<7;i++){g.actionInput('attack',true);g.actionInput('attack',false);}
+ assert.equal(bird.kestrel.phase,'release');ticks(g,60);assert.equal(kestrelStart(g,bird,'pester'),null);
+ ({g,bird}=make());const start=g.frame;ticks(g,180);
+ assert.equal(bird.kestrel.phase,'release');assert.equal(g.frame-start,180);
+ assert(bird.kestrel.events.find(e=>e.name==='pester-release').held<=180);
+});
+test('Paired Treetops birds serialize flybys and observe the 30-frame handoff',()=>{
+ const {kestrelStart,finishKestrel}=vm.runInNewContext('({kestrelStart,finishKestrel})',context);
+ const g=new Glade({start:'treetops',treetopsArea:5,ai:'idle'}),[a,b]=g.enemies().filter(e=>e.kestrel);
+ assert(a&&b&&a!==b);const m=kestrelStart(g,a,'flyby');assert(m);assert.equal(kestrelStart(g,b,'flyby'),null);
+ finishKestrel(g,a,m);assert.equal(kestrelStart(g,b,'flyby'),null);g.frame+=30;assert(kestrelStart(g,b,'flyby'));
 });
 
 test('Windcut Traverse starts the shared Kestrel encounter',()=>{
@@ -6594,17 +6590,17 @@ test('Windcut Traverse starts the shared Kestrel encounter',()=>{
  assert(game.kestrel.actor.kestrel.ready>=0);
 });
 
-test('The cliff Kestrel can approach from below the viewport and climb into the fight',()=>{
- const {DuskriseCliffs,makeDuskriseRamEncounter,kestrelStart}=vm.runInNewContext('({DuskriseCliffs,makeDuskriseRamEncounter,kestrelStart})',context);
- const g=new DuskriseCliffs(makeDuskriseRamEncounter,1),{actor,engine}=g.kestrel;
- const action=kestrelStart(engine,actor,'reentry');
- action.edge='bottom';action.entryX=engine.kestrelLowerEntry(engine.p);
- for(let i=0;i<190&&actor.kestrel.phase!=='reentry';i++)g.tick(1/60,{});
- assert.equal(actor.kestrel.phase,'reentry');assert(actor.y<-300);
- for(let i=0;i<40&&actor.kestrel.phase==='reentry';i++)g.tick(1/60,{});
- assert(actor.y>0);
+test('Duskrise dive holds while Reina is down and uses a full overhead warning before diving',()=>{
+ const {kestrelStart,updateKestrel}=vm.runInNewContext('({kestrelStart,updateKestrel})',context);
+ const g=new Glade({start:'arena',practiceEnemy:'kestrel',ai:'idle'}),bird=g.d;
+ const m=kestrelStart(g,bird,'plunge');m.phase=bird.kestrel.phase='circle';m.at=g.frame;m.choice='quick';m.wait=0;m.shadowX=g.p.x;
+ g.p.down=g.frame+40;for(let i=0;i<30;i++){g.frame++;updateKestrel(g,bird);}
+ assert.equal(bird.kestrel.phase,'circle');g.p.down=0;g.frame++;updateKestrel(g,bird);
+ assert.equal(bird.kestrel.phase,'glint');const at=g.frame;
+ for(let i=0;i<13;i++){g.frame++;updateKestrel(g,bird);}
+ assert.equal(bird.kestrel.phase,'glint');g.frame++;updateKestrel(g,bird);
+ assert.equal(bird.kestrel.phase,'dive');assert.equal(g.frame-at,14);
 });
-
 const {startCalderaMove,CALDERA_BRUTE,startOremanMove,oremanArmored,DuskriseCliffs:EnemyCliffs,
  makeDuskriseRamEncounter:makeCliffEnemy,W:STAGE_WIDTH}=vm.runInNewContext(
  '({startCalderaMove,CALDERA_BRUTE,startOremanMove,oremanArmored,DuskriseCliffs,makeDuskriseRamEncounter,W})',context);

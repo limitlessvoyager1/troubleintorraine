@@ -1,235 +1,257 @@
-const KESTREL={hp:68,height:146,radius:52,cruise:5.4,lunge:17,exit:15,gustSpeed:12.6,
- fireFrames:108,earthFrames:132,range:495};
-const KESTREL_ART=Object.fromEntries(['up','down','talons','hover'].map(pose=>[pose,{src:'./kestrel-'+pose+'.webp'}]));
-
+/* Kestrels share close combat, but deliberately have different aerial signatures. */
+const KESTREL={hp:68,height:146,radius:52,cruise:5.4,fireFrames:108,earthFrames:132,range:140};
+const KESTREL_FORMS=['normal','fire','ice','storm','magnetic','earth'];
+const KESTREL_POSES=['hover','perch','stare','cruise','turn','climb','wing-tell','wing-left','wing-right','wing-both','recover','exit','flyby','parry','dazed','glint','dive','stuck','hurt','burn','weighted','defeat'];
+const KESTREL_ART=Object.fromEntries(['treetops','duskrise'].flatMap(v=>[...KESTREL_POSES,...KESTREL_FORMS.map(f=>'pester-'+f),...(v==='duskrise'?KESTREL_FORMS.map(f=>'impact-'+f):[])].map(p=>[v+'-'+p,{src:'assets/'+v+'-kestrel/'+p+'.png'}])));
+const kestrelManifests={};
+async function loadKestrelManifests(){
+ await Promise.all(['treetops','duskrise'].map(async v=>{
+  try{const response=await fetch('assets/'+v+'-kestrel/manifest.json');if(!response.ok)throw Error(response.status);kestrelManifests[v]=await response.json();}catch(e){console.warn('Kestrel atlas manifest',v,e);}
+ }));
+}
 function makeKestrel(g,x){
  return {...freshActor(x,KESTREL.hp,-1),kind:'dwarf',y:136,hasAxe:false,elementRules:true,
   weaknesses:['fire','earth'],resistances:['storm','wind','lightning'],
-  kestrel:{ready:g.frame+48,cooldown:{},gusts:[],burnUntil:0,weightUntil:0,lane:1,phase:'cruise'}};
+  kestrel:{variant:'duskrise',ready:g.frame+48,cooldown:{},burnUntil:0,weightUntil:0,lane:1,phase:'cruise',events:[],feathers:[],completed:0,last:null}};
 }
-// Treetops Kestrel: the canopy version of the Duskrise Kestrel. Same moves for now, its own
-// name and a leaf-green tint until it gets drawings of its own (see tools/enemy-roster.json).
-function makeTreetopsKestrel(g,x){
- const t=makeKestrel(g,x);t.kestrel.variant='treetops';return t;
-}
+function makeTreetopsKestrel(g,x){const t=makeKestrel(g,x);t.kestrel.variant='treetops';return t;}
 const kestrelName=t=>t.kestrel?.variant==='treetops'?'Treetops Kestrel':'Duskrise Kestrel';
-const kestrelHidden=t=>Boolean(t.kestrel?.phase==='offscreen');
-function kestrelHurt(g,t,element,damage){
- if(!t.kestrel||!damage||!t.hp)return;
- const a=t.kestrel,f=g.frame;
- if(element==='fire'||element==='earth'){
-  a.move=null;a.phase='cruise';a.ready=f+29;t.vy=t.recoil=0;
-  if(element==='fire'){
-   a.burnUntil=f+KESTREL.fireFrames;
-   a.lane=Math.sign(t.x-g.p.x)||1;
-  }else{
-   a.weightUntil=f+KESTREL.earthFrames;
-   a.weightX=t.x;
-  }
- }
-}
+const kestrelHidden=t=>['away','warning','circle','glint'].includes(t.kestrel?.phase);
+const kestrelRoster=g=>g.enemies?.().filter(e=>e.kestrel&&e.hp>0)??(g.kestrels??[]);
+const kestrelPaired=g=>kestrelRoster(g).find(t=>['latched','release','impact'].includes(t.kestrel.phase));
+const kestrelHeld=(g,except)=>!!(g.p.down>g.frame||g.p.mineWeb||g.ruins?.crocHold||g.ruins?.plantHold||g.ruins?.snakeHold||g.ruins?.bearHold||g.ruins?.spiderHold||g.ruins?.hollowHold||kestrelRoster(g).some(t=>t!==except&&['latched','release','impact'].includes(t.kestrel.phase))||(typeof spiderPaired==='function'&&g.ruins?.mines&&spiderPaired(g)));
+const kestrelSignature=id=>id==='flyby'||id==='plunge';
+function kestrelEvent(g,t,name,detail={}){const events=t.kestrel.events;events.push({frame:g.frame,name,...detail});if(events.length>150)events.shift();}
+function kestrelPhase(g,t,m,phase){m.phase=t.kestrel.phase=phase;m.at=g.frame;kestrelEvent(g,t,phase);}
 function kestrelFloor(g,t){return g.kestrelFloor?.(t.x,t.y)??g.ruins?.kestrelPlatformFloor?.(t.x,t.y)??0;}
-function kestrelMoveToward(t,x,y,speed){
- const dx=x-t.x,dy=y-t.y,d=Math.hypot(dx,dy);
- if(d<=speed){t.x=x;t.y=y;return true;}
- t.x+=dx/d*speed;t.y+=dy/d*speed;
- if(Math.abs(dx)>3)t.face=Math.sign(dx);
+function kestrelMoveToward(t,x,y,speed){const dx=x-t.x,dy=y-t.y,d=Math.hypot(dx,dy);if(Math.abs(dx)>3)t.face=Math.sign(dx);if(d<=speed){t.x=x;t.y=y;return true;}t.x+=dx/d*speed;t.y+=dy/d*speed;return false;}
+function kestrelRelease(g,t,reason='escaped'){
+ const a=t.kestrel,m=a.move;if(!m||!['latched','release'].includes(a.phase))return;
+ if(a.phase==='release')return;
+ kestrelEvent(g,t,'pester-release',{reason,held:g.frame-m.latchAt});m.releaseReason=reason;kestrelPhase(g,t,m,'release');
+ g.p.move=null;g.p.stagger=Math.min(g.p.stagger??0,g.frame);g.p.recoil=0;
+}
+function kestrelPesterInput(g,kind,pressed){
+ const t=kestrelPaired(g);if(!t||t.kestrel.phase!=='latched')return false;
+ const m=t.kestrel.move;if(!pressed)return ['attack','heavy','jump','special','charge','wind','power','dodge'].includes(kind);
+ if(['jump','special','power','charge','wind'].includes(kind)){kestrelRelease(g,t,kind);return true;}
+ if(kind==='attack'||kind==='heavy'){m.mash++;if(m.mash>=7)kestrelRelease(g,t,'mash');return true;}
  return false;
 }
-function kestrelHit(g,t,damage,force,dir,move){
- if(g.p.hp>0&&g.p.down<=g.frame)g.applyDamage('hero',damage,force,dir,move,0,'normal',0,t);
+function kestrelDaze(g,t,frames=90){
+ const a=t.kestrel;const m=a.move??{id:'daze'};if(kestrelSignature(m.id)){a.signatureEnd=g.frame;a.last=m.id;a.completed=0;}
+ a.move=m;m.until=g.frame+frames;kestrelPhase(g,t,m,'dazed');t.y=Math.max(kestrelFloor(g,t)+12,t.y);g.sound?.('statueClang');
 }
-function kestrelTarget(g){
- const p=g.p;
- return {x:clamp(p.x+(p.speed??0)*.15,W+25,2*W-25),y:p.y+62};
+function kestrelHurt(g,t,element,damage){
+ if(!t.kestrel||!damage)return;
+ const a=t.kestrel,f=g.frame;
+ for(let i=0;i<5&&a.feathers.length<18;i++)a.feathers.push({x:t.x,y:t.y+84,vx:(Math.random()-.5)*8,vy:1+Math.random()*5,at:f});
+ if(!t.hp){if(kestrelSignature(a.move?.id))a.signatureEnd=f;a.move=null;return;}
+ if(a.phase==='latched'){kestrelRelease(g,t,'hit');return;}
+ if(['cross','dive'].includes(a.phase)&&a.move?.contactAt!==undefined&&Math.abs(f-a.move.contactAt)<=2){kestrelDaze(g,t);return;}
+ if(element==='fire'||element==='earth'){
+  if(kestrelSignature(a.move?.id)){a.signatureEnd=f;a.last=a.move.id;a.completed=0;}
+  a.move=null;a.phase='cruise';a.ready=f+29;t.vy=t.recoil=0;
+  if(element==='fire')a.burnUntil=f+KESTREL.fireFrames;
+  else{a.weightUntil=f+KESTREL.earthFrames;a.weightX=t.x;}
+ }else if(['wing-tell','pester-tell','stare','climb','depart'].includes(a.phase)){finishKestrel(g,t,a.move);a.ready=f+32;a.hurtUntil=f+12;}
+}
+function kestrelHit(g,t,damage,force,dir,move,knock=false){
+ const p=g.p,f=g.frame;if(!p.hp||p.down>f||kestrelHeld(g,t)&&t.kestrel.phase!=='latched')return false;
+ const before=p.hp;g.applyDamage('hero',damage,force,dir,move,knock?125:0,'normal',0,t);
+ const landed=p.hp<before||g.options?.heroHP&&p.stagger>f;
+ if(landed&&knock){p.down=Math.max(p.down??0,f+55);p.move=null;p.stagger=Math.max(p.stagger??0,f+50);p.knockAirborne=p.y>(p.floorY??0)+1;}
+ if(landed)kestrelEvent(g,t,'hit',{move,damage:before-p.hp});return landed;
+}
+function kestrelTarget(g,head=false){return{x:clamp(g.p.x,W+25,2*W-25),y:g.p.y+(head?139:80)};}
+function kestrelAvailable(g,t){
+ const a=t.kestrel;
+ return a.weightUntil<=g.frame&&a.burnUntil<=g.frame&&!kestrelSignature(a.last)&&!kestrelHeld(g,t)&&!kestrelRoster(g).some(o=>o!==t&&(kestrelSignature(o.kestrel.move?.id)||g.frame-(o.kestrel.signatureEnd??-999)<30));
 }
 function kestrelStart(g,t,id){
- const a=t.kestrel,p=g.p,f=g.frame,aim=kestrelTarget(g);
- const m=a.move={id,at:f,aim,phase:'tell',spent:false};
- a.phase='tell';t.face=Math.sign(p.x-t.x)||t.face;
- a.cooldown[id]=f+({gust:165,talons:110,reentry:350})[id];
- if(id==='gust'){
-  m.shots=Math.abs(p.x-t.x)>290?3:Math.abs(p.x-t.x)>180?2:1;
-  g.sound?.('jacketWindup');
- }else if(id==='reentry'){
-  const edges=['left','right','top','lowLeft','lowRight'];
-  if(g.kestrelLowerEntry)edges.push('bottom');
-  const choices=edges.filter(edge=>edge!==a.lastEdge);
-  m.edge=choices[Math.floor(Math.random()*choices.length)];
-  a.lastEdge=m.edge;
-  if(m.edge==='bottom')m.entryX=g.kestrelLowerEntry(p);
-  m.depart=t.x<W*1.5?W-154:2*W+154;
-  m.phase=a.phase='depart';
-  m.y=t.y+55;
+ const a=t.kestrel,p=g.p,f=g.frame;
+ if(kestrelSignature(id)&&!kestrelAvailable(g,t)||id==='pester'&&(kestrelHeld(g,t)||(a.cooldown.pester??0)>f))return null;
+ const m=a.move={id,at:f,aim:kestrelTarget(g),phase:'approach',mash:0,spent:false};t.face=Math.sign(p.x-t.x)||t.face;
+ if(id==='wings'){m.third=t.hp<t.max/2;kestrelPhase(g,t,m,'approach');}
+ else if(id==='pester'){m.side=-p.face;kestrelPhase(g,t,m,'pester-approach');a.cooldown.pester=f+360;}
+ else{
+  m.loops=1;m.maxLoops=1+(Math.random()<.30?1:0)+(Math.random()<.12?1:0);
+  m.depart=t.x<W*1.5?W-155:2*W+155;
+  m.stareEnd=f+30+Math.floor(Math.random()*16);
+  kestrelPhase(g,t,m,Math.random()<.4?'stare':id==='flyby'?'depart':'climb');
  }
- return m;
+ kestrelEvent(g,t,'start',{id});return m;
 }
 function kestrelPlan(g,t){
- const p=g.p,a=t.kestrel,f=g.frame,dx=Math.abs(p.x-t.x),dy=Math.abs(p.y+62-(t.y+28));
- const available=id=>(a.cooldown[id]??0)<=f;
- if(available('reentry')&&(a.completed>=2||p.y>t.y+105))return 'reentry';
- if(dx<212&&dy<245&&available('talons'))return 'talons';
- if(dx<=KESTREL.range&&available('gust'))return 'gust';
- if(dx<390&&available('talons'))return 'talons';
- return null;
-}
-function kestrelFireGust(g,t){
- const a=t.kestrel,aim=kestrelTarget(g),x=t.x+t.face*40,y=t.y+82;
- const dx=aim.x-x,dy=aim.y-y,d=Math.hypot(dx,dy)||1;
- a.gusts.push({x,y,vx:dx/d*KESTREL.gustSpeed,vy:dy/d*KESTREL.gustSpeed,life:53});
- a.flapAt=g.frame;g.sound?.('ringoSwing');
-}
-function kestrelProjectiles(g,t){
- const p=g.p;
- t.kestrel.gusts=t.kestrel.gusts.filter(q=>{
-  const x=q.x,y=q.y;q.x+=q.vx;q.y+=q.vy;
-  if(--q.life<=0||q.x<W-20||q.x>2*W+20||q.y<kestrelFloor(g,t)-14)return false;
-  if(g.earthBarrier?.(x,q.x,q.y))return false;
-  if(segmentBoxEntry(x,y,q.vx,q.vy,p.x-31,p.x+31,p.y+9,p.y+124)!==null){
-   kestrelHit(g,t,7,190,Math.sign(q.vx)||t.face,'Kestrel · Wind Gust');
-   return false;
-  }
-  return true;
- });
-}
-function kestrelDive(g,t,m){
- const p=g.p,oldX=t.x,oldY=t.y+26;
- const arrived=kestrelMoveToward(t,m.aim.x,m.aim.y-26,KESTREL.lunge);
- if(!m.spent&&segmentBoxEntry(oldX,oldY,t.x-oldX,t.y+26-oldY,p.x-45,p.x+45,p.y+6,p.y+120)!==null){
-  m.spent=true;kestrelHit(g,t,12,380,Math.sign(t.x-oldX)||t.face,'Kestrel · Talon Swipe');
- }
- return arrived;
+ const a=t.kestrel,p=g.p,f=g.frame,dx=Math.abs(p.x-t.x),front=(t.x-p.x)*p.face>=0;
+ const weights=[['wings',front&&dx<=200?3:1],['pester',(a.cooldown.pester??0)<=f&&!kestrelHeld(g,t)?(!front||p.move||p.mineWeb?5:2):0],
+ [a.variant==='treetops'?'flyby':'plunge',kestrelAvailable(g,t)?(dx>300?4:2)*(a.completed>=2?2:1):0]];
+ let r=Math.random()*weights.reduce((sum,[,w])=>sum+w,0);for(const [id,w] of weights)if((r-=w)<0)return id;return 'wings';
 }
 function finishKestrel(g,t,m){
- const a=t.kestrel;
- a.move=null;a.phase='cruise';a.lane=-(Math.sign(t.x-g.p.x)||a.lane);
- a.completed=m.id==='reentry'?0:(a.completed??0)+1;
- a.ready=g.frame+25;
+ if(!m)return;const a=t.kestrel;if(kestrelSignature(m.id)){a.signatureEnd=g.frame;a.completed=0;}else a.completed++;
+ a.last=m.id;a.move=null;a.phase='cruise';a.ready=g.frame+25;a.lane=-(Math.sign(t.x-g.p.x)||a.lane);
+ kestrelEvent(g,t,'end',{id:m.id});
+}
+function kestrelEntry(g,t,m){
+ const aim=kestrelTarget(g),floor=Math.max(kestrelFloor(g,t),g.p.floorY??0);
+ const left=Math.random()<.5;const height=clamp(aim.y+(Math.random()-.5)*320,floor+65,470);
+ const choices=[{x:W-130,y:height,edge:'left'},{x:2*W+130,y:height,edge:'right'},
+ {x:clamp(aim.x+(left?-1:1)*220,W+105,2*W-105),y:600,edge:'top'}];
+ const entry=choices.filter(v=>v.edge!==m.edge);const q=entry[Math.floor(Math.random()*entry.length)]??choices[0];
+ m.edge=q.edge;m.entry=q;m.aim=aim;m.warning=t.hp<t.max/2?12:18;m.fake=m.loops>1&&Math.random()<.28;
+ kestrelPhase(g,t,m,'warning');g.sound?.('jacketWindup');
+}
+function kestrelVector(g,t,m,velocity){
+ t.x=m.entry.x;t.y=m.entry.y;const dx=m.aim.x-t.x,dy=m.aim.y-(t.y+45),len=Math.hypot(dx,dy)||1;
+ m.vx=velocity*dx/len;m.vy=velocity*dy/len;m.spent=false;m.contactAt=g.frame+Math.round(len/velocity);t.face=Math.sign(dx)||t.face;
+}
+function kestrelParry(g,t,m){
+ const p=g.p;if(Math.abs(g.frame-m.contactAt)>2)return false;
+ return !!(g.kestrelParry?.(t)||(typeof phase==='function'&&p.move&&phase(p.move,g.frame).state==='Active'));
+}
+function kestrelSweep(g,t,m,plunge){
+ const p=g.p,ox=t.x,oy=t.y+45;t.x+=m.vx;t.y+=m.vy;
+ const hit=segmentBoxEntry(ox,oy,m.vx,m.vy,p.x-(plunge?40:126),p.x+(plunge?40:126),p.y+12,p.y+147)!==null;
+ if(hit&&!m.spent){
+  m.spent=true;m.contactAt=g.frame;
+  if(kestrelParry(g,t,m)){kestrelEvent(g,t,'parry');kestrelDaze(g,t);return;}
+  if(!kestrelHeld(g,t)){
+   const landed=kestrelHit(g,t,plunge?20:12,plunge?440:410,Math.sign(m.vx)||t.face,plunge?'Kestrel · Talon Dive':'Kestrel · Flyby',plunge);
+   if(landed&&plunge){m.impact=true;m.impactFace=p.face;kestrelPhase(g,t,m,'impact');return;}
+   if(landed&&!plunge&&g.input?.guard&&p.face===-(Math.sign(m.vx)||t.face))p.recoil=(Math.sign(m.vx)||t.face)*135;
+  }
+ }
+ if(plunge&&t.y<=kestrelFloor(g,t)+2){t.y=kestrelFloor(g,t);kestrelPhase(g,t,m,'stuck');return;}
+ if(t.x<W-145||t.x>2*W+145||t.y>730||t.y<-100){
+  if(!plunge&&m.loops<m.maxLoops){m.loops++;m.wait=40+Math.floor(Math.random()*51);kestrelPhase(g,t,m,'away');}
+  else {t.x=clamp(t.x,W+72,2*W-72);t.y=Math.max(kestrelFloor(g,t)+120,Math.min(460,p.y+130));finishKestrel(g,t,m);}
+ }
 }
 function tickKestrelMove(g,t,m){
- const a=t.kestrel,f=g.frame,age=f-m.at;
- if(m.id==='gust'){
-  const first=19,interval=17;
-  if(age>=first&&(age-first)%interval===0&&(age-first)/interval<m.shots)kestrelFireGust(g,t);
-  a.phase=age<first?'tell':'volley';
-  if(age>=first+interval*(m.shots-1)+21)finishKestrel(g,t,m);
-  return;
- }
- if(m.id==='reentry'){
-  if(m.phase==='depart'){
-   if(kestrelMoveToward(t,m.depart,m.y,KESTREL.exit)){a.phase=m.phase='offscreen';m.at=f;}
-   return;
-  }
-  if(m.phase==='offscreen'){
-   if(age<34)return;
-   m.aim=kestrelTarget(g);
-   const side=m.edge==='left'||m.edge==='lowLeft'?-1:1;
-   t.x=m.edge==='top'?clamp(m.aim.x+(Math.random()-.5)*255,W+70,2*W-70):
-    m.edge==='bottom'?m.entryX:side<0?W-152:2*W+152;
-   const floor=Math.max(kestrelFloor(g,t),kestrelFloor(g,g.p));
-   t.y=m.edge==='top'?650:m.edge==='bottom'?-375:m.edge.startsWith('low')?
-    floor+24:Math.max(floor+86,m.aim.y+(Math.random()-.45)*230);
-   m.phase=a.phase='reentry';m.at=f;
-   g.sound?.('jacketWindup');
-   return;
-  }
- }else if(m.phase==='tell'){
-  if(age<15)return;
-  m.aim=kestrelTarget(g);m.phase=a.phase='dive';
- }
- if(m.phase==='recover'){
-  kestrelMoveToward(t,m.recoverX,m.recoverY,8);
-  if(age>=18)finishKestrel(g,t,m);
-  return;
- }
- if(kestrelDive(g,t,m)){
-  m.phase=a.phase='recover';m.at=f;
-  m.recoverX=clamp(t.x+t.face*135,W+72,2*W-72);
-  m.recoverY=Math.max(kestrelFloor(g,t)+120,t.y+94);
+ const p=g.p,a=t.kestrel,f=g.frame,age=f-m.at,dx=p.x-t.x;
+ switch(m.phase){
+ case 'approach':{
+  const side=Math.sign(t.x-p.x)||-p.face;t.face=-side;
+  if(kestrelMoveToward(t,clamp(p.x+side*112,W+45,2*W-45),p.y+20,7)||age>45){t.face=Math.sign(dx)||t.face;kestrelPhase(g,t,m,'wing-tell');}
+  return;}
+ case 'wing-tell':if(age>=14){m.attackAt=f;m.first=false;m.guarded=false;kestrelPhase(g,t,m,'wing-left');}return;
+ case 'wing-left':case 'wing-right':case 'wing-both':{
+  const elapsed=f-m.attackAt,idx=elapsed<10?0:elapsed<20?1:2;
+  a.phase=m.phase=['wing-left','wing-right','wing-both'][idx];
+  if(idx===2&&!m.third||elapsed>=(m.third?25:15)){kestrelPhase(g,t,m,'recover');return;}
+  if(elapsed%10<5&&!m['hit'+idx]&&Math.abs(dx)<=140&&Math.sign(dx)===t.face&&Math.abs(p.y-t.y)<115){
+   m['hit'+idx]=true;const dir=t.face,guarded=m.guarded||g.input?.guard&&p.face===-dir;
+   if(idx===0)m.guarded=guarded;
+   const prior=g.input?.guard;if(guarded&&g.input)g.input.guard=true;
+   const oldFace=p.face;if(guarded)p.face=-dir;
+   const hit=kestrelHit(g,t,idx===2?9:5,(idx===1&&m.first||idx===2)?270:35,dir,'Kestrel · Wing '+(idx+1));
+   if(idx===0)m.first=hit&&!guarded;
+   if(g.input)g.input.guard=prior;if(guarded)p.face=oldFace;
+  }return;}
+ case 'pester-approach':{
+  if(kestrelHeld(g,t)){finishKestrel(g,t,m);return;}
+  if(kestrelMoveToward(t,clamp(p.x+m.side*85,W+35,2*W-35),p.y+95,9)||age>60)kestrelPhase(g,t,m,'pester-tell');
+  return;}
+ case 'pester-tell':
+  if(kestrelHeld(g,t)){finishKestrel(g,t,m);return;}
+  if(age>=12&&Math.abs(dx)<135&&Math.abs(t.y-p.y-100)<115){
+   m.latchAt=f;m.lastX=p.x;m.lastDir=0;m.originalFace=p.face;p.move=null;p.recoil=0;g.chargeGesture=null;
+   kestrelPhase(g,t,m,'latched');
+  }else if(age>25)finishKestrel(g,t,m);return;
+ case 'latched':{
+  if(kestrelHeld(g,t)){kestrelRelease(g,t,'interrupted');return;}
+  const held=f-m.latchAt;const dir=Math.sign(g.input?.x??g.input?.move??0);
+  if(dir&&m.lastDir&&dir!==m.lastDir)m.mash++;if(dir)m.lastDir=dir;
+  p.x=m.lastX+clamp(p.x-m.lastX,-1.3,1.3);m.lastX=p.x;p.move=null;p.recoil=0;
+  t.x=p.x;t.y=p.y+138;t.face=p.face;
+  if(held>=180||m.mash>=7||!p.hp){kestrelRelease(g,t,held>=180?'timeout':'mash');return;}
+  if(held>0&&held%20===0&&held<=80){kestrelHit(g,t,2,0,-p.face,'Kestrel · Head Rake');p.stagger=Math.min(p.stagger??0,f);p.recoil=0;}
+  return;}
+ case 'release':if(age>=12){t.x=clamp(p.x+p.face*80,W+40,2*W-40);t.y=p.y+155;m.until=f+40;kestrelPhase(g,t,m,'dazed');}return;
+ case 'stare':if(f>=m.stareEnd)kestrelPhase(g,t,m,m.id==='flyby'?'depart':'climb');return;
+ case 'depart':{
+  const q=(m.depart-t.x)/Math.max(1,20-age);t.x+=q;t.y+=2;
+  if(age>=20){m.wait=40+Math.floor(Math.random()*51);kestrelPhase(g,t,m,'away');}return;}
+ case 'away':if(age>=m.wait&&!kestrelHeld(g,t)&&!(p.stagger>f))kestrelEntry(g,t,m);return;
+ case 'warning':
+  if(kestrelHeld(g,t)){m.wait=30;kestrelPhase(g,t,m,'away');return;}
+  if(m.fake&&age===m.warning-6){m.fake=false;kestrelEntry(g,t,m);m.fake=false;m.warning=12;return;}
+  if(age>=m.warning){kestrelVector(g,t,m,28);kestrelPhase(g,t,m,'cross');}return;
+ case 'cross':kestrelSweep(g,t,m,false);return;
+ case 'climb':
+  t.y+=(640-t.y)/Math.max(1,24-age);
+  if(age>=24){const r=Math.random();m.choice=r<.35?'quick':r<.65?'delayed':r<.85?'fake':'land';m.wait=m.choice==='quick'?40:m.choice==='delayed'?100+Math.floor(Math.random()*81):40;m.shadowX=p.x;kestrelPhase(g,t,m,'circle');}return;
+ case 'circle':{
+  m.shadowX+=(p.x-m.shadowX)*.03;
+  const other=g.enemies?.().some(o=>o!==t&&o.hp>0);
+  const distracted=p.move||p.mineWeb||p.stagger>f||p.slowUntil>f;
+  if(age<m.wait||kestrelHeld(g,t)||p.stagger>f||other&&!distracted&&age<360)return;
+  if(m.choice==='land'){t.x=clamp(p.x+180,W+60,2*W-60);t.y=Math.max(kestrelFloor(g,t)+12,p.y+35);kestrelPhase(g,t,m,'perch');return;}
+  m.aim=kestrelTarget(g,true);m.entry={x:clamp(m.aim.x+(Math.random()-.5)*75,W+40,2*W-40),y:600};
+  m.warning=14;kestrelPhase(g,t,m,'glint');g.sound?.('jacketWindup');return;}
+ case 'glint':
+  if(kestrelHeld(g,t)||p.stagger>f){m.wait=30;kestrelPhase(g,t,m,'circle');return;}
+  if(age>=14){
+   if(m.choice==='fake'){t.x=clamp(p.x-170,W+60,2*W-60);t.y=p.y+180;finishKestrel(g,t,m);return;}
+   kestrelVector(g,t,m,34);kestrelPhase(g,t,m,'dive');
+  }return;
+ case 'dive':kestrelSweep(g,t,m,true);return;
+ case 'impact':
+  t.x=p.x;t.y=p.y+45;if(age>=12){t.x=clamp(p.x+t.face*105,W+40,2*W-40);t.y=p.y+72;kestrelPhase(g,t,m,'recover');}return;
+ case 'perch':if(age>=25)finishKestrel(g,t,m);return;
+ case 'stuck':if(age>=70)finishKestrel(g,t,m);return;
+ case 'dazed':
+  t.y=Math.max(kestrelFloor(g,t)+8,t.y-4);if(f>=m.until)finishKestrel(g,t,m);return;
+ case 'recover':
+  if(m.id!=='wings')t.y+=Math.min(3,Math.max(0,p.y+120-t.y));
+  if(age>=24)finishKestrel(g,t,m);return;
  }
 }
 function updateKestrel(g,t){
- if(g.room!==1)return;
- const a=t.kestrel,p=g.p,f=g.frame;
- kestrelProjectiles(g,t);
- if(!t.hp){
-  a.move=null;a.phase='defeat';
-  const floor=kestrelFloor(g,t);
-  t.vy=(t.vy??0)-.59;t.y=Math.max(floor,t.y+t.vy);
-  return;
- }
- if(a.weightUntil>f){
-  a.phase='weighted';t.x=a.weightX;
-  const target=kestrelFloor(g,t)+30+Math.sin(f*.24)*4;
-  t.y+=clamp(target-t.y,-6,4);t.face=Math.sign(p.x-t.x)||t.face;
-  return;
- }
- if(a.burnUntil>f){
-  a.phase='burning';
-  const edge=a.lane>0?2*W-76:W+76;
-  if(Math.abs(t.x-edge)<20)a.lane*=-1;
-  kestrelMoveToward(t,edge,Math.max(kestrelFloor(g,t)+125,p.y+137+Math.sin(f*.19)*38),8.2);
-  return;
- }
+ if(g.room!==1)return;const a=t.kestrel,p=g.p,f=g.frame;
+ a.feathers=a.feathers.filter(q=>f-q.at<60);for(const q of a.feathers){q.x+=q.vx;q.y+=q.vy;q.vy-=.16;q.vx*=.97;}
+ if(!t.hp){a.move=null;a.phase='defeat';t.vy=(t.vy??0)-.59;t.y=Math.max(kestrelFloor(g,t),t.y+t.vy);return;}
+ if(a.weightUntil>f){a.phase='weighted';t.x=a.weightX;t.y+=clamp(kestrelFloor(g,t)+12-t.y,-6,3);return;}
+ if(a.burnUntil>f){a.phase='burning';kestrelMoveToward(t,clamp(p.x+a.lane*210,W+60,2*W-60),Math.max(kestrelFloor(g,t)+28,p.y+35),2.6);return;}
  if(a.move){tickKestrelMove(g,t,a.move);return;}
- a.phase='cruise';
- if(g.options.ai==='idle'||!p.hp||p.down>f)return;
- if(f>=a.ready){
-  const id=kestrelPlan(g,t);
-  if(id){kestrelStart(g,t,id);return;}
- }
- const targetX=clamp(p.x+a.lane*(230+Math.sin(f*.043)*83),W+68,2*W-68);
- const targetY=Math.max(kestrelFloor(g,t)+55,p.y+115+Math.sin(f*.07)*62);
- if(Math.abs(targetX-t.x)<12)a.lane*=-1;
- kestrelMoveToward(t,targetX,targetY,KESTREL.cruise);
- t.face=Math.sign(p.x-t.x)||t.face;
+ a.phase='cruise';if(g.options.ai==='idle'||!p.hp||kestrelHeld(g,t))return;
+ if(f>=a.ready){const id=kestrelPlan(g,t);if(kestrelStart(g,t,id))return;}
+ const x=clamp(p.x+a.lane*(170+Math.sin(f*.043)*55),W+68,2*W-68);
+ if(Math.abs(x-t.x)<12)a.lane*=-1;
+ kestrelMoveToward(t,x,Math.max(kestrelFloor(g,t)+40,p.y+90+Math.sin(f*.07)*30),KESTREL.cruise);t.face=Math.sign(p.x-t.x)||t.face;
 }
 function paintKestrel(c,g,t,offset,scale=1){
- const a=t.kestrel,f=g.frame,burning=a.burnUntil>f;
- for(const q of a.gusts){
-  const x=q.x-offset,y=FLOOR-q.y;
-  c.save();c.translate(x,y);c.rotate(Math.atan2(-q.vy,q.vx));
-  for(let i=0;i<3;i++){
-   c.beginPath();c.moveTo(-55+i*5,(i-1)*9);c.quadraticCurveTo(-18,-(i+1)*6,13,-(i-1)*3);
-   c.strokeStyle=i===1?'#f0fafddd':'#9fdbe9a0';c.lineWidth=i===1?3:1.5;c.stroke();
-  }
-  c.restore();
- }
+ const a=t.kestrel,m=a.move,f=g.frame,age=f-(m?.at??0),variant=a.variant;
+ for(const q of a.feathers){c.save();c.globalAlpha=clamp(1-(f-q.at)/60,0,1);c.translate(q.x-offset,FLOOR-q.y);c.rotate((f-q.at)*.11);ellipse(c,0,0,7,2,variant==='duskrise'?'#d88b3b':'#b99b80');c.restore();}
  if(kestrelHidden(t)){
-  const m=a.move;
-  if(m&&f-m.at>=21){
-   const left=m.edge==='left'||m.edge==='lowLeft',top=m.edge==='top',bottom=m.edge==='bottom';
-   const x=top?clamp(g.p.x-offset,85,W-85):bottom?m.entryX-offset:left?27:W-27;
-   const y=top?79:bottom?H-37:m.edge.startsWith('low')?FLOOR-35:clamp(FLOOR-g.p.y-135,109,FLOOR-71);
-   const dx=top||bottom?0:left?1:-1,dy=top?1:bottom?-1:0;
-   stroke(c,x-dx*11-dy*7,y-dy*11+dx*7,x+dx*5,y+dy*5,'#d1f1fb',2.2);
-   stroke(c,x-dx*11+dy*7,y-dy*11-dx*7,x+dx*5,y+dy*5,'#d1f1fb',2.2);
-  }
-  return;
+  if(a.phase==='warning'){
+   const q=m.entry,x=q.edge==='left'?28:q.edge==='right'?W-28:clamp(q.x-offset,76,W-76),y=q.edge==='top'?90:clamp(FLOOR-q.y,105,H-54);
+   const angle=Math.atan2(-(m.aim.y-q.y),m.aim.x-q.x);c.save();c.translate(x,y);c.rotate(angle);
+   c.globalAlpha=.6+.4*Math.sin(age/m.warning*Math.PI*4)**2;c.fillStyle='#df8e48';c.strokeStyle='#ffdcaa';c.lineWidth=2;
+   c.beginPath();c.moveTo(16,0);c.lineTo(-12,-12);c.lineTo(-5,0);c.lineTo(-12,12);c.closePath();c.fill();c.stroke();c.restore();
+  }else if(a.phase==='circle'||a.phase==='glint'){
+   const x=(a.phase==='glint'?m.aim.x:m.shadowX)-offset,y=FLOOR-(g.p.floorY??g.p.y);
+   c.save();c.globalAlpha=a.phase==='glint'?.53:.17;ellipse(c,x,y,45,10,'#191a26');c.restore();
+   if(a.phase==='glint'){const gx=m.entry.x-offset,gy=94+Math.sin(age*.5)*3;stroke(c,gx-12,gy,gx+12,gy,'#fff2c6',2);stroke(c,gx,gy-12,gx,gy+12,'#fff2c6',2);}
+  }return;
  }
- if(!t.hp&&f-(t.defeatAt??f)>50)return;
- const beat=burning?3:a.phase==='weighted'?9:7;
- const dive=['dive','reentry'].includes(a.phase);
- const sinceGust=f-(a.flapAt??-Infinity),gustAge=a.move?.id==='gust'?f-a.move.at:-1;
- const preparing=gustAge>=13&&gustAge<19+(a.move?.shots-1)*17&&((gustAge-13)%17)<6;
- const pose=dive?'talons':sinceGust<6?'down':preparing?'up':a.phase==='weighted'&&!burning?'hover':
-  Math.floor(f/beat)%2?'up':'down';
- const image=art.kestrel?.[pose]?.image;
+ if(!t.hp&&f-(t.defeatAt??f)>60)return;
+ let pose=({cruise:'cruise',approach:'hover','pester-approach':'turn','pester-tell':'wing-tell',depart:'exit',cross:'flyby',burning:'burn',weighted:'weighted',dazed:age<12?'parry':'dazed',latched:'pester',release:'pester',impact:'impact'})[a.phase]??a.phase;
+ if(a.hurtUntil>f&&!m)pose='hurt';
+ if(!KESTREL_POSES.includes(pose)&&!['pester','impact'].includes(pose))pose='hover';
+ const paired=pose==='pester'||pose==='impact',form=g.currentGem?.()??g.kestrelForm??'normal';
+ let cel=Math.floor(f/3)%12;
+ if(m)cel=clamp(Math.floor(age*12/({['wing-tell']:14,['wing-left']:5,['wing-right']:5,['wing-both']:5,exit:20,climb:24,dive:18,impact:12,stuck:70,recover:24,parry:12}[pose]??24)),0,11);
+ if(pose==='pester'){const held=f-m.latchAt;cel=a.phase==='release'?36+Math.min(11,age):held<12?held:(Math.floor(held/40)%2?24:12)+Math.floor(held/2)%12;}
+ if(pose==='wing-left'||pose==='wing-right'||pose==='wing-both')cel=Math.min(11,(f-m.attackAt)%10*2);
+ const image=art.kestrel?.[variant+'-'+pose+(paired?'-'+form:'')]?.image;
  if(!image)return;
- const width=({up:196,down:197,talons:206,hover:194}[pose])*scale,height=width*image.height/image.width;
- const x=t.x-offset,y=FLOOR-t.y;
- c.save();c.translate(x,y);c.scale(t.face>0?-1:1,1);
- if(!t.hp){c.rotate(.45);c.globalAlpha=clamp(1-(f-(t.defeatAt??f))/50,0,1);}
- const tint=a.variant==='treetops'?'hue-rotate(58deg) saturate(1.15)':'';
- c.filter=t.flash>f&&f%3?(tint+' brightness(1.25)').trim():tint||'none';
- c.drawImage(image,-width*.48,-height,width,height);c.restore();
- if(burning){
-  for(let i=0;i<8;i++){
-   const u=((f+i*7)%20)/20,px=x+t.face*(-34+i*7)-t.face*u*36,py=y-height*.53-u*29;
-   ellipse(c,px,py,2+4*(1-u),3+5*(1-u),i%3?'rgba(255,141,45,'+((1-u)*.72)+')':'rgba(88,55,49,'+((1-u)*.48)+')');
-  }
- }
- if(a.phase==='weighted'){
-  for(let i=0;i<5;i++)ellipse(c,x+(i-2)*13,y-10+((f+i*5)%12),3,2,'#aa9279b0');
- }
+ const meta=kestrelManifests[variant],cw=meta?.cell[0]??420,ch=meta?.cell[1]??360,base=meta?.baseline??342,cx=meta?.centerX??210;
+ const x=(paired?g.p.x:t.x)-offset,y=FLOOR-(paired?g.p.y:t.y);
+ c.save();c.translate(x,y);c.scale((paired?g.p.face:t.face)*scale,scale);
+ if(!t.hp)c.globalAlpha=clamp(1-(f-(t.defeatAt??f))/60,0,1);
+ c.filter=t.flash>f&&f%3?'brightness(1.25)':'none';
+ c.drawImage(image,(cel%6)*cw,Math.floor(cel/6)*ch,cw,ch,-cx,-base,cw,ch);c.restore();
+ if(a.phase==='burning')for(let i=0;i<7;i++){const u=((f+i*7)%20)/20;ellipse(c,x+(i-3)*10,y-65-u*36,3+3*(1-u),5,'rgba(255,123,46,'+(.7*(1-u))+')');}
 }
