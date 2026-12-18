@@ -203,6 +203,21 @@ function stormTornado(c,x,ground,f,{height=260,bottom=28,top=130,kind='fast',see
  for(let i=0;i<(fast?10:18);i++){const u=((i*.37+seed*.11)%1)*.9+.05,cx=centre(u),r=radius(u)*1.05,a=i*1.7+f*spin*1.3*(1.6-u),s2=Math.sin(a),px=cx+Math.cos(a)*r,py=ground-u*height+s2*r*.22;c.save();c.translate(px,py);c.rotate(a*2);
   if(fast){c.fillStyle='rgba(240,250,255,'+(.7*alpha)+')';c.fillRect(-1.5,-1.5,3,3);}else{c.fillStyle=i%3?'rgba(86,118,52,'+(.9*alpha)+')':'rgba(118,84,48,'+(.9*alpha)+')';c.beginPath();c.ellipse(0,0,5,2.4,0,0,Math.PI*2);c.fill();}c.restore();}
  c.restore();}
+// How charged Altairis is right now (0 to about 1.3): it builds through every lightning wind-up and peaks as the bolt fires.
+function altairisSurge(g,e){const a=e.altairis,m=a.attack,f=g.frame;if(!m)return a.phase==='absorb'?.6:0;const age=f-m.at;
+ if(m.id==='beak'){if(age<m.tell)return .35+.65*age/m.tell;if(age<m.tell+m.active)return 1.3;return Math.max(0,1-(age-m.tell-m.active)/18);}
+ if(m.id==='dark')return age<m.tell?.5+.5*age/m.tell:.9;
+ if(m.id==='maelstrom')return age<180?.4+.6*age/180:1;
+ return 0;}
+let altairisSurgeCanvas=null;
+// Electric body glow: the current drawing tinted blue-white and added on top, flickering, plus a halo.
+function altairisSurgeGlow(c,key,frame,x,y,face,surge,f){if(typeof document==='undefined')return;const cv=altairisSurgeCanvas??=document.createElement('canvas');cv.width=700;cv.height=440;const o=cv.getContext('2d');o.clearRect(0,0,700,440);
+ if(!altairisDrawSheet(o,key,frame,350,410,face))return;o.globalCompositeOperation='source-atop';o.fillStyle='rgb(70,140,255)';o.fillRect(0,0,700,440);o.globalCompositeOperation='source-over';
+ const flicker=.7+.3*Math.sin(f*1.7)*Math.sin(f*.53);c.save();c.globalCompositeOperation='lighter';
+ const halo=c.createRadialGradient(x,y-140,20,x,y-140,260);halo.addColorStop(0,'rgba(120,190,255,'+(.22*surge*flicker)+')');halo.addColorStop(1,'rgba(60,120,255,0)');c.fillStyle=halo;c.beginPath();c.ellipse(x,y-140,300,180,0,0,Math.PI*2);c.fill();
+ c.globalAlpha=Math.min(.45,.26*surge*flicker+.05);if('filter' in c)c.filter='blur(3px)';c.drawImage(cv,x-350,y-410);c.filter='none';c.globalAlpha=Math.min(.2,.12*surge*flicker);c.drawImage(cv,x-350,y-410);c.restore();}
+// While the beak lightning charges and fires, bolts run from the wings into the beak.
+function altairisBeakFeed(c,x,y,bx,by,f,surge){const n=Math.round(1+3*Math.min(1,surge));for(let i=0;i<n;i++){const r=stormRng(i*29+Math.floor(f/2)*13),side=i%2?1:-1,sx=x+side*(80+r()*150),sy=y-120-r()*90;stormDrawBolt(c,stormBoltTree(r,sx,sy,bx,by,{width:1.3+.8*Math.min(1,surge),level:1,forks:2}),Math.min(1,.45+.5*surge),{sparkle:true,seed:f+i});}}
 // Electricity crawling over Altairis: short forked arcs on its plumage, stronger when it charges or rages.
 function paintAltairisArcs(c,x,y,f,intensity,face,seed=3){if(intensity<=0)return;const n=1+Math.round(5*intensity),cy=y-128;for(let i=0;i<n;i++){const r=stormRng(seed+i*41+Math.floor((f+i*2)/3)*7);if(r()>.35+.65*intensity)continue;const a=r()*Math.PI*2,rx=40+r()*190,ry=20+r()*78,sx=x+Math.cos(a)*rx,sy=cy+Math.sin(a)*ry*.9,da=(r()-.5)*1.4,ex=x+Math.cos(a+da)*(rx+(r()-.3)*70),ey=cy+Math.sin(a+da)*ry*.9+(r()-.5)*30;
  stormDrawBolt(c,stormBoltTree(r,sx,sy,ex,ey,{width:1+.6*intensity,level:1,forks:2}),.55+.45*intensity,{sparkle:intensity>.6,seed:seed+i});}}
@@ -251,7 +266,10 @@ function paintAltairis(c,g,e,offset){
    const img=art.altairis?.concept?.image;if(img){c.save();c.translate(x,y);c.scale(e.face,1);c.drawImage(img,-250,-250,500,250);c.restore();}
   }
   if(a.phase==='frozen'){c.strokeStyle='#b9eeff95';c.lineWidth=5;c.beginPath();c.ellipse(x,y-98,105,82,0,0,Math.PI*2);c.stroke();}
-  const charged=['absorb','rage','desperate','beak-tell','grand-pose','maelstrom','impossible'].includes(a.phase);paintAltairisArcs(c,x,drawY,f,a.phase==='exhausted'?.25:charged?1:.32,e.face||1,(e.x|0)%7);
+  const charged=['absorb','rage','desperate','beak-tell','grand-pose','maelstrom','impossible'].includes(a.phase),surge=altairisSurge(g,e);
+  if(surge>0)altairisSurgeGlow(c,key,frame,x-((e.face||1)*20),drawY,e.face||1,surge,f);
+  paintAltairisArcs(c,x,drawY,f,a.phase==='exhausted'?.25:Math.max(charged?1:.32,surge*1.6),e.face||1,(e.x|0)%7);
+  if(m?.id==='beak'&&surge>0)altairisBeakFeed(c,x,drawY,m.ox-offset,FLOOR-m.oy,f,surge);
  }
  for(const q of a.strikes){const qx=q.x-offset,sy=FLOOR-(q.y??0),delay=q.at-q.born,left=q.at-f,seed=Math.round(q.x)+q.born*3;if(left>0)stormGroundSparks(c,qx,sy,1-left/delay,f,seed);else stormSkyStrike(c,qx,-g.ruins.cameraY-20,sy,f-q.at,seed);}
  if(m?.id==='beak'&&f-m.at<m.tell+m.active){const age=f-m.at,active=age>=m.tell,lines=altairisBoltLines(g,e,m),seed=m.at+m.shot*5;
@@ -261,7 +279,8 @@ function paintAltairis(c,g,e,offset){
  if(m?.id==='return'&&f-m.at<m.tell){c.fillStyle='#f5d894';text(c,m.edge===1?'◀':'▶',m.edge===1?W-70:68,FLOOR-g.p.y-140,45,'#ffe899','center',true);}
  if(g.ruins.chaseTell){const q=g.ruins.chaseTell;c.strokeStyle='#a5dafd';c.setLineDash([9,12]);c.beginPath();c.moveTo(x,y-120);c.lineTo(q.x-offset,FLOOR-q.y);c.stroke();c.setLineDash([]);}
  for(const q of a.hazards){if(q.type==='crescent'){altairisFX(c,'crescent',f-q.born,q.x-offset,FLOOR-q.y,100,100,q.dir);}else{const fast=q.type==='fast';stormTornado(c,q.x-offset,FLOOR-q.y,f,{kind:fast?'fast':'grab',height:fast?250:320,bottom:fast?24:46,top:fast?130:240,seed:q.born%97,alpha:Math.min(1,(f-q.born)/12,q.life/20)});}}
- if(a.hold){const age=f-a.hold.at;stormTornado(c,a.hold.x-offset,FLOOR-(g.ruins?.area===1?a.hold.y:0),f,{kind:'grab',height:330,bottom:50,top:250,seed:a.hold.at%97,alpha:Math.min(1,age/8)});}
+ if(a.hold){const age=f-a.hold.at;a.lastHold={x:a.hold.x,y:a.hold.y,at:a.hold.at};stormTornado(c,a.hold.x-offset,FLOOR-(g.ruins?.area===1?a.hold.y:0),f,{kind:'grab',height:330,bottom:50,top:250,seed:a.hold.at%97,alpha:Math.min(1,age/8)});}
+ else if(a.pairEnd&&a.lastHold&&f-a.pairEnd.at<28){const q=a.lastHold;stormTornado(c,q.x-offset,FLOOR-(g.ruins?.area===1?q.y:0),f,{kind:'grab',height:330,bottom:50,top:250,seed:q.at%97,alpha:1-(f-a.pairEnd.at)/28});}
 
 }
 /* Electrocution: for about 2/3 of a second after a lightning hit, Reina flashes between an
