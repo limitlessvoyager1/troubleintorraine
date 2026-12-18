@@ -1917,7 +1917,7 @@ class Glade{
   if(place==='frost')this.ruins=new FrostRun(this,true);
   if(place==='factory')this.ruins=new FactoryRun(this,true);
   if(place==='underwater')this.underwaterTest=new UnderwaterPool(this);
-  if(place==='aqualis')this.underwaterTest=new AqualisRun(this,{checkpoint:this.options.cityArea||0});
+  if(place==='aqualis')this.underwaterTest=new AqualisRun(this,{checkpoint:this.options.cityArea||0,part:this.options.cityPart||0});
   if(place==='lake-dive')this.underwaterTest=new SunmirrorDive(this,{left:LAKE.marker,right:LAKE.right,checkpoint:this.options.lakeDiveArea||0});
   eliminatorInit(this);
  }
@@ -18705,7 +18705,7 @@ class DoubleTapRun{
 const $=q=>document.querySelector(q);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 const panel=$('#developer'),panelButton=$('#panel-button');
-const initial={cityArea:0,altairisCheckpoint:0,minesArea:0,moonveilArea:0,frostArea:0,jungleArea:0,factoryArea:0,volcanoArea:0,treetopsArea:0,marshArea:0,marshDifficulty:'normal',marshDebug:false,snakeDifficulty:'normal',snakeDebug:false,guardianPractice:'story',guardianDifficulty:'normal',guardianDebug:false,spiritPractice:'story',spiritDifficulty:'normal',spiritDebug:false,gem:'normal',gemTime:'standard',start:'entry',heroHP:false,trollHP:false,practiceEnemy:'both',ai:'live',boxes:false};
+const initial={cityArea:0,cityPart:0,altairisCheckpoint:0,minesArea:0,moonveilArea:0,frostArea:0,jungleArea:0,factoryArea:0,volcanoArea:0,treetopsArea:0,marshArea:0,marshDifficulty:'normal',marshDebug:false,snakeDifficulty:'normal',snakeDebug:false,guardianPractice:'story',guardianDifficulty:'normal',guardianDebug:false,spiritPractice:'story',spiritDifficulty:'normal',spiritDebug:false,gem:'normal',gemTime:'standard',start:'entry',heroHP:false,trollHP:false,practiceEnemy:'both',ai:'live',boxes:false};
 function restore(){
  try{const values=JSON.parse(localStorage.getItem('torraine-sunny-glade-settings')??'{}');return {...initial,...values};}
  catch{return {...initial};}
@@ -18725,7 +18725,7 @@ if(levelLink==='glade')prefs.start=prefs.gladeStart;
 if(gladeStarts.includes(levelLink))prefs.start=prefs.gladeStart=levelLink;
 if(levelLink==='corrupted-glade')prefs.start='corrupted-glade';
 if(levelLink==='underwater')prefs.start='underwater';
-if(levelLink==='aqualis'){prefs.start='aqualis';prefs.cityArea=clamp((Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,AQUALIS_SECTIONS.length-1);}
+if(levelLink==='aqualis'){prefs.start='aqualis';const args=new URLSearchParams(location.search);prefs.cityArea=clamp((Number(args.get('checkpoint'))||1)-1,0,AQUALIS_SECTIONS.length-1);prefs.cityPart=clamp((Number(args.get('part'))||1)-1,0,1);}
 if(levelLink==='lake-dive')prefs.lakeDiveArea=clamp((Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,2);
 if(ruinsStarts.includes(levelLink))prefs.start=prefs.ruinsMode=levelLink;
 if(['marsh','treetops','altairis','volcano','frost','factory','jungle','moonveil','mines'].includes(levelLink))prefs.start=levelLink;
@@ -19101,6 +19101,7 @@ for(const el of panel.querySelectorAll('[data-setting]')){
    if(g.options.practiceEnemy!=='both')$('#inspect').value=['dwarf','machine','airborne','moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel','windcutter','caldera','oreman'].includes(g.options.practiceEnemy)?'d':'t';
    actions.spawn();
   }
+  if(key==='cityArea')g.options.cityPart=0;
   if(key==='gem')g.activate(g.options.gem);
   if(key==='guardianPractice'&&el.value!=='story'){
    g.options.spiritPractice='story';const spirit=$('#spirit-practice');if(spirit)spirit.value='story';
