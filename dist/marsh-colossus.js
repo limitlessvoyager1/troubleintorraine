@@ -124,6 +124,23 @@ function colossusKnock(g,dir){
 // feet under the crocodile's chin. `chest` is jaw-to-body-centre distance.
 const COLOSSUS_HOLD=Object.freeze({chest:165,plunge:12,pose:9,rollAt:40});
 const colossusHoldPoses={};
+// Magnetic's knockdown art includes her floating sword; on its own beside a
+// pinned body it reads as a sword stuck in the crocodile. Keep only the
+// biggest connected shape (her body, hair and gear).
+function keepLargestShape(q,size){
+ let data;try{data=q.getImageData(0,0,size,size);}catch(e){return;}
+ const a=data.data,label=new Int32Array(size*size),stack=[];let best=0,bestSize=0,next=0;
+ for(let i=0;i<size*size;i++){
+  if(label[i]||a[i*4+3]<24)continue;
+  next++;let count=0;stack.push(i);label[i]=next;
+  while(stack.length){const j=stack.pop();count++;const x=j%size,y=(j/size)|0;
+   for(const k of [x>0?j-1:-1,x<size-1?j+1:-1,y>0?j-size:-1,y<size-1?j+size:-1])
+    if(k>=0&&!label[k]&&a[k*4+3]>=24){label[k]=next;stack.push(k);}}
+  if(count>bestSize){bestSize=count;best=next;}
+ }
+ for(let i=0;i<size*size;i++)if(label[i]&&label[i]!==best)a[i*4+3]=0;
+ q.putImageData(data,0,0);
+}
 function colossusHoldPose(form){
  // One lying-on-her-back drawing from each form's knockdown sheet, so the
  // pinned Reina wears the outfit of the form she is in.
@@ -132,7 +149,8 @@ function colossusHoldPose(form){
  if(!slot.loading){
   slot.loading=true;const img=new Image();
   img.onload=()=>{const cell=448,i=COLOSSUS_HOLD.pose,canvas=document.createElement('canvas');canvas.width=cell;canvas.height=cell;
-   canvas.getContext('2d').drawImage(img,(i%6)*cell,Math.floor(i/6)*cell,cell,cell,0,0,cell,cell);slot.image=canvas;};
+   const q=canvas.getContext('2d',{willReadFrequently:true});q.drawImage(img,(i%6)*cell,Math.floor(i/6)*cell,cell,cell,0,0,cell,cell);
+   keepLargestShape(q,cell);slot.image=canvas;};
   img.src='assets/reina/'+form+'/knockdown.png';
  }
  return slot.image?{image:slot.image,px:224,py:432,scale:REINA_STANDING_HEIGHT/216}:null;
