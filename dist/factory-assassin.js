@@ -12,6 +12,68 @@ const ASSASSIN_MOVES={
  magnet:{label:'Magnet bomb',tell:31,active:9,recover:39,damage:10,force:170,element:'magnetic'},
  punch:{label:'Seismic punch',tell:24,active:42,recover:46,damage:21,force:570,element:'earth'}
 };
+// Atlas is loaded atomically only when the Factory is used; legacy poses remain a fallback.
+const ASSASSIN_ATLAS={manifest:null,images:null,ready:false};
+let assassinArtLoad;
+function loadAssassinArt(){
+ if(typeof Image==='undefined')return Promise.resolve(ASSASSIN_ATLAS);
+ if(assassinArtLoad)return assassinArtLoad;
+ const base='assets/a-type-900/';
+ const load=file=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error(file));i.src=base+file;});
+ assassinArtLoad=(async()=>{
+  try{
+   const r=await fetch(base+'manifest.json');if(!r.ok)throw Error('manifest');
+   const m=await r.json(),images=await Promise.all(Object.entries(m.moves).map(async ([k,v])=>[k,await load(v.file)]));
+   Object.assign(ASSASSIN_ATLAS,{manifest:m,images:Object.fromEntries(images),ready:true});
+  }catch(err){console.warn('A-Type-900 atlas unavailable; using legacy art',err.message);assassinArtLoad=null;}
+  return ASSASSIN_ATLAS;
+ })();return assassinArtLoad;
+}
+const assassinSpan=(range,age,duration)=>range[0]+clamp(Math.floor(age*(range[1]-range[0]+1)/Math.max(1,duration)),0,range[1]-range[0]);
+const ASSASSIN_PHASE_RANGES={
+ dash:[[0,4],[5,7],[8,11]],thrust:[[0,4],[5,7],[8,11]],spin:[[0,4],[5,12],[13,17]],
+ spray:[[0,4],[5,12],[13,17]],shotgun:[[0,4],[5,7],[8,11]],fireball:[[0,4],[5,7],[8,11]],
+ icebeam:[[0,5],[6,12],[13,17]],taser:[[0,5],[6,12],[13,17]],magnet:[[0,4],[5,7],[8,11]],punch:[[0,5],[6,17],[18,23]]
+};
+function assassinDrawing(g,e){
+ const s=e.assassin,m=s.move,f=g.frame,cel=(name,index)=>({name,index});
+ const seq=(name,age,duration,count=12)=>cel(name,assassinSpan([0,count-1],age,duration));
+ if(!e.hp)return seq('defeat',f-(e.defeatAt??f),39);
+ if(e.frozenUntil>f)return seq('frozen',f-(s.freezeAt??f),24);
+ if(e.down>f)return seq('down',f-(s.downAt??f),24);
+ if(m){
+  const spec=ASSASSIN_ATLAS.manifest?.moves[m.id],ranges=spec?[spec.tell,spec.active,spec.recover]:ASSASSIN_PHASE_RANGES[m.id];
+  const age=f-m.at,a=age-m.tell;
+  if(a<0)return cel(m.id,assassinSpan(ranges[0],age,m.tell));
+  if(a<m.active){
+   // Reserve the final seismic impact drawing for the actual impact tick.
+   if(m.id==='punch')return cel(m.id,a===m.active-1?ranges[1][1]:assassinSpan([ranges[1][0],ranges[1][1]-1],a,m.active-1));
+   return cel(m.id,assassinSpan(ranges[1],a,m.active));
+  }
+  return cel(m.id,assassinSpan(ranges[2],a-m.active,m.recover));
+ }
+ if(f-(s.getupAt??-Infinity)<24)return seq('getup',f-s.getupAt,24);
+ if(f-(e.hurtAt??-Infinity)<12)return seq('hurt',f-e.hurtAt,12,6);
+ if(e.stagger>f)return seq('stagger',f-(s.staggerAt??e.hurtAt??f),24);
+ if(f-(s.adaptAt??-Infinity)<30)return seq('adapt',f-s.adaptAt,30);
+ if(f-(s.walkAt??-Infinity)<2)return cel('walk',Math.floor(s.travel/7)%12);
+ return cel('idle',Math.floor(f/5)%12);
+}
+function paintAssassinAtlas(c,g,e,x,y){
+ if(!ASSASSIN_ATLAS.ready)return false;
+ const d=assassinDrawing(g,e),m=ASSASSIN_ATLAS.manifest,v=m.moves[d.name],im=ASSASSIN_ATLAS.images[d.name];
+ if(!v||!im)return false;
+ const [w,h]=m.cell,scale=m.scale,[rx,ry,rr]=v.reactor[d.index];
+ const fade=e.hp?1:clamp(1-(g.frame-(e.defeatAt??g.frame))/40,0,1);
+ ellipse(c,x,FLOOR-e.floorY+2,74,9,'#0c10118f');
+ c.save();c.translate(x,y);c.scale(e.face,1);c.globalAlpha*=fade;
+ if(e.frozenUntil>g.frame)c.filter='brightness(1.38) saturate(.43)';
+ else if(e.flash>g.frame)c.filter='brightness(1.45)';
+ c.drawImage(im,(d.index%v.cols)*w,Math.floor(d.index/v.cols)*h,w,h,-m.centerX*scale,-m.baseline*scale,w*scale,h*scale);
+ c.filter='none';
+ if(e.hp)paintAssassinReactor(c,(rx-m.centerX)*scale,(ry-m.baseline)*scale,rr*scale,ASSASSIN_COLOR[assassinMode(g,e)],.22+(e.assassin.flash>g.frame?.22:0)+Math.sin(g.frame*.14)*.05);
+ c.restore();return true;
+}
 const ASSASSIN_ART=Object.fromEntries(['idle','blade','gun','leap','impact','charge'].map(pose=>[pose,{src:'assets/assassin-'+pose+'.webp'}]));
 // Reactor anchors are fractions of the cropped cel; stance is the foot pivot.
 const ASSASSIN_POSES={
@@ -237,6 +299,7 @@ class FactoryRun extends RuinsRun {
  }
 }
 function makeFactoryAssassin(g,x){
+ if(typeof Image!=='undefined')loadAssassinArt();
  return {...freshActor(x,415,-1),floorY:0,kind:'dwarf',machine:true,hasAxe:false,metalArmor:false,slideWeight:'heavy',elementRules:true,
   assassin:{mode:'neutral',until:0,idleAt:g.frame+ASSASSIN_IDLE_DELAY,next:g.frame+63,shots:[],move:null,recent:[],travel:0}};
 }
@@ -248,7 +311,7 @@ function assassinMode(g,e){
 function assassinSetMode(g,e,mode){
  const s=e.assassin;
  if(mode===s.mode)return;
- s.mode=mode;s.flash=g.frame+33;
+ s.mode=mode;s.flash=g.frame+33;s.adaptAt=g.frame;
  if(mode==='neutral'){
   s.idleAt=g.frame+ASSASSIN_IDLE_DELAY;
   s.move=null;s.tether=null;s.next=g.frame+22;
@@ -358,6 +421,9 @@ function updateFactoryAssassin(g,e){
  if(s.mode!=='neutral'&&f>=s.until)assassinSetMode(g,e,'neutral');
  else if(s.mode==='neutral'&&f>=s.idleAt)assassinSetMode(g,e,Math.random()<.5?'physical':'elemental');
  updateAssassinProjectiles(g,e);
+ if(e.frozenUntil>f){if(s.freezeAt==null)s.freezeAt=f;}else s.freezeAt=null;
+ if(e.down>f){if(s.downAt==null)s.downAt=f;}else if(s.downAt!=null){s.downAt=null;s.getupAt=f;}
+ if(e.stagger>f){if(s.staggerAt==null)s.staggerAt=f;}else s.staggerAt=null;
  if(e.stagger>f||e.down>f||e.frozenUntil>f){
   s.move=null;g.physics(e,W+68,ARENA_END-67);return;
  }
@@ -369,7 +435,7 @@ function updateFactoryAssassin(g,e){
   if(g.options.ai==='idle'||!p.hp||f<s.next)return;
   if(gap>530){
    const old=e.x;g.travel(e,e.face*134,W+68,ARENA_END-67);
-   s.travel+=Math.abs(e.x-old);return;
+   s.travel+=Math.abs(e.x-old);if(e.x!==old)s.walkAt=f;return;
   }
   startAssassinAttack(g,e,assassinSelect(g,e,s.mode));return;
  }
@@ -461,7 +527,7 @@ function paintAssassinReactor(c,x,y,r,color,light){
 function paintFactoryAssassin(c,g,offset,e){
  const s=e.assassin,m=s.move,f=g.frame,x=e.x-offset,y=FLOOR-e.y;
  const key=assassinPose(g,e),img=art.assassin?.[key]?.image;
- if(img){
+ if(!paintAssassinAtlas(c,g,e,x,y)&&img){
   const [chestX,chestY,chestSize,height,stance]=ASSASSIN_POSES[key];
   const w=height*img.width/img.height,side=e.face>0?-1:1;
   ellipse(c,x,FLOOR-e.floorY+2,74,9,'#0c10118f');

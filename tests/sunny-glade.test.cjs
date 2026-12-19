@@ -8387,3 +8387,41 @@ test('Flame Bird ordinary non-staggering damage still selects the dedicated visu
  assert.equal(seen.size,6);g.frame++;assert.notEqual(flameBirdDrawing(g,e).name,'hurt');
  flameBirdHurt(g,e,6,'fire');assert.notEqual(flameBirdDrawing(g,e).name,'hurt','resisted fire retains its existing no-flinch response');
 });
+
+test('A-Type-900 atlas covers every move phase at both neutral and adapted speeds',()=>{
+ const {assassinDrawing,assassinSetMode}=vm.runInNewContext('({assassinDrawing,assassinSetMode})',context);
+ const art=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/a-type-900/manifest.json'),'utf8'));
+ for(const mode of ['neutral','physical','elemental']) for(const [id,base] of Object.entries(ASSASSIN_MOVES)){
+  if(base.element&&mode!=='elemental')continue;
+  const g=factoryFixture(),e=g.d;
+  if(mode!=='neutral')assassinSetMode(g,e,mode);
+  const m=startAssassinAttack(g,e,id),spec=art.moves[id];assert(m);
+  const seen=new Set();
+  for(let age=0;age<m.tell+m.active+m.recover;age++){
+   g.frame=m.at+age;const d=assassinDrawing(g,e);assert.equal(d.name,id);seen.add(d.index);
+   const range=age<m.tell?spec.tell:age<m.tell+m.active?spec.active:spec.recover;
+   assert(d.index>=range[0]&&d.index<=range[1],id+' phase');
+   if(id==='punch'&&age===m.tell+m.active-1)assert.equal(d.index,spec.hit);
+  }
+  assert.equal(seen.size,spec.frames,id+' '+mode);
+  assert.equal(spec.reactor.length,spec.frames);
+ }
+});
+test('A-Type-900 draw states follow actual travel, hit, knockdown, recovery, freeze and defeat',()=>{
+ const {assassinDrawing,assassinSetMode}=vm.runInNewContext('({assassinDrawing,assassinSetMode})',context);
+ const g=factoryFixture(),e=g.d,s=e.assassin;
+ assert.equal(assassinDrawing(g,e).name,'idle');
+ assassinSetMode(g,e,'physical');assert.equal(assassinDrawing(g,e).name,'adapt');g.frame+=31;
+ g.p.x=e.x-600;g.options.ai='live';s.next=0;updateFactoryAssassin(g,e);
+ assert.equal(assassinDrawing(g,e).name,'walk');
+ g.options.ai='idle';g.frame+=10;e.hurtAt=g.frame;
+ assert.equal(assassinDrawing(g,e).name,'hurt');
+ g.frame+=15;e.stagger=g.frame+60;updateFactoryAssassin(g,e);
+ assert.equal(assassinDrawing(g,e).name,'stagger');
+ e.stagger=0;e.down=g.frame+40;updateFactoryAssassin(g,e);
+ assert.equal(assassinDrawing(g,e).name,'down');
+ g.frame+=40;updateFactoryAssassin(g,e);assert.equal(assassinDrawing(g,e).name,'getup');
+ g.frame+=30;e.frozenUntil=g.frame+40;updateFactoryAssassin(g,e);
+ assert.equal(assassinDrawing(g,e).name,'frozen');
+ e.hp=0;e.defeatAt=g.frame;assert.equal(assassinDrawing(g,e).name,'defeat');
+});
