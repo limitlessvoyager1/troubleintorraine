@@ -661,7 +661,9 @@ function marshDamageNumber(g,target,amount,which){
  }
  let slot=0;
  while(live.some(f=>f.slot===slot))slot++;
- const height=which==='hero'?REINA_STANDING_HEIGHT+11:enemyHeight(target)+18;
+ // A pinned or knocked-down Reina is lying down: keep her numbers just above her.
+ const lying=which==='hero'&&(g.ruins?.crocHold||target.down>g.frame);
+ const height=which==='hero'?(lying?66:REINA_STANDING_HEIGHT+11):enemyHeight(target)+18;
  g.fx('number',target.x,target.y+height,{amount,which,life:MARSH_NUMBER.life,marshTarget:target,
   birth:g.frame,height,slot,hits:1,side:slot===0?0:Math.ceil(slot/2)*(slot%2?27:-27),lift:slot*27});
 }

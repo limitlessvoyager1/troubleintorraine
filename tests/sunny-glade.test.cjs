@@ -7934,3 +7934,28 @@ test('Frostspire high passes have ice spirits that act and can be fought',()=>{
  g.ruins.enter(g,12);assert.equal(g.ruins.areaInfo.name,'The Fallen Warden');assert.equal(g.ruins.spirits.length,2);
  g.ruins.enter(g,1);assert.equal(g.ruins.spirits.length,0);
 });
+vm.runInNewContext('Object.assign(this.marshAPI,{COLOSSUS_HOLD,colossusHoldBehind,colossusBiteCycle});',context);
+test('Maul pin lands the jaws on her chest, bites with open-then-shut jaws, and releases her where she lies',()=>{
+ const {COLOSSUS_HOLD,colossusHoldBehind,colossusBiteCycle}=context.marshAPI;
+ const [g,e]=marshFight();
+ assert.ok(startColossusAttack(g,e,'maul'));marshTicks(g,28);
+ const hold=g.ruins.crocHold;assert.equal(hold.mode,'pin');
+ marshTicks(g,COLOSSUS_HOLD.plunge);
+ assert.equal(Math.round((g.p.x-e.x)*e.face),COLOSSUS_HOLD.chest,'her chest is inside the jaws');
+ assert.ok(colossusHoldBehind(g),'drawn under the crocodile while pinned');
+ assert.equal(colossusBiteCycle(5).open,true);assert.equal(colossusBiteCycle(34).open,true);
+ assert.equal(colossusBiteCycle(40).open,false);assert.ok(colossusBiteCycle(41).shake>0);
+ const x=g.p.x;marshTicks(g,130);
+ assert.equal(g.ruins.crocHold,null);assert.ok(g.p.down>g.frame,'she gets up from the ground');
+ assert.equal(g.p.vy,0,'no launch into the air');assert.ok(g.p.y<2);assert.ok(Math.abs(g.p.x-x)<40);
+});
+test('Death Roll: caught under the jaws, then turning in front of the crocodile; pinned damage numbers stay near her',()=>{
+ const {COLOSSUS_HOLD,colossusHoldBehind}=context.marshAPI;
+ const [g,e]=marshFight();g.p.hp=49;marshTicks(g,300);
+ assert.ok(startColossusAttack(g,e,'roll'));marshTicks(g,36);
+ assert.equal(g.ruins.crocHold.mode,'roll');assert.ok(colossusHoldBehind(g));
+ marshTicks(g,COLOSSUS_HOLD.rollAt+2);assert.equal(colossusHoldBehind(g),false);
+ const [h,f]=marshFight();assert.ok(startColossusAttack(h,f,'maul'));marshTicks(h,40);
+ const n=h.effects.find(q=>q.kind==='number'&&q.which==='hero');
+ assert.ok(n&&n.height<80,'number sits just above the pinned Reina');
+});

@@ -18277,8 +18277,9 @@ function paint(c,g,settings={}){
  }
 
  if(g.room===1)for(const enemy of sceneEnemies)if(enemy!==marshHold?.e&&!drawBehind(enemy))drawEnemy(enemy);
- if(marshHold){paintMarshColossus(c,g,offset,marshHold.e);paintColossusHold(c,g,offset,false);}
- if(g.ruins?.marsh){paintColossusHold(c,g,offset,true);if(!g.ruins.jungle)paintMarshGround(c,g,offset,true);}
+ // Pinned: Reina under the jaws (drawn first). Death Roll: she turns in front of it.
+ if(marshHold){const behind=colossusHoldBehind(g);if(behind)paintColossusHold(c,g,offset,false);paintMarshColossus(c,g,offset,marshHold.e);if(!behind)paintColossusHold(c,g,offset,false);}
+ if(g.ruins?.marsh){if(!g.ruins.jungle)paintMarshGround(c,g,offset,true);paintColossusHold(c,g,offset,true);}
  else if(g.ruins?.volcano||g.ruins?.moonveil||g.ruins?.frost&&g.ruins.spirits?.length)paintSpiritFX(c,g,offset,true);
  else if(g.ruins&&!g.ruins.mines&&!g.ruins.frost&&!g.ruins.treetops&&!g.ruins.factory){paintRuinsTerrain(c,g,true);paintSpiritFX(c,g,offset,true);paintGuardianExtras(c,g,offset,true);}
  else if(!g.ruins){paintGladeCover(c,g,offset,true);paintVoltCoverSparks(c,g,offset);}

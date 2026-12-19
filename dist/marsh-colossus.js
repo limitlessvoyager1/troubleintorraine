@@ -107,17 +107,50 @@ function colossusHit(g,e,hit,force,dir,move,skipScale=false){
  if(landed&&COLOSSUS_BLEED_HITS.has(move))startReinaBleed(g,move);
  return landed;
 }
+function colossusRelease(g,dir){
+ const p=g.p,f=g.frame;
+ if(!p.hp)return;
+ // Already lying on her back: skip the fall and go straight to getting up.
+ Object.assign(p,{down:f+40,fallAt:f-20,fallDir:dir,downStart:f-20,downDir:dir,
+  downLanded:true,vy:0,recoil:dir*150,leap:null,move:null});
+}
 function colossusKnock(g,dir){
  const p=g.p,f=g.frame;
  if(!p.hp)return;
  Object.assign(p,{down:f+42,fallAt:f,fallDir:dir,downStart:f,downDir:dir,
   downLanded:false,vy:161,recoil:dir*290,leap:null,move:null});
 }
+// Paired holds: Reina lies on her back with her chest inside the jaws, her
+// feet under the crocodile's chin. `chest` is jaw-to-body-centre distance.
+const COLOSSUS_HOLD=Object.freeze({chest:165,plunge:12,pose:9,rollAt:40});
+const colossusHoldPoses={};
+function colossusHoldPose(form){
+ // One lying-on-her-back drawing from each form's knockdown sheet, so the
+ // pinned Reina wears the outfit of the form she is in.
+ if(typeof document==='undefined')return null;
+ const slot=colossusHoldPoses[form]??={image:null};
+ if(!slot.loading){
+  slot.loading=true;const img=new Image();
+  img.onload=()=>{const cell=448,i=COLOSSUS_HOLD.pose,canvas=document.createElement('canvas');canvas.width=cell;canvas.height=cell;
+   canvas.getContext('2d').drawImage(img,(i%6)*cell,Math.floor(i/6)*cell,cell,cell,0,0,cell,cell);slot.image=canvas;};
+  img.src='assets/reina/'+form+'/knockdown.png';
+ }
+ return slot.image?{image:slot.image,px:224,py:432,scale:REINA_STANDING_HEIGHT/216}:null;
+}
+// While pinned or caught she is drawn under the jaws; once the roll starts she turns in front.
+function colossusHoldBehind(g){const h=colossusPinned(g);return h&&(h.mode==='pin'||g.frame-h.at<=COLOSSUS_HOLD.rollAt);}
+function colossusBiteCycle(age){
+ // Bites land at 10, 40, 70 and 100 frames: jaws open for 8 frames, snap shut, shake.
+ const k=((age-10)%30+30)%30;
+ return {open:age<10||k>=22,shake:age>=10&&k<8?1-k/8:0,k};
+}
 function beginColossusHold(g,e,mode){
  const f=g.frame,p=g.p,r=g.ruins;
  colossusState(g,e,mode);e.croc.attack=null;
  r.crocHold={e,mode,at:f,presses:0,bites:0,startX:p.x,enemyStart:e.x};
- if(mode==='pin')r.crocHold.pinX=clamp(p.x-e.face*44,W+75,ARENA_END-75);
+ // The crocodile closes the last gap so its jaws land on her chest.
+ const pinX=clamp(p.x-e.face*COLOSSUS_HOLD.chest,W+75,ARENA_END-75);
+ r.crocHold.pinX=pinX;r.crocHold.reinaX=clamp(pinX+e.face*COLOSSUS_HOLD.chest,W+35,ARENA_END-29);
  Object.assign(p,{move:null,leap:null,down:0,stagger:0,vy:0,y:0,recoil:0,speed:0});
  g.log(mode==='pin'?'Pinned · press buttons to escape':'Caught · time your dodge');
 }
@@ -144,19 +177,21 @@ function colossusInput(g,kind,pressed){
 function tickColossusHold(g){
  const r=g.ruins,hold=r.crocHold,p=g.p,e=hold.e,age=g.frame-hold.at;
  if(hold.mode==='pin'){
-  const plunge=clamp(age/7,0,1);
-  e.x=hold.enemyStart+(hold.pinX-hold.enemyStart)*plunge;
-  e.y=e.floorY=0;p.y=p.floorY=0;
-  p.x=clamp(e.x+e.face*44,W+35,ARENA_END-29);
+  const plunge=clamp(age/COLOSSUS_HOLD.plunge,0,1),ease=plunge*plunge*(3-2*plunge);
+  e.x=hold.enemyStart+(hold.pinX-hold.enemyStart)*ease;
+  e.y=e.floorY=0;p.y=p.floorY=0;p.x=hold.reinaX;
+  if(age===COLOSSUS_HOLD.plunge)marshFX(g,marshWaterAt(g,p.x)?'splash':'dust',p.x,40,30);
   if([10,40,70,100].includes(age)){
    hold.bites++;colossusHit(g,e,colossusRules(g).pin,0,e.face,'Maul Bite',true);
-   g.sound?.('marshSnap');
+   g.sound?.('marshSnap');marshFX(g,marshWaterAt(g,p.x)?'splash':'dust',p.x,34,22);
   }
   if(age<120&&!(hold.presses>=20&&hold.bites>=2)&&p.hp>0)return;
-  r.crocHold=null;colossusKnock(g,e.face);g.sound?.('marshThud');
+  // Released where she lies: she rolls clear and gets up, no launch into the air.
+  r.crocHold=null;colossusRelease(g,-e.face);g.sound?.('marshThud');
   colossusState(g,e,'recover');e.croc.recovery=29;return;
  }
- p.x=clamp(hold.startX,W+35,ARENA_END-29);
+ p.x=hold.reinaX;p.y=p.floorY=0;
+ if(age<=COLOSSUS_HOLD.plunge){const t=age/COLOSSUS_HOLD.plunge;e.x=hold.enemyStart+(hold.pinX-hold.enemyStart)*t*t*(3-2*t);}
  const escape=colossusRules(g).escape;
  if(age>40&&age%12===0)marshFX(g,'splash',p.x,95,21);
  if(age<(escape?90:65))return;
@@ -435,7 +470,7 @@ function paintMarshColossus(c,g,offset,e){
  if(state==='surface')sink=water?63*(1-clamp(age/25,0,1)):0;
  if(state==='retreat'&&q.diveAt!==undefined)sink=clamp((f-q.diveAt)/24,0,1)*97;
  if(state==='rage')pose=age<31?'rear':'idle';
- if(state==='pin')pose=(age%30)<12?'bite':'crouch';
+ if(state==='pin'){const b=colossusBiteCycle(age);pose=b.open?'bite':'crouch';tilt=b.shake*Math.sin(b.k*1.9)*.035;sink=b.shake*5;}
  if(state==='roll'){
   pose=age<40?'bite':Math.floor(age/9)%2?'flip':'crouch';
   tilt=Math.sin(age*.38)*.17;
@@ -496,19 +531,25 @@ function paintColossusHold(c,g,offset,cues){
  const hold=colossusPinned(g);
  if(!hold)return;
  const p=g.p,x=p.x-offset,wet=marshWaterAt(g,hold.e.x),y=wet?colossusWaterline(g,hold.e,hold.e.x-offset)+8:FLOOR,age=g.frame-hold.at;
- const asset=art.normal?.snakeTripGround;
- if(!cues&&asset?.image){
-  // Painted after the crocodile so Reina stays visible: pinned under its
-  // chest (toward the jaws) with the body's shadow across her.
-  const image=asset.image,pin=hold.mode==='pin';
-  const px=pin?hold.e.x-offset+hold.e.face*128:x,w=pin?162:124,h=pin?38:29;
-  c.save();c.translate(px,y-6);c.rotate(hold.mode==='roll'&&age>40?Math.sin(age*.44)*.24:0);
-  c.scale(hold.e.face,1);c.drawImage(image,-w/2,-h,w,h);c.restore();
-  if(pin){
-   const shade=c.createLinearGradient(0,y-h-14,0,y);
-   shade.addColorStop(0,'#0d140fb0');shade.addColorStop(1,'#0d140f00');
-   c.fillStyle=shade;c.fillRect(px-w/2-6,y-h-14,w+12,h+14);
+ if(!cues){
+  const pose=colossusHoldPose(g.currentGem())??colossusHoldPose('normal'),e=hold.e,pin=hold.mode==='pin';
+  const bite=pin?colossusBiteCycle(age):null,jolt=bite?.shake?bite.shake*4:0;
+  // Rolling: she turns with the crocodile, shown by squashing the drawing
+  // through zero and flipping it, in step with the body roll.
+  const rolling=!pin&&age>COLOSSUS_HOLD.rollAt,turn=rolling?Math.cos((age-COLOSSUS_HOLD.rollAt)*Math.PI/9):1;
+  // Turned about the middle of her body (26 px up), so the roll never dips her under the ground line.
+  const mid=26;
+  c.save();c.translate(x,y-(wet?10:2)-jolt-mid);
+  if(rolling)c.rotate(Math.sin(age*.38)*.17);
+  c.scale(-e.face,Math.sign(turn)*Math.max(.18,Math.abs(turn)));
+  if(pose){
+   const w=pose.image.width*pose.scale,h=pose.image.height*pose.scale;
+   c.drawImage(pose.image,-pose.px*pose.scale,-pose.py*pose.scale+mid,w,h);
+  }else if(art.normal?.snakeTripGround?.image){
+   const im=art.normal.snakeTripGround.image;c.drawImage(im,-81,-38+mid,162,38);
   }
+  c.restore();
+  if(pin&&bite.shake>.6){c.save();c.globalAlpha=bite.shake*.7;ellipse(c,x+e.face*6,y-26,26,10,'#a3181b66');c.restore();}
  }
  if(!cues)return;
  if(hold.mode==='pin'){
