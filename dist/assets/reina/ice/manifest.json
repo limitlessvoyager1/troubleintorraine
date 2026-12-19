@@ -575,6 +575,83 @@
         9,
         10
       ]
+    },
+    "sneeze": {
+      "file": "sneeze.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        6
+      ],
+      "active": [
+        7,
+        8
+      ],
+      "recover": [
+        9,
+        11
+      ],
+      "hit": 7,
+      "motionCheck": true,
+      "mouthReview": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        [
+          276,
+          276
+        ],
+        [
+          279,
+          285
+        ],
+        null,
+        null,
+        null
+      ]
+    },
+    "activate": {
+      "file": "activate.png",
+      "frames": 24,
+      "cols": 6,
+      "tell": [
+        0,
+        11
+      ],
+      "active": [
+        12,
+        17
+      ],
+      "recover": [
+        18,
+        23
+      ],
+      "airborne": [],
+      "motionCheck": true
+    },
+    "revert": {
+      "file": "revert.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        8
+      ],
+      "recover": [
+        9,
+        11
+      ],
+      "airborne": [],
+      "motionCheck": true
     }
   },
   "wristLauncher": true

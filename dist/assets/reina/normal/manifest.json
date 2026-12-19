@@ -484,6 +484,45 @@
         9,
         10
       ]
+    },
+    "sneeze": {
+      "file": "sneeze.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        6
+      ],
+      "active": [
+        7,
+        8
+      ],
+      "recover": [
+        9,
+        11
+      ],
+      "hit": 7,
+      "motionCheck": true,
+      "mouthReview": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        [
+          271,
+          290
+        ],
+        [
+          273,
+          288
+        ],
+        null,
+        null,
+        null
+      ]
     }
   },
   "wristLauncher": true

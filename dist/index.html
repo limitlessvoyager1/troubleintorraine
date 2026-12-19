@@ -2864,7 +2864,7 @@ class Glade{
  activate(type){
   if(this.underwaterTest?.wet)return;
   if(type!=='normal'&&this.p?.eliminatorCancelled>this.frame)return;
-  const previous=this.gem?.type;
+  const previous=this.gem?.type,previousActive=this.gem&&this.currentGem()!=='normal';
   if(this.ruins?.mines&&this.p.mineWeb&&(type==='fire'||type==='ice'))silkBreak(this,type);
   if(type==='ice')stopReinaBleed(this,'ice');
   if(type==='fire')cureSnakeVenom(this,'fire');
@@ -2893,8 +2893,21 @@ class Glade{
   if(type==='ice'){this.p.iceEnergy=USUGORI.capacity;this.p.iceEnergyUsed=-Infinity;releaseSnakeHold(this,true);}
   if(type!=='normal')this.fx('gem',this.p.x,this.p.y+64,{form:type,life:38});
   const kind=type==='normal'?'revert':'activate',shown=type==='normal'?previous:type;
-  this.p.transform=shown&&shown!=='normal'&&previous!==type&&onFloor(this.p)&&!this.p.move&&art[shown]?.[kind+'0']?
-   {kind,form:shown,start:this.frame}:null;
+  // The drawn activation starts in Normal, so elemental-to-elemental switches stay immediate.
+  this.p.transform=shown&&shown!=='normal'&&(kind==='revert'?previousActive:!previousActive)&&
+   reinaCanTransform(this)&&art[shown]?.[kind+'0']?{kind,form:shown,start:this.frame}:null;
+ }
+ updateGemTransformExpiry(){
+  const p=this.p,gem=this.gem;
+  if(!gem||gem.type==='normal'||!Number.isFinite(gem.limit))return;
+  if(gem.begun+gem.limit>this.frame){gem.expiryShown=false;return;}
+  if(gem.expiryShown)return;
+  // Do not change the stored gem or reset its resources: the existing timer already
+  // supplies Normal at expiry, and pickups may replenish the same gem later.
+  gem.expiryShown=true;
+  if(p.transform?.kind==='activate')p.transform=null;
+  if(reinaCanTransform(this)&&!this.ruins?.mud&&art[gem.type]?.revert0)
+   p.transform={kind:'revert',form:gem.type,start:this.frame};
  }
  log(text,extra={}){
   this.timeline.unshift({frame:this.frame,text,...extra});this.timeline.length=Math.min(12,this.timeline.length);
@@ -2945,7 +2958,12 @@ class Glade{
     const choices=['sneezeA','sneezeB','sneezeC'].filter(cue=>cue!==this.lastSneezeCue);
     this.lastSneezeCue=choices[Math.floor(Math.random()*choices.length)];
     this.sound?.(this.lastSneezeCue);this.sound?.('sneezeForm'+s.form);
-    this.fx('sneezePuff',p.x+p.face*23,p.y+127,{dir:p.face,form:s.form,life:27});
+    let puffX=p.x+p.face*23,puffY=p.y+127;
+    if(art[s.form]?.sneeze7?.sneezeMouth){
+     const place=heroPlacement(this,0);
+     if(place.key.sneezeMouth){const [x,y]=effectPoint(place,...place.key.sneezeMouth);puffX=x;puffY=FLOOR-y;}
+    }
+    this.fx('sneezePuff',puffX,puffY,{dir:p.face,form:s.form,life:27});
     if(s.form==='fire')this.scatterYellowPollen(p.x+p.face*55,p.y+83,87,'fire');
    }
    if(f>=s.until)this.endSneezeBeat(s);
@@ -9703,6 +9721,7 @@ class Glade{
   if(!visualAdvanced)this.visualFrame++;
   this.frame++;
   if(this.underwaterTest){this.underwaterTest.tick();return;}
+  this.updateGemTransformExpiry();
   if(this.ruins?.jungle&&this.ruins.mud){this.ruins.tick(this);return;}
   tickMarshMotion(this);this.p.speed=0;this.t.speed=0;
   this.d.speed=0;
@@ -10153,8 +10172,19 @@ function earthSweepTrail(c,x,y,dir,reach,type,u){
  c.quadraticCurveTo(reach*.62,-22,reach*.66,-23);
  c.quadraticCurveTo(reach*.04,-53,-reach*.47,-15);c.fill();c.restore();
 }
+// The cracks sit on the world floor, not on the transparent character atlas.
+// This is a visual cue only and never changes collisions or the arena geometry.
+function earthGemCrackAmount(pose){
+ const m=/^activate(\d+)$/.exec(pose??'');
+ if(!m)return 0;
+ const i=Number(m[1]);return clamp(Math.min((i-4)/5,(20-i)/6),0,1);
+}
 function paintEarthAura(c,g,place,front){
  const {x,y}=place,t=g.visualFrame;
+ const crack=earthGemCrackAmount(place.pose);
+ if(!front&&crack>0&&onFloor(g.p))earthCracks(c,x,y,38+30*crack,7,.72*crack);
+ const weight=reinaTransformGlow(place.pose??'');if(weight<=0)return;
+ c.save();c.globalAlpha*=weight;try{
  const skin=isEarthMove(g.p.move)&&g.p.move.id==='dodge'&&!g.p.move.slide&&g.frame-g.p.move.start<16;
  const charge=g.chargeGesture?.form==='earth'&&t-g.chargeGesture.start>=(isEarthArrowCharge(g.chargeGesture)?EARTH.arrowCharge:EARTH.charge);
  if(!front){
@@ -10171,6 +10201,7 @@ function paintEarthAura(c,g,place,front){
   c.save();c.translate(x+(i-1)*17,y-93+i*9);c.rotate(-.8+i*1.25);
   earthCracks(c,0,0,19,i,.62,1);c.restore();
  }
+ }finally{c.restore();}
 }
 function paintEarthProjectile(c,q,offset,frame){
  const x=q.x-offset,y=FLOOR-q.y,powered=q.style==='ganshi';
@@ -10800,7 +10831,14 @@ function auraState(g,x,y,form,front,placement){
 }
 function formAura(c,g,x,y,form,front=false,placement){
  const state=auraState(g,x,y,form,front,placement);
- if(form!=='fire'){TorraineElementalEffects.paintAura(c,state);return;}
+ if(form!=='fire'&&form!=='ice'&&form!=='storm'&&form!=='magnetic'&&form!=='earth'){TorraineElementalEffects.paintAura(c,state);return;}
+ if(form==='ice'||form==='storm'||form==='magnetic'||form==='earth'){
+  const weight=reinaTransformGlow(placement?.pose??'');
+  if(weight<=0)return;
+  c.save();c.globalAlpha*=weight;try{TorraineElementalEffects.paintAura(c,state);}finally{c.restore();}return;
+ }
+ const weight=reinaTransformGlow(placement?.pose??'');if(weight<=0)return;
+ c.save();c.globalAlpha*=weight;try{
  const engetsu=isEngetsu(g.p.move)?g.p.move.engetsu:null;
  if(engetsu&&!front){
   const near=clamp(1-Math.abs(g.frame-engetsu.release+1)/7,0,1);
@@ -10834,6 +10872,7 @@ function formAura(c,g,x,y,form,front=false,placement){
    c.save();c.globalAlpha*=flicker;TorraineElementalEffects.paintAura(c,{...state,infernal:false});c.restore();
   }
  }
+ }finally{c.restore();}
 }
 function sparking(c,x,y,u,v,seed,color){
  const pts=Array.from({length:16},(_,i)=>{const a=i/15,n=Math.sin(i*9.67+seed)*Math.sin(Math.PI*a)*14;return [x+(u-x)*a,y+(v-y)*a+n];});
@@ -10942,11 +10981,21 @@ function sneezeFrame(g,form){
 // running out plays the old form's revert0-11. They only play when that art exists and she is
 // standing free; any input cuts straight into the new form, and she can't be hurt meanwhile.
 const REINA_TRANSFORM=Object.freeze({activate:{frames:24,hold:2},revert:{frames:12,hold:2}});
+function reinaCanTransform(g){
+ const p=g.p,f=g.frame;
+ return p.hp>0&&onFloor(p)&&p.vy<=0&&!p.move&&!p.sneeze&&!p.ringoStuck&&!p.mineWeb&&
+  p.down<=f&&p.stagger<=f&&!g.input?.x&&!g.input?.y&&!g.input?.guard&&!g.ruins?.possession&&
+  !g.ruins?.hang&&!g.ruins?.plantHold&&!g.ruins?.snakeHold&&!p.spiritFall;
+}
+function reinaTransformGlow(pose){
+ const m=/^(activate|revert)(\d+)$/.exec(pose);
+ return !m?1:m[1]==='activate'?clamp((Number(m[2])-14)/9,0,1):clamp(1-Number(m[2])/7,0,1);
+}
 function reinaTransformKey(g){
  const p=g.p,t=p.transform;
  if(!t)return null;
  const spec=REINA_TRANSFORM[t.kind],i=Math.floor((g.frame-t.start)/spec.hold);
- if(i<0||i>=spec.frames||g.input?.x||g.input?.y||p.move||p.down>g.frame||!art[t.form]?.[t.kind+'0']){p.transform=null;return null;}
+ if(i<0||i>=spec.frames||!reinaCanTransform(g)||!art[t.form]?.[t.kind+'0']){p.transform=null;return null;}
  return art[t.form][t.kind+i]?t.kind+i:null;
 }
 const reinaTransforming=g=>Boolean(reinaTransformKey(g));
@@ -11599,6 +11648,13 @@ function slopeWarp(c,g,placement,slope,draw){
  }
  c.save();c.setTransform(t);c.drawImage(out,L,T,Wd,Hd);c.restore();
 }
+// Transformation cels already include the only sword, from the gripped Normal
+// pose through levitation and back. Never overlay another floating weapon.
+function magneticSwordEmbedded(g,placement,flight){
+ if(!placement.key.embeddedSword)return false;
+ if(/^(activate|revert)\d+$/.test(placement.pose))return true;
+ return !flight.hiki&&!flight.denji&&!flight.outbound&&!g.kusabi&&!g.kugutsu;
+}
 function paintHero(c,g,offset){
  const pair=eliminatorPair(g);if(pair&&art.eliminator?.[(pair.eliminator.final?'final':'standard')+'/'+eliminatorArtKey(g,pair)]?.image)return;
  if(paintAltairisHero(c,g,offset))return;
@@ -11661,7 +11717,7 @@ function paintHero(c,g,offset){
   }
   if(form==='storm')paintStormLauncherSword(c,g,placement);
   if(form==='earth'&&isEarthGuard(p.move)&&!p.move.slide&&g.frame-p.move.start>=2&&g.frame-p.move.start<16)c.filter='grayscale(.85) contrast(1.13) brightness(1.12)';
-  if(sneeze)paintGroundedSneeze(c,key,x,placedY,mirror,sneeze.headShift,p.flash>g.frame&&!surge&&!pose.startsWith('hurt'));
+  if(sneeze&&!/^sneeze\d+$/.test(pose))paintGroundedSneeze(c,key,x,placedY,mirror,sneeze.headShift,p.flash>g.frame&&!surge&&!pose.startsWith('hurt'));
   else {
    if(compression!==1){c.translate(0,placedY);c.scale(1,compression);c.translate(0,-placedY);}
    const lit=p.flash>g.frame&&!surge&&!pose.startsWith('hurt'),slope=heroSlopeVisual(g);
@@ -11702,8 +11758,8 @@ function paintHero(c,g,offset){
   const length=(sword.image.width-sword.px)*sword.scale;
   paintHikiyoseMotion(c,g,offset,placement);
   const swordInHand=(pose.startsWith('hurt')||placement.borrowedReaction)&&!flight.hiki&&!flight.denji&&!flight.outbound&&!g.kusabi&&!g.kugutsu;
-  // Stage 1 locomotion art already contains the floating sword.
-  const embeddedSword=key.embeddedSword&&!flight.hiki&&!flight.denji&&!flight.outbound&&!g.kusabi&&!g.kugutsu;
+  // Locomotion and transformation art already contains the sword.
+  const embeddedSword=magneticSwordEmbedded(g,placement,flight);
   if(flight.linked!==false&&!swordInHand&&!embeddedSword)TorraineElementalEffects.paintMagneticSword(c,
    auraState(g,x,y,form,true,placement),{x:sx,y:sy,angle,length,remote:Boolean(flight.hiki||flight.denji||g.kugutsu||g.kusabi&&flight.outbound||boomerangRipping(p.move,g.frame))});
   if(!flight.comboBlade&&!(g.kusabi&&flight.outbound)&&!swordInHand&&!embeddedSword)sprite(c,sword,sx,sy,false,angle);
@@ -11880,6 +11936,7 @@ function spriteFinish(image,style){
 }
 function paintSpriteFinish(c,placement,g){
  const {key,x,placedY,mirror,tilt,form,compression=1}=placement;
+ const weight=reinaTransformGlow(placement.pose);if(weight<=0)return;
  const style=form==='ice'?'ice':g.ragingFlames?'infernal':'fire';
  const {canvas,pad,relief}=spriteFinish(key.image,style);
  c.save();
@@ -11889,13 +11946,13 @@ function paintSpriteFinish(c,placement,g){
  c.globalCompositeOperation='screen';
  const rect=[-(key.px+pad)*key.scale,-(key.py+pad)*key.scale,canvas.width*key.scale,canvas.height*key.scale];
  if(form==='fire'){
-  c.globalAlpha=.56+Math.sin(g.frame*.27)*.11;
+  c.globalAlpha=weight*(.56+Math.sin(g.frame*.27)*.11);
   c.filter='blur(4px)';c.drawImage(canvas,...rect);c.filter='none';
-  c.globalAlpha=.67+Math.sin(g.frame*.33)*.15;
- }else c.globalAlpha=.91+Math.sin(g.frame*.071)*.035;
+  c.globalAlpha=weight*(.67+Math.sin(g.frame*.33)*.15);
+ }else c.globalAlpha=weight*(.91+Math.sin(g.frame*.071)*.035);
  c.drawImage(canvas,...rect);
  if(relief){
-  c.globalCompositeOperation='source-over';c.globalAlpha=.83;
+  c.globalCompositeOperation='source-over';c.globalAlpha=weight*.83;
   c.drawImage(relief,...rect);
  }
  c.restore();
@@ -19444,6 +19501,8 @@ function loadImage(src){
 }
 const REINA_STAGE1_FORMS=['normal','fire','ice','storm','magnetic','earth'];
 const REINA_WILLOW_FALLBACK={"normal":{"willow-grab":{"grip":[[227,226],[223,222],[227,233],[234,224],[288,209],[279,206],[274,217],[268,220],[264,221],[263,216],[264,204],[272,195]],"footY":[432,432,432,419,419,419,419,419,419,419,419,419],"airborne":[3,4,5,6,7,8,9,10,11]},"willow-swing":{"grip":[[271,189],[269,192],[260,208],[249,216],[252,216],[257,209],[259,194],[261,191],[260,188],[258,189],[262,187],[262,188]],"footY":[419,419,419,419,419,419,419,419,419,419,419,419],"airborne":[0,1,2,3,4,5,6,7,8,9,10,11]}},"fire":{"willow-grab":{"grip":[[225,222],[224,224],[223,231],[222,219],[296,210],[293,202],[292,204],[287,207],[285,209],[284,210],[283,210],[280,214]],"footY":[432,432,432,419,419,419,419,419,419,419,419,419],"airborne":[3,4,5,6,7,8,9,10,11]},"willow-swing":{"grip":[[281,214],[283,213],[286,208],[287,203],[291,201],[289,207],[285,204],[285,206],[283,206],[281,205],[279,205],[279,206]],"footY":[419,419,419,419,419,419,419,419,419,419,419,419],"airborne":[0,1,2,3,4,5,6,7,8,9,10,11]}},"ice":{"willow-grab":{"grip":[[227,224],[220,225],[223,227],[227,216],[291,206],[284,206],[280,219],[275,220],[273,220],[269,223],[266,222],[263,209]],"footY":[432,432,432,419,419,419,419,419,419,419,419,419],"airborne":[3,4,5,6,7,8,9,10,11]},"willow-swing":{"grip":[[263,206],[263,205],[262,200],[257,206],[254,212],[253,215],[252,209],[253,209],[253,207],[255,199],[257,197],[258,197]],"footY":[419,419,419,419,419,419,419,419,419,419,419,419],"airborne":[0,1,2,3,4,5,6,7,8,9,10,11]}},"storm":{"willow-grab":{"grip":[[231,222],[227,224],[223,225],[224,220],[292,219],[286,210],[275,214],[268,218],[264,216],[262,216],[260,215],[267,205]],"footY":[432,432,432,419,419,419,419,419,419,419,419,419],"airborne":[3,4,5,6,7,8,9,10,11]},"willow-swing":{"grip":[[263,206],[260,212],[255,215],[252,217],[250,217],[257,218],[257,218],[256,213],[258,203],[256,199],[255,198],[256,199]],"footY":[419,419,419,419,419,419,419,419,419,419,419,419],"airborne":[0,1,2,3,4,5,6,7,8,9,10,11]}},"magnetic":{"willow-grab":{"grip":[[228,223],[227,226],[224,228],[230,214],[276,206],[275,216],[266,225],[258,234],[254,238],[250,240],[254,225],[255,207]],"footY":[432,432,432,419,419,419,419,419,419,419,419,419],"airborne":[3,4,5,6,7,8,9,10,11]},"willow-swing":{"grip":[[254,202],[253,221],[246,229],[248,242],[244,229],[249,204],[252,195],[251,195],[245,207],[249,217],[249,208],[254,201]],"footY":[419,419,419,419,419,419,419,419,419,419,419,419],"airborne":[0,1,2,3,4,5,6,7,8,9,10,11]}},"earth":{"willow-grab":{"grip":[[229,224],[222,225],[219,230],[221,218],[285,217],[287,217],[286,228],[284,229],[276,233],[275,229],[273,222],[275,217]],"footY":[432,432,432,419,419,419,419,419,419,419,419,419],"airborne":[3,4,5,6,7,8,9,10,11]},"willow-swing":{"grip":[[275,216],[274,216],[272,215],[270,211],[269,210],[268,217],[264,222],[262,225],[263,224],[261,223],[261,217],[262,215]],"footY":[419,419,419,419,419,419,419,419,419,419,419,419],"airborne":[0,1,2,3,4,5,6,7,8,9,10,11]}}};
+const REINA_SNEEZE_FALLBACK={"normal":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[271,290],[273,288],null,null,null]},"fire":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[281,280],[277,271],null,null,null]},"ice":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[276,276],[279,285],null,null,null]},"storm":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[296,281],[293,260],null,null,null]},"magnetic":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[270,265],[271,256],null,null,null]},"earth":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[258,282],[259,269],null,null,null]}};
+const REINA_TRANSFORM_FALLBACK={fire:{"activate":{"file":"activate.png","frames":24,"cols":6,"tell":[0,11],"active":[12,17],"recover":[18,23],"airborne":[],"motionCheck":true},"revert":{"file":"revert.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"airborne":[],"motionCheck":true}},ice:{"activate":{"file":"activate.png","frames":24,"cols":6,"tell":[0,11],"active":[12,17],"recover":[18,23],"airborne":[],"motionCheck":true},"revert":{"file":"revert.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"airborne":[],"motionCheck":true}},storm:{"activate":{"file":"activate.png","frames":24,"cols":6,"tell":[0,11],"active":[12,17],"recover":[18,23],"airborne":[],"motionCheck":true},"revert":{"file":"revert.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"airborne":[],"motionCheck":true}},magnetic:{"activate":{"file":"activate.png","frames":24,"cols":6,"tell":[0,11],"active":[12,17],"recover":[18,23],"airborne":[],"motionCheck":true},"revert":{"file":"revert.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"airborne":[],"motionCheck":true}},earth:{"activate":{"file":"activate.png","frames":24,"cols":6,"tell":[0,11],"active":[12,17],"recover":[18,23],"airborne":[],"motionCheck":true},"revert":{"file":"revert.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"airborne":[],"motionCheck":true}}};
 function reinaStage1FallbackManifest(form){
  const move=(name,frames,fx)=>({file:name+'.png',frames,cols:6,loop:frames===12,fx:fx?name+'-fx.png':undefined});
  return {cell:[448,448],baseline:432,centerX:224,idleHeight:216,wristLauncher:true,moves:{
@@ -19456,7 +19515,9 @@ function reinaStage1FallbackManifest(form){
   raft:move('raft',12),jump:move('jump',12),combo:move('combo',({normal:30,fire:18,ice:24,storm:36,magnetic:18,earth:30})[form]),
   knockdown:move('knockdown',12),...Object.fromEntries(['getup','hurt-leg','hurt-torso','stagger'].map(k=>[k,move(k,6)])),
   'willow-grab':{...move('willow-grab',12,false),...REINA_WILLOW_FALLBACK[form]['willow-grab']},'willow-swing':{...move('willow-swing',12,false),...REINA_WILLOW_FALLBACK[form]['willow-swing']},
-  ...Object.fromEntries((form==='normal'?['slash','drop','dodge','shot','power']:['jump']).map(name=>[name,move(name,12,false)]))
+  ...Object.fromEntries((form==='normal'?['slash','drop','dodge','shot','power']:['jump']).map(name=>[name,move(name,12,false)])),
+  ...(REINA_SNEEZE_FALLBACK[form]?{sneeze:REINA_SNEEZE_FALLBACK[form]}:{}),
+  ...(REINA_TRANSFORM_FALLBACK[form]??{}),
  }};
 }
 // The smallest box (in cell coordinates) holding every drawn pixel of every frame of a move.
@@ -19491,7 +19552,7 @@ async function loadReinaStage1(){
    const [cellWidth,cellHeight]=manifest.cell;
    const scale=REINA_STANDING_HEIGHT/manifest.idleHeight;
    art[form].stage23Moves=manifest.moves;
-   await Promise.all(Object.entries(manifest.moves).filter(([move,def])=>reinaSlopeMove(move)&&Number.isFinite(def.slope)&&Number.isFinite(def.slopeAnchor)||['idle','walk','run','rest','willow-grab','willow-swing','raft','combo','jump','knockdown','getup','hurt-leg','hurt-torso','stagger'].includes(move)||
+   await Promise.all(Object.entries(manifest.moves).filter(([move,def])=>reinaSlopeMove(move)&&Number.isFinite(def.slope)&&Number.isFinite(def.slopeAnchor)||['idle','walk','run','rest','sneeze','activate','revert','willow-grab','willow-swing','raft','combo','jump','knockdown','getup','hurt-leg','hurt-torso','stagger'].includes(move)||
     (form==='normal'?['slash','drop','dodge','shot','power'].includes(move):
      ['jump','combo','charge','flying','slash','drop','drop-kip','dodge','dragon','hyper','spin','shot','power'].includes(move))).map(async ([move,def])=>{
     const sheet=await loadImage('assets/reina/'+form+'/'+def.file);
@@ -19512,7 +19573,7 @@ async function loadReinaStage1(){
      const drawScale=form==='normal'&&move==='jump'?scale*217/235:scale;
      const asset={image:cut(sheet,x,y),px,py,scale:drawScale,exact:true,wristLauncher:Boolean(manifest.wristLauncher),renderHeight:manifest.idleHeight,support:[[px,py]]};
      if(reinaSlopeMove(move))asset.slope=def.slope;
-     if(form==='magnetic'&&(/^(idle|walk|run)$/.test(move)||reinaSlopeMove(move)))asset.embeddedSword=true;
+     if(form==='magnetic'&&(/^(idle|walk|run|activate|revert)$/.test(move)||reinaSlopeMove(move)))asset.embeddedSword=true;
      if(fx)asset.effectSource=cut(fx,x,y);
      if(['idle','walk','run','raft'].includes(move)&&!(def.airborne??[]).includes(i)){
       // Actual opaque foot contact. The atlas baseline permits ±4 pixels;
@@ -19524,9 +19585,10 @@ async function loadReinaStage1(){
      }
           if(def.grip?.[i])asset.grip=def.grip[i].map((v,j)=>v-(j?box.y:box.x));
      if(def.footY?.[i]!==undefined)asset.footY=def.footY[i]-box.y;
+     if(def.mouthReview?.[i])asset.sneezeMouth=def.mouthReview[i].map((v,j)=>v-(j?box.y:box.x));
      const stage=['idle','walk','run','rest'].includes(move)||reinaSlopeMove(move)?'stage1_':'stage23_';
      const key=stage+move+'_'+i;art[form][key]=asset;
-     if(move==='rest')art[form]['rest'+i]=asset;
+     if(['rest','sneeze','activate','revert'].includes(move))art[form][move+i]=asset;
     }
     // The cropped canvases own their pixels. Release the large decoded atlases.
     for(const file of [def.file,def.fx])if(file)imageCache.delete('assets/reina/'+form+'/'+file);
