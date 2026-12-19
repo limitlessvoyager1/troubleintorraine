@@ -7434,10 +7434,18 @@ test('The Factory evacuation starts after the boss, stays timed and clears only 
  exit();assert.equal(r.area,7);
  g.p.x=1120+430;g.d.hp=0;g.tick();
  const deadline=r.deadline;assert.equal(deadline,g.frame+1080);
- for(const next of [8,9,10]){
+ // The evacuation timer ends at the outdoor yard; the boss must escape before Landing.
+ for(const next of [8,9,15]){
   exit();assert.equal(r.area,next);assert.equal(r.done,false);
-  assert.equal(r.deadline,next===10?null:deadline);
+  assert.equal(r.deadline,next===15?null:deadline);
  }
+ exit();assert.equal(r.area,15);assert.equal(r.done,false);
+ assert.ok(g.d.jack);
+ g.d.jack.introUntil=g.frame;g.p.x=g.d.x+80;
+ g.applyDamage(g.d,900,0,-1,'Rear strike',0,'normal');
+ exit();assert.equal(r.area,15);
+ g.p.x=1120+600;ticks(g,211);assert.equal(r.area,15);assert.equal(g.encounterLocked(),false);
+ exit();assert.equal(r.area,10);assert.equal(r.done,false);
  exit();assert.equal(r.done,true);
 });
 test('Reactor breach restores the escape checkpoint and gives a fresh countdown',()=>{

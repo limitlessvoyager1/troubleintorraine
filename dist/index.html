@@ -159,6 +159,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="frostspire.js"></script>
 <script src="factory-floor.js"></script>
 <script src="factory-assassin.js"></script>
+<script src="jack-taylor.js"></script>
 <script src="sunny-glade.js"></script>
 <script src="hero-launchers.js"></script>
 <script src="flame-bird.js"></script>
@@ -1551,8 +1552,8 @@ const isJirai=m=>m?.form==='magnetic'&&(m.id==='dragon'||m.id==='jiraiThrow');
 const HANPATSU={startup:2,active:20,activeEnd:22,perfect:6,repel:3,palmAt:10,palmEnd:14,cooldown:20,whiff:14};
 const isHanpatsu=m=>m?.form==='magnetic'&&m.id==='dodge';
 const hanpatsuActive=(m,frame)=>isHanpatsu(m)&&!m.hanpatsu&&frame-m.start>=HANPATSU.startup&&frame-m.start<HANPATSU.activeEnd;
-const enemyHeight=actor=>actor.eliminator?(actor.eliminator.final?240:216):actor.altairis?ALTAIRIS.height:actor.mine?actor.mine.cfg.height:actor.golem?290:actor.optiEye?OPTI_EYE_HEIGHT:actor.assassin?198:actor.oreman?OREMAN.height:actor.caldera?CALDERA_BRUTE.height:actor.windcutter?WINDCUTTER.height:actor.kestrel?KESTREL.height:actor.frostWolverine?FROST_WOLVERINE.height:actor.frostBear?FROST_BEAR.height:actor.ram?MOUNTAIN_RAM.height:actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
-const enemyRadius=actor=>actor.eliminator?(actor.eliminator.final?47:38):actor.altairis?ALTAIRIS.radius:actor.mine?actor.mine.cfg.radius:actor.golem?106:actor.optiEye?OPTI_EYE.radius:actor.assassin?68:actor.oreman?OREMAN.radius:actor.caldera?CALDERA_BRUTE.radius:actor.windcutter?WINDCUTTER.radius:actor.kestrel?KESTREL.radius:actor.frostWolverine?FROST_WOLVERINE.radius:actor.frostBear?FROST_BEAR.radius:actor.ram?MOUNTAIN_RAM.radius:actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?snakeSpec(actor).radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?actor.guardAI.config.radius:actor.kind==='dwarf'?26:38;
+const enemyHeight=actor=>actor.jack?JACK_TAYLOR.height:actor.jackDrone?88:actor.eliminator?(actor.eliminator.final?240:216):actor.altairis?ALTAIRIS.height:actor.mine?actor.mine.cfg.height:actor.golem?290:actor.optiEye?OPTI_EYE_HEIGHT:actor.assassin?198:actor.oreman?OREMAN.height:actor.caldera?CALDERA_BRUTE.height:actor.windcutter?WINDCUTTER.height:actor.kestrel?KESTREL.height:actor.frostWolverine?FROST_WOLVERINE.height:actor.frostBear?FROST_BEAR.height:actor.ram?MOUNTAIN_RAM.height:actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
+const enemyRadius=actor=>actor.jack?34:actor.jackDrone?65:actor.eliminator?(actor.eliminator.final?47:38):actor.altairis?ALTAIRIS.radius:actor.mine?actor.mine.cfg.radius:actor.golem?106:actor.optiEye?OPTI_EYE.radius:actor.assassin?68:actor.oreman?OREMAN.radius:actor.caldera?CALDERA_BRUTE.radius:actor.windcutter?WINDCUTTER.radius:actor.kestrel?KESTREL.radius:actor.frostWolverine?FROST_WOLVERINE.radius:actor.frostBear?FROST_BEAR.radius:actor.ram?MOUNTAIN_RAM.radius:actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?snakeSpec(actor).radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?actor.guardAI.config.radius:actor.kind==='dwarf'?26:38;
 const enemyCenter=actor=>actor.y+enemyHeight(actor)*.56;
 const EARTH_NEW_ART={"earthIdle":{"src":"./earth-idle.webp","scale":0.419192,"px":145.82,"py":395,"renderHeight":166,"support":[[145.82,395]]},"earthWalk0":{"src":"./earth-walk0.webp","scale":0.439153,"px":170.0,"py":377,"renderHeight":166,"support":[[170.0,377]]},"earthWalk1":{"src":"./earth-walk1.webp","scale":0.439153,"px":131.0,"py":377,"renderHeight":166,"support":[[131.0,377]]},"earthWalk2":{"src":"./earth-walk2.webp","scale":0.441489,"px":168.48,"py":375,"renderHeight":166,"support":[[168.48,375]]},"earthRun0":{"src":"./earth-run0.webp","scale":0.439776,"px":182.32,"py":356,"renderHeight":158,"support":[[182.32,356]]},"earthRun1":{"src":"./earth-run1.webp","scale":0.475884,"px":174.9,"py":310,"renderHeight":158,"support":[[174.9,310]]},"earthRun2":{"src":"./earth-run2.webp","scale":0.429348,"px":198.45,"py":367,"renderHeight":158,"support":[[198.45,367]]},"earthJump":{"src":"./earth-jump.webp","scale":0.435606,"px":176.0,"py":263},"earthDraw":{"src":"./earth-draw.webp","scale":0.492114,"px":199.92,"py":316},"earthCut":{"src":"./earth-cut.webp","scale":0.492212,"px":146.19,"py":320},"earthShoulder":{"src":"./earth-shoulder.webp","scale":0.478142,"px":136.3,"py":365},"earthDown":{"src":"./earth-down.webp","scale":0.487421,"px":149.85,"py":317},"earthDrag":{"src":"./earth-drag.webp","scale":0.503425,"px":215.8,"py":291},"earthRaise":{"src":"./earth-raise.webp","scale":0.459799,"px":158.4,"py":397},"earthSpin":{"src":"./earth-spin.webp","scale":0.464387,"px":140.35,"py":350},"earthOverhead":{"src":"./earth-overhead.webp","scale":0.472585,"px":178.08,"py":382},"earthThrust":{"src":"./earth-thrust.webp","scale":0.498339,"px":166.25,"py":300},"earthCleave":{"src":"./earth-cleave.webp","scale":0.459075,"px":161.0,"py":280},"earthSideKick":{"src":"./earth-sidekick.webp","scale":0.442379,"px":198.0,"py":268},"earthStomp":{"src":"./earth-stomp.webp","scale":0.425474,"px":168.81,"py":368},"earthBrace":{"src":"./earth-brace.webp","scale":0.47619,"px":169.52,"py":335},"earthLauncher":{"src":"./earth-launcher.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthRecoil":{"src":"./earth-recoil.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthMeteor":{"src":"./earth-meteor.webp","scale":0.389034,"px":248.39,"py":382}};
 Object.assign(ASSETS.earth,EARTH_NEW_ART);
@@ -2782,10 +2783,10 @@ class Glade{
  encounterEnemies(){
   if(this.underwaterTest?.isAqualis||this.cityLand)return [];
   return [this.t,this.d,...this.extraMoths,...this.extraGuards,...this.extraBeetles,...this.extraJackets,...(this.extraFrostWolverines??[]),...(this.extraFrostBears??[])]
-   .filter(actor=>this.ruins?!actor.ruinsHidden:this.hasEnemy(actor.kind)&&!(this.factionsHeld()&&(actor===this.t||actor===this.d))).concat(this.ruins?.spirits??[],this.ruins?.guardians.filter(e=>!e.guardian.decoy)??[],this.ruins?.snakes??[],this.ruins?.colossi??[],this.ruins?.plants??[],this.ruins?.terrorEnemies??[],this.ruins?.optiEyes??[],this.ruins?.mineEnemies??[],this.eliminator?.actor?[this.eliminator.actor]:[]);
+   .filter(actor=>this.ruins?!actor.ruinsHidden:this.hasEnemy(actor.kind)&&!(this.factionsHeld()&&(actor===this.t||actor===this.d))).concat(this.ruins?.spirits??[],this.ruins?.guardians.filter(e=>!e.guardian.decoy)??[],this.ruins?.snakes??[],this.ruins?.colossi??[],this.ruins?.plants??[],this.ruins?.terrorEnemies??[],this.ruins?.optiEyes??[],this.ruins?.mineEnemies??[],jackEncounter(this)&&!this.d.jack.escaped?[this.d.jack.drone]:[],this.eliminator?.actor?[this.eliminator.actor]:[]);
  }
  enemies(){return this.encounterEnemies().filter(actor=>actor.moth?.phase!=='hidden'&&!snakeHidden(actor)&&!colossusHidden(actor));}
- encounterLocked(){return this.encounterEnemies().some(actor=>actor.hp>0);}
+ encounterLocked(){const jack=jackEncounter(this);return jack?!jack.jack.escaped:this.encounterEnemies().some(actor=>actor.hp>0);}
  // Ringo Oni is rooted and solid: Reina stops at its trunk instead of
  // walking into the sprite. Jumps over it and teleports through it still work.
  // Ground bodies in the Streamside Clearing keep their own footprint: Volt
@@ -2864,6 +2865,7 @@ class Glade{
  activate(type){
   if(this.underwaterTest?.wet)return;
   if(type!=='normal'&&this.p?.eliminatorCancelled>this.frame)return;
+  if(['storm','magnetic'].includes(type)&&this.p?.jackCancelledUntil>this.frame)return;
   const previous=this.gem?.type,previousActive=this.gem&&this.currentGem()!=='normal';
   if(this.ruins?.mines&&this.p.mineWeb&&(type==='fire'||type==='ice'))silkBreak(this,type);
   if(type==='ice')stopReinaBleed(this,'ice');
@@ -3041,6 +3043,7 @@ class Glade{
  actionInput(kind,pressed,source='keyboard'){
   if(ramPinInput(this,kind,pressed))return;
   if(eliminatorInput(this,kind,pressed))return;
+  if(jackInput(this,kind,pressed))return;
   if(this.underwaterTest){this.underwaterTest.action(kind,pressed);return;}
   if(altairisInput(this,kind,pressed))return;
   if(pressed&&this.p.transform)this.p.transform=null;
@@ -3695,6 +3698,7 @@ class Glade{
   this.fireFX('fireSweep',x+move.dir*shift,this.p.y+height,{move:move.id,dir:move.dir,part,life:42});
  }
  applyIceFreeze(target,duration,source){
+  if(target.jack||target.jackDrone)return false;
   if(target.eliminator)return false;
   if(target.golem)return false;
   if(target.guardian||target.optiEye&&(target.optiEye.move?.id==='repair'||optiEyeIncoming(this,target,'ice',0).blocked)||target.assassin&&assassinMode(this,target)==='elemental')return;
@@ -3740,6 +3744,7 @@ class Glade{
   }
   if(target===p&&reinaTransforming(this))return false;
   if(typeof which==='object')which=this.enemyKey(target);
+  if(target.jack||target.jackDrone)return jackDamage(this,target,raw,force,dir,move,launch,element,source);
   if(target.eliminator)return eliminatorDamage(this,target,raw,force,dir,move,launch,element,source);
   if(target===p&&this.eliminator?.actor&&source&&source!==this.eliminator.actor&&this.eliminator.actor.hp>0){
    const attacker=source.owner??source;if(this.enemies().includes(attacker)){if(p.eliminatorSweep||this.eliminator.otherHits.get(attacker)>this.frame)return false;this.eliminator.otherHits.set(attacker,this.frame+120);}
@@ -4154,8 +4159,11 @@ class Glade{
   if(!w.damage||m.contacts.has(index)||m.form==='ice'&&m.id==='spin'||
    target.snake&&!snakeBoxesOverlap(snakeMeleeHitbox(this.p,m,w),snakeHurtbox(target,this)))return;
   const element=m.form==='magnetic'&&['slash','drop'].includes(m.id)?'normal':m.form;
-  if(this.applyDamage(target,w.damage,w.force,m.dir,m.def.name,0,element,m.id==='combo'&&m.form!=='magnetic'?m.comboIndex:i,m)){
-   m.contacts.add(index);
+  const landed=this.applyDamage(target,w.damage,w.force,m.dir,m.def.name,0,element,m.id==='combo'&&m.form!=='magnetic'?m.comboIndex:i,m);
+  // A blocked swing still made contact; don't count every frame of the same
+  // active window as another shield hit or allow the swing through on overload.
+  if(landed||target.jack||target.jackDrone)m.contacts.add(index);
+  if(landed){
    const hit=hanafubukiStep(m);
    if(hit){
     target.move=null;
@@ -4863,6 +4871,8 @@ class Glade{
   });
   for(const object of this.looseObjects){
    if(object.mineProp||object.manipulated||object.carry||object.otatsuThrown||!(object.y>0||object.vx))continue;
+   // Wreckage dropped on the raised loading dock has no launch velocity.
+   object.vx??=0;object.vy??=0;object.spin??=0;object.angle??=0;
    const end=object.x+object.vx*DT,room=Math.floor(object.x/W);
    const left=room*W+18,right=room*W+W-18;
    object.x=clamp(end,left,right);
@@ -6302,8 +6312,9 @@ class Glade{
    const a=stormAffinity(e),windResist=resists(e,'wind')||resists(e,'storm');
    const windWeak=!windResist&&e.weaknesses?.includes('wind')&&!charged,locked=e.tenraiShock?.until>this.frame;
    const multiplier=e.windcutter?1:e.elementRules?enemyElementMultiplier(e,charged?'lightning':'wind'):charged?a.mult:windResist?.7:windWeak?1.4:1;
-   this.applyDamage(e,q.damage*dryStormScale(this,e,multiplier),charged&&!locked&&!boss?115:0,dir,q.name,0,'storm',0,{stormArrow:true,charged,style:'stormArrow'});
+   const landed=this.applyDamage(e,q.damage*dryStormScale(this,e,multiplier),charged&&!locked&&!boss?115:0,dir,q.name,0,'storm',0,{stormArrow:true,charged,style:'stormArrow'});
    q.hits.add(e);
+   if(!landed&&(e.jack||e.jackDrone)){q.life=0;break;}
    const canFlinch=!boss&&(charged||weight!=='heavy');
    if(canFlinch&&e.hp>0&&e.frozenUntil<=this.frame){
     e.move=null;e.stagger=Math.max(e.stagger,this.frame+(charged?11:windWeak?7:4));
@@ -6369,8 +6380,9 @@ class Glade{
   }).sort((a,b)=>a.at-b.at):[];
   for(const {e,at} of targets){
    const iceArmor=ryuhyoBoss(e)||ryuhyoWeight(e)==='heavy';
-   this.applyDamage(e,q.damage,q.charged?112:0,q.dir,q.name,0,'ice',0,q);
+   const landed=this.applyDamage(e,q.damage,q.charged?112:0,q.dir,q.name,0,'ice',0,q);
    q.hits.add(e);
+   if(!landed&&(e.jack||e.jackDrone)){q.life=0;break;}
    if(q.charged||!iceArmor){
     const pause=q.charged?12:5;
     if(e.frozenUntil<=this.frame){
@@ -8039,8 +8051,10 @@ class Glade{
   q.x+=dx*at;q.y+=dy*at;
   if(victim){
    const boss=ryuhyoBoss(victim),knock=powered&&!boss;
-   this.applyDamage(victim,q.damage,boss?0:powered?535:62,q.dir,q.name,knock?175:0,'earth',0,{earthMove:true,earthKnock:knock});
-   if(powered)victim.earthDefenseUntil=this.frame+300;
+   const landed=this.applyDamage(victim,q.damage,boss?0:powered?535:62,q.dir,q.name,knock?175:0,'earth',0,{earthMove:true,earthKnock:knock,earthArrow:true});
+   // The blocked launcher bolt fizzles against Jack or the drone; no
+   // secondary debuff can leak through an otherwise immune target.
+   if(powered&&(landed||!(victim.jack||victim.jackDrone)))victim.earthDefenseUntil=this.frame+300;
    this.hitstopFrames=Math.max(this.hitstopFrames,powered?5:2);
   }
   if(victim||blocked){
@@ -9069,6 +9083,7 @@ class Glade{
   const [low,high]=this.clockworkBounds(),end=clamp(t.x+speed*DT,low,high);
   if(this.earthBarrier(t.x,end,t.y+34))return;
   t.speed=(end-t.x)*HZ;t.distance+=Math.abs(end-t.x);t.x=end;
+  jackGuardSupport(t);
  }
  updateClockworkAction(t,move){
   const p=this.p,ai=t.guardAI,id=move.id,cfg=ai.config[id],age=this.frame-move.start;
@@ -9078,9 +9093,10 @@ class Glade{
   if(id==='hop'){
    if(age===cfg.tell)this.sound?.('guardSteam');
    if(age>=cfg.tell&&age<cfg.tell+cfg.active){
+    if(t.jackReinforcement)move.jackHopFloor??=t.floorY??0;
     this.moveClockwork(t,-requested*cfg.travel*HZ/cfg.active);
     const u=(age-cfg.tell+1)/cfg.active;
-    t.y=(t.floorY??0)+cfg.height*Math.sin(Math.PI*u);t.vy=0;
+    t.y=(move.jackHopFloor??t.floorY??0)+cfg.height*Math.sin(Math.PI*u);t.vy=0;
    }
    return;
   }
@@ -9121,7 +9137,7 @@ class Glade{
   const saw=q.style==='clockworkSaw',cfg=saw?c.saw:c.laser;
   if(q.embedded){
    if(frame>=q.embedded){
-    this.looseObjects.push({kind:'metal',metal:true,x:q.x,y:t.floorY??0});
+    this.looseObjects.push({kind:'metal',metal:true,x:q.x,y:t.jackReinforcement?Math.max(0,q.y-16):t.floorY??0});
     q.life=0;
    }
    return;
@@ -9133,6 +9149,7 @@ class Glade{
   const iceEdge=ice===null?next:old+(next-old)*ice;
   q.x=pillar&&(pillar.x-iceEdge)*q.dir<0?pillar.x:iceEdge;q.life--;
   if(!saw)q.y+=clamp(q.aim-q.y,-13,13);
+  else jackGuardSawDrop(q);
   const p=this.p,shield=hanpatsuActive(p.move,frame);
   const tail=saw?old:q.origin+q.dir*Math.max(0,Math.abs(old-q.origin)-q.length);
   const crossed=Math.min(tail,q.x)<=p.x+(shield?66:30)&&Math.max(tail,q.x)>=p.x-(shield?66:30);
@@ -9458,6 +9475,8 @@ class Glade{
   this.lastMove.d=d.move;this.log('Dwarf · '+d.move.def.name);return true;
  }
  updateDwarf(d=this.d){
+  if(d.jack){if(jackEncounter(this)===d)updateJackTaylor(this,d);return;}
+  if(d.jackReinforcement)jackGuardSupport(d);
   if(d.altairis){updateAltairis(this,d);return;}
   const p=this.p;
   if(this.ruins?.frost){
@@ -9666,6 +9685,7 @@ class Glade{
     a.coverFloor=surface;a.floorY=surface?.top??0;
    }
   }
+  if(a.jackReinforcement)jackGuardSupport(a,nextY);
   const floor=a.floorY??0;
   if(a.y>floor||a.vy||a.y!==floor){
    a.y=nextY;a.vy-=gravity*DT;
@@ -9865,9 +9885,13 @@ class Glade{
    const target=!q.skipTarget&&this.room===1&&this.enemies().filter(t=>t.hp>0&&high>=t.y+10&&low<=t.y+enemyHeight(t)&&
     left<=t.x+enemyRadius(t)&&right>=t.x-enemyRadius(t)&&
     (!q.lowAim||segmentBoxEntry(old,oldY,step,q.y-oldY,t.x-enemyRadius(t),t.x+enemyRadius(t),t.y+10,t.y+enemyHeight(t))!==null)).sort((a,b)=>(a.x-b.x)*q.dir)[0];
-   if(target&&this.applyDamage(target,q.damage,q.force,q.dir,q.name,0,q.form,q.part,q)){
-    q.life=0;
-    if(q.burst)this.icicleBurstContact(q.burst,target,q.dir);
+   if(target){
+    const landed=this.applyDamage(target,q.damage,q.force,q.dir,q.name,0,q.form,q.part,q);
+    // Jack's shield and the drone's element-proof shell absorb the projectile
+    // even on rejected damage. One projectile must never heat the shield
+    // repeatedly while crossing its hurtbox.
+    if(landed||target.jack||target.jackDrone)q.life=0;
+    if(landed&&q.burst)this.icicleBurstContact(q.burst,target,q.dir);
    }
   }
   this.projectiles=this.projectiles.filter(q=>q.life>0&&(q.style==='tornado'||q.kurogane&&q.actor||q.x>=0&&q.x<=WORLD&&q.y>=(this.ruins?-240:0)&&(this.ruins?.altairisRun?q.y<this.p.y+H+300:q.y<H+80)));
@@ -9973,6 +9997,7 @@ ASSETS.kestrel=KESTREL_ART;
 ASSETS.windcutter=WINDCUTTER_ART;
 ASSETS.altairis=ALTAIRIS_ART;
 ASSETS.eliminator=ELIMINATOR_ART;
+ASSETS.jackTaylor=JACK_TAYLOR_ART;ASSETS.jackDrone=JACK_DRONE_ART;
 for(const [form,py] of [['normal',111],['earth',115]]){
  ASSETS[form].ramSupine={src:'./reina-ram-supine-'+form+'.webp',exact:true,
   scale:188/720,px:360,py,support:[[0,py],[720,py]]};
@@ -10440,6 +10465,8 @@ function heroKey(g){
  if(p.stagger>g.frame||p.flash>g.frame&&!m&&hurtMotion(p,g.frame)>0)return reinaHurtPose(g,form);
  if(!m&&doubleJumpTuck(g))return form==='magnetic'?'denjiCurl0':form==='earth'?'earthJump':p.tuck-g.frame>12?'jump1':'jump2';
  if(p.ringoStuck&&!m)return sapStruggleKey(g,form);
+ const missileReturn=jackReturnPose(g);
+ if(missileReturn)return missileReturn;
  if(form==='earth')return earthHeroKey(g);
  if(g.kugutsu)return kugutsuHeroKey(g);
  if(isDenjiArashi(m)){
@@ -12686,6 +12713,7 @@ function paintWingedEnemy(c,g,t,x,y){
  }
 }
 function paintEnemy(c,g,offset,t){
+ if(t.jack||t.jackDrone){jackPaint(c,g,t,offset);return;}
  if(t.eliminator){eliminatorPaint(c,g,t,offset);return;}
  if(t.altairis){paintAltairis(c,g,t,offset);return;}
  if(t.mine){minePaintEnemy(c,g,offset,t);return;}
@@ -18386,7 +18414,7 @@ function paint(c,g,settings={}){
  if(g.ruins?.marsh&&g.options.marshDebug)paintMarshDebug(c,g,offset);
  else if(g.ruins?.test&&g.options.snakeDebug)paintSnakeDebug(c,g,offset);
  c.restore();
- eliminatorPaintEffects(c,g,offset);
+ eliminatorPaintEffects(c,g,offset);jackPaintEffects(c,g,offset);
  if(g.ruins?.jungle){paintJungleHUD(c,g);eliminatorHUD(c,g);return;}
  if(g.ruins?.moonveil){moonPaintHUD(c,g);eliminatorHUD(c,g);return;}
  eliminatorHUD(c,g);
@@ -18939,8 +18967,8 @@ if(inCliffs)for(const [index,room] of CLIFF_ROOMS.entries()){
  option.value=String(index);option.textContent=(index+1)+' · '+room.name;
  cliffCheckpoint.append(option);
 }
-if(factoryCheckpoint?.append)for(const [index,area] of FACTORY_AREA.entries()){
- const option=document.createElement('option');
+if(factoryCheckpoint?.append)for(const index of [...FACTORY_MAIN_ROUTE,11,12,13,14]){
+ const area=FACTORY_AREA[index],option=document.createElement('option');
  option.value=String(index);option.textContent=(index+1)+' · '+area.name;
  factoryCheckpoint.append(option);
 }
@@ -19099,6 +19127,20 @@ function updateKugutsuHum(){
  const phase=g.kugutsu?.remote.phase,moving=Boolean(g.p.orbs||isJirai(g.p.move)||hanpatsuActive(g.p.move,g.frame)||g.kusabi||isMagJump(g.p.move)&&g.p.move.id==='drop'||phase&&phase!=='drift');
  kugutsuHum.gain.gain.setTargetAtTime(audible?(moving?.061:.027):0,now,.08);
  kugutsuHum.tone.frequency.setTargetAtTime(moving?77:55,now,.10);
+}
+let jackHealHum=null;
+function updateJackHealHum(){
+ if(sakuraAudio?.state!=='running')return;
+ const active=jackEncounter(g)?.jack.attacks.some(m=>m.id==='heal'&&m.stage==='active'),now=sakuraAudio.currentTime;
+ if(active&&!jackHealHum){
+  const tone=sakuraAudio.createOscillator(),gain=sakuraAudio.createGain();
+  tone.type='sine';tone.frequency.value=164;gain.gain.value=0;
+  tone.connect(gain);gain.connect(sakuraAudio.destination);tone.start();jackHealHum={tone,gain};
+ }
+ if(jackHealHum){
+  jackHealHum.gain.gain.setTargetAtTime(active&&!isPaused()?.038:0,now,.10);
+  if(!active){jackHealHum.tone.stop(now+.5);jackHealHum=null;}
+ }
 }
 let raijinHum=null;
 function updateRaijinHum(){
@@ -19753,7 +19795,7 @@ async function loadSprites(){
  for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku|shidare|hyakka)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all([
   ...critical.map(([form,key])=>loadSprite(form,key)),
-  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadMoonSpiritManifests(),loadMineManifests(),loadMountainRamManifest(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),loadEliminatorManifests(),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
+  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadMoonSpiritManifests(),loadMineManifests(),loadMountainRamManifest(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),loadEliminatorManifests(),loadJackManifests(),...Object.keys(JACK_TAYLOR_ART).map(k=>loadSprite('jackTaylor',k)),...Object.keys(JACK_DRONE_ART).map(k=>loadSprite('jackDrone',k)),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
  ]);
  if(prefs.start==='moonveil'||prefs.start==='mines'||prefs.start==='altairis'||prefs.start==='aqualis')await loadReinaStage1();else void loadReinaStage1();
  if(prefs.start==='aqualis')await Promise.all([loadUnderwaterArt(),loadAqualisArt()]);
@@ -19789,7 +19831,7 @@ function loop(time){
  updateIceMistAudio();
  updateTatsumakiAudio();
  updateRaijinHum();
- updateKugutsuHum();
+ updateKugutsuHum();updateJackHealHum();
  paint(ctx,g);
  if(!panel.hidden&&time-lastUI>80){refresh();lastUI=time;}
  requestAnimationFrame(loop);

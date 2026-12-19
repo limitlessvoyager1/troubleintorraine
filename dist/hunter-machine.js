@@ -29,7 +29,7 @@ function eliminatorGround(g,x){const r=g.ruins;if(!r)return 0;const lx=clamp(x-W
  if(typeof r.solids==='function'){try{const ceiling=(g.p.floorY??0)+40,heights=r.solids(g).filter(a=>lx>=a.left-.01&&lx<=a.right+.01).map(a=>r.ledgeTop?.(a,lx)??a.top).filter(y=>Number.isFinite(y)&&y<=ceiling);return heights.length?Math.max(...heights):-340;}catch{return -340;}}
  return 0;}
 function eliminatorSafe(g,ignoreTime=false){const h=g.eliminator,r=g.ruins,p=g.p;
- if(!h||h.destroyed||!h.unlocked||g.underwaterTest||g.room!==1||p.hp<=0||p.hp<25||r?.respawn||r?.protected>g.frame||r?.sanctuary||r?.areaInfo?.boss||r?.altairisRun||r?.mud||r?.passage||r?.hang||r?.cast||r?.possession||r?.shadeHold||r?.raft||r?.crocHold||r?.snakeHold||r?.plantHold||r?.bearHold||r?.chase)return false;
+ if(!h||h.destroyed||!h.unlocked||g.underwaterTest||g.room!==1||p.hp<=0||p.hp<25||r?.respawn||r?.protected>g.frame||r?.sanctuary||r?.areaInfo?.boss||r?.areaInfo?.jackBoss||r?.altairisRun||r?.mud||r?.passage||r?.hang||r?.cast||r?.possession||r?.shadeHold||r?.raft||r?.crocHold||r?.snakeHold||r?.plantHold||r?.bearHold||r?.chase)return false;
  if(!ignoreTime&&g.frame-h.respawnAt<1800)return false;
  if(Math.abs(p.y-(p.floorY??0))>12||p.down>g.frame)return false;
  // Require a continuous stretch of traversable ground, not a ledge over a drop.

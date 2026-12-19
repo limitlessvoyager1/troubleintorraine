@@ -24,6 +24,7 @@ class FactoryRun extends RuinsRun {
  get areas(){return FACTORY_AREA;}
  enter(g,index,entryX=126){
   super.enter(g,index,entryX);
+  if(!this.areaInfo.jackBoss)g.p.jackCancelledUntil=0;
   this.optiEyes=[];this.link=null;this.bot=null;this.car=null;this.coolUntil=0;
   if(this.areaInfo.plate==='repair'){
    this.bot={x:365,face:1,distance:0};
@@ -43,6 +44,7 @@ class FactoryRun extends RuinsRun {
    g.extraGuards=[heavy];
    this.optiEyes=[makeOptiEye(g,ruinsWorld(742),118)];
   }else if(boss)g.d=makeFactoryAssassin(g,ruinsWorld(826));
+  else if(this.areaInfo.jackBoss){g.d=makeJackTaylor(g,ruinsWorld(826));g.p.jackCancelledUntil=0;}
   this.lift=lift?{...factoryDeck(lift.left,lift.right),terminal:lift.terminal,height:lift.top,powerAt:null}:null;
   this.started=g.frame;
   this.deadline=this.areaInfo.escape?g.frame+FACTORY_ESCAPE:null;
@@ -58,6 +60,7 @@ class FactoryRun extends RuinsRun {
   g.sound?.('guardJam');
  }
  magneticInput(g,key){
+  if(jackMagneticInput(g,key))return true;
   const p=g.p,f=g.frame,x=ruinsLocal(p.x);
   if(this.link){
    if(key==='unique')this.stopLink(g,'Control released');
@@ -542,13 +545,17 @@ function paintFactory(c,g){
  const background=art.factory?.[area.plate]?.image;
  c.fillStyle='#252a31';c.fillRect(0,0,W,H);
  if(background){
-  const deck={plate:.59,sorting:.82,freight:.81,maintenance:.81,approach:.82,foundry:.765,press:.767,core:.79,turbine:.705,hangar:.742,landing:.715,coolant:.75,vault:.75,repair:.81,shaft:.74}[area.plate];
+  const deck={plate:.59,sorting:.82,freight:.81,maintenance:.81,approach:.82,foundry:.765,press:.767,core:.79,turbine:.705,hangar:.742,landing:.715,coolant:.75,vault:.75,repair:.81,shaft:.74,yard:.741}[area.plate];
   const seam=Math.round(deck*background.height);
   c.drawImage(background,0,0,background.width,seam,0,0,W,FLOOR);
   c.drawImage(background,0,seam,background.width,background.height-seam,0,FLOOR,W,H-FLOOR);
  }
  paintProduction(c,g,area,frame);
  paintMagneticFactory(c,g,r);
+ if(area.jackBoss){
+  for(const x of [863,1014])machineMetal(c,x,FLOOR-90,13,90);
+  stroke(c,870,FLOOR-12,1018,FLOOR-73,'#53606a',7);
+ }
  for(const deck of area.stone)if(deck.kind==='factoryDeck')paintFactoryDeck(c,deck,frame);
  if(r.lift)paintFactoryLift(c,g,r.lift);
  if(area.saw)paintFactorySaw(c,factorySaw(area,frame),frame);
@@ -572,6 +579,7 @@ function paintFactory(c,g){
  }
 }
 function paintFactoryHUD(c,g){
+ if(jackEncounter(g)){jackHUD(c,g);return;}
  const p=g.p,e=g.d,guards=g.ruins.areaInfo.guards||g.ruins.bot;
  const mode=e.assassin?assassinMode(g,e):'neutral',color=ASSASSIN_COLOR[mode],station=factoryStation(g);
  round(c,22,18,240,65,8,'#141b22ec');
@@ -579,7 +587,7 @@ function paintFactoryHUD(c,g){
  text(c,GEM[g.currentGem()].name??g.currentGem(),38,66,12,GEM[g.currentGem()].color,'left',true);
  round(c,345,18,430,63,8,'#141b22ec');
  text(c,g.ruins.done?'Factory cleared':g.ruins.areaInfo.name,W/2,55,22,'#fff4e8','center',true);
- text(c,g.ruins.bot||g.ruins.car?'FACTORY   ·   MAGNETIC WORKS':[11,12].includes(g.ruins.area)?'FACTORY   ·   LOWER ROUTE':'FACTORY  '+(g.ruins.area+1)+' / 11',W/2,31,10,'#d7c095','center',true);
+ text(c,g.ruins.bot||g.ruins.car?'FACTORY   ·   MAGNETIC WORKS':[11,12].includes(g.ruins.area)?'FACTORY   ·   LOWER ROUTE':'FACTORY  '+factoryRouteStep(g.ruins.area)+' / '+FACTORY_MAIN_ROUTE.length,W/2,31,10,'#d7c095','center',true);
  if(guards){
   const targets=[e,...g.extraGuards,...g.ruins.optiEyes];
   round(c,793,18,305,65+27*g.ruins.optiEyes.length,8,'#141b22ec');

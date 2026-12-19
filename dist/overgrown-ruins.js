@@ -347,6 +347,7 @@ class RuinsRun {
   }
   p.x=colossusLimitReina(g,from,snakeLimitReina(g,from,p.x,p.y),p.y);
   p.x=marshPlantLimitReina(g,from,p.x,p.y);
+  if(jackEncounter(g))p.x=jackLimitReina(g,from,p.x);
   const x=ruinsLocal(p.x);
   if(!this.hang)this.catchLedge(g);
   if(area.fire&&p.y<=area.fire[2]+2&&x>area.fire[0]&&x<area.fire[1]){

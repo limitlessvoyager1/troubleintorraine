@@ -22,13 +22,18 @@ const FACTORY_AREA=[
  ],lift:{left:710,right:903,top:163,terminal:670},station:[178,'storm'],poweredExit:true,lower:12},
  {name:'Reactor Bay',plate:'core',boss:true,exit:0,stone:[factoryGround()]},
  {name:'Turbine Gallery',plate:'turbine',escape:true,exit:0,vents:[[324,47],[793,148]],stone:[factoryGround(),factoryBelt(-112,1232,0,92,'components','')],hint:'Clear the vents and follow the emergency lights.'},
- {name:'Dispatch Hangar',plate:'hangar',escape:true,exit:0,stone:[factoryGround()],wires:[[347,430],[724,812]],hint:'Jump the live cables and reach the daylight.'},
+ {name:'Dispatch Hangar',plate:'hangar',escape:true,next:15,exit:0,stone:[factoryGround()],wires:[[347,430],[724,812]],hint:'Jump the live cables and reach the daylight.'},
  {name:'Skyrail Landing',plate:'landing',final:true,exit:0,stone:[factoryGround()],hint:'Evacuation successful. Cross the landing to leave the Factory.'},
  {name:'Coolant Gallery',plate:'coolant',exit:0,next:4,stone:[factoryGround()],vents:[[322,55],[762,119]],hint:'Jump the pressure vents to reach Brassfall Foundry.'},
  {name:'Transformer Vault',plate:'vault',exit:0,next:7,stone:[factoryGround(),factoryDeck(280,467,93),factoryDeck(657,862,116)],wires:[[308,439],[681,830]],hint:'Clear the live rails to enter Reactor Bay.'},
  {name:'Sentinel Repair Bay',plate:'repair',exit:0,station:[128,'magnetic'],stone:[factoryGround()]},
- {name:'Induction Shaft',plate:'shaft',exit:0,next:4,station:[118,'magnetic'],stone:[ruinsStone(0,280),ruinsStone(840,1120)]}
+ {name:'Induction Shaft',plate:'shaft',exit:0,next:4,station:[118,'magnetic'],stone:[ruinsStone(0,280),ruinsStone(840,1120)]},
+ // Appended to preserve the saved indices of all established rooms. Dispatch routes here before Landing.
+ {name:'Rear Loading Yard',plate:'yard',jackBoss:true,next:10,exit:0,stone:[factoryGround(),factoryDeck(850,1030,90)],hint:'Defeat Jack Taylor to reach Skyrail Landing.'}
 ];
+// Keep stable checkpoint IDs, but number the story route in traversal order.
+const FACTORY_MAIN_ROUTE=[0,1,2,3,4,5,6,7,8,9,15,10];
+const factoryRouteStep=index=>FACTORY_MAIN_ROUTE.indexOf(index)+1;
 const FACTORY_ART={
  ...Object.fromEntries(FACTORY_AREA.filter(area=>area.plate!=='plate').map(({plate})=>
   [plate,{src:'assets/factory-'+plate+'.webp'}])),
@@ -366,6 +371,9 @@ function factoryBeacon(c,x,y,f,red){
 }
 function paintProduction(c,g,a,f){
  const r=g.ruins,k=a.plate,alarm=r.alarmAt!==null;
+ if(k==='yard'){
+  factoryPlume(c,340,91,f,.24,40);factoryPlume(c,613,64,f+71,.21,42);return;
+ }
  if(k==='plate'){
   assemblyLine(c,f);
   for(const x of [102,1017]){

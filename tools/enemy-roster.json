@@ -1,6 +1,8 @@
 {
   "_about": "Every enemy in the game, with the art it uses today. tools/audit-enemy-art.py checks each one against ART-PIPELINE.md. Add new enemies here when they are created. Enemies marked \"faction\": true belong to the Factions category: groups with their own story role, kept for later and not tied to one level yet. In the game, faction enemies are held out of their old levels; ?factions=1 brings them back for testing.",
   "enemies": [
+    {"id": "jack-taylor", "name": "Jack Taylor", "where": "Factory — Rear Loading Yard (final boss)", "code": "dist/jack-taylor.js", "brief": "art-briefs/jack-taylor.md", "manifest": "dist/assets/jack-taylor/manifest.json", "paired": []},
+    {"id": "jack-drone", "name": "Jack Taylor’s drone", "where": "Factory — Rear Loading Yard", "code": "dist/jack-taylor.js", "manifest": "dist/assets/jack-drone/manifest.json", "paired": []},
     {"id": "axe-dwarf", "name": "Axe Dwarf", "where": "Factions (to be placed later); taken out of Sunny Glade", "code": "dist/index.html (kind 'dwarf')", "legacy": "built-in sprites: ASSETS.dwarf (9 drawings)", "paired": [], "faction": true},
     {"id": "troll", "name": "Troll", "where": "Factions (to be placed later); taken out of Sunny Glade", "code": "dist/index.html (ASSETS.troll)", "legacy": "built-in sprites: ASSETS.troll (16 drawings)", "paired": [], "faction": true},
     {"id": "ringo-oni", "name": "Ringo Oni", "where": "Sunny Glade", "code": "dist/index.html", "legacy": "ringo-idle, ringo-stride, ringo-dazed", "paired": []},
