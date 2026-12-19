@@ -38,7 +38,7 @@
     {"id": "caldera-brute", "name": "Caldera Brute", "where": "Volcano", "code": "dist/caldera-brute.js", "legacy": "caldera-* (6 drawings)", "paired": []},
     {"id": "opti-eye", "name": "Opti-Eye", "where": "Factory", "code": "dist/opti-eye.js", "manifest": "dist/assets/opti-eye/manifest.json", "brief": "art-briefs/opti-eye.md", "paired": []},
     {"id": "a-type-900", "name": "A-Type-900 assassin", "where": "Factory", "code": "dist/factory-assassin.js", "manifest": "dist/assets/a-type-900/manifest.json", "brief": "art-briefs/a-type-900.md", "paired": []},
-    {"id": "ice-golem", "name": "Ice Golem", "where": "Frostspire", "code": "dist/frostspire.js", "legacy": "frost-guard, frost-raise, frost-slam, frost-fallen (+ frost-vortex effect)", "paired": []},
+    {"id": "ice-golem", "name": "Ice Golem", "where": "Frostspire", "code": "dist/frostspire.js", "manifest": "dist/assets/ice-golem/manifest.json", "brief": "art-briefs/ice-golem.md", "paired": []},
     {"id": "frost-wolverine", "name": "Wolverine", "where": "Frostspire", "code": "dist/frost-critters.js", "manifest": "dist/assets/frost-wolverine/manifest.json", "paired": ["latch"], "brief": "art-briefs/frost-critters.md"},
     {"id": "frost-bear", "name": "Polar Bear", "where": "Frostspire", "code": "dist/frost-critters.js", "manifest": "dist/assets/frost-bear/manifest.json", "paired": ["maul"], "brief": "art-briefs/frost-critters.md"},
     {"id": "crimson-piranha", "name": "Crimson Piranha", "where": "Sunny Glade — Sunmirror Lake", "code": "dist/crimson-piranha.js", "paired": [], "brief": "art-briefs/crimson-piranha.md"},

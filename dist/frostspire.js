@@ -62,8 +62,8 @@ class FrostRun extends RuinsRun{
   for(const x of a.rams||[]){const e=makeMountainRam(g,ruinsWorld(x));e.floorY=e.y=this.h(x);roomEnemies.push(e);}
   for(const x of a.wolverines||[]){const e=makeFrostWolverine(g,ruinsWorld(x),(a.burrowed||[]).includes(x));e.floorY=e.y=this.h(x);roomEnemies.push(e);}
   if(a.bear){const e=makeFrostBear(g,ruinsWorld(a.bear));e.floorY=e.y=this.h(a.bear);roomEnemies.push(e);}
-  if(a.boss)roomEnemies.push({...freshActor(ruinsWorld(841),520,-1),kind:'dwarf',hasAxe:false,metalArmor:false,
-   elementRules:true,weaknesses:['fire'],golem:construct()});
+  if(a.boss){if(typeof Image!=='undefined')loadIceGolemArt();roomEnemies.push({...freshActor(ruinsWorld(841),520,-1),kind:'dwarf',hasAxe:false,metalArmor:false,
+   elementRules:true,weaknesses:['fire'],golem:construct()});}
   if(roomEnemies.length){g.d=roomEnemies.shift();for(const e of roomEnemies){
    if(e.frostWolverine)g.extraFrostWolverines.push(e);
    else if(e.frostBear)g.extraFrostBears.push(e);
@@ -168,12 +168,83 @@ class FrostRun extends RuinsRun{
   }else if(x>1050&&onFloor(p)&&!this.cast){this.cleared.add(this.area);this.enter(g,a.secret?a.to:this.area+1);}
  }
 }
+// Dedicated right-facing sprite sheets; load only for the temple encounter.
+const GOLEM_ATLAS={manifest:null,images:null,ready:false};
+let golemAtlasLoad;
+function loadIceGolemArt(){
+ if(typeof Image==='undefined')return Promise.resolve(GOLEM_ATLAS);
+ if(golemAtlasLoad)return golemAtlasLoad;
+ const base='assets/ice-golem/',load=file=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(Error(file));im.src=base+file;});
+ golemAtlasLoad=(async()=>{
+  try{
+   const res=await fetch(base+'manifest.json');if(!res.ok)throw Error('manifest');
+   const manifest=await res.json(),images=await Promise.all(Object.entries(manifest.moves).flatMap(([k,m])=>[[k,m.file],...(m.fx?[[k+'-fx',m.fx]]:[]) ]).map(async ([k,file])=>[k,await load(file)]));
+   Object.assign(GOLEM_ATLAS,{manifest,images:Object.fromEntries(images),ready:true});
+  }catch(err){console.warn('Ice Golem atlas unavailable; using legacy art',err.message);golemAtlasLoad=null;}
+  return GOLEM_ATLAS;
+ })();return golemAtlasLoad;
+}
+const GOLEM_RANGES={beam:[[0,6],[7,12],[13,17]],bomb:[[0,6],[7,13],[14,17]],slide:[[0,5],[6,13],[14,17]],crash:[[0,5],[6,17],[18,29]],knee:[[0,4],[5,12],[13,17]],roar:[[0,5],[6,11],[12,17]]};
+const golemSpan=(span,t,d)=>span[0]+clamp(Math.floor(t*(span[1]-span[0]+1)/Math.max(1,d)),0,span[1]-span[0]);
+function golemDrawing(g,e){
+ const b=e.golem,t=b.age,f=g.frame,cel=(name,index)=>({name,index});
+ const seq=(name,age,duration,count=12)=>cel(name,golemSpan([0,count-1],age,duration));
+ const phase=(name,n,age,duration)=>{const v=GOLEM_ATLAS.manifest?.moves[name],span=v?[v.tell,v.active,v.recover][n]:GOLEM_RANGES[name][n];return cel(name,golemSpan(span,age,duration));};
+ if(!e.hp||b.mode==='dead')return seq('defeat',f-(b.deadAt??f),48);
+ if(b.mode==='beam')return t<58?phase('beam',0,t,58):t<84?phase('beam',1,t-58,26):phase('beam',2,t-84,11);
+ if(b.mode==='bomb')return t<33?phase('bomb',0,t,33):t<62?phase('bomb',1,t-33,29):phase('bomb',2,t-62,5);
+ if(b.mode==='slide')return t<33?phase('slide',0,t,33):phase('slide',1,t-33,61);
+ if(b.mode==='crash'){
+  if(t<36)return phase('crash',0,t,36);
+  if(t<SPLASH_IMPACT)return cel('crash',golemSpan([6,16],t-36,SPLASH_IMPACT-36));
+  const age=f-(b.impact??f);
+  if(age<=0)return cel('crash',17);
+  const rise=b.rise??SPLASH_IMPACT+117;
+  if(t>=rise)return phase('crash',2,t-rise,33);
+  if(age<20)return seq('impact',age-1,19);
+  return cel('prone',Math.floor((age-20)/2)%12);
+ }
+ if(b.mode==='knee')return t<20?phase('knee',0,t,20):t<96?phase('knee',1,t-20,76):phase('knee',2,t-96,24);
+ if(b.mode==='roar')return t<17?phase('roar',0,t,17):t<38?phase('roar',1,t-17,21):phase('roar',2,t-38,18);
+ if(f-(b.hurtAt??-Infinity)<12)return seq('hurt',f-b.hurtAt,12,6);
+ if(f-(b.absorbAt??-Infinity)<30)return seq('absorb',f-b.absorbAt,30);
+ if(b.mode==='recover'){
+  if(b.previousMode==='slide'&&t<17)return phase('slide',2,t,17);
+  return seq('recover',b.previousMode==='slide'?t-17:t,b.previousMode==='slide'?13:30);
+ }
+ if(f-(b.walkAt??-Infinity)<2)return cel('walk',Math.floor((b.travel??0)/7)%12);
+ return cel('idle',Math.floor(f/5)%12);
+}
+function paintIceGolemAtlas(c,g,e,x,y){
+ if(!GOLEM_ATLAS.ready)return null;
+ const b=e.golem,d=golemDrawing(g,e),a=GOLEM_ATLAS.manifest,v=a.moves[d.name],im=GOLEM_ATLAS.images[d.name];
+ if(!v||!im)return null;
+ const [w,h]=v.cell??a.cell,s=a.scale,cx=v.centerX??a.centerX,base=v.baseline??a.baseline;
+ const [rx,ry]=v.chest[d.index];
+ c.save();c.translate(x,y);c.scale(e.face,1);
+ c.drawImage(im,(d.index%v.cols)*w,Math.floor(d.index/v.cols)*h,w,h,-cx*s,-base*s,w*s,h*s);
+ if(e.hp&&g.frame<b.rage){
+  for(const [ex,ey] of v.eyes[d.index]){
+   const xx=(ex-cx)*s,yy=(ey-base)*s;templeGlow(c,xx,yy,20,'255,0,0',.9);ellipse(c,xx,yy,5.8,2.8,'#ff2222');ellipse(c,xx,yy,3,1.3,'#ffe0dc');
+  }
+ }
+ if(e.hp&&g.frame<b.flash&&!b.open)templeGlow(c,(rx-cx)*s,(ry-base)*s,83,'255,143,54',.70);
+ if(e.hp&&d.name==='absorb')templeGlow(c,(rx-cx)*s,(ry-base)*s,60,'114,229,255',.25+.4*Math.sin(d.index/11*Math.PI));
+ c.restore();
+ return [x+e.face*(rx-cx)*s,y+(ry-base)*s];
+}
+function paintIceGolemImpactFX(c,g,e){
+ const b=e.golem,age=g.frame-b.impact,v=GOLEM_ATLAS.manifest?.moves.impact,im=GOLEM_ATLAS.images?.['impact-fx'];
+ if(!v||!im||!Number.isFinite(age)||age<0||age>=32)return;
+ const [w,h]=v.fxCell,[px,py]=v.fxPivot,i=golemSpan([0,v.frames-1],age,32),s=GOLEM_ATLAS.manifest.scale;
+ c.drawImage(im,(i%v.cols)*w,Math.floor(i/v.cols)*h,w,h,ruinsLocal(b.impactX??e.x)-px*s,FLOOR-py*s,w*s,h*s);
+}
 const SPLASH_IMPACT=82; // 36 frames to aim, 46 to dive.
 function construct(){
  return {mode:'walk',age:0,still:0,shots:[],rage:0,lock:0,hits:0,rest:{},lift:0,open:false,trail:[],face:-1};
 }
 function stance(b,m){
- b.mode=m;b.age=0;b.open=false;b.lift=0;b.hit=false;
+ b.previousMode=b.mode;b.mode=m;b.age=0;b.open=false;b.lift=0;b.hit=false;
 }
 function strikeConstruct(g,e,raw,el,source){
  if(e.hp<=0)return false;
@@ -184,8 +255,8 @@ function strikeConstruct(g,e,raw,el,source){
  if(b.mode==='knee'&&dmg>0)dmg*=1.6;
  if(!g.options.trollHP)e.hp=clamp(e.hp-dmg,0,e.max);
  b.note=dmg<0?'ICE ABSORBED':core?'CORE  +25%':b.mode==='knee'?'VULNERABLE':el==='fire'?'FIRE WEAKNESS':'';
- b.notice=f+36;b.flash=f+5;
- if(!e.hp){stance(b,'dead');b.shots=[];b.bomb=null;g.sound?.('hyochuShatter');return true}
+ b.notice=f+36;b.flash=f+5;if(dmg<0)b.absorbAt=f;else if(dmg>0)b.hurtAt=f;
+ if(!e.hp){b.deadAt=f;stance(b,'dead');b.shots=[];b.bomb=null;g.sound?.('hyochuShatter');return true}
  if(el==='fire'&&!core&&b.mode!=='knee'&&f>=b.lock)b.pending=true;
  if(core&&dmg>0){
   b.hits=f-b.lastHit<65?b.hits+1:1;b.lastHit=f;
@@ -206,7 +277,7 @@ function tickIceGolem(g,e){
  const b=e.golem,p=g.p,f=g.frame;
  e.y=e.floorY=e.vy=e.recoil=0;
  if(!e.hp||g.options.ai==='idle'||p.hp<=0)return;
- const dx=p.x-e.x,d=Math.abs(dx),dir=Math.sign(dx)||-1,hot=f<b.rage;
+ const fromX=e.x,dx=p.x-e.x,d=Math.abs(dx),dir=Math.sign(dx)||-1,hot=f<b.rage;
  b.still=Math.abs(p.x-b.prev)<1?b.still+1:0;b.prev=p.x;
  function hit(n,name,ice=false,freeze=false){
   if(ice&&g.currentGem()==='ice'){b.note='IMMUNE';b.notice=f+42;return;}
@@ -261,7 +332,7 @@ function tickIceGolem(g,e){
   }
   if(crossed(SPLASH_IMPACT)){
    b.lift=0;g.sound?.('iceBodyCrash');g.sound?.('hyochuShatter');
-   b.impact=f;b.marks??=[];b.marks.push(ruinsLocal(e.x));if(b.marks.length>5)b.marks.shift();
+   b.impact=f;b.impactX=e.x;b.marks??=[];b.marks.push(ruinsLocal(e.x));if(b.marks.length>5)b.marks.shift();
    b.hit=Boolean(Math.abs(p.x-e.x)<174&&p.y<152&&hit(31,'Body crash'));
    b.rise=SPLASH_IMPACT+(b.hit?42:117);
    if(b.hit){
@@ -282,6 +353,7 @@ function tickIceGolem(g,e){
   if(t>=(b.rise??(SPLASH_IMPACT+117))+33)stance(b,'recover');
  }else if(t>({knee:119,roar:55,recover:29})[m])stance(b,'walk');
  e.x=clamp(e.x,W+148,2*W-148);
+ if(m==='walk'&&e.x!==fromX){b.walkAt=f;b.travel=(b.travel??0)+Math.abs(e.x-fromX);}
  b.trail=b.trail.filter(q=>f-q[1]<85);
  const q=b.bomb;
  if(q){
@@ -344,9 +416,11 @@ function paintIceGolem(c,g,e){
  const age=f-b.impact;
  if(age>=0&&age<32){
   c.save();c.globalAlpha=1-age/32;
-  for(let j=0;j<68;j++)ellipse(c,x+Math.sin(j*51)*(95+age*10),FLOOR-age*(4+j%9)+.34*age*age,2+j%5,3,'#dcfaff');
+  for(let j=0;j<68;j++)ellipse(c,ruinsLocal(b.impactX??e.x)+Math.sin(j*51)*(95+age*10),FLOOR-age*(4+j%9)+.34*age*age,2+j%5,3,'#dcfaff');
   c.restore();
  }
+ const anchor=paintIceGolemAtlas(c,g,e,x,y);
+ if(!anchor){
  c.save();c.beginPath();c.rect(0,-300,W,FLOOR+309);c.clip();
  c.translate(x,FLOOR-chestHeight(b));c.scale(-e.face*.69,.69);
  c.rotate(-Math.PI*.5*prone);c.translate(-384,-158);
@@ -389,7 +463,9 @@ function paintIceGolem(c,g,e){
  }
  if(f<b.flash&&!b.open)templeGlow(c,355,160,159,'255,143,54',1);
  c.restore();
- const sx=x+e.face*20,sy=FLOOR-chestHeight(b);
+ }
+ paintIceGolemImpactFX(c,g,e);
+ const [sx,sy]=anchor??[x+e.face*20,FLOOR-chestHeight(b)];
  if(m==='beam'&&t<84){
   c.save();c.translate(sx,sy);c.rotate(-b.angle);
   if(t<58){c.setLineDash([9,11]);stroke(c,0,0,1300,0,'#a5ffffaa',2)}

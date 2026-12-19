@@ -8425,3 +8425,56 @@ test('A-Type-900 draw states follow actual travel, hit, knockdown, recovery, fre
  assert.equal(assassinDrawing(g,e).name,'frozen');
  e.hp=0;e.defeatAt=g.frame;assert.equal(assassinDrawing(g,e).name,'defeat');
 });
+
+test('Ice Golem atlas registers every nominal tell, attack and recovery drawing',()=>{
+ const {golemDrawing,stance}=vm.runInNewContext('({golemDrawing,stance})',context);
+ const g=frostGame(14),e=g.d,b=e.golem;
+ const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/ice-golem/manifest.json'),'utf8'));
+ for(const [name,duration] of [['beam',95],['bomb',67],['knee',120],['roar',56]]){
+  stance(b,name);const seen=new Set();
+  for(let t=0;t<duration;t++){b.age=t;const d=golemDrawing(g,e);assert.equal(d.name,name);seen.add(d.index);}
+  assert.equal(seen.size,manifest.moves[name].frames,name);
+ }
+ stance(b,'slide');const slide=new Set();for(let t=0;t<=94;t++){b.age=t;slide.add(golemDrawing(g,e).index);}
+ stance(b,'recover');for(let t=0;t<17;t++){b.age=t;assert.equal(golemDrawing(g,e).name,'slide');slide.add(golemDrawing(g,e).index);}
+ assert.equal(slide.size,18);
+ for(const [name,m] of Object.entries(manifest.moves)){
+  assert.equal(m.chest.length,m.frames,name);assert.equal(m.eyes.length,m.frames,name);
+  for(const a of m.chest)assert(a.every((v,i)=>v>=0&&v<m.cell[i]),name);
+  for(const pair of m.eyes)for(const a of pair)assert(a.every((v,i)=>v>=0&&v<m.cell[i]),name);
+ }
+});
+test('Ice Golem atlas synchronizes the real splash impact and preserves the longer missed landing',()=>{
+ const {golemDrawing,stance,SPLASH_IMPACT}=vm.runInNewContext('({golemDrawing,stance,SPLASH_IMPACT})',context);
+ for(const hit of [true,false]){
+  const g=frostGame(14),e=g.d,b=e.golem;
+  g.options.arrivalGrace=false;g.ruins.protected=0;g.options.ai='live';
+  g.p.x=e.x-250;stance(b,'crash');b.target=g.p.x;
+  ticks(g,SPLASH_IMPACT-1);assert.equal(golemDrawing(g,e).name,'crash');assert.equal(golemDrawing(g,e).index,16);
+  if(!hit){g.p.y=240;g.p.vy=0;}
+  ticks(g,1);assert.equal(b.hit,hit);assert.equal(golemDrawing(g,e).index,17);assert.equal(b.impactX,b.bossX??e.x);
+  ticks(g,1);assert.equal(golemDrawing(g,e).name,'impact');assert.equal(b.rise,SPLASH_IMPACT+(hit?42:117));
+  ticks(g,20);assert.equal(golemDrawing(g,e).name,'prone');
+  ticks(g,b.rise-b.age);assert.equal(golemDrawing(g,e).name,'crash');assert.equal(golemDrawing(g,e).index,18);
+  ticks(g,32);assert.equal(golemDrawing(g,e).index,29);
+ }
+});
+test('Ice Golem atlas displays an absorption reaction, closed-core flinch, and grounded defeat',()=>{
+ const {golemDrawing,strikeConstruct}=vm.runInNewContext('({golemDrawing,strikeConstruct})',context);
+ const g=frostGame(14),e=g.d;
+ e.hp=300;strikeConstruct(g,e,10,'ice');assert.equal(e.hp,310);assert.equal(golemDrawing(g,e).name,'absorb');
+ ticks(g,31);strikeConstruct(g,e,10,'normal');assert(e.hp<310);assert.equal(golemDrawing(g,e).name,'hurt');
+ strikeConstruct(g,e,999,'fire');assert.equal(e.hp,0);assert.equal(golemDrawing(g,e).name,'defeat');ticks(g,48);assert.equal(golemDrawing(g,e).index,11);
+});
+test('Ice Golem floor FX never draw before contact and stay at the registered splash landing point',()=>{
+ const {GOLEM_ATLAS,paintIceGolemImpactFX}=vm.runInNewContext('({GOLEM_ATLAS,paintIceGolemImpactFX})',context);
+ const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/ice-golem/manifest.json'),'utf8')),old={...GOLEM_ATLAS};
+ const g=frostGame(14),e=g.d,b=e.golem,draws=[],c={drawImage:(...v)=>draws.push(v)};
+ Object.assign(GOLEM_ATLAS,{ready:true,manifest,images:{'impact-fx':{}}});
+ try{
+  paintIceGolemImpactFX(c,g,e);assert.equal(draws.length,0);
+  b.impact=g.frame;b.impactX=e.x;paintIceGolemImpactFX(c,g,e);assert.equal(draws.length,1);
+  const x=draws[0][5];e.x+=260;g.frame++;paintIceGolemImpactFX(c,g,e);assert.equal(draws[1][5],x);
+  g.frame=b.impact+32;paintIceGolemImpactFX(c,g,e);assert.equal(draws.length,2);
+ }finally{Object.assign(GOLEM_ATLAS,old);}
+});
