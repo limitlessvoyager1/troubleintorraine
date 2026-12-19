@@ -43,7 +43,7 @@ test('all published stage two and three sheets are loaded and calibrated',()=>{
    assert.equal(def.frames,12);assert.ok(fs.existsSync(path.join(dir,def.file)));
   }
  }
- assert.match(html,/manifest\.baseline-box\.y-\(REINA_ATLAS_ARC\[move\]\?\.\[i\]\?\?0\)/);
+ assert.match(html,/manifest\.baseline-box\.y-\(def\.arc\?\.\[i\]\?\?REINA_ATLAS_ARC\[move\]\?\.\[i\]\?\?0\)/);
  assert.match(html,/stage23_.*move/);
 });
 test('elemental attack sheets follow their active form and move timing',()=>{

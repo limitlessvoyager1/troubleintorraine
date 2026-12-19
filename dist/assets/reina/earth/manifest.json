@@ -358,6 +358,388 @@
         10
       ]
     },
+    "charge": {
+      "file": "charge.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        2
+      ],
+      "active": [
+        3,
+        11
+      ],
+      "hit": [
+        4,
+        6,
+        9,
+        11
+      ],
+      "motionCheck": true
+    },
+    "dragon": {
+      "file": "dragon.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        9
+      ],
+      "recover": [
+        10,
+        11
+      ],
+      "hit": [
+        6,
+        9
+      ],
+      "motionCheck": true,
+      "worldFx": {
+        "file": "dragon-fx.png",
+        "frames": 12,
+        "cols": 6,
+        "role": "world-pillar"
+      }
+    },
+    "drop": {
+      "file": "drop.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        2
+      ],
+      "active": [
+        3,
+        9
+      ],
+      "recover": [
+        10,
+        11
+      ],
+      "hit": 6,
+      "motionCheck": true,
+      "airborne": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "arc": [
+        0,
+        20,
+        55,
+        85,
+        95,
+        80,
+        55,
+        30,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "slash": {
+      "file": "slash.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        9
+      ],
+      "recover": [
+        10,
+        11
+      ],
+      "hit": 7,
+      "motionCheck": true,
+      "airborne": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "arc": [
+        0,
+        20,
+        55,
+        85,
+        95,
+        85,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "flying": {
+      "file": "flying.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        8
+      ],
+      "recover": [
+        9,
+        11
+      ],
+      "hit": 7,
+      "motionCheck": true,
+      "shifts": true
+    },
+    "hyper": {
+      "file": "hyper.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        2
+      ],
+      "active": [
+        3,
+        8
+      ],
+      "recover": [
+        9,
+        11
+      ],
+      "hit": 5,
+      "motionCheck": true,
+      "shifts": true,
+      "loop": [
+        3,
+        8
+      ]
+    },
+    "power": {
+      "file": "power.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "motionCheck": true,
+      "loop": [
+        3,
+        5
+      ],
+      "muzzleReview": [
+        [
+          260,
+          322
+        ],
+        [
+          274,
+          281
+        ],
+        [
+          285,
+          269
+        ],
+        [
+          286,
+          275
+        ],
+        [
+          297,
+          266
+        ],
+        [
+          288,
+          289
+        ],
+        [
+          313,
+          287
+        ],
+        [
+          263,
+          271
+        ],
+        [
+          278,
+          273
+        ],
+        [
+          280,
+          308
+        ],
+        [
+          265,
+          319
+        ],
+        [
+          263,
+          322
+        ]
+      ]
+    },
+    "spin": {
+      "file": "spin.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        2
+      ],
+      "active": [
+        3,
+        9
+      ],
+      "recover": [
+        10,
+        11
+      ],
+      "hit": 8,
+      "motionCheck": true,
+      "airborne": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "arc": [
+        0,
+        20,
+        55,
+        85,
+        95,
+        80,
+        55,
+        30,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "shot": {
+      "file": "shot.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "motionCheck": true,
+      "muzzleReview": [
+        [
+          259,
+          310
+        ],
+        [
+          271,
+          290
+        ],
+        [
+          264,
+          270
+        ],
+        [
+          285,
+          264
+        ],
+        [
+          294,
+          263
+        ],
+        [
+          288,
+          263
+        ],
+        [
+          283,
+          267
+        ],
+        [
+          264,
+          276
+        ],
+        [
+          275,
+          298
+        ],
+        [
+          259,
+          311
+        ],
+        [
+          254,
+          320
+        ],
+        [
+          250,
+          318
+        ]
+      ]
+    },
+    "dodge": {
+      "file": "dodge.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        2
+      ],
+      "active": [
+        3,
+        8
+      ],
+      "recover": [
+        9,
+        11
+      ],
+      "motionCheck": true,
+      "worldFx": {
+        "file": "dodge-fx.png",
+        "frames": 12,
+        "cols": 6,
+        "role": "world-wall"
+      }
+    },
     "sneeze": {
       "file": "sneeze.png",
       "frames": 12,

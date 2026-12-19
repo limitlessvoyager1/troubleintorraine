@@ -3161,7 +3161,8 @@ class Glade{
    return;
   }
   if(isEarthArrowCharge(gesture)){
-   this.playerMove(held>=EARTH.arrowCharge?'power':'shot');return;
+   if(this.playerMove(held>=EARTH.arrowCharge?'power':'shot')&&isEarthMove(p.move))p.move.launcherHeld=held;
+   return;
   }
   if(isMagLauncherCharge(gesture)){
    this.playerMove(held>=MAG_LAUNCHER.charge?'power':'shot');return;
@@ -7825,6 +7826,7 @@ class Glade{
      this.earthTravel(m,m.dir*4.3);
      m.airContact=this.earthSweep(m,'kick',20,106,108,{force:620,launch:178,knock:true,bossSafe:true,heavySafe:true,stop:6});
      if(m.airContact){
+      m.airContactAt=this.frame;
       this.earthShake(7);
       const e=[...m.seen.get('kick')].find(t=>ryuhyoWeight(t)!=='heavy'&&!ryuhyoBoss(t));
       if(e)this.launchEarthEnemy(e,{dir:m.dir,to:e.x+m.dir*W/6,lift:44,frames:23});
@@ -9694,7 +9696,7 @@ class Glade{
   if((isEarthAttackCharge(gesture)||isEarthArrowCharge(gesture))&&
      this.visualFrame-gesture.start===(isEarthAttackCharge(gesture)?EARTH.charge:EARTH.arrowCharge)){
    const [x,y]=isEarthArrowCharge(gesture)?earthMuzzle(this):[this.p.x,this.p.y];
-   this.earthFX('Ready',x,y,{reach:84,life:30});this.sound?.('earthBreak');
+   this.earthFX('Ready',x,y,{reach:84,life:30,launcher:isEarthArrowCharge(gesture)});this.sound?.('earthBreak');
   }
   if(isMagLauncherCharge(gesture)&&this.visualFrame-gesture.start===MAG_LAUNCHER.charge){
    const [x,y]=magneticMuzzle(this,true);
@@ -10077,6 +10079,10 @@ function earthHeroKey(g){
 }
 function earthMuzzle(g){
  const p=g.p,m=p.move,dir=m?.dir??p.face;
+ if(art.earth?.stage23Moves&&(isEarthArrowCharge(g.chargeGesture)||isEarthMove(m)&&['shot','power'].includes(m.id))){
+  const placement=heroPlacement(g,0),point=placement.key?.rockMuzzle;
+  if(point){const [x,y]=effectPoint(placement,...point);return [x,FLOOR-y];}
+ }
  const meta=EARTH_NEW_ART.earthLauncher,image=art.earth?.earthLauncher?.image;
  const asset={...meta,image:image??{height:meta.py+1},scale:meta.renderHeight/(image?.height??meta.py+1)};
  const pose={key:asset,x:p.x,placedY:FLOOR-p.y-spriteBottom(asset,dir<0),mirror:dir<0,tilt:0};
@@ -10108,12 +10114,26 @@ function earthRise(c,key,x,y,width,height,shown,dir=1,alpha=1){
  c.save();c.beginPath();c.rect(x-width/2-2,y-height-2,width+4,height+2);c.clip();
  earthStone(c,key,x,y+height-shown,width,height,{dir,base:true,alpha});c.restore();
 }
+function paintEarthGuardWall(c,g,offset){
+ const m=g.p.move,cel=earthGuardFxCel(m,g.frame),key=art.earth?.worldFx?.dodge?.[cel];
+ if(!key)return;
+ const dx=m.dir*79,x=g.p.x-offset+dx,y=FLOOR-(g.p.floorY??0)-heroGroundSlope(g)*dx;
+ // A visual guard only: the existing slide invulnerability and stone-skin rules remain in applyDamage.
+ sprite(c,key,x,y,m.dir<0);
+}
 function paintEarthTerrain(c,g,offset){
+ paintEarthGuardWall(c,g,offset);
  for(const pillar of g.earthPillars){
   if(pillar.room!==g.room||pillar.broken||pillar.height<1)continue;
   const x=pillar.x-offset,y=FLOOR-pillar.y,age=g.frame-pillar.start;
   ellipse(c,x+3,y+1,60,8,'#372e2359');
-  earthRise(c,'pillar',x,y,115,pillar.max,pillar.height);
+  const key=art.earth?.worldFx?.dragon?.[7];
+  if(key){
+   // The full pillar cel is revealed at the actual collider height, so the top
+   // remains under Reina's boots even between the drawn rise stages.
+   c.save();c.beginPath();c.rect(x-100,y-pillar.height,200,pillar.height+1);c.clip();
+   sprite(c,key,x,y);c.restore();
+  }else earthRise(c,'pillar',x,y,115,pillar.max,pillar.height);
   earthStone(c,'rubble',x,y-1,111,24,{base:true,alpha:.86});
   if(age<25)earthDust(c,x,y-10,72,1-age/25,1);
  }
@@ -10246,7 +10266,7 @@ function paintEarthEffects(c,g,offset,front){
   }
   if(['Ready','Muzzle','Kick','Guard','Thrust','Chip'].includes(kind)&&u<.55){
    const r=(kind==='Guard'?46:31)*(1+u*1.5);
-   earthDust(c,x,y-(kind==='Ready'?85:0),r,(1-u/.55)*.76);
+   earthDust(c,x,y-(kind==='Ready'&&!f.launcher?85:0),r,(1-u/.55)*.76);
    c.save();c.globalAlpha*=Math.max(0,1-u/.55)*.68;c.strokeStyle='#fff4bc';c.lineWidth=1.4;
    for(let i=0;i<7;i++){
     const a=seed+i*.9,len=r*(.45+(i%3)*.2);
@@ -11036,7 +11056,8 @@ function reinaStage23Frame(g,form,pose){
       phaseAge<activeEnd?2+Math.floor(clamp((phaseAge-tellEnd)/Math.max(1,activeEnd-tellEnd)*2,0,1)):
       4+Math.floor(clamp((phaseAge-activeEnd)/Math.max(1,recoveryEnd-activeEnd)*2,0,1));
      i=base+Math.min(5,phase);
-    }else{
+    }else if(form==='earth')i=earthAttackCel(g,m,def);
+    else{
      const w=m.def.windows?.[0],tell=def.tell,active=def.active,recover=def.recover;
      const first=Math.max(1,w?.first??Math.floor((m.def.length??24)*.35));
      const last=Math.max(first,w?.last??first+Math.floor((m.def.length??24)*.15));
@@ -11078,6 +11099,11 @@ function reinaStage23Frame(g,form,pose){
   }
   return 'stage23_'+m.id+'_'+clamp(i,0,11);
  }
+ if(form==='earth'&&g.chargeGesture&&isEarthArrowCharge(g.chargeGesture)&&art.earth?.stage23Moves?.power){
+  const age=Math.max(0,g.visualFrame-g.chargeGesture.start);
+  const cel=age<6?Math.floor(age/2):3+Math.floor((age-6)/5)%3;
+  return 'stage23_power_'+cel;
+ }
  if(form==='normal'&&!art.normal?.stage23Moves?.jump||g.chargeGesture)return null;
  // Stay on this form's compact apex drawing throughout the rotating second jump.
  if(p.double&&(!onFloor(p)||p.vy>0)&&p.tuck>g.frame)return 'stage23_jump_6';
@@ -11095,6 +11121,66 @@ function reinaStage23Frame(g,form,pose){
  if(landing>=0&&landing<4&&/^(aerial10|idle|walk\d*|run\d*|earth(?:Idle|Walk|Run)\d*)$/.test(pose))
   return 'stage23_jump_'+(landing<2?10:11);
  return null;
+}
+// The Earth attacks are state machines, not conventional single-window attacks.
+// These drawing clocks follow the existing damage/physics events; no combat windows are changed.
+function earthCelSpan(age,duration,first,last){
+ return first+Math.floor(clamp(age/Math.max(1,duration),0,.999999)*(last-first+1));
+}
+function earthAttackCel(g,m,def){
+ const age=Math.max(0,g.frame-m.start),p=g.p,landed=m.landed!==undefined;
+ const sinceLand=landed?Math.max(0,g.frame-m.landed):0;
+ const at=(pairs)=>pairs.findLast(([t])=>age>=t)?.[1]??0;
+ switch(m.id){
+  case 'charge':
+   // Cels 10 and 9 show the kick chamber and planted stance again as the leg retracts.
+   return at([[0,0],[3,1],[6,2],[8,3],[9,4],[11,5],[12,6],[15,7],[18,8],[20,9],[21,10],[22,11],[27,10],[32,9],[39,0]]);
+  case 'slash':
+   if(landed)return sinceLand<5?7:earthCelSpan(sinceLand-5,16,8,11);
+   if(age<4)return earthCelSpan(age,4,0,3);
+   return age===4?4:heightAboveFloor(p)<=32?6:5;
+  case 'drop':
+   if(landed)return earthCelSpan(sinceLand,20,8,11);
+   if(m.airContactAt!==undefined)return g.frame-m.airContactAt<3?6:7;
+   if(age<4)return earthCelSpan(age,4,0,2);
+   return age===4?3:age===5?4:age===6?5:heightAboveFloor(p)<=35?7:6;
+  case 'flying':
+   return at([[0,0],[2,1],[5,2],[8,3],[10,4],[12,5],[14,6],[16,7],[19,8],[23,9],[30,10],[36,11]]);
+  case 'dragon':
+   if(landed)return earthCelSpan(sinceLand,14,9,11);
+   return at([[0,0],[1,1],[2,2],[3,3],[5,4],[6,5],[12,6],[16,7],[22,8]]);
+  case 'hyper':
+   if(m.recover!==undefined)return earthCelSpan(g.frame-m.recover,m.recovery??16,9,11);
+   if(m.confirm!==undefined){
+    const t=g.frame-m.confirm;
+    if(t===0||t<=45&&t%10===5)return 5;
+    if(t>45)return t<51?7:8;
+    return [3,6,7,8,4,5,6,7,8,4][t%10];
+   }
+   return age<8?earthCelSpan(age,8,0,2):3+Math.floor((age-8)/2)%6;
+  case 'spin':
+   if(landed)return earthCelSpan(sinceLand,m.target?20:26,8,11);
+   return at([[0,0],[1,1],[2,2],[4,3],[5,4],[6,5],[7,6],[8,7]]);
+  case 'dodge':
+   return m.slide?age<9?age:earthCelSpan(age-9,7,9,11):
+    age<EARTH.skinStart?earthCelSpan(age,EARTH.skinStart,0,2):age<EARTH.skinEnd?
+     earthCelSpan(age-EARTH.skinStart,EARTH.skinEnd-EARTH.skinStart,3,8):earthCelSpan(age-EARTH.skinEnd,m.def.length-EARTH.skinEnd,9,11);
+  case 'shot':case 'power':{
+   const release=m.id==='power'?5:4,recoil=m.id==='power'?5:3;
+   if(age<release)return m.launcherHeld>=8?5:(m.id==='power'?[0,1,2,4,5]:[0,2,4,5])[age];
+   if(age===release)return 6;
+   if(age<release+recoil)return 7;
+   return earthCelSpan(age-release-recoil,m.def.length-release-recoil,8,11);
+  }
+  default:return earthCelSpan(age,m.def.length,0,def.frames-1);
+ }
+}
+function earthGuardFxCel(m,frame){
+ if(!isEarthGuard(m))return -1;
+ const age=frame-m.start,end=m.slide?8:EARTH.skinEnd;
+ if(age<0||age>=end+5)return -1;
+ if(age>=end)return 9+Math.min(2,Math.floor((age-end)/2));
+ return age<1?0:age<5?age+1:5+Math.min(3,Math.floor((age-5)*4/Math.max(1,end-5)));
 }
 function reinaImpactFrame(g,reaction){
  const p=g.p,f=g.frame;
@@ -19501,6 +19587,7 @@ function loadImage(src){
 }
 const REINA_STAGE1_FORMS=['normal','fire','ice','storm','magnetic','earth'];
 const REINA_WILLOW_FALLBACK={"normal":{"willow-grab":{"grip":[[227,226],[223,222],[227,233],[234,224],[288,209],[279,206],[274,217],[268,220],[264,221],[263,216],[264,204],[272,195]],"footY":[432,432,432,419,419,419,419,419,419,419,419,419],"airborne":[3,4,5,6,7,8,9,10,11]},"willow-swing":{"grip":[[271,189],[269,192],[260,208],[249,216],[252,216],[257,209],[259,194],[261,191],[260,188],[258,189],[262,187],[262,188]],"footY":[419,419,419,419,419,419,419,419,419,419,419,419],"airborne":[0,1,2,3,4,5,6,7,8,9,10,11]}},"fire":{"willow-grab":{"grip":[[225,222],[224,224],[223,231],[222,219],[296,210],[293,202],[292,204],[287,207],[285,209],[284,210],[283,210],[280,214]],"footY":[432,432,432,419,419,419,419,419,419,419,419,419],"airborne":[3,4,5,6,7,8,9,10,11]},"willow-swing":{"grip":[[281,214],[283,213],[286,208],[287,203],[291,201],[289,207],[285,204],[285,206],[283,206],[281,205],[279,205],[279,206]],"footY":[419,419,419,419,419,419,419,419,419,419,419,419],"airborne":[0,1,2,3,4,5,6,7,8,9,10,11]}},"ice":{"willow-grab":{"grip":[[227,224],[220,225],[223,227],[227,216],[291,206],[284,206],[280,219],[275,220],[273,220],[269,223],[266,222],[263,209]],"footY":[432,432,432,419,419,419,419,419,419,419,419,419],"airborne":[3,4,5,6,7,8,9,10,11]},"willow-swing":{"grip":[[263,206],[263,205],[262,200],[257,206],[254,212],[253,215],[252,209],[253,209],[253,207],[255,199],[257,197],[258,197]],"footY":[419,419,419,419,419,419,419,419,419,419,419,419],"airborne":[0,1,2,3,4,5,6,7,8,9,10,11]}},"storm":{"willow-grab":{"grip":[[231,222],[227,224],[223,225],[224,220],[292,219],[286,210],[275,214],[268,218],[264,216],[262,216],[260,215],[267,205]],"footY":[432,432,432,419,419,419,419,419,419,419,419,419],"airborne":[3,4,5,6,7,8,9,10,11]},"willow-swing":{"grip":[[263,206],[260,212],[255,215],[252,217],[250,217],[257,218],[257,218],[256,213],[258,203],[256,199],[255,198],[256,199]],"footY":[419,419,419,419,419,419,419,419,419,419,419,419],"airborne":[0,1,2,3,4,5,6,7,8,9,10,11]}},"magnetic":{"willow-grab":{"grip":[[228,223],[227,226],[224,228],[230,214],[276,206],[275,216],[266,225],[258,234],[254,238],[250,240],[254,225],[255,207]],"footY":[432,432,432,419,419,419,419,419,419,419,419,419],"airborne":[3,4,5,6,7,8,9,10,11]},"willow-swing":{"grip":[[254,202],[253,221],[246,229],[248,242],[244,229],[249,204],[252,195],[251,195],[245,207],[249,217],[249,208],[254,201]],"footY":[419,419,419,419,419,419,419,419,419,419,419,419],"airborne":[0,1,2,3,4,5,6,7,8,9,10,11]}},"earth":{"willow-grab":{"grip":[[229,224],[222,225],[219,230],[221,218],[285,217],[287,217],[286,228],[284,229],[276,233],[275,229],[273,222],[275,217]],"footY":[432,432,432,419,419,419,419,419,419,419,419,419],"airborne":[3,4,5,6,7,8,9,10,11]},"willow-swing":{"grip":[[275,216],[274,216],[272,215],[270,211],[269,210],[268,217],[264,222],[262,225],[263,224],[261,223],[261,217],[262,215]],"footY":[419,419,419,419,419,419,419,419,419,419,419,419],"airborne":[0,1,2,3,4,5,6,7,8,9,10,11]}}};
+const REINA_EARTH_FALLBACK={"charge":{"file":"charge.png","frames":12,"cols":6,"tell":[0,2],"active":[3,11],"hit":[4,6,9,11],"motionCheck":true},"dragon":{"file":"dragon.png","frames":12,"cols":6,"tell":[0,4],"active":[5,9],"recover":[10,11],"hit":[6,9],"motionCheck":true,"worldFx":{"file":"dragon-fx.png","frames":12,"cols":6,"role":"world-pillar"}},"drop":{"file":"drop.png","frames":12,"cols":6,"tell":[0,2],"active":[3,9],"recover":[10,11],"hit":6,"motionCheck":true,"airborne":[1,2,3,4,5,6,7],"arc":[0,20,55,85,95,80,55,30,0,0,0,0]},"slash":{"file":"slash.png","frames":12,"cols":6,"tell":[0,3],"active":[4,9],"recover":[10,11],"hit":7,"motionCheck":true,"airborne":[1,2,3,4,5],"arc":[0,20,55,85,95,85,0,0,0,0,0,0]},"flying":{"file":"flying.png","frames":12,"cols":6,"tell":[0,5],"active":[6,8],"recover":[9,11],"hit":7,"motionCheck":true,"shifts":true},"hyper":{"file":"hyper.png","frames":12,"cols":6,"tell":[0,2],"active":[3,8],"recover":[9,11],"hit":5,"motionCheck":true,"shifts":true,"loop":[3,8]},"power":{"file":"power.png","frames":12,"cols":6,"tell":[0,5],"active":[6,7],"recover":[8,11],"hit":6,"motionCheck":true,"loop":[3,5],"muzzleReview":[[260,322],[274,281],[285,269],[286,275],[297,266],[288,289],[313,287],[263,271],[278,273],[280,308],[265,319],[263,322]]},"spin":{"file":"spin.png","frames":12,"cols":6,"tell":[0,2],"active":[3,9],"recover":[10,11],"hit":8,"motionCheck":true,"airborne":[1,2,3,4,5,6,7],"arc":[0,20,55,85,95,80,55,30,0,0,0,0]},"shot":{"file":"shot.png","frames":12,"cols":6,"tell":[0,5],"active":[6,7],"recover":[8,11],"hit":6,"motionCheck":true,"muzzleReview":[[259,310],[271,290],[264,270],[285,264],[294,263],[288,263],[283,267],[264,276],[275,298],[259,311],[254,320],[250,318]]},"dodge":{"file":"dodge.png","frames":12,"cols":6,"tell":[0,2],"active":[3,8],"recover":[9,11],"motionCheck":true,"worldFx":{"file":"dodge-fx.png","frames":12,"cols":6,"role":"world-wall"}}};
 const REINA_SNEEZE_FALLBACK={"normal":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[271,290],[273,288],null,null,null]},"fire":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[281,280],[277,271],null,null,null]},"ice":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[276,276],[279,285],null,null,null]},"storm":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[296,281],[293,260],null,null,null]},"magnetic":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[270,265],[271,256],null,null,null]},"earth":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[258,282],[259,269],null,null,null]}};
 const REINA_TRANSFORM_FALLBACK={fire:{"activate":{"file":"activate.png","frames":24,"cols":6,"tell":[0,11],"active":[12,17],"recover":[18,23],"airborne":[],"motionCheck":true},"revert":{"file":"revert.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"airborne":[],"motionCheck":true}},ice:{"activate":{"file":"activate.png","frames":24,"cols":6,"tell":[0,11],"active":[12,17],"recover":[18,23],"airborne":[],"motionCheck":true},"revert":{"file":"revert.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"airborne":[],"motionCheck":true}},storm:{"activate":{"file":"activate.png","frames":24,"cols":6,"tell":[0,11],"active":[12,17],"recover":[18,23],"airborne":[],"motionCheck":true},"revert":{"file":"revert.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"airborne":[],"motionCheck":true}},magnetic:{"activate":{"file":"activate.png","frames":24,"cols":6,"tell":[0,11],"active":[12,17],"recover":[18,23],"airborne":[],"motionCheck":true},"revert":{"file":"revert.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"airborne":[],"motionCheck":true}},earth:{"activate":{"file":"activate.png","frames":24,"cols":6,"tell":[0,11],"active":[12,17],"recover":[18,23],"airborne":[],"motionCheck":true},"revert":{"file":"revert.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"airborne":[],"motionCheck":true}}};
 function reinaStage1FallbackManifest(form){
@@ -19518,6 +19605,7 @@ function reinaStage1FallbackManifest(form){
   ...Object.fromEntries((form==='normal'?['slash','drop','dodge','shot','power']:['jump']).map(name=>[name,move(name,12,false)])),
   ...(REINA_SNEEZE_FALLBACK[form]?{sneeze:REINA_SNEEZE_FALLBACK[form]}:{}),
   ...(REINA_TRANSFORM_FALLBACK[form]??{}),
+  ...(form==='earth'?REINA_EARTH_FALLBACK:{})
  }};
 }
 // The smallest box (in cell coordinates) holding every drawn pixel of every frame of a move.
@@ -19567,7 +19655,7 @@ async function loadReinaStage1(){
     };
     for(let i=0;i<def.frames;i++){
      const x=(i%def.cols)*cellWidth,y=Math.floor(i/def.cols)*cellHeight;
-     const px=manifest.centerX-box.x,py=def.slopeAnchor!==undefined?def.slopeAnchor-box.y:manifest.baseline-box.y-(REINA_ATLAS_ARC[move]?.[i]??0);
+     const px=manifest.centerX-box.x,py=def.slopeAnchor!==undefined?def.slopeAnchor-box.y:manifest.baseline-box.y-(def.arc?.[i]??REINA_ATLAS_ARC[move]?.[i]??0);
      // Normal's fully extended landing is 235 source pixels high versus 217
      // in idle. Use one calibration for the whole cycle, preserving the tuck.
      const drawScale=form==='normal'&&move==='jump'?scale*217/235:scale;
@@ -19585,13 +19673,25 @@ async function loadReinaStage1(){
      }
           if(def.grip?.[i])asset.grip=def.grip[i].map((v,j)=>v-(j?box.y:box.x));
      if(def.footY?.[i]!==undefined)asset.footY=def.footY[i]-box.y;
+     if(def.muzzleReview?.[i])asset.rockMuzzle=def.muzzleReview[i].map((v,j)=>v-(j?box.y:box.x));
      if(def.mouthReview?.[i])asset.sneezeMouth=def.mouthReview[i].map((v,j)=>v-(j?box.y:box.x));
      const stage=['idle','walk','run','rest'].includes(move)||reinaSlopeMove(move)?'stage1_':'stage23_';
      const key=stage+move+'_'+i;art[form][key]=asset;
      if(['rest','sneeze','activate','revert'].includes(move))art[form][move+i]=asset;
     }
+    // World effects have their own anchor and must never be composited onto the hero.
+    if(def.worldFx){
+     const fxDef=def.worldFx,worldSheet=await loadImage('assets/reina/'+form+'/'+fxDef.file);
+     const bounds=reinaAtlasBox([worldSheet],fxDef,cellWidth,cellHeight),world=[];
+     for(let i=0;i<fxDef.frames;i++){
+      const canvas=document.createElement('canvas');canvas.width=bounds.w;canvas.height=bounds.h;
+      canvas.getContext('2d').drawImage(worldSheet,(i%fxDef.cols)*cellWidth+bounds.x,Math.floor(i/fxDef.cols)*cellHeight+bounds.y,bounds.w,bounds.h,0,0,bounds.w,bounds.h);
+      world.push({image:canvas,px:manifest.centerX-bounds.x,py:manifest.baseline-bounds.y,scale,exact:true});
+     }
+     (art[form].worldFx??={})[move]=world;
+    }
     // The cropped canvases own their pixels. Release the large decoded atlases.
-    for(const file of [def.file,def.fx])if(file)imageCache.delete('assets/reina/'+form+'/'+file);
+    for(const file of [def.file,def.fx,def.worldFx?.file])if(file)imageCache.delete('assets/reina/'+form+'/'+file);
    }));
   }catch(error){console.warn('Reina '+form+' atlas art was not loaded',error.message);}
  }));
