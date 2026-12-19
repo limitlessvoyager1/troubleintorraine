@@ -1,0 +1,24 @@
+{
+  "creature": "dark-reina",
+  "format": "material-variant-v1",
+  "sourceCharacter": "reina",
+  "forms": {
+    "normal": "../reina/normal/manifest.json",
+    "fire": "../reina/fire/manifest.json",
+    "ice": "../reina/ice/manifest.json",
+    "storm": "../reina/storm/manifest.json",
+    "magnetic": "../reina/magnetic/manifest.json",
+    "earth": "../reina/earth/manifest.json",
+    "underwater": "../reina/underwater/manifest.json"
+  },
+  "palette": "../../dark-reina.js",
+  "coverage": {
+    "moves": "all",
+    "projectiles": "all",
+    "fx": "all including paged and world effects",
+    "legacy": "all registered ASSETS keys in six land forms including aliases",
+    "geometry": "inherit exact source manifest and per-cel registration",
+    "timing": "inherit original Reina simulation"
+  },
+  "export": "node tools/export-dark-reina.cjs /path/to/generated-sheets"
+}

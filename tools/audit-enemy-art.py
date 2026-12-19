@@ -26,8 +26,23 @@ for enemy in roster:
     if not manifest.exists():
         todo.append((enemy, [f'no dist/assets/{enemy["id"]}/manifest.json yet (still on legacy art: {enemy.get("legacy", "no atlas")})']))
         continue
-    problems = checker.check(manifest)
-    moves = json.loads(manifest.read_text())['moves']
+    data = json.loads(manifest.read_text())
+    if data.get('format') == 'material-variant-v1':
+        # Exact source registrations and runtime recolouring preserve the
+        # geometry; check every referenced source form, not a fictitious grid.
+        problems = []
+        if not data.get('forms') or not (manifest.parent / data.get('palette', '')).is_file():
+            problems.append('material variant must reference forms and a palette')
+        for form, relative in data.get('forms', {}).items():
+            source = manifest.parent / relative
+            if not source.is_file():
+                problems.append(f'{form}: source manifest missing')
+            else:
+                problems.extend(f'{form}: {p}' for p in checker.check(source))
+        moves = {}  # paired enemy-specific art needs explicit registration
+    else:
+        problems = checker.check(manifest)
+        moves = data['moves']
     for hold in enemy.get('paired', []):
         if not moves.get(hold, {}).get('paired'):
             problems.append(f'{hold}: grab or hold needs a paired move "{hold}" with "paired": true')

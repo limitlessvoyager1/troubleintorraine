@@ -1,6 +1,7 @@
 {
   "_about": "Every enemy in the game, with the art it uses today. tools/audit-enemy-art.py checks each one against ART-PIPELINE.md. Add new enemies here when they are created. Enemies marked \"faction\": true belong to the Factions category: groups with their own story role, kept for later and not tied to one level yet. In the game, faction enemies are held out of their old levels; ?factions=1 brings them back for testing.",
   "enemies": [
+    {"id": "dark-reina", "name": "Dark Reina", "where": "Inside Reina’s Mind (standalone six-form boss duel)", "code": "dist/dark-reina-boss.js", "brief": "art-briefs/dark-reina.md", "manifest": "dist/assets/dark-reina/manifest.json", "paired": []},
     {"id": "jack-taylor", "name": "Jack Taylor", "where": "Factory — Rear Loading Yard (final boss)", "code": "dist/jack-taylor.js", "brief": "art-briefs/jack-taylor.md", "manifest": "dist/assets/jack-taylor/manifest.json", "paired": []},
     {"id": "jack-drone", "name": "Jack Taylor’s drone", "where": "Factory — Rear Loading Yard", "code": "dist/jack-taylor.js", "manifest": "dist/assets/jack-drone/manifest.json", "paired": []},
     {"id": "axe-dwarf", "name": "Axe Dwarf", "where": "Factions (to be placed later); taken out of Sunny Glade", "code": "dist/index.html (kind 'dwarf')", "legacy": "built-in sprites: ASSETS.dwarf (9 drawings)", "paired": [], "faction": true},

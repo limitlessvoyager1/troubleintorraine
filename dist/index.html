@@ -79,7 +79,7 @@ summary{cursor:pointer;color:var(--light)}
  <fieldset>
   <legend>Starting setup</legend>
   <div class="grid">
-   <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="corrupted-glade">Corrupted Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option><option value="jungle">Stormwild Jungle</option><option value="moonveil">Moonveil River</option><option value="mines">Abandoned Mines</option><option value="treetops">Treetops</option><option value="altairis">Treetops — Altairis boss</option><option value="duskrise">Duskrise Cliffs</option><option value="volcano">Volcano</option><option value="frost">Frostspire Mountain</option><option value="eliminator">Eliminator — review encounter</option><option value="eliminator-final">Eliminator — final form review</option><option value="factory">Factory</option><option value="aqualis">Aqualis — underwater city</option><option value="underwater">Underwater Test Pool</option></select></label>
+   <label class="control">Level<select id="developer-level" data-setting="level"><option value="glade">Sunny Glade</option><option value="mind-duel">Inside Reina’s Mind · Dark Reina boss</option><option value="dark-reina">Dark Reina · animation review</option><option value="corrupted-glade">Corrupted Sunny Glade</option><option value="ruins">Overgrown Ruins</option><option value="marsh">Mirkmire Marsh</option><option value="jungle">Stormwild Jungle</option><option value="moonveil">Moonveil River</option><option value="mines">Abandoned Mines</option><option value="treetops">Treetops</option><option value="altairis">Treetops — Altairis boss</option><option value="duskrise">Duskrise Cliffs</option><option value="volcano">Volcano</option><option value="frost">Frostspire Mountain</option><option value="eliminator">Eliminator — review encounter</option><option value="eliminator-final">Eliminator — final form review</option><option value="factory">Factory</option><option value="aqualis">Aqualis — underwater city</option><option value="underwater">Underwater Test Pool</option></select></label>
    <label class="control">Starting gem<select data-setting="gem"><option value="normal">Regular</option><option value="fire">Fire</option><option value="ice">Ice</option><option value="storm">Storm</option><option value="magnetic">Magnetic</option><option value="earth">Earth</option></select></label>
    <label class="control">Gem duration<select data-setting="gemTime"><option value="standard">Standard</option><option value="unlimited">Unlimited</option></select></label>
    <label class="control">Starting screen<select id="glade-start" data-setting="start"><option value="entry">Woodland Entrance</option><option value="arena">Streamside Clearing</option><option value="lake">Sunmirror Lake</option><option value="lake-dive">Sunmirror Lake — Underwater</option><option value="falls">Sunveil Falls</option></select></label>
@@ -172,6 +172,9 @@ summary{cursor:pointer;color:var(--light)}
 <script src="assets/playtest-134-art-02.js"></script>
 <script src="assets/playtest-134-art-03.js"></script>
 <script src="assets/playtest-134-art-04.js"></script>
+<script src="dark-reina.js"></script>
+<script src="dark-reina-review.js"></script>
+<script src="dark-reina-boss.js"></script>
 <script src="reina-underwater.js"></script>
 <script src="crimson-piranha.js"></script>
 <script src="lionfish.js"></script>
@@ -1552,8 +1555,8 @@ const isJirai=m=>m?.form==='magnetic'&&(m.id==='dragon'||m.id==='jiraiThrow');
 const HANPATSU={startup:2,active:20,activeEnd:22,perfect:6,repel:3,palmAt:10,palmEnd:14,cooldown:20,whiff:14};
 const isHanpatsu=m=>m?.form==='magnetic'&&m.id==='dodge';
 const hanpatsuActive=(m,frame)=>isHanpatsu(m)&&!m.hanpatsu&&frame-m.start>=HANPATSU.startup&&frame-m.start<HANPATSU.activeEnd;
-const enemyHeight=actor=>actor.jack?JACK_TAYLOR.height:actor.jackDrone?88:actor.eliminator?(actor.eliminator.final?240:216):actor.altairis?ALTAIRIS.height:actor.mine?actor.mine.cfg.height:actor.golem?290:actor.optiEye?OPTI_EYE_HEIGHT:actor.assassin?198:actor.oreman?OREMAN.height:actor.caldera?CALDERA_BRUTE.height:actor.windcutter?WINDCUTTER.height:actor.kestrel?KESTREL.height:actor.frostWolverine?FROST_WOLVERINE.height:actor.frostBear?FROST_BEAR.height:actor.ram?MOUNTAIN_RAM.height:actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
-const enemyRadius=actor=>actor.jack?34:actor.jackDrone?65:actor.eliminator?(actor.eliminator.final?47:38):actor.altairis?ALTAIRIS.radius:actor.mine?actor.mine.cfg.radius:actor.golem?106:actor.optiEye?OPTI_EYE.radius:actor.assassin?68:actor.oreman?OREMAN.radius:actor.caldera?CALDERA_BRUTE.radius:actor.windcutter?WINDCUTTER.radius:actor.kestrel?KESTREL.radius:actor.frostWolverine?FROST_WOLVERINE.radius:actor.frostBear?FROST_BEAR.radius:actor.ram?MOUNTAIN_RAM.radius:actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?snakeSpec(actor).radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?actor.guardAI.config.radius:actor.kind==='dwarf'?26:38;
+const enemyHeight=actor=>actor.mindActor?166:actor.jack?JACK_TAYLOR.height:actor.jackDrone?88:actor.eliminator?(actor.eliminator.final?240:216):actor.altairis?ALTAIRIS.height:actor.mine?actor.mine.cfg.height:actor.golem?290:actor.optiEye?OPTI_EYE_HEIGHT:actor.assassin?198:actor.oreman?OREMAN.height:actor.caldera?CALDERA_BRUTE.height:actor.windcutter?WINDCUTTER.height:actor.kestrel?KESTREL.height:actor.frostWolverine?FROST_WOLVERINE.height:actor.frostBear?FROST_BEAR.height:actor.ram?MOUNTAIN_RAM.height:actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
+const enemyRadius=actor=>actor.mindActor?27:actor.jack?34:actor.jackDrone?65:actor.eliminator?(actor.eliminator.final?47:38):actor.altairis?ALTAIRIS.radius:actor.mine?actor.mine.cfg.radius:actor.golem?106:actor.optiEye?OPTI_EYE.radius:actor.assassin?68:actor.oreman?OREMAN.radius:actor.caldera?CALDERA_BRUTE.radius:actor.windcutter?WINDCUTTER.radius:actor.kestrel?KESTREL.radius:actor.frostWolverine?FROST_WOLVERINE.radius:actor.frostBear?FROST_BEAR.radius:actor.ram?MOUNTAIN_RAM.radius:actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?snakeSpec(actor).radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?actor.guardAI.config.radius:actor.kind==='dwarf'?26:38;
 const enemyCenter=actor=>actor.y+enemyHeight(actor)*.56;
 const EARTH_NEW_ART={"earthIdle":{"src":"./earth-idle.webp","scale":0.419192,"px":145.82,"py":395,"renderHeight":166,"support":[[145.82,395]]},"earthWalk0":{"src":"./earth-walk0.webp","scale":0.439153,"px":170.0,"py":377,"renderHeight":166,"support":[[170.0,377]]},"earthWalk1":{"src":"./earth-walk1.webp","scale":0.439153,"px":131.0,"py":377,"renderHeight":166,"support":[[131.0,377]]},"earthWalk2":{"src":"./earth-walk2.webp","scale":0.441489,"px":168.48,"py":375,"renderHeight":166,"support":[[168.48,375]]},"earthRun0":{"src":"./earth-run0.webp","scale":0.439776,"px":182.32,"py":356,"renderHeight":158,"support":[[182.32,356]]},"earthRun1":{"src":"./earth-run1.webp","scale":0.475884,"px":174.9,"py":310,"renderHeight":158,"support":[[174.9,310]]},"earthRun2":{"src":"./earth-run2.webp","scale":0.429348,"px":198.45,"py":367,"renderHeight":158,"support":[[198.45,367]]},"earthJump":{"src":"./earth-jump.webp","scale":0.435606,"px":176.0,"py":263},"earthDraw":{"src":"./earth-draw.webp","scale":0.492114,"px":199.92,"py":316},"earthCut":{"src":"./earth-cut.webp","scale":0.492212,"px":146.19,"py":320},"earthShoulder":{"src":"./earth-shoulder.webp","scale":0.478142,"px":136.3,"py":365},"earthDown":{"src":"./earth-down.webp","scale":0.487421,"px":149.85,"py":317},"earthDrag":{"src":"./earth-drag.webp","scale":0.503425,"px":215.8,"py":291},"earthRaise":{"src":"./earth-raise.webp","scale":0.459799,"px":158.4,"py":397},"earthSpin":{"src":"./earth-spin.webp","scale":0.464387,"px":140.35,"py":350},"earthOverhead":{"src":"./earth-overhead.webp","scale":0.472585,"px":178.08,"py":382},"earthThrust":{"src":"./earth-thrust.webp","scale":0.498339,"px":166.25,"py":300},"earthCleave":{"src":"./earth-cleave.webp","scale":0.459075,"px":161.0,"py":280},"earthSideKick":{"src":"./earth-sidekick.webp","scale":0.442379,"px":198.0,"py":268},"earthStomp":{"src":"./earth-stomp.webp","scale":0.425474,"px":168.81,"py":368},"earthBrace":{"src":"./earth-brace.webp","scale":0.47619,"px":169.52,"py":335},"earthLauncher":{"src":"./earth-launcher.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthRecoil":{"src":"./earth-recoil.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthMeteor":{"src":"./earth-meteor.webp","scale":0.389034,"px":248.39,"py":382}};
 Object.assign(ASSETS.earth,EARTH_NEW_ART);
@@ -1884,6 +1887,7 @@ class Glade{
   this.reset();
  }
  reset(place=this.options.start){
+  this.mindDuel=null;this.mindDuelRef=null;this.mindOpponent=null;
   stopReinaBleed(this,'checkpoint');
   this.ruins=null;this.underwaterTest=null;
   this.startPlace=place;
@@ -1900,6 +1904,7 @@ class Glade{
   this.otatsuFlights=[];this.tenraiFlash=-Infinity;
   this.lake={progress:place==='falls'?1:0,frozen:place==='falls',crossed:place==='falls',swum:false,splash:null};
   this.p=freshActor(place==='falls'?W*3+65:(place==='lake'||place==='lake-dive')?LAKE.marker-45:place==='arena'?1460:183,100,1);
+  this.p.darkReina=Boolean(this.options.darkReina);
   this.p.isBleeding=false;
   this.p.stormEnergy=100;this.p.surge=0;this.p.surgeReady=0;
   this.p.engetsuMeter=ENGETSU.capacity;this.p.engetsuRefill=0;
@@ -1921,10 +1926,11 @@ class Glade{
   if(place==='aqualis')this.underwaterTest=new AqualisRun(this,{checkpoint:this.options.cityArea||0,part:this.options.cityPart||0});
   if(place==='lake-dive')this.underwaterTest=new SunmirrorDive(this,{left:LAKE.marker,right:LAKE.right,checkpoint:this.options.lakeDiveArea||0});
   eliminatorInit(this);
+  if(place==='mind-duel')initMindDuel(this);
  }
  // Factions enemies (Glade Troll, Axe Dwarf) are held back from the story Sunny Glade unless asked for.
  factionsHeld(){return !this.options.factions&&this.options.practiceEnemy==='both';}
- hasEnemy(kind){return ['both','machine','airborne'].includes(this.options.practiceEnemy)||['moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel','windcutter','caldera','oreman'].includes(this.options.practiceEnemy)&&kind==='dwarf'||this.options.practiceEnemy===kind;}
+ hasEnemy(kind){if(this.mindOpponent)return false;return ['both','machine','airborne'].includes(this.options.practiceEnemy)||['moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel','windcutter','caldera','oreman'].includes(this.options.practiceEnemy)&&kind==='dwarf'||this.options.practiceEnemy===kind;}
  spawnTroll(){this.t={...freshActor(HOME,420,-1),kind:'troll',next:0,rotation:0};}
  spawnDwarf(){
   const x=this.options.practiceEnemy==='dwarf'?HOME:1930;
@@ -2781,6 +2787,7 @@ class Glade{
  }
  moths(){return [this.d,...this.extraMoths].filter(actor=>actor.moth);}
  encounterEnemies(){
+  if(this.mindOpponent)return [this.mindOpponent.p];
   if(this.underwaterTest?.isAqualis||this.cityLand)return [];
   return [this.t,this.d,...this.extraMoths,...this.extraGuards,...this.extraBeetles,...this.extraJackets,...(this.extraFrostWolverines??[]),...(this.extraFrostBears??[])]
    .filter(actor=>this.ruins?!actor.ruinsHidden:this.hasEnemy(actor.kind)&&!(this.factionsHeld()&&(actor===this.t||actor===this.d))).concat(this.ruins?.spirits??[],this.ruins?.guardians.filter(e=>!e.guardian.decoy)??[],this.ruins?.snakes??[],this.ruins?.colossi??[],this.ruins?.plants??[],this.ruins?.terrorEnemies??[],this.ruins?.optiEyes??[],this.ruins?.mineEnemies??[],jackEncounter(this)&&!this.d.jack.escaped?[this.d.jack.drone]:[],this.eliminator?.actor?[this.eliminator.actor]:[]);
@@ -2838,6 +2845,7 @@ class Glade{
   if(Math.sign(p.recoil)===-side)p.recoil=0;
  }
  limitEncounterExit(from,to){
+  if(this.mindOpponent)return clamp(to,W+45,W*2-45);
   if(this.ruins?.altairisRun)return to;
   if(from<W||from>=ARENA_END||to>=W&&to<ARENA_END||!this.encounterLocked())return to;
   this.encounterExitUntil=this.frame+90;
@@ -3041,6 +3049,7 @@ class Glade{
   this.sound?.('stormGustBurst');
  }
  actionInput(kind,pressed,source='keyboard'){
+  if(this.mindDuelRef&&(!this.mindDuelRef.live||mindReactionControlled(this)))return;
   if(ramPinInput(this,kind,pressed))return;
   if(eliminatorInput(this,kind,pressed))return;
   if(jackInput(this,kind,pressed))return;
@@ -3254,6 +3263,7 @@ class Glade{
   }
  }
  command(cmd){
+  if(this.mindDuelRef&&(!this.mindDuelRef.live||mindReactionControlled(this)))return;
   if(ramPinInput(this,cmd,true))return;
   if(this.ruins?.shadeHold)return;
   if(this.underwaterTest){this.underwaterTest.action(cmd,true);return;}
@@ -3380,6 +3390,7 @@ class Glade{
   }
  }
  playerMove(id,power=1){
+  if(this.mindDuelRef&&(!this.mindDuelRef.live||mindReactionControlled(this)))return false;
   const p=this.p,form=this.currentGem();
   if(this.ruins?.shadeHold)return false;
   if(this.ruins?.moonveil&&['normal','earth','magnetic'].includes(form)&&p.shadeEnergy<65&&['dragon','hyper','spin','power'].includes(id)){
@@ -3698,6 +3709,7 @@ class Glade{
   this.fireFX('fireSweep',x+move.dir*shift,this.p.y+height,{move:move.id,dir:move.dir,part,life:42});
  }
  applyIceFreeze(target,duration,source){
+  if(this.mindOpponent&&target===this.mindOpponent.p){duration=mindDuelFreeze(this,target,duration);if(!duration)return false;}
   if(target.jack||target.jackDrone)return false;
   if(target.eliminator)return false;
   if(target.golem)return false;
@@ -3737,6 +3749,7 @@ class Glade{
  }
  applyDamage(which,raw,force,dir,move='',launch=0,element=this.currentGem(),part=0,source=null){
   const p=this.p,target=typeof which==='object'?which:which==='hero'?p:which==='dwarf'?this.d:this.t;
+  if(this.mindOpponent&&target===this.mindOpponent.p)return this.mindDuelRef.damage(this,target,raw,force,dir,move,launch,element,part,source);
   if(target===p&&p.ramPin)return false;
   if(this.ruins?.moonveil){
    if(target===p&&this.ruins.shadeHold&&!source?.shadeDrain)return false;
@@ -3823,8 +3836,8 @@ class Glade{
    const k=p.move.counter;
    if(k&&this.frame-k.start<=KAGERO.endDash)return false;
    if(!k&&age>=KAGERO.startup&&age<KAGERO.startup+KAGERO.window&&
-      element==='normal'&&this.enemies().includes(source)&&source.hp>0){
-    this.startKagero(p.move,source);
+      element==='normal'&&this.enemies().includes(source?.owner??source)&&(source?.owner??source).hp>0){
+    this.startKagero(p.move,source?.owner??source);
     return false;
    }
   }else if(which==='hero'&&p.move?.id==='dodge'&&p.move.form!=='magnetic'&&p.move.form!=='earth'&&!isUsugori(p.move)&&!isDenko(p.move)&&age<25){
@@ -8063,6 +8076,7 @@ class Glade{
   else q.life--;
  }
  updatePlayer(){
+  if(this.mindDuelRef&&mindReactionControlled(this)){this.p.move=null;this.p.speed=0;return;}
   if(ramPinTick(this))return;
   if(optiAmnesiaLocked(this,'dash'))this.input.run=false;
   const p=this.p,form=this.currentGem();
@@ -9742,6 +9756,7 @@ class Glade{
   }
  }
  tick(visualAdvanced=false){
+  if(this.mindDuel&&!this.mindDuel.stepping)return this.mindDuel.tick(visualAdvanced);
   if(this.ruins?.moonveil&&this.p.blight?.until<=this.frame+1)shadeRestore(this.p);
   const poisonedHP=this.p.poison?this.p.hp:Infinity;
   if(!visualAdvanced)this.visualFrame++;
@@ -9813,6 +9828,7 @@ class Glade{
   const skaters=this.usugoriSheets.length?new Map(this.enemies().map(e=>[e,e.x])):null;
   if(!this.ruins||!this.ruins.respawn&&this.ruins.protected<=this.frame){
    this.updateJacketSwarm();this.updateTroll();this.updateDwarf();
+   if(this.mindOpponent)mindTickTargetReaction(this);
    for(const actor of [...this.extraMoths,...this.extraGuards,...this.extraBeetles,...this.extraJackets,...(this.extraFrostWolverines??[]),...(this.extraFrostBears??[]),...(this.ruins?.optiEyes??[])])this.updateDwarf(actor);
   }
   windcutterTickMotion(this);
@@ -11478,7 +11494,8 @@ function raikoPalm(g,offset){
  const p=g.p,age=g.frame-(p.move?.start??g.frame),pose=age<RAIKO.throwAt?'raikoGather':'raikoThrow';
  if(!art.storm?.[pose])return [p.x-offset+p.face*78,FLOOR-107];
  const placement=heroPlacement(g,offset);
- return effectPoint(placement,...placement.key.palm);
+ // A struck or transforming actor can display a reaction cel without a palm registration.
+ return placement.key.palm?effectPoint(placement,...placement.key.palm):[p.x-offset+p.face*78,FLOOR-p.y-107];
 }
 function paintRaikoGather(c,g,offset){
  const age=g.frame-g.p.move.start;
@@ -11773,6 +11790,10 @@ function magneticSwordEmbedded(g,placement,flight){
  return !flight.hiki&&!flight.denji&&!flight.outbound&&!g.kusabi&&!g.kugutsu;
 }
 function paintHero(c,g,offset){
+ if(g.p.darkReina)return paintDarkReinaActor(c,g,offset,paintReinaBody);
+ return paintReinaBody(c,g,offset);
+}
+function paintReinaBody(c,g,offset){
  if(ramPinVisible(g))return;
  const pair=eliminatorPair(g);if(pair&&art.eliminator?.[(pair.eliminator.final?'final':'standard')+'/'+eliminatorArtKey(g,pair)]?.image)return;
  if(paintAltairisHero(c,g,offset))return;
@@ -18100,6 +18121,7 @@ function renderEnemyBehindHero(enemy,hero,heroInFront){
   Boolean(enemy.guardian)&&Math.abs(enemy.x-hero.x)<148&&Math.abs(enemy.y-hero.y)<168;
 }
 function paint(c,g,settings={}){
+ if(g.mindDuel)return paintMindDuel(c,g.mindDuel);
  if(g.underwaterTest?.isAqualis&&!g.underwaterTest.wet&&g.underwaterTest.pose.name!=='exit'){paintAqualisDry(c,g,paintHero,effects);return;}
  if(g.underwaterTest){paintUnderwater(c,g,art);return;}
  if(g.ruins?.jungle&&g.ruins.mud){c.save();paintRidgeEscape(c,g);c.restore();return;}
@@ -18901,6 +18923,7 @@ const levelLink=typeof location==='undefined'?null:new URLSearchParams(location.
 if(levelLink==='glade')prefs.start=prefs.gladeStart;
 if(gladeStarts.includes(levelLink))prefs.start=prefs.gladeStart=levelLink;
 if(levelLink==='corrupted-glade')prefs.start='corrupted-glade';
+if(levelLink==='mind-duel'){prefs.start='mind-duel';prefs.gem='normal';prefs.heroHP=false;prefs.trollHP=false;prefs.ai='live';}
 if(levelLink==='underwater')prefs.start='underwater';
 if(levelLink==='aqualis'){prefs.start='aqualis';const args=new URLSearchParams(location.search);prefs.cityArea=clamp((Number(args.get('checkpoint'))||1)-1,0,AQUALIS_SECTIONS.length-1);prefs.cityPart=clamp((Number(args.get('part'))||1)-1,0,1);}
 if(levelLink==='lake-dive')prefs.lakeDiveArea=clamp((Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,2);
@@ -18942,6 +18965,7 @@ if(!['both','troll','dwarf','machine','airborne','moth','mothGroup','guard','gua
 const pageParams=typeof location==='undefined'?null:new URLSearchParams(location.search);
 prefs.factions=pageParams?.get('factions')==='1'||['both','troll','dwarf'].includes(enemyLink);
 prefs.spiritMix='random';
+prefs.darkReina=pageParams?.get('darkReina')==='1';
 const g=new Glade({...prefs,arrivalGrace:true});
 const inCliffs=levelLink==='duskrise';
 let cliffRun=null;
@@ -19235,7 +19259,7 @@ const actions={
   else{pending.length=0;resetTapRuns();g.reset();}
   refresh();
  },
- spawn:()=>{g.spawnEnemies();g.log('Practice enemies reset');refresh();},
+ spawn:()=>{if(g.mindDuel){g.reset();refresh();return;}g.spawnEnemies();g.log('Practice enemies reset');refresh();},
  heal:()=>{g.p.hp=g.p.max;g.p.down=g.p.stagger=0;g.p.recoil=0;g.log('Reina restored');refresh();},
  metal:()=>{
   const x=clamp(g.p.x+g.p.face*110,g.room*W+28,(g.room+1)*W-28);
@@ -19262,6 +19286,7 @@ for(const el of panel.querySelectorAll('[data-setting]')){
  else if(value!==undefined)el.value=value;
  el.addEventListener('change',()=>{
   if(key==='level'){
+   if(el.value==='dark-reina'||el.value==='mind-duel'||g.mindDuel){location.href='?level='+el.value;return;}
    if(inCliffs||g.underwaterTest||g.options.eliminatorTest||['aqualis','underwater','duskrise','eliminator','eliminator-final'].includes(el.value)){
     if(inCliffs&&el.value==='duskrise')return;
     const level=el.value==='ruins'?g.options.ruinsMode:el.value;
@@ -19332,6 +19357,7 @@ for(const button of panel.querySelectorAll('[data-dwarf]'))button.addEventListen
 });
 const gameplayKeys=new Set([...Object.keys(KEY_COMMANDS),'ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyC','KeyA','KeyD']);
 window.addEventListener('keydown',e=>{
+ if(g.mindDuel&&/^Digit[1-6]$/.test(e.code)&&!e.repeat&&!isPaused()){e.preventDefault();g.mindDuel.chooseForm(MIND_FORMS[Number(e.code.slice(-1))-1]);return;}
  if(e.code==='Escape'){e.preventDefault();if(!e.repeat){if(panel.hidden)togglePanel(true);else resumePlay();}return;}
  if(inCliffs)return;
  if(e.code==='F3'&&g.ruins?.marsh){
@@ -19589,7 +19615,7 @@ function refresh(){
  if(jungleCheckpoint){jungleCheckpoint.disabled=!jungle;if(jungle)jungleCheckpoint.value=String(g.ruins.area);}
  if(factoryCheckpoint){factoryCheckpoint.disabled=!factory;if(factory)factoryCheckpoint.value=String(g.ruins.area);}
  if(volcanoCheckpoint){volcanoCheckpoint.disabled=!volcano;if(volcano)volcanoCheckpoint.value=String(g.ruins.area);}
- if(developerLevel)developerLevel.value=g.options.eliminatorTest?(g.options.eliminatorEncounter===5?'eliminator-final':'eliminator'):altairis?'altairis':mines?'mines':moonveil?'moonveil':g.underwaterTest?(g.underwaterTest.isAqualis?'aqualis':g.underwaterTest.isSunmirror?'glade':'underwater'):g.corruptedGlade?'corrupted-glade':frost?'frost':jungle?'jungle':factory?'factory':volcano?'volcano':treetops?'treetops':marsh?'marsh':inRuins?'ruins':'glade';
+ if(developerLevel)developerLevel.value=g.mindDuel?'mind-duel':g.options.eliminatorTest?(g.options.eliminatorEncounter===5?'eliminator-final':'eliminator'):altairis?'altairis':mines?'mines':moonveil?'moonveil':g.underwaterTest?(g.underwaterTest.isAqualis?'aqualis':g.underwaterTest.isSunmirror?'glade':'underwater'):g.corruptedGlade?'corrupted-glade':frost?'frost':jungle?'jungle':factory?'factory':volcano?'volcano':treetops?'treetops':marsh?'marsh':inRuins?'ruins':'glade';
  if(treetopsCheckpoint){treetopsCheckpoint.disabled=!treetops;if(treetops)treetopsCheckpoint.value=String(g.ruins.area);}
  const marshCheckpoint=$('#marsh-checkpoint'),marshDifficulty=$('#marsh-difficulty');
  if(marshCheckpoint){marshCheckpoint.disabled=!marsh;if(marsh)marshCheckpoint.value=String(g.ruins.area);}
@@ -19606,9 +19632,9 @@ function refresh(){
  }
  const inspector=$('#inspect');
  const dwarfOption=Array.from(inspector.options??[]).find(option=>option.value==='d');
- if(dwarfOption)dwarfOption.textContent=g.d.assassin?'A-Type-900':g.d.oreman?'Oreman':g.d.caldera?'Caldera Brute':g.d.altairis?ALTAIRIS.name:g.d.windcutter?'Wingcutter':g.d.kestrel?kestrelName(g.d):g.d.tree?'Ringo Oni':g.d.jacket?'Yellow Jacket':g.d.beetle?'Volt Beetle':g.d.flightHeight?'Glade Moth':g.d.machine?'Clockwork Guard':'Axe Dwarf';
- const id=inspector.value,actor={t:g.t,d:g.d,p:g.p}[id];
- const data=actor.jacket?jacketFrameData(actor,g.frame):actor.beetle?beetleFrameData(actor,g.frame):labelData(actor,g.lastMove[id]);
+ if(dwarfOption)dwarfOption.textContent=g.mindDuel?'Dark Reina':g.d.assassin?'A-Type-900':g.d.oreman?'Oreman':g.d.caldera?'Caldera Brute':g.d.altairis?ALTAIRIS.name:g.d.windcutter?'Wingcutter':g.d.kestrel?kestrelName(g.d):g.d.tree?'Ringo Oni':g.d.jacket?'Yellow Jacket':g.d.beetle?'Volt Beetle':g.d.flightHeight?'Glade Moth':g.d.machine?'Clockwork Guard':'Axe Dwarf';
+ const id=inspector.value,actor={t:g.t,d:g.mindDuel?.boss.p??g.d,p:g.p}[id];
+ const data=actor.jacket?jacketFrameData(actor,g.frame):actor.beetle?beetleFrameData(actor,g.frame):labelData(actor,g.mindDuel&&id==='d'?g.mindDuel.boss.lastMove.p:g.lastMove[id]);
  for(const button of panel.querySelectorAll('[data-troll]'))button.disabled=!g.hasEnemy('troll');
  for(const button of panel.querySelectorAll('[data-dwarf]'))button.disabled=!g.hasEnemy('dwarf')||g.d.machine||Boolean(g.d.flightHeight||g.d.beetle);
  $('#move-name').textContent=data.name;
@@ -19801,6 +19827,15 @@ async function loadSprites(){
  if(prefs.start==='aqualis')await Promise.all([loadUnderwaterArt(),loadAqualisArt()]);
  else if(prefs.start==='lake-dive'||prefs.start==='moonveil'||prefs.start==='mines')await Promise.all([loadUnderwaterArt(),loadSunmirrorArt()]);else {void loadUnderwaterArt();void loadSunmirrorArt();}
 }
+async function loadMindDuelSprites(){
+ for(const f of Object.keys(ASSETS))art[f]??={};
+ const queue=Object.keys(GEM).flatMap(form=>Object.keys(ASSETS[form]).map(key=>[form,key]));
+ queue.push(...Object.keys(ASSETS.stoneFX).map(key=>['stoneFX',key]));
+ const worker=async()=>{while(queue.length){const [form,key]=queue.shift();await loadSprite(form,key);}};
+ await Promise.all(Array.from({length:6},worker));
+ art.kuroganeMetal=await loadImage('assets/kurogane-metal.png');
+ await loadReinaStage1();
+}
 async function warmSprites(){
  const queue=Object.entries(ASSETS).filter(([form])=>form!=='eliminator').flatMap(([form,entries])=>Object.keys(entries).map(key=>[form,key]));
  const worker=async()=>{
@@ -19836,7 +19871,11 @@ function loop(time){
  if(!panel.hidden&&time-lastUI>80){refresh();lastUI=time;}
  requestAnimationFrame(loop);
 }
-loadSprites().then(()=>{
+if(levelLink==='dark-reina'){
+ startDarkReinaReview({canvas,ctx,assets:ASSETS,sprite,reinaSprite,legacySpriteAsset,standingHeight:REINA_STANDING_HEIGHT})
+ .catch(error=>{console.error(error);$('#loading').hidden=false;$('#loading').textContent='Dark Reina review could not load: '+error.message;});
+}else (g.mindDuel?loadMindDuelSprites():loadSprites()).then(()=>{
+ if(g.mindDuel){document.title='Inside Reina’s Mind · Trouble in Torraine';document.querySelector('h1').textContent='Inside Reina’s Mind';canvas.setAttribute('aria-label','Dark Reina psychological boss fight');}
  if(inCliffs){
    document.title='Duskrise Cliffs · Trouble in Torraine';
    document.querySelector('h1').textContent='Duskrise Cliffs';
@@ -19867,7 +19906,7 @@ loadSprites().then(()=>{
  }
  paint(ctx,g);
  ready=true;$('#loading').hidden=true;refresh();requestAnimationFrame(loop);
- void warmSprites();
+ if(!g.mindDuel)void warmSprites();
 }).catch(error=>{console.error(error);$('#loading').textContent='Unable to load the playtest. Open the private playtest link or reload this file in a browser.';});
 
 </script>
