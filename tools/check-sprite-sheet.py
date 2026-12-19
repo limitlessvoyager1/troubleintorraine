@@ -100,7 +100,12 @@ def check(manifest_path):
         if img.mode != 'RGBA':
             problems.append(f'{name}: {file.name} must be RGBA with a transparent background (it is {img.mode})')
             img = img.convert('RGBA')
-        cw, ch = move['cell'] if move.get('_projectile') else move.get('fxCell', [cell_w, cell_h]) if move.get('_fx') else (cell_w, cell_h)
+        cw, ch = move['cell'] if move.get('_projectile') else move.get('fxCell', [cell_w, cell_h]) if move.get('_fx') else move.get('cell', [cell_w, cell_h])
+        frame_baseline = move.get('baseline', baseline)
+        frame_center = move.get('centerX', center_x)
+        if not move.get('_fx') and not move.get('_projectile') and (not 0 <= frame_baseline < ch or not 0 <= frame_center < cw):
+            problems.append(f'{name}: baseline and centerX must be inside the move cell')
+            continue
         frames, cols = move['frames'], move.get('cols', 6)
         rows = -(-frames // cols)
         if move.get('_fxpage') and max(cols * cw, rows * ch) > 4096:
@@ -130,7 +135,7 @@ def check(manifest_path):
             if not centered and move.get('slope') is not None:
                 # Drawn on a slope: the lowest foot sits on the slope line, which passes
                 # through (centerX, slopeAnchor) at `slope` degrees (positive rises right).
-                anchor = move.get('slopeAnchor', m.get('slopeAnchor', baseline - 32))
+                anchor = move.get('slopeAnchor', m.get('slopeAnchor', frame_baseline - 32))
                 rise = math.tan(math.radians(move['slope']))
                 # For each column, how far its lowest pixel sits below the line (negative = above).
                 # Something must touch the line, and nothing may sink below it.
@@ -139,23 +144,23 @@ def check(manifest_path):
                 for x in range(x0, x1):
                     for y in range(y1 - 1, y0 - 1, -1):
                         if px[x, y]:
-                            d = y + 1 - (anchor - rise * (x - center_x))
+                            d = y + 1 - (anchor - rise * (x - frame_center))
                             if d > depth:
                                 depth, at = d, x
                             break
                 if i not in airborne and abs(depth) > FOOT_TOLERANCE + 2:
                     problems.append(f'{name} frame {i}: lowest foot is {depth:+.0f}px from the slope line at x={at} '
-                                    f'(feet must sit on the {move["slope"]}° line through ({center_x}, {anchor}): '
+                                    f'(feet must sit on the {move["slope"]}° line through ({frame_center}, {anchor}): '
                                     f'none sinking below it, none floating, or list the frame as airborne)')
                 if i in airborne and depth > FOOT_TOLERANCE + 2:
                     problems.append(f'{name} frame {i}: airborne frame drops below the slope line')
-            elif not centered and i not in airborne and abs(y1 - baseline) > FOOT_TOLERANCE:
-                problems.append(f'{name} frame {i}: lowest point is y={y1}, baseline is {baseline} '
+            elif not centered and i not in airborne and abs(y1 - frame_baseline) > FOOT_TOLERANCE:
+                problems.append(f'{name} frame {i}: lowest point is y={y1}, baseline is {frame_baseline} '
                                 f'(feet must sit on the baseline, or list the frame as airborne)')
-            elif not centered and i in airborne and y1 > baseline + FOOT_TOLERANCE:
+            elif not centered and i in airborne and y1 > frame_baseline + FOOT_TOLERANCE:
                 problems.append(f'{name} frame {i}: airborne frame drops below the baseline')
-            if not centered and not move.get('shifts') and abs((x0 + x1) / 2 - center_x) > cell_w * .2:
-                problems.append(f'{name} frame {i}: body centre x={(x0 + x1) / 2:.0f} is far from centreX {center_x}')
+            if not centered and not move.get('shifts') and abs((x0 + x1) / 2 - frame_center) > cw * .2:
+                problems.append(f'{name} frame {i}: body centre x={(x0 + x1) / 2:.0f} is far from centreX {frame_center}')
             if not centered and name in ('idle', 'walk') and not move.get('paired'):
                 idle_heights.append(y1 - y0)
         if len(outlines) >= MIN_SHORT:

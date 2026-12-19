@@ -3050,7 +3050,7 @@ class Glade{
  }
  actionInput(kind,pressed,source='keyboard'){
   if(this.mindDuelRef&&(!this.mindDuelRef.live||mindReactionControlled(this)))return;
-  if(ramPinInput(this,kind,pressed))return;
+  if(ramPinInput(this,kind,pressed)||frostWolverineInput(this,kind,pressed)||frostBearInput(this,kind,pressed))return;
   if(eliminatorInput(this,kind,pressed))return;
   if(jackInput(this,kind,pressed))return;
   if(this.underwaterTest){this.underwaterTest.action(kind,pressed);return;}
@@ -3065,7 +3065,7 @@ class Glade{
   if(this.ruins?.moonveil&&this.ruins.action(this,kind,pressed))return;
   if(kestrelPesterInput(this,kind,pressed)||hollowInput(this,kind,pressed)||spiderPaired(this)||silkInput(this,kind,pressed))return;
   if(this.ruins?.mines&&this.ruins.action(this,kind,pressed))return;
-  if(colossusInput(this,kind,pressed)||frostBearInput(this,kind,pressed)||this.ruins?.plantHold||this.ruins?.snakeHold)return;
+  if(colossusInput(this,kind,pressed)||this.ruins?.plantHold||this.ruins?.snakeHold)return;
   if(this.ruins?.marsh&&marshPlayerRules(this).zone==='deep'&&kind!=='jump'){
    if(kind==='attack'&&pressed)this.playerMove('combo');
    else if(!pressed){this.releaseUsugori(source);this.releaseHyoheki(source);}
@@ -3264,7 +3264,7 @@ class Glade{
  }
  command(cmd){
   if(this.mindDuelRef&&(!this.mindDuelRef.live||mindReactionControlled(this)))return;
-  if(ramPinInput(this,cmd,true))return;
+  if(ramPinInput(this,cmd,true)||frostWolverineInput(this,cmd,true))return;
   if(this.ruins?.shadeHold)return;
   if(this.underwaterTest){this.underwaterTest.action(cmd,true);return;}
   if(optiInputBlocked(this,cmd))return;
@@ -3392,7 +3392,7 @@ class Glade{
  playerMove(id,power=1){
   if(this.mindDuelRef&&(!this.mindDuelRef.live||mindReactionControlled(this)))return false;
   const p=this.p,form=this.currentGem();
-  if(this.ruins?.shadeHold)return false;
+  if(this.ruins?.shadeHold||this.ruins?.wolverineHold)return false;
   if(this.ruins?.moonveil&&['normal','earth','magnetic'].includes(form)&&p.shadeEnergy<65&&['dragon','hyper','spin','power'].includes(id)){
    this.ruins.notice(this,'ENERGY DRAINED');return false;
   }
@@ -3773,7 +3773,7 @@ class Glade{
   if(target.terror?.arrival||kestrelHidden(target))return false;
   if(target.terror?.action?.id==='guard'&&Math.sign(this.p.x-target.x)===target.face)raw*=TERROR_AI.guardCut;
   if(which==='hero'&&this.ruins){
-   if(this.ruins.crocHold&&source!==this.ruins.crocHold.e||this.ruins.plantHold&&source!==this.ruins.plantHold.owner||this.ruins.snakeHold&&source?.owner!==this.ruins.snakeHold.e||this.ruins.bearHold&&source!==this.ruins.bearHold.e)return false;
+   if(this.ruins.wolverineHold&&source!==this.ruins.wolverineHold.e||this.ruins.crocHold&&source!==this.ruins.crocHold.e||this.ruins.plantHold&&source!==this.ruins.plantHold.owner||this.ruins.snakeHold&&source?.owner!==this.ruins.snakeHold.e||this.ruins.bearHold&&source!==this.ruins.bearHold.e)return false;
    const spiderHold=spiderPaired(this);if(spiderHold&&source!==spiderHold)return false;
    if(this.ruins.respawn||this.ruins.possession||this.p.spiritFall||this.ruins.protected>this.frame)return false;
    if(element!=='normal'&&this.ruins.immune(this,element)){
@@ -8078,6 +8078,11 @@ class Glade{
  updatePlayer(){
   if(this.mindDuelRef&&mindReactionControlled(this)){this.p.move=null;this.p.speed=0;return;}
   if(ramPinTick(this))return;
+  if(this.ruins?.wolverineHold){
+   const e=this.ruins.wolverineHold.e;
+   if(wolverineHoldInterrupted(this,e))releaseWolverineHold(this,e,true);
+   else return;
+  }
   if(optiAmnesiaLocked(this,'dash'))this.input.run=false;
   const p=this.p,form=this.currentGem();
   if(p.hp<=0){
@@ -9510,6 +9515,7 @@ class Glade{
   if(d.flameBird){updateFlameBird(this,d);return;}
   if(d.windcutter){updateWindcutter(this,d);return;}
   if(d.kestrel){updateKestrel(this,d);return;}
+  if(d.frostWolverine&&d.hp<=0){tickFrostWolverine(this,d);return;}
   if(!d.hp&&!d.ram&&!d.tree&&!d.beetle&&!d.jacket&&!d.guardAI?.heavy){
    this.updateFallenDwarf(d);return;
   }
@@ -11794,6 +11800,7 @@ function paintHero(c,g,offset){
  return paintReinaBody(c,g,offset);
 }
 function paintReinaBody(c,g,offset){
+ if(paintPoisonPlantHeldHero(c,g,offset))return;
  if(ramPinVisible(g))return;
  const pair=eliminatorPair(g);if(pair&&art.eliminator?.[(pair.eliminator.final?'final':'standard')+'/'+eliminatorArtKey(g,pair)]?.image)return;
  if(paintAltairisHero(c,g,offset))return;
@@ -19821,7 +19828,7 @@ async function loadSprites(){
  for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku|shidare|hyakka)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all([
   ...critical.map(([form,key])=>loadSprite(form,key)),
-  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadMoonSpiritManifests(),loadMineManifests(),loadMountainRamManifest(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),loadEliminatorManifests(),loadJackManifests(),...Object.keys(JACK_TAYLOR_ART).map(k=>loadSprite('jackTaylor',k)),...Object.keys(JACK_DRONE_ART).map(k=>loadSprite('jackDrone',k)),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
+  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadFrostWolverineManifest(),loadFrostBearManifest(),loadSpitterArt(),loadPoisonPlantArt(),loadMoonSpiritManifests(),loadMineManifests(),loadMountainRamManifest(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),loadEliminatorManifests(),loadJackManifests(),...Object.keys(JACK_TAYLOR_ART).map(k=>loadSprite('jackTaylor',k)),...Object.keys(JACK_DRONE_ART).map(k=>loadSprite('jackDrone',k)),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
  ]);
  if(prefs.start==='moonveil'||prefs.start==='mines'||prefs.start==='altairis'||prefs.start==='aqualis')await loadReinaStage1();else void loadReinaStage1();
  if(prefs.start==='aqualis')await Promise.all([loadUnderwaterArt(),loadAqualisArt()]);

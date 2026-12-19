@@ -1,0 +1,88 @@
+{
+  "creature": "lionfish",
+  "cell": [
+    512,
+    440
+  ],
+  "centerX": 256,
+  "centerY": 220,
+  "pivot": "center",
+  "grounded": false,
+  "drawLength": 384,
+  "motionCheck": true,
+  "moves": {
+    "swim": {
+      "file": "swim.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "jet": {
+      "file": "jet.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "launch": 4
+    },
+    "suction": {
+      "file": "suction.png",
+      "frames": 16,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        11
+      ],
+      "recover": [
+        12,
+        15
+      ],
+      "loopSection": [
+        4,
+        11
+      ]
+    },
+    "bite": {
+      "file": "bite.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        8
+      ],
+      "recover": [
+        9,
+        11
+      ],
+      "hit": 7
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 12,
+      "cols": 6
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 6
+    }
+  }
+}

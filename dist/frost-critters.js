@@ -7,7 +7,7 @@ const FROST_WOLVERINE=Object.freeze({
  hamstring:{tell:12,active:6,recover:20,range:126,damage:.05,trip:30},
  rising:{tell:9,active:7,recover:26,range:90,damage:.07},
  spring:{tell:14,active:10,recover:24,range:200,damage:.06},
- latch:{tell:10,active:6,recover:80,range:70,damage:.03,every:20,bites:4},
+ latch:{tell:10,active:6,recover:20,range:70,damage:.03,every:20,bites:4,offset:105,presses:10,firePresses:6,release:10},
  burrow:{shake:16,active:8,recover:30,damage:.07},
  frenzy:{below:.4,speed:1.2}
 });
@@ -15,13 +15,24 @@ const FROST_BEAR=Object.freeze({
  hp:190,height:150,standHeight:205,drawHeight:150,radius:100,stagger:{limit:60,frames:50},walk:120,leash:600,
  zones:{far:520,close:300,calm:420},territory:240,
  growl:{frames:90,taken:1.5},rage:{frames:480,tell:.7,speed:1.3,pant:60,lastStand:.3},
- reach:{swipe:178,double:172,slam:160,grab:150,gnaw:150},hold:{offset:118,presses:18,firePresses:10,throw:260},
+ // Contact reach matches the drawn paw/ice arcs (about 95–105 px) plus Reina's body.
+ reach:{swipe:137,double:130,slam:128,grab:150,gnaw:150},hold:{offset:(430-224)*.75,presses:18,firePresses:10,throw:260,entry:16,exit:16},
  swipe:{tell:26,active:8,recover:34,range:150,damage:.16},
  double:{tell:22,gap:16,recover:36,range:140,damage:[.12,.14]},
  slam:{tell:34,active:10,recover:44,range:120,damage:.22,wave:200,waveDamage:.08},
  charge:{tell:30,max:70,recover:40,speed:760,damage:.18,wallStun:90},
- grab:{tell:18,active:8,miss:50,range:140,damage:.06,every:40,bites:4}
+ grab:{tell:18,active:8,miss:50,range:115,damage:.06,every:40,bites:4}
 });
+// The regular and paired cels share actor scale, but have different grids.
+let frostBearManifest=null;
+async function loadFrostBearManifest(){
+ try{
+  const res=await fetch('assets/frost-bear/manifest.json');
+  if(!res.ok)throw Error('Missing Polar Bear manifest');
+  frostBearManifest=await res.json();
+ }catch(err){console.warn('Polar Bear manifest unavailable; using built-in sheet registration',err.message);}
+}
+function bearArtSpec(name){return frostBearManifest?.moves[name.startsWith('maul-')?'maul':name];}
 const makeFrostWolverine=(g,x,burrowed=false)=>({...freshActor(x,FROST_WOLVERINE.hp,-1),
  kind:'dwarf',hasAxe:false,metalArmor:false,elementRules:true,affinity:'ice',
  weaknesses:['storm','earth'],resistances:['ice'],frostWolverine:{
@@ -48,11 +59,24 @@ function frostBounds(e){const half=e.frostBear?104:70;return [W+half,W*2-half];}
 function frostBeastMove(g,e,speed){
  const [min,max]=frostBounds(e),before=e.x;
  g.travel(e,speed,min,max);frostBeastFloor(g,e);
- return Math.abs(e.x-before)>.1;
+ const distance=Math.abs(e.x-before);
+ if(e.frostWolverine&&!e.frostWolverine.move&&e.frostWolverine.state!=='hop'&&distance>.1){
+  const gait=e.frostGait??={distance:0,movedAt:g.frame};
+  gait.distance+=distance;gait.movedAt=g.frame;
+ }
+ if(e.frostBear&&distance>.1){
+  const a=e.frostGait??={stride:0,kind:null,at:-1},kind=e.frostBear.move?.id==='charge'?'charge':'walk';
+  if(a.kind!==kind||a.at<g.frame-1){a.stride=0;a.kind=kind;}
+  a.stride+=distance;a.at=g.frame;
+ }
+ return distance>.1;
 }
-function frostHitHero(g,e,damage,force,dir,name,range,launch=0,element='normal'){
+function frostHitHero(g,e,damage,force,dir,name,range,launch=0,element='normal',below=12){
  const p=g.p,gap=(p.x-e.x)*dir;
- if(gap < -enemyRadius(e)*.65 || gap > range || p.y-e.y < -12 || p.y-e.y > enemyHeight(e)+75)return false;
+ // Grounded claws can reach down a sloped trail; do not mistake the grade
+ // between two actors for an airborne dodge or an attack through a shelf.
+ const grade=e.frostWolverine?clamp(g.ruins.h(ruinsLocal(e.x))-g.ruins.h(ruinsLocal(p.x)),0,25):0;
+ if(gap < -enemyRadius(e)*.65 || gap > range || p.y-e.y < -below-grade || p.y-e.y > enemyHeight(e)+75)return false;
  const hit=g.applyDamage('hero',p.max*damage,force,dir,name,launch,element,0,e);
  return Boolean(hit);
 }
@@ -60,14 +84,68 @@ function beginFrostMove(e,id,frame,dir){
  const ai=e.frostWolverine||e.frostBear;
  const cfg=(e.frostWolverine?FROST_WOLVERINE:FROST_BEAR)[id];
  ai.move={id,start:frame,dir,hit:false,hits:0,origin:e.x,tell:cfg?.tell??cfg?.shake??12};ai.state='attack';e.face=dir;
+ if(e.frostBear)ai.move.scaledTell=Math.ceil(ai.move.tell*(ai.rageUntil>frame?FROST_BEAR.rage.tell:1));
+}
+// A latch owns both actors, not just an animation flag. Only the wolverine
+// that actually caught Reina may pin her or deal the repeat bite damage.
+function wolverinePin(g,e){
+ const p=g.p,dir=e.face,c=FROST_WOLVERINE.latch;
+ g.input.guard=false;
+ e.x=clamp(e.x,W+70+(dir<0?c.offset-35:0),W*2-70-(dir>0?c.offset-30:0));
+ frostBeastFloor(g,e);
+ Object.assign(p,{x:e.x+dir*c.offset,y:e.y,floorY:e.y,face:-dir,vy:0,speed:0,recoil:0,move:null,leap:null,down:g.frame+4,stagger:0});
+}
+function beginWolverineHold(g,e){
+ const p=g.p,c=FROST_WOLVERINE.latch,dir=e.face;
+ if(g.ruins.wolverineHold||g.ruins.bearHold||!p.hp||!onFloor(p)||Math.abs(p.y-e.y)>30||
+    (g.input.guard&&p.face===-dir))return false;
+ // The jaws are a physical attack; ice resistance still protects from icy claws.
+ const hp=p.hp,old=p.hurtAt;
+ if(!frostHitHero(g,e,c.damage,0,dir,'Leg latch bite',FROST_WOLVERINE.reach.latch)||
+    p.hp<=0||(p.hp===hp&&p.hurtAt===old))return false;
+ g.ruins.wolverineHold={e,at:g.frame,bites:1,presses:0,need:g.currentGem()==='fire'?c.firePresses:c.presses,releasingAt:null};
+ g.chargeGesture=null;g.comboLink=null;g.input.guard=false;wolverinePin(g,e);
+ g.log?.('Leg latch · mash buttons to break free');
+ return true;
+}
+function frostWolverineInput(g,kind,pressed){
+ const h=g.ruins?.wolverineHold;
+ if(!h)return false;
+ if(pressed&&h.releasingAt===null)h.presses++;
+ return true;
+}
+function releaseWolverineHold(g,e,interrupted=false){
+ const p=g.p,a=e.frostWolverine,f=g.frame;
+ g.ruins.wolverineHold=null;
+ p.down=0;p.stagger=0;p.floorY=p.y=g.ruins.h(ruinsLocal(p.x));p.recoil=interrupted?0:e.face*135;
+ a.move=null;a.state=interrupted?'stalk':'hop';a.hopUntil=f+14;a.ready=f+45;
+}
+function wolverineHoldInterrupted(g,e){
+ const f=g.frame;
+ return !g.p.hp||!e.hp||e.frozenUntil>f||e.stagger>f||e.down>f||e.manipulated||e.magneticCarry||e.earthHeld||e.hikiHeld||e.tornadoCarry||e.tatsumakiCarry;
+}
+function tickWolverineHold(g,e){
+ const h=g.ruins.wolverineHold,p=g.p,f=g.frame,c=FROST_WOLVERINE.latch,age=f-h.at;
+ if(wolverineHoldInterrupted(g,e)){releaseWolverineHold(g,e,true);return;}
+ wolverinePin(g,e);
+ if(h.releasingAt!==null){
+  if(f-h.releasingAt>=c.release)releaseWolverineHold(g,e);
+  return;
+ }
+ if(h.presses>=h.need||age>=c.every*c.bites){h.releasingAt=f;return;}
+ if(age>0&&age%c.every===0&&h.bites<c.bites){
+  h.bites++;g.applyDamage('hero',p.max*c.damage,0,e.face,'Leg latch bite',0,'normal',0,e);
+  g.sound?.('marshSnap');if(!p.hp){releaseWolverineHold(g,e,true);return;}wolverinePin(g,e);
+ }
 }
 function tickFrostWolverine(g,e){
  const a=e.frostWolverine,p=g.p,f=g.frame,c=FROST_WOLVERINE;
  frostBeastFloor(g,e);
+ if(g.ruins?.wolverineHold?.e===e){tickWolverineHold(g,e);if(e.hp>0)return;}
  if(e.hp<=0){a.move=null;a.state='dead';return;}
  frostBeastRecoil(g,e,1);
  const m0=a.move,age0=m0?f-m0.start:0;
- const raking=m0?.id==='rake'&&age0>=c.rake.tell&&age0<=c.rake.tell+2*c.rake.gap;
+ const raking=m0?.id==='rake'&&age0>=c.rake.tell&&age0<c.rake.tell+2*c.rake.gap+4;
  if(raking){e.stagger=0;e.down=0;}
  if(e.frozenUntil>f||e.stagger>f||e.down>f){
   if(a.move){a.move=null;a.ready=Math.max(a.ready,f+20);}
@@ -77,13 +155,14 @@ function tickFrostWolverine(g,e){
  const dx=p.x-e.x,gap=Math.abs(dx),dir=Math.sign(dx)||e.face||1;
  const frenzy=e.hp/e.max<=c.frenzy.below;
  if(a.state==='burrowed'){
-  if(gap<=c.burrowWake||e.burrowHit){a.burrowed=false;beginFrostMove(e,'erupt',f,dir);a.move.start-=c.burrow.shake;}
+  if(gap<=c.burrowWake||e.burrowHit){a.burrowed=false;beginFrostMove(e,'erupt',f,dir);}
   return;
  }
  if(a.move){
-  const m=a.move,age=f-m.start,fast=frenzy?c.frenzy.speed:1;
+  const m=a.move,age=f-m.start,fast=frenzy?c.frenzy.speed:1,dir=m.dir;
+  e.face=dir;
   if(m.id==='erupt'){
-   if(age>=c.burrow.shake&&age<c.burrow.shake+c.burrow.active&&!m.hit){
+   if(age===c.burrow.shake+4&&!m.hit){
     m.hit=true;frostHitHero(g,e,c.burrow.damage,480,dir,'Snow-burrow ambush',c.reach.erupt,260,'ice');
     g.fx('dust',e.x,e.y,{life:32,dir});g.sound?.('statueFall');
    }
@@ -94,19 +173,19 @@ function tickFrostWolverine(g,e){
    if(age>=c.lunge.tell&&age<c.lunge.tell+c.lunge.active&&!m.hit){
     // dash until the claws reach her, then strike; no hits from across the trail
     if(gap>c.reach.lunge-10)frostBeastMove(g,e,dir*c.dash*fast);
-    m.hit=frostHitHero(g,e,c.lunge.damage,390,dir,'Wolverine lunge slash',c.reach.lunge,100);
+    if(age>=c.lunge.tell+2)m.hit=frostHitHero(g,e,c.lunge.damage,390,dir,'Wolverine lunge slash',c.reach.lunge,100);if(m.hit)m.hitAt=f;
    }
    if(age>=c.lunge.tell+c.lunge.active+c.lunge.recover){a.move=null;a.state='hop';a.ready=f+34;a.hopUntil=f+14;}
   }else if(m.id==='rake'){
    const first=c.rake.tell;
-   for(let i=0;i<3;i++)if(age===first+i*c.rake.gap&&!m.spent?.includes(i)){
+   for(let i=0;i<3;i++)if(age===first+2+i*c.rake.gap&&!m.spent?.includes(i)){
     (m.spent??=[]).push(i);if(frostHitHero(g,e,c.rake.damage,70,dir,'Rake flurry',c.reach.rake,0,'ice')){
      g.p.recoil=dir*155;g.fx('guardSpark',p.x,p.y+32,{life:13,dir});
     }
    }
-   if(age>=first+2*c.rake.gap+c.rake.recover){a.move=null;a.state='hop';a.ready=f+34;a.hopUntil=f+14;}
+   if(age>=first+2*c.rake.gap+4+c.rake.recover){a.move=null;a.state='hop';a.ready=f+34;a.hopUntil=f+14;}
   }else if(m.id==='hamstring'){
-   if(age>=c.hamstring.tell&&age<c.hamstring.tell+c.hamstring.active&&!m.hit){
+   if(age===c.hamstring.tell+2&&!m.hit){
     m.hit=true;if(frostHitHero(g,e,c.hamstring.damage,115,dir,'Hamstring swipe',c.reach.hamstring,0,'ice'))p.down=Math.max(p.down,f+c.hamstring.trip);
    }
    if(age>=c.hamstring.tell+c.hamstring.active+c.hamstring.recover){a.move=null;a.state='hop';a.ready=f+30;a.hopUntil=f+14;}
@@ -122,20 +201,18 @@ function tickFrostWolverine(g,e){
     // aim the leap so it lands claws-first on her rather than drifting 30 px
     if(m.vx===undefined)m.vx=m.dir*clamp((Math.abs(p.x-e.x)-c.reach.spring*.8)*60/c.spring.active,0,520);
     g.travel(e,m.vx,...frostBounds(e));
-    if(t>=4&&!m.hit&&frostHitHero(g,e,c.spring.damage,325,m.dir,'Ledge spring claws',c.reach.spring,180,'ice'))m.hit=true;
+    if(t>=4&&!m.hit&&frostHitHero(g,e,c.spring.damage,325,m.dir,'Ledge spring claws',c.reach.spring,180,'ice',130)){m.hit=true;m.hitAt=f;}
    }
    if(age>=c.spring.tell+c.spring.active+c.spring.recover){a.move=null;a.state='hop';a.ready=f+44;a.hopUntil=f+14;}
   }else if(m.id==='latch'){
    const t=age-c.latch.tell;
-   if(t>=0&&t%c.latch.every===0&&t/c.latch.every<c.latch.bites){
-    if(frostHitHero(g,e,c.latch.damage,42,dir,'Leg latch bite',c.reach.latch,0,'ice')){m.hits++;p.down=Math.max(p.down,f+8);}
-   }
-   if(age>=c.latch.tell+c.latch.recover){a.move=null;a.state='hop';a.ready=f+45;a.hopUntil=f+14;}
+   if(t===2&&!m.hit){m.hit=true;if(beginWolverineHold(g,e))return;}
+   if(age>=c.latch.tell+c.latch.active+c.latch.recover){a.move=null;a.state='hop';a.ready=f+45;a.hopUntil=f+14;}
   }
   return;
  }
  if(a.state==='hop'){
-  if(f<a.hopUntil){frostBeastMove(g,e,-dir*145);return;}
+  if(f<a.hopUntil){frostBeastMove(g,e,-e.face*145);return;}
   a.state='stalk';
  }
  if(g.options.ai==='idle'||!p.hp||f<a.ready)return;
@@ -156,62 +233,93 @@ function tickFrostWolverine(g,e){
  else if(gap<=c.lunge.range)beginFrostMove(e,'lunge',f,dir);
  else {a.state='stalk';frostBeastMove(g,e,dir*c.walk*(frenzy?c.frenzy.speed:1));}
 }
+function frostBearTell(b,m){return m.scaledTell??Math.ceil((m.tell??12)*(b.rageUntil>m.start?FROST_BEAR.rage.tell:1));}
 function frostBearActive(m){
  const c=FROST_BEAR;
- return {swipe:c.swipe.active,double:c.double.gap+8,slam:c.slam.active,charge:c.charge.max,grab:c.grab.miss}[m.id]??10;
+ return {swipe:c.swipe.active,double:c.double.gap+8,slam:c.slam.active,charge:c.charge.max,grab:c.grab.active}[m.id]??10;
 }
 // The bear holds Reina at its jaws: she mashes any button to break free (fewer in Fire
 // Form), otherwise it gnaws up to four times and throws her.
 function beginBearHold(g,e){
  const p=g.p,c=FROST_BEAR;
- g.ruins.bearHold={e,at:g.frame,presses:0,bites:0,need:g.currentGem?.()==='fire'?c.hold.firePresses:c.hold.presses};
- Object.assign(p,{move:null,leap:null,vy:0,recoil:0,speed:0,stagger:0});
+ g.ruins.bearHold={e,at:g.frame,presses:0,bites:0,need:g.currentGem?.()==='fire'?c.hold.firePresses:c.hold.presses,phase:'hold',exitAt:null};
+ Object.assign(p,{move:null,leap:null,vy:0,recoil:0,speed:0,stagger:0,transform:null});
  g.log?.('Grabbed · mash buttons to break free');
 }
 function frostBearInput(g,kind,pressed){
  const hold=g.ruins?.bearHold;
  if(!hold)return false;
- if(pressed)hold.presses++;
+ if(pressed&&hold.phase==='hold')hold.presses++;
  return true;
 }
-function bearHoldPoint(g,e){return clamp(e.x+e.face*FROST_BEAR.hold.offset,W+35,W*2-30);}
+function bearHoldAnchor(e){
+ const m=bearArtSpec('maul'),offset=m?(m.reinaX-m.centerX)*FROST_BEAR.drawHeight/frostBearManifest.idleHeight:FROST_BEAR.hold.offset;
+ return e.x+e.face*offset;
+}
+function bearHoldPoint(g,e){return clamp(bearHoldAnchor(e),W+35,W*2-30);}
+function bearMaulCel(g,hold){
+ const age=Math.max(0,g.frame-hold.at),c=FROST_BEAR;
+ if(hold.phase!=='hold')return (hold.phase==='throw'?20:16)+Math.min(3,Math.floor((g.frame-hold.exitAt)*4/c.hold.exit));
+ if(age<c.hold.entry)return Math.floor(age*4/c.hold.entry);
+ if(age<c.grab.every)return 4+Math.min(1,Math.floor((age-c.hold.entry)*2/(c.grab.every-c.hold.entry)));
+ // Every forty simulation ticks is an actual bite. The corresponding jaw cel
+ // stays visible through hitstop; struggling drawings fill the time between bites.
+ const first=Math.floor(age/c.grab.every)%2===1,beat=age%c.grab.every;
+ return (first?[6,7,8,9,10,11]:[12,13,14,15,4,5])[Math.floor(beat*6/c.grab.every)];
+}
+function beginBearRelease(g,hold,thrown){
+ if(hold.phase!=='hold')return;
+ hold.phase=thrown?'throw':'escape';hold.exitAt=g.frame;
+}
 function tickBearHold(g,e){
- const hold=g.ruins.bearHold,p=g.p,f=g.frame,c=FROST_BEAR,age=f-hold.at;
+ const hold=g.ruins.bearHold,p=g.p,f=g.frame,c=FROST_BEAR;
  if(!hold||hold.e!==e)return;
- p.x=bearHoldPoint(g,e);p.y=p.floorY??p.y;p.vy=0;p.speed=0;p.recoil=0;p.move=null;p.leap=null;
+ const age=f-hold.at;
+ p.x=bearHoldPoint(g,e);p.face=-e.face;p.y=p.floorY??p.y;p.vy=0;p.speed=0;p.recoil=0;p.move=null;p.leap=null;
  p.down=Math.max(p.down||0,f+4);
+ if(hold.phase!=='hold'){
+  if(f-hold.exitAt>=c.hold.exit)releaseBearHold(g,e,hold.phase==='throw');
+  return;
+ }
+ // Button escape wins over a bite scheduled for the same tick.
+ if(hold.presses>=hold.need){beginBearRelease(g,hold,false);return;}
  if(age>0&&age%c.grab.every===0&&hold.bites<c.grab.bites){
   hold.bites++;g.applyDamage('hero',p.max*c.grab.damage,0,e.face,'Polar bear gnaw',0,'normal',0,e);g.sound?.('marshSnap');
  }
- if(hold.presses>=hold.need){releaseBearHold(g,e,false);return;}
- if(p.hp<=0||hold.bites>=c.grab.bites&&age>=c.grab.every*c.grab.bites+12)releaseBearHold(g,e,true);
+ if(p.hp<=0||hold.bites>=c.grab.bites&&age>=c.grab.every*c.grab.bites+12)beginBearRelease(g,hold,true);
 }
 function releaseBearHold(g,e,thrown){
  const p=g.p,b=e.frostBear,f=g.frame,dir=e.face||1;
  g.ruins.bearHold=null;
+ // Match the paired sheet's exit: escaping Reina is facing the bear, thrown
+ // Reina travels away from it. Preserve the actual knockdown and recovery rules.
+ p.face=-dir;
  if(thrown){
   Object.assign(p,{down:f+42,fallAt:f,fallDir:dir,downStart:f,downDir:dir,downLanded:false,vy:161,recoil:dir*FROST_BEAR.hold.throw,leap:null,move:null});
   b.ready=f+40;
  }else{
-  // she wrenches free: a short shove apart and the bear needs a moment to reset
-  p.down=0;p.recoil=dir*220;b.stunUntil=Math.max(b.stunUntil||0,f+36);
+  p.down=0;p.recoil=dir*220;b.stunUntil=Math.max(b.stunUntil||0,f+36);b.stunAt=f;b.state='stun';
  }
- if(b.move?.id==='grab'){b.move=null;b.state='hostile';b.attacks++;}
+ if(b.move?.id==='grab'){b.move=null;if(thrown)b.state='hostile';b.attacks++;}
 }
 function startBearRage(g,e){
  const b=e.frostBear,f=g.frame;b.rageUntil=f+FROST_BEAR.rage.frames;b.provokedUntil=b.rageUntil;
- b.state='rage';b.move=null;b.territory=0;g.fx('dust',e.x,e.y,{life:44});g.sound?.('ruinsSlab');
+ b.state='rage';b.rageAt=f;b.move=null;b.territory=0;g.fx('dust',e.x,e.y,{life:44});g.sound?.('ruinsSlab');
 }
 function tickFrostBear(g,e){
  const b=e.frostBear,p=g.p,f=g.frame,c=FROST_BEAR;
  frostBeastFloor(g,e);
  if(e.hp<=0){if(g.ruins?.bearHold?.e===e)releaseBearHold(g,e,false);b.move=null;b.state='dead';return;}
  frostBeastRecoil(g,e,.45);
- if(g.ruins?.bearHold?.e===e&&(f<b.stunUntil||b.brokenUntil>f||e.frozenUntil>f))releaseBearHold(g,e,false);
+ if(g.ruins?.bearHold?.e===e){
+  if(f<b.stunUntil||b.brokenUntil>f||e.frozenUntil>f)releaseBearHold(g,e,false);
+  else{tickBearHold(g,e);return;}
+ }
  if(f<b.stunUntil){b.move=null;return;}
  if(b.brokenUntil>f){b.move=null;return;}
+ if(b.state==='stun'){b.state='hostile';b.ready=Math.max(b.ready,f+8);}
  if(e.stagger>f||e.down>f){
-  const m0=b.move,scale0=b.rageUntil>f?c.rage.tell:1,start0=m0?Math.ceil(m0.tell*scale0):0,age0=m0?f-m0.start:0;
+  const m0=b.move,start0=m0?frostBearTell(b,m0):0,age0=m0?f-m0.start:0;
   const armored=b.state==='rage'||m0&&(m0.id==='charge'||age0>=start0*.5&&age0<start0+frostBearActive(m0));
   e.down=0;
   if(armored)e.stagger=0;
@@ -223,45 +331,45 @@ function tickFrostBear(g,e){
  else if(b.pantUntil>f)b.state='pant';
  else if(b.state==='rage'||b.state==='pant')b.state='hostile';
  const dx=p.x-e.x,gap=Math.abs(dx),dir=Math.sign(dx)||e.face||1;
- const rage=b.rageUntil>f, tellScale=rage?c.rage.tell:1,speedScale=rage?c.rage.speed:1;
+ const rage=b.rageUntil>f,speedScale=rage?c.rage.speed:1;
  if(b.state==='growl'){
   if(gap>c.zones.calm){b.state='calm';b.territory=0;b.move=null;return;}
   if(f-b.growlAt>=c.growl.frames){b.state='hostile';b.ready=f+15;}
   return;
  }
  if(b.move){
-  const m=b.move,age=f-m.start,activeStart=Math.ceil(m.tell*tellScale);
+  const m=b.move,age=f-m.start,activeStart=frostBearTell(b,m),attackDir=m.dir||e.face;
   if(m.id==='swipe'){
-   if(age>=activeStart&&age<activeStart+c.swipe.active&&!m.hit){m.hit=true;frostHitHero(g,e,c.swipe.damage,500,dir,'Polar bear heavy swipe',c.reach.swipe,185,'normal');}
+   if(age>=activeStart+2&&age<activeStart+c.swipe.active&&!m.hit){m.hit=true;frostHitHero(g,e,c.swipe.damage,500,attackDir,'Polar bear heavy swipe',c.reach.swipe,185,'normal');}
    if(age>=activeStart+c.swipe.active+c.swipe.recover){b.move=null;b.state='hostile';b.ready=f+18;b.attacks++;}
   }else if(m.id==='double'){
-   for(let i=0;i<2;i++){const at=activeStart+i*c.double.gap;if(age===at){const hit=frostHitHero(g,e,c.double.damage[i],i?590:380,dir,'Polar bear double claw',c.reach.double,i?165:0,'normal');m.hits++;if(hit)e.face=dir;}}
+   for(let i=0;i<2;i++){const at=activeStart+i*c.double.gap;if(age===at){const hit=frostHitHero(g,e,c.double.damage[i],i?590:380,attackDir,'Polar bear double claw',c.reach.double,i?165:0,'normal');m.hits++;if(hit)e.face=attackDir;}}
    if(age>=activeStart+c.double.gap+c.double.recover){b.move=null;b.state='hostile';b.ready=f+18;b.attacks++;}
   }else if(m.id==='slam'){
    const active=age-activeStart;
    if(active===2&&!m.hit){m.hit=true;
-    if(frostHitHero(g,e,c.slam.damage,620,dir,'Rearing ice slam',c.reach.slam,210,'ice'))p.down=Math.max(p.down,f+26);
+    if(frostHitHero(g,e,c.slam.damage,620,attackDir,'Rearing ice slam',c.reach.slam,210,'ice'))p.down=Math.max(p.down,f+26);
     g.fx('dust',e.x,e.y,{life:34});
    }
-   if(active===4&&!m.wave){m.wave=true;g.fx('dust',e.x+dir*145,e.y,{life:27,dir});
-    if(Math.abs(p.x-e.x)<=c.slam.wave&&p.y-e.y<30&&onFloor(p))frostHitHero(g,e,c.slam.waveDamage,235,dir,'Slam shockwave',c.slam.wave,0,'ice');
+   if(active===4&&!m.wave){m.wave=true;g.fx('dust',e.x+attackDir*145,e.y,{life:27,dir:attackDir});
+    if(Math.abs(p.x-e.x)<=c.slam.wave&&p.y-e.y<30&&onFloor(p))frostHitHero(g,e,c.slam.waveDamage,235,attackDir,'Slam shockwave',c.slam.wave,0,'ice');
    }
    if(age>=activeStart+c.slam.active+c.slam.recover){b.move=null;b.state='hostile';b.ready=f+25;b.attacks++;}
   }else if(m.id==='charge'){
    const active=age-activeStart;
-   if(active>=0&&active<c.charge.max){
-    const old=e.x;frostBeastMove(g,e,dir*c.charge.speed*speedScale);
-    if(Math.abs(e.x-old)<2){b.stunUntil=f+c.charge.wallStun;b.move=null;b.state='stun';g.fx('dust',e.x,e.y,{life:46});g.sound?.('earthCrash');return;}
+   if(active>=0&&active<c.charge.max&&m.stopAt===undefined){
+    const old=e.x;frostBeastMove(g,e,attackDir*c.charge.speed*speedScale);
+    if(Math.abs(e.x-old)<2){m.stopAt=f;m.wall=true;b.stunUntil=f+c.charge.wallStun;b.stunAt=f;b.move=null;b.state='stun';b.wallStopAt=f;g.fx('dust',e.x,e.y,{life:46});g.sound?.('earthCrash');return;}
     // once it connects the bear skids to a stop instead of running on through her
-    if(!m.hit&&Math.abs(p.x-e.x)<c.radius+44&&p.y-e.y<110){m.hit=true;frostHitHero(g,e,c.charge.damage,680,dir,'Polar bear charge',c.radius+60,280,'normal');m.start=f-activeStart-c.charge.max;}
+    if(!m.hit&&(p.x-e.x)*attackDir>=-c.radius*.65&&Math.abs(p.x-e.x)<c.radius+44&&p.y-e.y<110){m.hit=true;frostHitHero(g,e,c.charge.damage,680,attackDir,'Polar bear charge',c.radius+60,280,'normal');m.stopAt=f;}
    }
-   if(age>=activeStart+c.charge.max+c.charge.recover){b.move=null;b.state='hostile';b.ready=f+22;b.attacks++;}
+   if(f>=(m.stopAt??(m.start+activeStart+c.charge.max))+c.charge.recover){b.move=null;b.state='hostile';b.ready=f+22;b.attacks++;}
   }else if(m.id==='grab'){
    const active=age-activeStart;
-   if(active>=0&&active<c.grab.active&&!m.hit&&Math.abs(p.x-e.x)<=c.reach.grab&&p.y-e.y<90&&p.hp>0&&!(p.down>f)&&!g.ruins.bearHold){
+   if(active>=0&&active<c.grab.active&&!m.hit&&(p.x-e.x)*attackDir>=0&&Math.abs(p.x-e.x)<=c.reach.grab&&p.y-e.y<90&&p.hp>0&&!(p.down>f)&&!g.ruins.bearHold&&!g.ruins.wolverineHold&&bearHoldAnchor(e)===bearHoldPoint(g,e)){
     m.hit=m.grabbed=true;beginBearHold(g,e);
    }
-   if(m.grabbed){tickBearHold(g,e);return;}
+   if(m.grabbed&&g.ruins.bearHold?.e===e){tickBearHold(g,e);return;}
    if(age>=activeStart+c.grab.miss){b.move=null;b.state='hostile';b.ready=f+45;b.attacks++;}
   }
   return;
@@ -283,7 +391,7 @@ function tickFrostBear(g,e){
  if(g.options.ai==='idle'||!p.hp||f<b.ready||gap>c.leash)return;
  e.face=dir;
  // close in to claw range; only charge from well outside it
- if(gap>c.reach.swipe-6){
+ if(gap>c.reach.double-6){
   if(gap>300&&b.attacks%2===0){beginFrostMove(e,'charge',f,dir);b.move.tell=c.charge.tell;}
   else frostBeastMove(g,e,dir*c.walk*speedScale);
   return;
@@ -310,12 +418,12 @@ function frostMoveTiming(g,e){
   const c=FROST_WOLVERINE;
   const spec={lunge:[c.lunge.tell,c.lunge.active,c.lunge.recover],rake:[c.rake.tell,2*c.rake.gap+4,c.rake.recover],
    hamstring:[c.hamstring.tell,c.hamstring.active,c.hamstring.recover],rising:[c.rising.tell,c.rising.active,c.rising.recover],
-   spring:[c.spring.tell,c.spring.active,c.spring.recover],latch:[c.latch.tell,c.latch.every*c.latch.bites,20],
+   spring:[c.spring.tell,c.spring.active,c.spring.recover],latch:[c.latch.tell,c.latch.active,c.latch.recover],
    erupt:[c.burrow.shake,c.burrow.active,c.burrow.recover]}[m.id]??[12,8,20];
   return {id:m.id,...frostMovePhase(m,age,...spec)};
  }
- const c=FROST_BEAR,tell=Math.ceil(m.tell*(b.rageUntil>f?c.rage.tell:1));
- const recover={swipe:c.swipe.recover,double:c.double.recover,slam:c.slam.recover,charge:c.charge.recover,grab:20}[m.id]??20;
+ const c=FROST_BEAR,tell=frostBearTell(b,m);
+ const recover={swipe:c.swipe.recover,double:c.double.recover,slam:c.slam.recover,charge:c.charge.recover,grab:c.grab.miss-c.grab.active}[m.id]??20;
  return {id:m.id,...frostMovePhase(m,age,tell,frostBearActive(m),recover)};
 }
 // Small squash, stretch and lean layered over the drawn frames, always pivoting at the paws:
@@ -389,7 +497,7 @@ function frostCritterAtlasFrame(g,e){
   if(e.hp<=0)return {row:9,col:1+Math.min(4,Math.floor((f-(e.defeatAt??f))/9))};
   if(b.brokenUntil>f||f<b.stunUntil||e.stagger>f||e.down>f)return {row:8,col:Math.floor(f/7)%2?3:0};
   if(m){
-   const tell=Math.ceil(m.tell*(b.rageUntil>f?c.rage.tell:1)),age=f-m.start,t=age-tell,act=frostBearActive(m);
+   const tell=frostBearTell(b,m),age=f-m.start,t=age-tell,act=frostBearActive(m);
    if(m.id==='slam')return {row:5,col:t<0?(age<tell*.35?1:2):t<act*.35?3:t<act?4:5};
    if(m.id==='charge')return {row:6,col:t<0?(age<tell*.5?0:1):t<act?2+Math.floor(t/6)%2:t<act+10?4:5};
    if(m.id==='grab')return {row:7,col:m.grabbed?1+Math.floor((f-(g.ruins.bearHold?.at??f))/10)%5:t<0?0:1};
@@ -403,86 +511,133 @@ function frostCritterAtlasFrame(g,e){
  }
  return {row:0,col:0};
 }
+let frostWolverineManifest=null;
+async function loadFrostWolverineManifest(){
+ try{
+  const response=await fetch('assets/frost-wolverine/manifest.json');
+  if(!response.ok)throw Error('Missing Wolverine manifest');
+  frostWolverineManifest=await response.json();
+ }catch(err){console.warn('Wolverine manifest unavailable; using built-in registration',err.message);}
+}
+function wolverineCel(g,e){
+ const a=e.frostWolverine,m=a.move,f=g.frame,c=FROST_WOLVERINE,h=g.ruins?.wolverineHold;
+ const span=(age,duration,lo,hi)=>lo+Math.floor(clamp(age/Math.max(1,duration),0,.9999)*(hi-lo+1));
+ const cel=(name,frame,paired=false)=>({name,frame,paired});
+ if(e.hp<=0)return cel('defeat',span(f-(e.defeatAt??f),44,0,11));
+ if(h?.e===e){
+  const form=['normal','fire','ice','storm','magnetic','earth'].includes(g.currentGem())?g.currentGem():'normal';
+  const age=f-h.at,t=age%c.latch.every;
+  // Entry, then seven distinct struggle drawings at 3 ticks each. Subsequent
+  // bites hit exactly on cel 5; release never wraps back to the hold loop.
+  let index=h.releasingAt!==null?span(f-h.releasingAt,c.latch.release,10,11):age<6?span(age,6,0,2):age<20?span(age-6,14,3,9):[5,5,5,6,6,6,7,7,7,8,8,8,9,9,9,3,3,4,4,4][t];
+  return cel('latch-'+form,index,true);
+ }
+ if(e.frozenUntil>f||e.stagger>f||e.down>f||e.hurtAt!=null&&f-e.hurtAt<12&&!m)return cel('hurt',span(f-(e.hurtAt??f),12,0,5));
+ if(m){
+  const name=m.id==='latch'?'hamstring':m.id;
+  const timing=frostMoveTiming(g,e);if(!timing)return cel('idle',0);
+  const defaults={erupt:[[0,3],[4,7],[8,11]],lunge:[[0,3],[4,7],[8,11]],rake:[[0,3],[4,9],[10,11]],hamstring:[[0,4],[5,7],[8,11]],rising:[[0,3],[4,8],[9,11]],spring:[[0,3],[4,9],[10,11]]};
+  const spec=frostWolverineManifest?.moves[name],ranges=spec?[spec.tell,spec.active,spec.recover]:defaults[name];
+  if(!ranges)return cel('idle',0);
+  const [lo,hi]=ranges[['tell','active','recover'].indexOf(timing.part)];
+  let index=lo+Math.floor(clamp(timing.u,0,.9999)*(hi-lo+1));
+  const t=f-m.start-m.tell;
+  if(timing.part==='active'){
+   if(name==='rake'){const i=Math.min(2,Math.floor(t/c.rake.gap));index=4+i*2+(t-i*c.rake.gap>=2?1:0);}
+   if(name==='rising')index=[4,5,6,6,7,7,8][clamp(t,0,6)];
+   if(name==='lunge'||name==='spring'){
+    if(m.hitAt!=null){const since=f-m.hitAt;index=since<2?6:Math.min(hi,7+Math.floor((since-2)/2));}
+    else if(t<(name==='spring'?2:1))index=4;
+    else if(t<(name==='spring'?4:8))index=5;
+   }
+  }
+  return cel(name,index);
+ }
+ if(a.state==='hop'||e.y>e.floorY+10)return cel('hop',span(f-(a.hopUntil??f)+14,14,0,5));
+ const gait=e.frostGait;
+ if(gait&&f-gait.movedAt<2)return cel('walk',Math.floor(gait.distance/7)%12);
+ return cel('idle',Math.floor(f/6)%12);
+}
 function frostCritterArtFrame(g,e){
  const w=e.frostWolverine,b=e.frostBear,ai=w||b,m=ai?.move,f=g.frame,age=m?f-m.start:0;
  const key=name=>name.replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase());
  const pick=(name,frames,frame,paired=false,loopSection=null,fx=false)=>{
   const title=name=>{const camel=key(name);return camel[0].toUpperCase()+camel.slice(1);};
   const assetKey=w?'wolverine'+title(name):name.startsWith('maul-')?'bearMaul'+title(name.slice(5)):'bear'+title(name);
-  const image=art.frost?.[assetKey]?.image;
+  const image=art.frost?.[assetKey]?.image,meta=b?bearArtSpec(name):null;
+  if(meta)frames=meta.frames;
   const index=paired&&loopSection&&frame>loopSection[1]?loopSection[0]+((Math.floor(frame)-loopSection[0])%(loopSection[1]-loopSection[0]+1)):frame;
-  return image?{image,frames,frame:clamp(Math.floor(index),0,frames-1),paired,loopSection,fx}:null;
+  return image?{image,name,frames,frame:clamp(Math.floor(index),0,frames-1),paired,loopSection,fx,meta}:null;
  };
  const frame=(age,duration,count,loop=false)=>loop?Math.floor(g.visualFrame/6)%count:Math.floor(clamp(age/Math.max(1,duration),0,.9999)*count);
  const form=['normal','fire','ice','storm','magnetic','earth'].includes(g.currentGem?.())?g.currentGem(): 'normal';
  const held=g.ruins?.bearHold?.e===e;
- if(e.hp<=0)return pick('defeat',12,frame(f-(e.defeatAt??f),44,12));
  if(w){
-  if(m?.id==='latch'&&m.hits>0){
-   const recovering=age>=FROST_WOLVERINE.latch.tell+FROST_WOLVERINE.latch.every*FROST_WOLVERINE.latch.bites;
-   const latchFrame=recovering?10+Math.min(1,age-(FROST_WOLVERINE.latch.tell+FROST_WOLVERINE.latch.every*FROST_WOLVERINE.latch.bites)):age<FROST_WOLVERINE.latch.tell?Math.floor(age/Math.max(1,FROST_WOLVERINE.latch.tell)*3):3+((age-FROST_WOLVERINE.latch.tell)%7);
-   const paired=pick('latch-'+form,12,latchFrame,true,recovering?null:[3,9]);
-   if(paired)return paired;
-  }
-  if(e.frozenUntil>f||e.stagger>f||e.down>f)return pick('hurt',6,frame(g.visualFrame,12,6,true));
-  if(m){
-   const spans={erupt:FROST_WOLVERINE.burrow.shake+FROST_WOLVERINE.burrow.active+FROST_WOLVERINE.burrow.recover,
-    lunge:FROST_WOLVERINE.lunge.tell+FROST_WOLVERINE.lunge.active+FROST_WOLVERINE.lunge.recover,
-    rake:FROST_WOLVERINE.rake.tell+2*FROST_WOLVERINE.rake.gap+4+FROST_WOLVERINE.rake.recover,
-    hamstring:FROST_WOLVERINE.hamstring.tell+FROVERINE_ACTIVE()+FROST_WOLVERINE.hamstring.recover,
-    rising:FROST_WOLVERINE.rising.tell+FROST_WOLVERINE.rising.active+FROST_WOLVERINE.rising.recover,
-    spring:FROST_WOLVERINE.spring.tell+FROST_WOLVERINE.spring.active+FROST_WOLVERINE.spring.recover};
-   const count=m.id==='hop'?6:12,duration=spans[m.id]||14;
-   return pick(m.id,count,frame(age,duration,count));
-  }
-  if(ai.state==='hop'||e.y>e.floorY+10)return pick('hop',6,frame(f-(ai.hopUntil??f-14)+14,14,6,true));
-  const moving=Boolean(e.frostAnim?.moving);
-  return pick(moving?'walk':'idle',12,frame(0,72,12,true));
+  const cel=wolverineCel(g,e),name=cel.paired?'latch':cel.name;
+  const spec=frostWolverineManifest?.moves[name];
+  const selected=pick(cel.name,spec?.frames??(['hop','hurt'].includes(name)?6:12),cel.frame,cel.paired);
+  if(!selected)return null;
+  const footY=spec?.footY??({rising:[240,240,240,240,227,217,210,216,229,240,240,240],spring:[240,240,240,240,230,220,212,214,224,233,240,240]}[name]);
+  return {...selected,registration:{cell:spec?.cell??frostWolverineManifest?.cell??(cel.paired?[448,320]:[288,256]),baseline:footY?.[cel.frame]??spec?.baseline??(cel.paired?304:240),centerX:spec?.centerX??144}};
  }
+ if(e.hp<=0)return pick('defeat',12,frame(f-(e.defeatAt??f),44,12));
+ const c=FROST_BEAR,span=(t,d,first,last)=>first+frame(t,d,last-first+1);
+ const phase=(name,key,t,d,fallback)=>span(t,d,...(bearArtSpec(name)?.[key]??fallback));
+ const stopped=(t,d)=>{const stop=pick('charge-stop',6,span(t,d,0,5)),fx=pick('charge-stop-fx',12,t,false,null,true);
+  return stop&&fx&&t<12?{...stop,overlay:fx}:stop;};
  if(held){
-  const holdAge=Math.max(0,f-g.ruins.bearHold.at),releasing=g.ruins.bearHold.bites>=FROST_BEAR.grab.bites&&holdAge>=FROST_BEAR.grab.every*FROST_BEAR.grab.bites;
-  const maulFrame=releasing?16+Math.min(7,holdAge-FROST_BEAR.grab.every*FROST_BEAR.grab.bites):holdAge;
-  const paired=pick('maul-'+form,24,maulFrame,true,releasing?null:[4,15]);
+  const paired=pick('maul-'+form,24,bearMaulCel(g,g.ruins.bearHold),true);
   if(paired)return paired;
  }
- if(e.frozenUntil>f||e.stagger>f||e.down>f)return pick('stagger',6,frame(g.visualFrame,12,6,true));
- if(b.state==='stun')return pick('stun',12,frame(f,72,12,true));
+ if(b.brokenUntil>f||e.frozenUntil>f||e.stagger>f||e.down>f){
+  const started=b.brokenUntil>f?b.brokenUntil-c.stagger.frames:e.hurtAt??f;
+  return pick('stagger',6,span(f-started,Math.max(12,b.brokenUntil>f?c.stagger.frames:18),0,5));
+ }
+ if(f<b.stunUntil){
+  const t=f-(b.stunAt??f);
+  if(Number.isFinite(b.wallStopAt)&&b.wallStopAt===b.stunAt&&t<24)return stopped(t,24);
+  return pick('stun',12,Math.floor(Math.max(0,t-24)/6)%12);
+ }
  if(m){
-  const tell=Math.ceil((m.tell??12)*(b.rageUntil>f?FROST_BEAR.rage.tell:1)),active=frostBearActive(m),recover=m.id==='swipe'?FROST_BEAR.swipe.recover:m.id==='double'?FROST_BEAR.double.recover:m.id==='slam'?FROST_BEAR.slam.recover:m.id==='charge'?FROST_BEAR.charge.recover:m.id==='grab'?FROST_BEAR.grab.miss:12;
+  const tell=frostBearTell(b,m),t=age-tell;
   if(m.id==='grab'){
-   if(m.grabbed||held){
-    const holdAge=held?f-g.ruins.bearHold.at:age,releasing=held&&g.ruins.bearHold.bites>=FROST_BEAR.grab.bites&&holdAge>=FROST_BEAR.grab.every*FROST_BEAR.grab.bites;
-    const maulFrame=releasing?16+Math.min(7,holdAge-FROST_BEAR.grab.every*FROST_BEAR.grab.bites):holdAge;
-    const paired=pick('maul-'+form,24,maulFrame,true,releasing?null:[4,15]);
-    if(paired)return paired;
-   }
-   return pick('grab-miss',6,frame(age,tell+FROST_BEAR.grab.miss,6));
+   const cel=t<0?phase('grab-miss','tell',age,tell,[0,2]):t<c.grab.active?phase('grab-miss','active',t,c.grab.active,[3,4]):(bearArtSpec('grab-miss')?.recover?.[1]??5);
+   return pick('grab-miss',6,cel);
   }
   if(m.id==='charge'){
-   if(age<tell)return pick('charge-start',6,frame(age,tell,6));
-   if(age<tell+active)return pick('charge-run',12,frame(age-tell,Math.max(1,active),12,true));
-   const impact=pick('charge-stop-fx',12,age-tell-active,false,null,true);
-   const stop=pick('charge-stop',6,frame(age-tell-active,recover,6));
-   if(age<tell+active+12&&impact&&stop)return {...stop,overlay:impact};
-   return stop;
+   if(t<0)return pick('charge-start',6,phase('charge-start','tell',age,tell,[0,5]));
+   const stopAt=m.stopAt??(m.start+tell+c.charge.max);
+   if(f<stopAt)return pick('charge-run',12,Math.floor((e.frostGait?.kind==='charge'?e.frostGait.stride:0)/20)%12);
+   return stopped(f-stopAt,c.charge.recover);
   }
-  const current=pick(m.id,12,frame(age,tell+active+recover,12));
-  if(m.id==='slam'&&age>=tell+2&&age<=tell+10){
-   const effect=pick('slam-fx',12,age-tell-2,false,null,true);
-   if(effect&&current)return {...current,overlay:effect};
+  if(m.id==='swipe'){
+   const hit=bearArtSpec('swipe')?.hit??6;
+   const cel=t<0?phase('swipe','tell',age,tell,[0,4]):t<2?hit-1:t<5?hit:t<c.swipe.active?hit+1:phase('swipe','recover',t-c.swipe.active,c.swipe.recover,[8,11]);
+   return pick('swipe',12,cel);
   }
-  return current;
+  if(m.id==='double'){
+   const [first,second]=bearArtSpec('double')?.hits??[4,7];
+   const cel=t<0?phase('double','tell',age,tell,[0,3]):t<6?first:t<10?first+1:t<c.double.gap?second-1:t<c.double.gap+6?second:phase('double','recover',t-c.double.gap-6,c.double.recover-6,[8,11]);
+   return pick('double',12,cel);
+  }
+  if(m.id==='slam'){
+   const strike=bearArtSpec('slam')?.hits?.[0]??8;
+   const cel=t<0?phase('slam','tell',age,tell,[0,6]):t<2?strike-1:t<c.slam.active?strike:phase('slam','recover',t-c.slam.active,c.slam.recover,[9,11]);
+   const current=pick('slam',12,cel),impact=pick('slam-fx',12,t-2,false,null,true);
+   return current&&impact&&t>=2&&t<14?{...current,overlay:impact}:current;
+  }
  }
  if(b.state==='dead')return pick('defeat',12,11);
+ if(e.frostGait?.at===f&&e.frostGait.kind==='walk')return pick('walk',12,Math.floor(e.frostGait.stride/10)%12);
  if(b.state==='pant')return pick('pant',12,frame(0,72,12,true));
- if(b.state==='rage'||b.state==='growl')return pick('growl',12,frame(0,72,12,true));
+ if(b.state==='rage'||b.state==='growl'){
+  const elapsed=f-(b.state==='rage'?b.rageAt??f:b.growlAt??f);
+  return pick('growl',12,elapsed<20?span(elapsed,20,0,3):4+Math.floor((elapsed-20)/6)%8);
+ }
  if(b.state==='warning')return pick('huff',12,frame(0,72,12,true));
- if(b.state==='stun')return pick('stun',12,frame(0,72,12,true));
- if(b.state==='sleep')return pick('sleep',12,frame(0,72,12,true));
- if(b.state==='calm'&&g.visualFrame%900>600)return pick('sleep',12,frame(0,72,12,true));
- return pick(e.frostAnim?.moving?'walk':'idle',12,frame(0,72,12,true));
+ if(b.state==='sleep'||b.state==='calm'&&g.visualFrame%900>600)return pick('sleep',12,frame(0,72,12,true));
+ return pick('idle',12,frame(0,72,12,true));
 }
-function FROVERINE_ACTIVE(){return FROST_WOLVERINE.hamstring.active;}
 function frostReinaInPairedSheet(g){
  const enemies=[g.d,...(g.extraFrostWolverines||[]),...(g.extraFrostBears||[])];
  return enemies.some(e=>Boolean(e&&(e.frostWolverine||e.frostBear)&&frostCritterArtFrame(g,e)?.paired));
@@ -496,7 +651,7 @@ function paintFrostCritter(c,g,e,offset,shadow=true){
   ellipse(c,x,FLOOR-e.floorY+4,35,10,'#e9f5f7');ellipse(c,x-7,FLOOR-e.floorY-1,3,2,'#aef4ff');ellipse(c,x+7,FLOOR-e.floorY-1,3,2,'#aef4ff');
   text(c,'SNOW MOUND',x,FLOOR-e.floorY-22,11,'#e4f5ff','center',true);return;
  }
- const dead=e.hp<=0,fade=dead?clamp(1-(g.frame-(e.defeatAt??g.frame))/44,0,1):1;
+ const dead=e.hp<=0,fade=dead?clamp(1-(g.frame-(e.defeatAt??g.frame)-(w?44:0))/(w?22:44),0,1):1;
  const h=w?FROST_WOLVERINE.drawHeight:FROST_BEAR.drawHeight;
  const sheet=w?FROST_ATLAS.wolverine:FROST_ATLAS.bear;
  const selected=frostCritterArtFrame(g,e),legacyWidth=atlas?sheet.frames[0][0][2]*sheet.scale:h*(source?source.width/source.height:(w?1.93:1.49));
@@ -512,9 +667,12 @@ function paintFrostCritter(c,g,e,offset,shadow=true){
  c.translate(x,y);c.scale(e.face<0?-1:1,1);
  let sw=legacyWidth;
  if(displayImage){
-  const paired=selected.paired,cols=6,cellW=displayImage.width/cols,cellH=displayImage.height/Math.ceil(selected.frames/cols),scale=h/(w?120:200);
+  const paired=selected.paired,meta=selected.meta,cols=meta?.cols??6;
+  const [cellW,cellH]=selected.registration?.cell??meta?.cell??(b?frostBearManifest?.cell:null)??[displayImage.width/cols,displayImage.height/Math.ceil(selected.frames/cols)];
+  const scale=h/(w?120:frostBearManifest?.idleHeight??200);
   const index=selected.frame,dx=(index%cols)*cellW,dy=Math.floor(index/cols)*cellH;
-  const centerX=paired?(w?144:224):cellW/2,baseline=paired?(w?304:496):(w?240:368);
+  const centerX=selected.registration?.centerX??meta?.centerX??(paired?(w?144:224):b?frostBearManifest?.centerX??cellW/2:cellW/2);
+  const baseline=selected.registration?.baseline??meta?.baseline??(paired?(w?304:496):w?240:frostBearManifest?.baseline??368);
   sw=cellW*scale;
   c.drawImage(displayImage,dx,dy,cellW,cellH,-centerX*scale,-baseline*scale,cellW*scale,cellH*scale);
   if(selected.overlay){
@@ -531,11 +689,11 @@ function paintFrostCritter(c,g,e,offset,shadow=true){
   if(pose.claw)paintFrostClaw(c,pose.claw,sw,h);
  }
  c.restore();
- const age=g.visualFrame,move=(w||b)?.move,hold=g.ruins?.bearHold;
- if(b&&hold?.e===e){
+ const age=g.visualFrame,move=(w||b)?.move,hold=w?g.ruins?.wolverineHold:g.ruins?.bearHold;
+ if(hold?.e===e&&hold.releasingAt==null){
   const px=clamp(x,112,W-112);
   round(c,px-100,y+14,200,26,6,'#1b2922e8');
-  text(c,'MASH BUTTONS · '+Math.min(hold.presses,hold.need)+' / '+hold.need,px,y+31,13,'#f5e3b7','center',true);
+  text(c,hold.phase==='escape'?'BREAK FREE':hold.phase==='throw'?'THROWN':'MASH BUTTONS · '+Math.min(hold.presses,hold.need)+' / '+hold.need,px,y+31,13,'#f5e3b7','center',true);
  }
  if(b?.state==='growl'||b?.state==='rage'){
   const rage=b.state==='rage',glow=rage?'#ff8148':'#a9efff';
@@ -546,8 +704,8 @@ function paintFrostCritter(c,g,e,offset,shadow=true){
   text(c,'TERRITORY',x,y-h-31,9,'#e8f5fb','center',true);
  }
  if(move&&e.hp>0){
-  const ageMove=g.frame-move.start,label=move.id==='lunge'?'LUNGE':move.id==='rake'?'RAKE FLURRY':move.id==='hamstring'?'LOW SWIPE':move.id==='rising'?'RISING CLAW':move.id==='spring'?'LEDGE SPRING':move.id==='latch'?'HEAD LATCH':move.id==='charge'?'GLACIAL CHARGE':move.id==='slam'?'ICE SLAM':move.id==='grab'?'HEAD MAUL':move.id.toUpperCase();
-  const tell=move.id==='charge'?FROST_BEAR.charge.tell:move.tell??12;
+  const ageMove=g.frame-move.start,label=move.id==='lunge'?'LUNGE':move.id==='rake'?'RAKE FLURRY':move.id==='hamstring'?'LOW SWIPE':move.id==='rising'?'RISING CLAW':move.id==='spring'?'LEDGE SPRING':move.id==='latch'?'LEG LATCH':move.id==='charge'?'GLACIAL CHARGE':move.id==='slam'?'ICE SLAM':move.id==='grab'?'HEAD MAUL':move.id.toUpperCase();
+  const tell=b?frostBearTell(b,move):move.tell??12;
   round(c,x-60,y-h-28,120,23,7,ageMove<tell?'#5a3025e8':'#243848e8');
   text(c,label,x,y-h-12,10,ageMove<tell?'#ffe4bd':'#e5f7ff','center',true);
  }
@@ -574,7 +732,7 @@ function frostCritterPose(g,e){
    const age=f-m.start;
    const spec={lunge:[c.lunge.tell,c.lunge.active,c.lunge.recover],rake:[c.rake.tell,2*c.rake.gap+4,c.rake.recover],
     hamstring:[c.hamstring.tell,c.hamstring.active,c.hamstring.recover],rising:[c.rising.tell,c.rising.active,c.rising.recover],
-    spring:[c.spring.tell,c.spring.active,c.spring.recover],latch:[c.latch.tell,c.latch.every*c.latch.bites,20],
+    spring:[c.spring.tell,c.spring.active,c.spring.recover],latch:[c.latch.tell,c.latch.active,c.latch.recover],
     erupt:[c.burrow.shake,c.burrow.active,c.burrow.recover]}[m.id]??[12,8,20];
    const {part,u}=frostMovePhase(m,age,...spec);
    if(m.id==='rake'){
@@ -607,8 +765,8 @@ function frostCritterPose(g,e){
  if(b.brokenUntil>f||f<b.stunUntil){pose.pivot=.38;pose.rot=.12;pose.sy=.95;return pose;}
  if(b.state==='growl'){const u=(f-b.growlAt)/14;pose.pivot=-.38;pose.rot=-.4*E(u)+.02*Math.sin(f*.5)*E(u);return pose;}
  if(m){
-  const age=f-m.start,tell=Math.ceil(m.tell*(b.rageUntil>f?c.rage.tell:1));
-  const recover={swipe:c.swipe.recover,double:c.double.recover,slam:c.slam.recover,charge:c.charge.recover,grab:20}[m.id]??20;
+  const age=f-m.start,tell=frostBearTell(b,m);
+  const recover={swipe:c.swipe.recover,double:c.double.recover,slam:c.slam.recover,charge:c.charge.recover,grab:c.grab.miss-c.grab.active}[m.id]??20;
   const {part,u}=frostMovePhase(m,age,tell,frostBearActive(m),recover);
   if(m.id==='slam'){
    pose.pivot=-.38;

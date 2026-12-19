@@ -18,6 +18,54 @@ const SNAKE_VARIANT_CELS={
 };
 const SNAKE_VARIANT_ART=Object.fromEntries(Object.entries(SNAKE_VARIANT_CELS).map(([type,cels])=>
  [type,Object.fromEntries(Object.keys(cels).map(pose=>[pose,{src:'assets/'+type+'-'+pose+'.webp'}]))]));
+// Poison Spitter atlas: the other snake variants retain their existing art.
+const SPITTER_ART={manifest:null,images:null,ready:false};
+let spitterLoad;
+function loadSpitterArt(){
+ if(typeof Image==='undefined')return Promise.resolve(SPITTER_ART);
+ if(spitterLoad)return spitterLoad;
+ const base='assets/spitter/';
+ const image=file=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error(file));i.src=base+file;});
+ spitterLoad=(async()=>{
+  try{
+   const response=await fetch(base+'manifest.json');if(!response.ok)throw Error('manifest');
+   const m=await response.json(),images=await Promise.all(Object.entries(m.moves).map(async ([k,v])=>[k,await image(v.file)]));
+   Object.assign(SPITTER_ART,{manifest:m,images:Object.fromEntries(images),ready:true});
+  }catch(err){console.warn('Spitter atlas unavailable; using legacy poses',err.message);spitterLoad=null;}
+  return SPITTER_ART;
+ })();return spitterLoad;
+}
+const SPITTER_RISE=12,SPITTER_DROP=12;
+const spitterSpan=(range,age,duration)=>range[0]+clamp(Math.floor(age*(range[1]-range[0]+1)/Math.max(1,duration)),0,range[1]-range[0]);
+function spitterDrawing(e,f){
+ const s=e.snake,a=s.attack,age=Math.max(0,f-s.at),cel=(name,index)=>({name,index});
+ const seq=(name,duration)=>cel(name,spitterSpan([0,11],age,duration));
+ if(!e.hp)return seq(s.defeatRaised?'defeat':'defeat-low',VENOM_SNAKE.death);
+ if(s.freezeUntil>f)return seq('frozen',18);
+ if(a){
+  const m=SNAKE_VARIANTS.spitter.moves[a.id],v=SPITTER_ART.manifest?.moves[a.id]??{tell:[0,4],active:[5,7],recover:[8,11]};
+  const t=f-a.start-a.tell;
+  return cel(a.id,t<0?spitterSpan(v.tell,t+a.tell,a.tell):t<m.active?spitterSpan(v.active,t,m.active):spitterSpan(v.recover,t-m.active,m.recover));
+ }
+ if(s.state==='rear')return seq('rear',SPITTER_RISE);
+ if(s.state==='drop')return seq('drop',SPITTER_DROP);
+ if(s.state==='hurt')return seq(s.hurtRaised?'hurt':'hurt-low',VENOM_SNAKE.hurt);
+ if(s.up)return cel('idle',Math.floor(f/4)%12);
+ return cel('slither',Math.floor((s.spitterDistance??0)/10+f/10)%12);
+}
+function spitterMouth(e,drawing){
+ const m=SPITTER_ART.manifest?.moves[drawing.name],local=m?.mouth?.[drawing.index]??[49,112];
+ return {x:e.x+e.face*local[0],y:e.y+local[1]};
+}
+function paintSpitterAtlas(c,e,f,x,y){
+ if(!SPITTER_ART.ready)return false;
+ const d=spitterDrawing(e,f),m=SPITTER_ART.manifest,v=m.moves[d.name],im=SPITTER_ART.images[d.name];
+ if(!v||!im)return false;
+ const [w,h]=m.cell,scale=m.scale;
+ c.save();c.translate(x,y);c.scale(e.face,1);
+ c.drawImage(im,(d.index%v.cols)*w,Math.floor(d.index/v.cols)*h,w,h,-m.centerX*scale,-m.baseline*scale,w*scale,h*scale);
+ c.restore();return true;
+}
 const snakeSpec=e=>SNAKE_VARIANTS[e.snake.variant]??VENOM_SNAKE;
 function makeSnakeVariant(g,type,x,y=0){
  const e=makeVenomSnake(g,x,y),spec=SNAKE_VARIANTS[type];
@@ -66,7 +114,9 @@ function tickSnakeVariantDecision(g,e){
 function snakeVariantBox(g,e,a){
  const m=snakeSpec(e).moves[a.id],age=g.frame-a.start-a.tell;
  if(age<0||age>=m.active||a.id==='spit')return null;
- const reach=m.reach-21.99,from=e.x+a.dir*22,tip=e.x+a.dir*reach;
+ // The Spitter's first active drawing is the bite closure / full tail extension.
+ if(e.snake.variant==='spitter'&&a.id!=='spit'&&age!==0)return null;
+ const reach=e.snake.variant==='spitter'?(a.id==='bite'?87:126):m.reach-21.99,from=e.x+a.dir*22,tip=e.x+a.dir*reach;
  return {left:Math.min(from,tip),right:Math.max(from,tip),bottom:e.y,
   top:e.y+({bite:e.snake.variant==='spitter'?75:102,whip:96,slam:132,grab:84}[a.id])};
 }
@@ -79,7 +129,8 @@ function tickSnakeVariantMove(g,e){
  if(age===0)g.sound?.(a.id==='slam'?'marshThud':a.id==='whip'?'snakeRattle':'snakeSnap',a.dir*.35);
  if(a.id==='spit'){
   if(age===0){
-   const eyeY=e.y+112,x=e.x+a.dir*49,travel=Math.max(1,Math.abs(p.x-x));
+   const mouth=s.variant==='spitter'?spitterMouth(e,spitterDrawing(e,f)):{x:e.x+a.dir*49,y:e.y+112};
+   const eyeY=mouth.y,x=mouth.x,travel=Math.max(1,Math.abs(p.x-x));
    const vx=a.dir*560,vy=clamp((a.aimY-eyeY)/travel*560,-325,270);
    g.ruins.snakeShots.push({x,y:eyeY,vx,vy,dir:a.dir,owner:e,at:f,until:f+49});
   }
@@ -177,6 +228,14 @@ function paintSnakeVariant(c,g,e,x,y){
  if(g.ruins.snakeHold?.e===e){
   const h=g.ruins.snakeHold;
   snakeCel(c,'finish',h.x-(e.x-x),FLOOR-h.y,e.face<0,{variant:type,lift:.69,wide:.75});return;
+ }
+ if(type==='spitter'&&paintSpitterAtlas(c,e,f,x,y)){
+  if(a?.id==='spit'&&age<0&&age>-a.tell*.58){
+   const mouth=spitterMouth(e,spitterDrawing(e,f)),u=1+age/a.tell;
+   c.save();c.shadowColor='#b3ee49';c.shadowBlur=11;
+   ellipse(c,x+mouth.x-e.x,y-mouth.y+e.y,2.6+u*2.2,2.2,rgb('192,250,79',u));c.restore();
+  }
+  return;
  }
  const transitioning=s.state==='rear'||s.state==='drop';
  const u=transitioning?clamp(s.state==='rear'?(f-s.at)/VENOM_SNAKE.rise:1-(f-s.at)/VENOM_SNAKE.drop,0,1):s.up?1:0;

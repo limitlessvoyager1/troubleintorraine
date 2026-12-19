@@ -6,25 +6,63 @@ const LIONFISH={
  hp:100, length:232, jetRange:1120/4, pullRange:325,
  jet:{tell:32,active:18,recovery:37,damage:15},
  suction:{tell:42,active:75,recovery:49},
- bite:{tell:20,active:10,recovery:38,damage:23},
+ bite:{tell:20,active:10,recovery:38,damage:23,close:4},
  poisonDuration:300, poisonInterval:60, poisonDamage:3, contactDamage:10, contactInterval:45
 };
-let lionfishImage;
+const lionfishArt={manifest:null,images:{},ready:false,source:null};
+let lionfishLoad;
+const fallbackMoves={
+ swim:{frames:12},jet:{frames:12,tell:[0,3],active:[4,7],recover:[8,11]},
+ suction:{frames:16,tell:[0,3],active:[4,11],recover:[12,15],loopSection:[4,11]},
+ bite:{frames:12,tell:[0,4],active:[5,8],recover:[9,11],hit:7},
+ hurt:{frames:12},defeat:{frames:12}
+};
 function loadLionfishArt(){
- if(typeof Image==='undefined'||lionfishImage)return;
- const image=new Image();
- image.src='assets/lionfish/lionfish.png';
- lionfishImage=image;
+ if(typeof Image==='undefined')return Promise.resolve(lionfishArt);
+ if(lionfishLoad)return lionfishLoad;
+ const base='assets/lionfish/';
+ const image=file=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error(file));i.src=base+file;});
+ lionfishLoad=(async()=>{
+  try{
+   const r=await fetch(base+'manifest.json');if(!r.ok)throw Error('manifest');
+   const m=await r.json();
+   const images=await Promise.all(Object.entries(m.moves).map(async ([name,move])=>[name,await image(move.file)]));
+   lionfishArt.manifest=m;lionfishArt.images=Object.fromEntries(images);lionfishArt.ready=true;
+  }catch(err){
+   console.warn('Lionfish atlas unavailable, using concept fallback:',err.message);
+   try{lionfishArt.source=await image('lionfish.png');}catch(e){console.warn('Lionfish source unavailable:',e.message);}
+   lionfishLoad=null;
+  }
+  return lionfishArt;
+ })();
+ return lionfishLoad;
 }
-
+const rangeFrame=(range,age,duration)=>range[0]+clamp(Math.floor(age*(range[1]-range[0]+1)/Math.max(1,duration)),0,range[1]-range[0]);
+// Cel selection is a pure function of simulation state, never paint frequency.
+function lionfishDrawing(e,frame){
+ const age=Math.max(0,frame-e.started),state=e.state;
+ const spec=lionfishArt.manifest?.moves[state]??fallbackMoves[state]??fallbackMoves.swim;
+ if(state==='swim')return {name:'swim',index:Math.floor(e.swimClock??0)%spec.frames};
+ if(state==='hurt'||state==='defeat')return {name:state,index:rangeFrame([0,spec.frames-1],age,state==='hurt'?28:60)};
+ const move=LIONFISH[state],active=age-move.tell;
+ if(active<0)return {name:state,index:rangeFrame(spec.tell,age,move.tell)};
+ if(active>=move.active)return {name:state,index:rangeFrame(spec.recover,active-move.active,move.recovery)};
+ if(state==='suction'){
+  const [lo,hi]=spec.loopSection;return {name:state,index:lo+Math.floor(active/3)%(hi-lo+1)};
+ }
+ // Jaws snap at the exact gameplay contact tick; hold the closing drawing
+ // through the impact beat, then follow through before recovery.
+ if(state==='bite')return {name:state,index:active<2?5:active<move.close?6:active<7?spec.hit:8};
+ return {name:state,index:rangeFrame(spec.active,active,move.active)};
+}
 function makeLionfish(x,y){
  return {kind:'lionfish',x,y,homeX:x,homeY:y,hp:LIONFISH.hp,maxHp:LIONFISH.hp,
-  state:'swim',started:0,cooldown:0,face:-1,angle:0,nextContact:0,lastAttack:null};
+  state:'swim',started:0,swimClock:0,cooldown:0,face:-1,angle:0,nextContact:0,lastAttack:null};
 }
 
 function mouth(e){
  const cosine=Math.cos(e.angle),sine=Math.sin(e.angle);
- // The left-facing cutout places the mouth 89 px forward and 13 px below its center.
+ // Both the atlas and fallback place the jaw hinge 89 px forward and 13 px down.
  return {x:e.x+e.face*(89*cosine-13*sine),y:e.y+89*sine+13*cosine};
 }
 
@@ -34,6 +72,13 @@ function aim(e,p){
  e.angle=clamp(Math.atan2(dy,Math.abs(dx)),-.76,.76);
 }
 
+function beginLionfishAttack(e,p,attack){
+ if(!['jet','suction','bite'].includes(attack)||e.state!=='swim'||e.hp<=0)return false;
+ aim(e,p);const m=mouth(e),gap=Math.hypot(p.x-m.x,p.y-m.y)||1;
+ Object.assign(e,{state:attack,started:p.frame,lastAttack:attack,didHit:false,biteSpent:false,suctionRepelled:false,
+  aim:{x:(p.x-m.x)/gap,y:(p.y-m.y)/gap}});
+ return true;
+}
 function lionfishHit(e,frame){
  e.state=e.hp?'hurt':'defeat';
  e.started=frame;
@@ -84,31 +129,30 @@ function updateLionfish(e,p,surfaceAt,floorAt){
  if(p.updateWaterKnock(e)){bound();if(e.hp>0)sting(e,p);return;}
  if(!e.hp){
   if(e.state!=='defeat')lionfishHit(e,f);
-  if(f-e.started<85){e.y+=.31;bound();}
+  if(f-e.started<85){e.y+=.31;e.angle*=.96;bound();}
   return;
  }
  if(e.state==='hurt'){
-  if(f>=Math.max(e.stun||0,e.started+28))e.state='swim';
+  if(f>=Math.max(e.stun||0,e.started+28)){e.state='swim';e.started=f;e.swimClock=0;}
   sting(e,p);
   return;
  }
  const engaged=p.wet&&!p.ko&&p.x>=(e.territory?.playerMin??-Infinity)&&Math.abs(p.x-e.homeX)<505;
- if(!engaged&&e.state!=='swim'){e.state='swim';e.started=f;e.cooldown=f+24;}
+ if(!engaged&&e.state!=='swim'){e.state='swim';e.started=f;e.swimClock=0;e.cooldown=f+24;}
  if(e.state==='swim'){
+  const x0=e.x,y0=e.y;
   const goal=engaged?p:{x:e.homeX+Math.sin(f*.012)*98,y:e.homeY+Math.sin(f*.019)*33};
   aim(e,goal);
   const dx=goal.x-e.x,dy=goal.y-e.y,distance=Math.hypot(dx,dy);
   const m=mouth(e),gap=Math.hypot(p.x-m.x,p.y-m.y);
   if(engaged&&f>=e.cooldown&&gap<=LIONFISH.pullRange){
    const attack=gap<=88?'bite':gap<=LIONFISH.jetRange&&e.lastAttack!=='jet'?'jet':'suction';
-   e.state=attack;e.started=f;e.lastAttack=attack;e.didHit=false;e.suctionRepelled=false;
-   const length=gap||1;
-   e.aim={x:(p.x-m.x)/length,y:(p.y-m.y)/length};
+   beginLionfishAttack(e,p,attack);
   }else if(distance>(engaged?130:4)){
    const speed=engaged?2.15:1.28;
    e.x+=dx/distance*speed;e.y+=dy/distance*speed;
   }
-  bound();sting(e,p);return;
+  bound();e.swimClock=(e.swimClock??0)+.14+.09*Math.hypot(e.x-x0,e.y-y0);sting(e,p);return;
  }
  const attack=LIONFISH[e.state],age=f-e.started,active=age-attack.tell;
  if(active>=0&&active<attack.active){
@@ -138,91 +182,22 @@ function updateLionfish(e,p,surfaceAt,floorAt){
   }else if(e.state==='bite'){
    if(active<6&&Math.hypot(dx,dy)>40){e.x+=e.aim.x*5;e.y+=e.aim.y*5;bound();}
    const jaw=mouth(e);
-   if(active>=3&&!e.didHit&&along>=-14&&Math.hypot(p.x-jaw.x,p.y-jaw.y)<=55)e.didHit=p.takeHit(e,attack.damage);
+   if(active===attack.close&&!e.biteSpent){
+    e.biteSpent=true;
+    const jawAlong=(p.x-jaw.x)*e.aim.x+(p.y-jaw.y)*e.aim.y;
+    if(jawAlong>=-14&&Math.hypot(p.x-jaw.x,p.y-jaw.y)<=55)e.didHit=p.takeHit(e,attack.damage);
+   }
   }
  }else if(active>=attack.active+attack.recovery){
-  e.state='swim';e.cooldown=f+24;
+  e.state='swim';e.started=f;e.swimClock=0;e.cooldown=f+24;
  }
  sting(e,p);
 }
 
-// Sample the source cutout on a mesh so joints stay attached as the fins flex.
-const LIONFISH_DRAWINGS=12;
-const lionfishCels=new Map();
-let lionfishTexture;
 const smoothstep=(lo,hi,value)=>{
  const t=clamp((value-lo)/(hi-lo),0,1);
  return t*t*(3-2*t);
 };
-
-function lionfishJawAt(state,age){
- const move=LIONFISH[state];
- if(!move)return 0;
- if(age<move.tell)return smoothstep(0,move.tell,age)*(state==='jet'?.52:1);
- const t=age-move.tell;
- if(state==='bite')return 1-smoothstep(1,6,t);
- if(t<move.active)return state==='suction'?1+Math.sin(t*.42)*.055:.68+Math.sin(t*.33)*.12;
- return .55*(1-smoothstep(0,12,t-move.active));
-}
-
-function lionfishWarp(x,y,phase,jaw){
- const tail=smoothstep(.67,.98,x);
- const dorsal=smoothstep(.38,.04,y)*smoothstep(.12,.31,x)*(1-smoothstep(.64,.78,x));
- const fan=smoothstep(.34,.69,x)*smoothstep(.47,.87,y)*(1-smoothstep(.73,.77,x));
- const tailWave=Math.sin(phase-x*3);
- const fanWave=Math.sin(phase-.9-x*4);
- const hinge=(1-smoothstep(.14,.25,x))*smoothstep(.575,.642,y)*(1-smoothstep(.69,.82,y));
- const upper=(1-smoothstep(.13,.24,x))*smoothstep(.49,.58,y)*(1-smoothstep(.58,.64,y));
- return [
-  x-tail*(.028+.033*tailWave)+dorsal*.020*Math.sin(phase-y*5)+fan*.029*fanWave-jaw*hinge*.015,
-  y+tail*.085*tailWave+dorsal*.018*Math.cos(phase+x*5)+fan*.063*fanWave+jaw*(hinge*.145-upper*.024)
- ];
-}
-
-function lionfishCel(swim,jaw){
- const key=swim+':'+jaw;
- if(lionfishCels.has(key))return lionfishCels.get(key);
- const canvas=document.createElement('canvas');
- const width=352,height=Math.round(width*lionfishImage.naturalHeight/lionfishImage.naturalWidth);
- if(!lionfishTexture){
-  lionfishTexture=document.createElement('canvas');
-  lionfishTexture.width=width;lionfishTexture.height=height;
-  lionfishTexture.getContext('2d').drawImage(lionfishImage,0,0,width,height);
- }
- canvas.width=width+56;canvas.height=height+72;
- const c=canvas.getContext('2d');
- const columns=22, rows=18, dx=width/columns,dy=height/rows;
- const phase=swim*2*Math.PI/LIONFISH_DRAWINGS;
- const points=Array.from({length:rows+1},(_,row)=>Array.from({length:columns+1},(_,col)=>{
-  const [x,y]=lionfishWarp(col/columns,row/rows,phase,jaw/11);
-  return [28+x*width,36+y*height];
- }));
- const draw=(origin,right,bottom,sx,sy,sign)=>{
-  c.save();
-  const mx=(origin[0]+right[0]+bottom[0])/3,my=(origin[1]+right[1]+bottom[1])/3;
-  c.beginPath();
-  for(const [index,[x,y]] of [origin,right,bottom].entries()){
-   const distance=Math.hypot(x-mx,y-my)||1;
-   const point=[x+(x-mx)/distance*.65,y+(y-my)/distance*.65];
-   if(index)c.lineTo(...point);else c.moveTo(...point);
-  }
-  c.closePath();c.clip();
-  const ax=(right[0]-origin[0])/(dx*sign),ay=(right[1]-origin[1])/(dx*sign);
-  const bx=(bottom[0]-origin[0])/(dy*sign),by=(bottom[1]-origin[1])/(dy*sign);
-  c.setTransform(ax,ay,bx,by,origin[0]-ax*sx-bx*sy,origin[1]-ay*sx-by*sy);
-  c.drawImage(lionfishTexture,0,0);
-  c.restore();
- };
- for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
-  const a=points[row][col],b=points[row][col+1],d=points[row+1][col],e=points[row+1][col+1];
-  draw(a,b,d,col*dx,row*dy,1);
-  draw(e,d,b,(col+1)*dx,(row+1)*dy,-1);
- }
- lionfishCels.set(key,canvas);
- return canvas;
-}
-
-
 // Draw in jaw-local coordinates. Every streamline ends inside the open mouth.
 function paintLionfishSuction(c, tell, age, activeAge){
  const reach=tell?34+31*smoothstep(0,LIONFISH.suction.tell,age):LIONFISH.pullRange;
@@ -260,17 +235,19 @@ function paintLionfish(c,e,frame){
  const tell=move&&age<move.tell;
  const m=mouth(e);
  c.save();
- if(e.state==='defeat')c.globalAlpha=clamp((95-age)/60,0,1);
- if(lionfishImage?.naturalWidth){
-  c.save();c.translate(e.x,e.y);c.scale(-e.face,1);c.rotate(-e.angle);
-  const h=LIONFISH.length*lionfishImage.naturalHeight/lionfishImage.naturalWidth;
-  if(tell)c.filter='brightness(1.18) saturate(1.22)';
-  if(e.state==='hurt')c.filter='brightness(1.4)';
-  const swim=Math.floor(frame/(e.state==='swim'?4:5))%LIONFISH_DRAWINGS;
-  const jaw=clamp(Math.round(lionfishJawAt(e.state,age)*11),0,11);
-  const cel=lionfishCel(swim,jaw),scale=LIONFISH.length/352;
-  c.drawImage(cel,-LIONFISH.length/2-28*scale,-h/2-36*scale,cel.width*scale,cel.height*scale);
+ if(e.state==='defeat'&&age>=65)c.globalAlpha=clamp((95-age)/30,0,1);
+ if(lionfishArt.ready){
+  const {name,index}=lionfishDrawing(e,frame),m=lionfishArt.manifest,spec=m.moves[name],im=lionfishArt.images[name];
+  const [cw,ch]=m.cell,scale=LIONFISH.length/m.drawLength;
+  c.save();c.translate(e.x,e.y);c.scale(e.face,1);c.rotate(e.angle);
+  if(tell)c.filter='brightness(1.10) saturate(1.12)';
+  if(e.state==='hurt'&&age<8)c.filter='brightness(1.35)';
+  c.drawImage(im,index%spec.cols*cw,Math.floor(index/spec.cols)*ch,cw,ch,-m.centerX*scale,-m.centerY*scale,cw*scale,ch*scale);
   c.restore();
+ }else if(lionfishArt.source){
+  const im=lionfishArt.source,h=LIONFISH.length*im.height/im.width;
+  c.save();c.translate(e.x,e.y);c.scale(-e.face,1);c.rotate(-e.angle);
+  c.drawImage(im,-LIONFISH.length/2,-h/2,LIONFISH.length,h);c.restore();
  }
  if(move&&(tell||active)){
   c.translate(m.x,m.y);c.rotate(Math.atan2(e.aim.y,e.aim.x));
@@ -283,8 +260,8 @@ function paintLionfish(c,e,frame){
    c.beginPath();c.moveTo(tell?0:Math.max(0,head-52),0);c.lineTo(head,0);c.stroke();
   }else if(e.state==='suction'){
    paintLionfishSuction(c,tell,age,t);
-  }else{
-   c.strokeStyle=tell?'#ffcf85a0':'#fff1bbdc';c.lineWidth=tell?2:4;
+  }else if(active&&t>=move.close&&t<move.close+3){
+   c.strokeStyle='#fff1bbdc';c.lineWidth=3;
    c.beginPath();c.arc(15,0,28,-1,1);c.stroke();
   }
  }
@@ -295,6 +272,6 @@ function paintLionfish(c,e,frame){
  }
 }
 
-const api={LIONFISH,makeLionfish,lionfishMouth:mouth,updateLionfish,paintLionfish,lionfishHit,tickLionfishPoison,loadLionfishArt};
+const api={LIONFISH,makeLionfish,lionfishMouth:mouth,beginLionfishAttack,lionfishDrawing,LIONFISH_ART:lionfishArt,updateLionfish,paintLionfish,lionfishHit,tickLionfishPoison,loadLionfishArt};
 if(typeof module!=='undefined')module.exports=api;else Object.assign(root,api);
 })(typeof globalThis==='undefined'?this:globalThis);

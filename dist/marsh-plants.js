@@ -12,6 +12,78 @@ const MARSH_PLANT_PULL=25;
 // Reina stops at the edge of the plant's stalk and leaves instead of walking
 // into the middle of the sprite.
 const MARSH_PLANT_GAP=72;
+// Source-preserving Poisonous Plant atlas. The paired proof sheets contain
+// the plant and all six bound Reina forms. Their registered component sheets
+// keep both bodies at one scale while the real vine length varies by distance.
+const POISON_PLANT_ART={manifest:null,images:{},ready:false};
+let poisonPlantLoad;
+function loadPoisonPlantArt(){
+ if(typeof Image==='undefined')return Promise.resolve(POISON_PLANT_ART);
+ if(poisonPlantLoad)return poisonPlantLoad;
+ const base='assets/poisonous-plant/',forms=['normal','fire','ice','storm','magnetic','earth'];
+ const image=file=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error(file));i.src=base+file;});
+ poisonPlantLoad=(async()=>{
+  try{
+   const r=await fetch(base+'manifest.json');if(!r.ok)throw Error('manifest');
+   const m=await r.json(),jobs=Object.entries(m.moves).filter(([k,v])=>!v.paired&&k!=='snare-reina').map(async ([k,v])=>[k,await image(v.file)]);
+   for(const form of forms)jobs.push((async()=>['snare-reina-'+form,await image(m.moves['snare-reina'].file.replace('{form}',form))])());
+   Object.assign(POISON_PLANT_ART,{manifest:m,images:Object.fromEntries(await Promise.all(jobs)),ready:true});
+  }catch(err){console.warn('Poisonous Plant atlas unavailable; using legacy art',err.message);poisonPlantLoad=null;}
+  return POISON_PLANT_ART;
+ })();return poisonPlantLoad;
+}
+const poisonPlantSpan=(range,age,duration)=>range[0]+clamp(Math.floor(age*(range[1]-range[0]+1)/Math.max(1,duration)),0,range[1]-range[0]);
+function poisonPlantDrawing(g,e){
+ const q=e.plant,a=q.attack,f=g.frame,cel=(name,index)=>({name,index});
+ const seq=(name,age,duration)=>cel(name,poisonPlantSpan([0,11],age,duration));
+ if(!e.hp)return seq('defeat',f-e.defeatAt,42);
+ if(q.hold)return seq('pull',f-q.hold.at,MARSH_PLANT_PULL);
+ if(a){
+  const m=MARSH_PLANT_MOVES[a.id],t=f-a.at-m.tell,d=POISON_PLANT_ART.manifest?.moves[a.id];
+  const tell=d?.tell??[0,4],active=d?.active??(a.id==='swipe'?[5,16]:[5,7]),recover=d?.recover??(a.id==='swipe'?[17,20]:[8,11]);
+  if(t<0)return cel(a.id,poisonPlantSpan(tell,t+m.tell,m.tell));
+  const duration=a.id==='swipe'?24+m.active:m.active;
+  if(t>=duration)return cel(a.id,poisonPlantSpan(recover,t-duration,m.recover));
+  if(a.id==='swipe'){
+   const pulse=Math.floor(t/12),section=t%12,lo=active[0]+pulse*4;
+   return cel(a.id,poisonPlantSpan([lo,lo+3],section,pulse===2?m.active:12));
+  }
+  return cel(a.id,poisonPlantSpan(active,t,m.active));
+ }
+ if(q.releasedAt!=null&&f-q.releasedAt<MARSH_PLANT_MOVES.snare.recover)return seq('snare-release',f-q.releasedAt,MARSH_PLANT_MOVES.snare.recover);
+ if(q.hurtAt!=null&&f-q.hurtAt<18)return seq('hurt',f-q.hurtAt,18);
+ return cel('idle',Math.floor((f+Math.floor(e.x/40))/4)%12);
+}
+function poisonPlantPair(g){
+ const h=g.ruins?.plantHold;if(!h||h.owner.plant.variety!=='poisonous'||!h.owner.hp||!g.p.hp)return null;
+ const form=g.currentGem(),d=poisonPlantDrawing(g,h.owner),m=POISON_PLANT_ART.manifest,im=POISON_PLANT_ART.images['snare-reina-'+form];
+ return POISON_PLANT_ART.ready&&im&&m?{h,form,index:d.index,m,im,grip:m.moves['snare-pull'].grip[form][d.index]}:null;
+}
+function drawPoisonPlantCel(c,name,index,x,y,dir,form){
+ const m=POISON_PLANT_ART.manifest,def=m?.moves[name],im=POISON_PLANT_ART.images[name+(form?'-'+form:'')];
+ if(!POISON_PLANT_ART.ready||!def||!im)return false;
+ const [w,h]=def.cell??m.cell,scale=m.scale,center=def.centerX??m.centerX;
+ c.save();c.translate(x,y);c.scale(dir,1);
+ c.drawImage(im,index%def.cols*w,Math.floor(index/def.cols)*h,w,h,-center*scale,-(def.baseline??m.baseline)*scale,w*scale,h*scale);
+ c.restore();return true;
+}
+function paintPoisonPlantHeldHero(c,g,offset){
+ const pair=poisonPlantPair(g);if(!pair)return false;
+ const p=g.p,x=p.x-offset,y=FLOOR-p.y,d=pair.h.dir;
+ if(pair.form==='magnetic'&&art.magnetic?.weapon?.image){
+  // The telekinetic blade is separate while she is bound; it hovers away
+  // from the jaw instead of being baked through the plant or drawn twice.
+  const sword=magneticWeapon(),sx=x+d*86,sy=y-180,angle=Math.PI/2+d*.10;
+  TorraineElementalEffects.paintMagneticSword(c,{x,y,body:166,frame:g.frame,attachment:(dx,dy)=>[x+d*dx,y+dy],hand:[x+d*8,y-94]},
+   {x:sx,y:sy,angle,length:(sword.image.width-sword.px)*sword.scale});
+  sprite(c,sword,sx,sy,false,angle);
+ }
+ drawPoisonPlantCel(c,'snare-reina',pair.index,x,y,d,pair.form);return true;
+}
+function poisonPlantMouth(e,drawing){
+ const local=POISON_PLANT_ART.manifest?.moves[drawing.name]?.mouth?.[drawing.index]??[49,68];
+ return {x:e.face*local[0],y:local[1]};
+}
 function makeMarshPlant(g,variety,x){
  const spec=MARSH_PLANTS[variety];
  return {...freshActor(x,spec.hp,-1),kind:'marshPlant',floorY:0,
@@ -59,6 +131,8 @@ function marshPlantHitbox(g,e){
  const pulse=a.id==='swipe'?Math.floor(elapsed/12):0;
  const active=elapsed>=0&&(a.id==='swipe'?pulse<3&&elapsed%12<m.active:elapsed<m.active);
  if(!active)return null;
+ // The new toxic melee cels hit at their first full-extension drawing.
+ if(e.plant.variety==='poisonous'&&a.id!=='spew'&&(a.id==='swipe'?elapsed%12!==0:elapsed!==0))return null;
  const start=e.x+a.dir*14,end=e.x+a.dir*(a.id==='spew'?Math.min(m.reach,95+elapsed*13):m.reach);
  return {left:Math.min(start,end),right:Math.max(start,end),bottom:e.y,top:e.y+(a.id==='spew'?82:a.id==='snap'?129:88),pulse};
 }
@@ -66,6 +140,7 @@ function beginMarshPlantHold(g,e,a){
  const p=g.p;
  const hold={owner:e,at:g.frame,from:p.x,to:e.x+a.dir*MARSH_PLANT_GAP,dir:a.dir};
  e.plant.hold=hold;g.ruins.plantHold=hold;
+ if(e.plant.variety==='poisonous')p.face=-a.dir;
  Object.assign(p,{move:null,leap:null,recoil:0,vy:0,stagger:0,speed:0});
  g.chargeGesture=null;g.comboLink=null;
  g.log(plantMoveName(e,'snare')+' caught Reina');
@@ -79,6 +154,7 @@ function tickMarshPlantHold(g,e){
  const toxic=MARSH_PLANTS[q.variety].toxic;
  releaseMarshPlant(g,e);
  if(Math.abs(p.x-e.x)>104)return;
+ if(toxic)q.releasedAt=g.frame;
  g.sound?.('marshSnap',h.dir*.2);
  marshPlantContact(g,e,{dir:h.dir},MARSH_PLANT_MOVES.snare.damage+(toxic?.04:0),
   toxic?'Toxic Snare Bite':'Snare Bite',toxic,330);
@@ -131,9 +207,10 @@ function hurtMarshPlant(g,e,raw,move,element){
  if(!e.hp)return false;
  const q=e.plant,amount=Math.round(raw*(waterStormWeak(g,e,element)?ELEMENT_RULES.weak:enemyElementMultiplier(e,element))*100)/100;
  if(!g.options.trollHP)e.hp=Math.max(0,Math.round((e.hp-amount)*100)/100);
- if(amount>0)e.flash=g.frame+8;
+ if(amount>0){e.flash=g.frame+8;if(q.variety==='poisonous')q.hurtAt=g.frame;}
  if(e.hp<=0||q.hold&&amount>0){
   releaseMarshPlant(g,e);
+  if(q.variety==='poisonous')q.releasedAt=null;
   if(e.hp<=0)e.defeatAt=g.frame;
  }
  marshDamageNumber(g,e,amount,e.kind);
@@ -155,9 +232,9 @@ function paintPlantVine(c,x,y,tipX,tipY,phase,toxic,index,alpha=1){
  }
  c.restore();
 }
-function paintPlantSpray(c,g,e,x,y,a,age){
+function paintPlantSpray(c,g,e,x,y,a,age,mouth=null){
  const q=e.plant,spec=MARSH_PLANT_MOVES.spew,reach=Math.min(spec.reach,95+age*13);
- const muzzleX=x+a.dir*49,muzzleY=y-68,tip=x+a.dir*reach;
+ const muzzleX=x+(mouth?.x??a.dir*49),muzzleY=y-(mouth?.y??68),tip=x+a.dir*reach;
  const stream=c.createLinearGradient(muzzleX,muzzleY,tip,muzzleY+19);
  stream.addColorStop(0,'#bfdb79e0');stream.addColorStop(.4,'#a4c26c9c');stream.addColorStop(1,'#78964c00');
  c.save();c.lineCap='round';
@@ -175,12 +252,43 @@ function paintPlantSpray(c,g,e,x,y,a,age){
  }
  c.restore();
 }
+function paintPoisonPlantAtlas(c,g,offset,e,x,y,down){
+ const q=e.plant,a=q.attack,h=q.hold,d=poisonPlantDrawing(g,e);
+ if(!POISON_PLANT_ART.ready)return false;
+ c.save();c.globalAlpha*=down<.72?1:clamp((1-down)/.28,0,1);
+ if(g.frame<e.flash)c.filter='brightness(1.22)';
+ ellipse(c,x,y+1,43,5,'#18241bc0');
+ drawPoisonPlantCel(c,d.name,d.index,x,y,e.face);
+ const pair=h&&poisonPlantPair(g);
+ if(pair){
+  const p=g.p,heroY=FLOOR-p.y+(g.ruins.jungle?Math.min(115,(p.sinking?.depth??0)*.5):mireWadeOffset(g));
+  for(let j=1;j>=0;j--){
+   const [gx,gy]=pair.grip[j];
+   paintPlantVine(c,x+e.face*7,y-30-j*15,p.x-offset+e.face*gx,heroY-gy,(g.frame-h.at)*.28,true,j);
+  }
+ }else if(h){
+  const p=g.p;
+  for(let j=0;j<2;j++)paintPlantVine(c,x,y-33-j*11,p.x-offset,y-p.y-44-j*17,g.visualFrame*.19,true,j);
+ }
+ if(a?.id==='spew'){
+  const age=g.frame-a.at-MARSH_PLANT_MOVES.spew.tell,mouth=poisonPlantMouth(e,d);
+  if(age>=0&&age<MARSH_PLANT_MOVES.spew.active)paintPlantSpray(c,g,e,x,y,a,age,mouth);
+  else if(age<0){
+   const u=clamp(1+age/MARSH_PLANT_MOVES.spew.tell,0,1),mx=x+mouth.x,my=y-mouth.y;
+   const glow=c.createRadialGradient(mx,my,1,mx,my,27);glow.addColorStop(0,rgb('172,225,96',.13+u*.70));glow.addColorStop(1,'#a8d76a00');
+   ellipse(c,mx,my,27,21,glow);
+   for(let i=0;i<6;i++){const k=(i*.17+g.visualFrame*.04)%1;ellipse(c,mx+a.dir*k*(13+u*15),my+k*k*18,1.8,1.5,rgb('172,225,96',(1-k)*u*.9));}
+  }
+ }
+ c.restore();return true;
+}
 function paintMarshPlant(c,g,offset,e){
  const q=e.plant,spec=MARSH_PLANTS[q.variety],a=q.attack,h=q.hold;
  const age=a?g.frame-a.at-MARSH_PLANT_MOVES[a.id].tell:0;
  const down=e.hp<=0?clamp((g.frame-e.defeatAt)/42,0,1):0;
  if(down>=1)return;
  const x=e.x-offset,y=FLOOR-e.y,breathe=Math.sin((g.visualFrame+e.x)*.092);
+ if(q.variety==='poisonous'&&paintPoisonPlantAtlas(c,g,offset,e,x,y,down))return;
  const active=a&&age>=0&&age<(a.id==='swipe'?29:MARSH_PLANT_MOVES[a.id].active);
  const pull=a?.id==='snare'&&q.hold;
  const lunging=active&&(a.id==='snap'||a.id==='spew')||Boolean(pull&&g.frame-h.at>MARSH_PLANT_PULL*.58);

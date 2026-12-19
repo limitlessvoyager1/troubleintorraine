@@ -49,7 +49,7 @@ Each creature folder has a `manifest.json` describing its sheets. The game reads
 }
 ```
 
-`tell`, `active` and `recover` are inclusive drawing ranges. `hit` is the drawing on which the attack connects.
+`tell`, `active` and `recover` are inclusive drawing ranges. `hit` is the drawing on which the attack connects. When paired drawings require a larger grid, a move can override `cell`, `baseline` and `centerX` while keeping the creature’s global `idleHeight` and scale.
 
 ## 4. Grabs, holds and throws: paired art
 

@@ -10,7 +10,8 @@ const script=externalScripts.join('\n')+'\n'+html.split('<script>')[1].split('</
 const context={Math:Object.create(Math)};
 const flameCanvas={getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})};
 vm.runInNewContext(script.split("const $=q=>")[0]+
- '\nthis.gladeAPI={sneezeFrame,REINA_TRANSFORM,SNEEZE,heroKey,REINA_REST,art,FROST_ATLAS,frostCritterAtlasFrame,frostCritterPose,FROST_WOLVERINE,FROST_BEAR,ruinsLocal,flameBirdPlan,flameBirdReadReina,HERO_LAUNCHER_ARMS,Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY,RUINS,RUINS_AREAS,ruinsWorld,paint,makeSpirit,startSpiritMove,beginSpiritPossession,spiritPlayerHit,updateSpiritProjectiles,spiritUntouchable,spiritShotGlow,SPIRIT,awakeGuardian,startGuardianAttack,STATUE_GUARDIAN,guardianPose,renderEnemyBehindHero,guardianLimitReina,guardianTravel,GUARDIAN_BODY};',context);
+ '\nthis.gladeAPI={tickFrostBear,bearMaulCel,frostBeastMove,sneezeFrame,REINA_TRANSFORM,SNEEZE,heroKey,REINA_REST,art,wolverineCel,beginFrostMove,frostCritterArtFrame,frostReinaInPairedSheet,FROST_ATLAS,frostCritterAtlasFrame,frostCritterPose,FROST_WOLVERINE,FROST_BEAR,ruinsLocal,flameBirdPlan,flameBirdReadReina,HERO_LAUNCHER_ARMS,Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY,RUINS,RUINS_AREAS,ruinsWorld,paint,makeSpirit,startSpiritMove,beginSpiritPossession,spiritPlayerHit,updateSpiritProjectiles,spiritUntouchable,spiritShotGlow,SPIRIT,awakeGuardian,startGuardianAttack,STATUE_GUARDIAN,guardianPose,renderEnemyBehindHero,guardianLimitReina,guardianTravel,GUARDIAN_BODY};',context);
+vm.runInContext('frostBearManifest='+fs.readFileSync(path.join(__dirname,'../dist/assets/frost-bear/manifest.json'),'utf8'),context);
 const {Glade,readPad,magneticSword,heroKey,heroPlacement,spriteBottom,playerDefinition,paintElementHits,paintEnemy,paintIceShatter,formAura,art,ASSETS,FLOOR,iceRaySegment,effectPoint,magneticDisarmHand,trollKey,LAKE,lakeBeamSegment,lakeIceFront,canopyDisplacement,GLADE_SCENERY,ICE_WALL_BLOCKS,ICE_WALL_HEIGHT,TATSUMAKI,MAG_JUMP,kusabiGroundSpriteY}=context.gladeAPI;
 
 function practice(gem,gap=116){
@@ -6221,6 +6222,54 @@ test('Poisonous Swipes, Toxic Snap and Toxic Snare each apply venom on contact',
   plantTestTicks(g,frames);assert.equal(g.p.hp,100-damage,move);assert.equal(g.p.snakeVenom.stacks,1,move);
  }
 });
+test('Poisonous Plant atlas covers the full three-swipe attack, snap, spew and missed snare',()=>{
+ const {poisonPlantDrawing,POISON_PLANT_ART,MARSH_PLANT_MOVES}=vm.runInNewContext('({poisonPlantDrawing,POISON_PLANT_ART,MARSH_PLANT_MOVES})',context);
+ const dir=path.join(__dirname,'../dist/assets/poisonous-plant'),manifest=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json')));
+ POISON_PLANT_ART.manifest=manifest;
+ try{
+  for(const [name,m] of Object.entries(manifest.moves)){
+   const files=m.file.includes('{form}')?['normal','fire','ice','storm','magnetic','earth'].map(form=>m.file.replace('{form}',form)):[m.file];
+   for(const file of files){const png=fs.readFileSync(path.join(dir,file));assert.equal(png.readUInt32BE(16),manifest.cell[0]*m.cols);assert.equal(png.readUInt32BE(20),manifest.cell[1]*Math.ceil(m.frames/m.cols));}
+  }
+  for(const id of ['swipe','snap','spew','snare']){
+   const [g,e]=plantTestGame(1,160);assert(startMarshPlantMove(g,e,id));
+   const m=MARSH_PLANT_MOVES[id],def=manifest.moves[id],total=m.tell+m.active+(id==='swipe'?24:0)+m.recover,start=g.frame,seen=new Set();
+   for(let i=0;i<total;i++){g.frame=start+i;const d=poisonPlantDrawing(g,e);assert.equal(d.name,id);seen.add(d.index);}
+   assert.equal(seen.size,def.frames,id);
+   for(const n of id==='swipe'?[0,12,24]:[0]){g.frame=start+m.tell+n;assert.equal(poisonPlantDrawing(g,e).index,id==='swipe'?def.hits[n/12]:def.hit??def.launch);}
+  }
+ }finally{POISON_PLANT_ART.manifest=null;}
+});
+test('Poisonous Plant snare uses all paired pull cels and releases at the physical mouth in all six forms',()=>{
+ const {poisonPlantDrawing,poisonPlantPair,POISON_PLANT_ART}=vm.runInNewContext('({poisonPlantDrawing,poisonPlantPair,POISON_PLANT_ART})',context);
+ const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/poisonous-plant/manifest.json')));
+ const old={...POISON_PLANT_ART};POISON_PLANT_ART.manifest=manifest;POISON_PLANT_ART.ready=true;
+ POISON_PLANT_ART.images=Object.fromEntries(['normal','fire','ice','storm','magnetic','earth'].map(form=>['snare-reina-'+form,{}]));
+ try{
+  for(const [i,form] of ['normal','fire','ice','storm','magnetic','earth'].entries()){
+   const [g,e]=plantTestGame(1,165),side=i%2?1:-1;g.p.x=e.x+side*165;g.p.face=-side;
+   if(form!=='normal')g.activate(form);
+   // Activate the requested form without a transformation animation affecting the fixture.
+   g.p.transform=null;assert.equal(g.currentGem(),form);
+   assert(startMarshPlantMove(g,e,'snare'));plantTestTicks(g,32);assert(g.ruins.plantHold);
+   const seen=new Set();
+   for(let j=0;j<25;j++){
+    const pair=poisonPlantPair(g);assert(pair);assert.equal(pair.form,form);
+    assert.equal(pair.h.dir,side);assert.equal(pair.grip.length,2);seen.add(pair.index);
+    assert((g.p.x-e.x)*side>=71.9);g.tick();
+   }
+   assert.equal(seen.size,12);assert.equal(g.ruins.plantHold,null);assert.equal(poisonPlantPair(g),null);
+   assert.equal(poisonPlantDrawing(g,e).name,'snare-release');assert(Math.abs(Math.abs(g.p.x-e.x)-72)<12);
+  }
+ }finally{Object.assign(POISON_PLANT_ART,old);}
+});
+test('Poisonous melee attack does not retry after a missed physical contact pose',()=>{
+ for(const [id,gap,age] of [['snap',75,17],['snare',160,32]]){
+  const [g,e]=plantTestGame(1,gap);assert(startMarshPlantMove(g,e,id));
+  plantTestTicks(g,age-1);g.p.x=e.x-300;g.tick();g.p.x=e.x-gap;
+  plantTestTicks(g,12);assert.equal(g.p.hp,100);assert.equal(g.ruins.plantHold,null);
+ }
+});
 test('A plant releases its hold if struck during the pull and attacks miss above the vine height',()=>{
  const [g,e]=plantTestGame(0,164);
  assert.ok(startMarshPlantMove(g,e,'snare'));
@@ -6954,6 +7003,57 @@ test('Poison Spitter is larger than Venom Snake, coils before shooting, and can 
   const [b,s]=variantEncounter('spitter',938,gap);
   assert(startSnakeAttack(b,s,id));marshTicks(b,variantAPI.snakeSpec(s).moves[id].tell+1);
   assert.equal(b.p.hp,100-loss);
+ }
+});
+test('Spitter atlas registers 144 distinct drawings and exposes every attack phase',()=>{
+ const {spitterDrawing,SPITTER_ART}=vm.runInNewContext('({spitterDrawing,SPITTER_ART})',context);
+ const root=path.join(__dirname,'../dist/assets/spitter'),manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json')));
+ assert.equal(Object.values(manifest.moves).reduce((n,m)=>n+m.frames,0),144);
+ for(const move of Object.values(manifest.moves)){
+  const png=fs.readFileSync(path.join(root,move.file));assert.equal(png.readUInt32BE(16),manifest.cell[0]*6);assert.equal(png.readUInt32BE(20),manifest.cell[1]*2);
+  assert.equal(move.mouth.length,12);
+ }
+ SPITTER_ART.manifest=manifest;
+ try{
+  for(const id of ['bite','whip','spit']){
+   const [g,e]=variantEncounter('spitter',938,id==='spit'?245:92);
+   const spec=variantAPI.snakeSpec(e).moves[id];assert(startSnakeAttack(g,e,id));
+   const start=g.frame,seen=new Set();
+   for(let time=0;time<spec.tell+spec.active+spec.recover;time++){
+    const d=spitterDrawing(e,start+time),range=time<spec.tell?[0,4]:time<spec.tell+spec.active?[5,7]:[8,11];
+    assert.equal(d.name,id);assert(d.index>=range[0]&&d.index<=range[1]);seen.add(d.index);
+   }
+   assert.equal(seen.size,12);assert.equal(spitterDrawing(e,start+spec.tell).index,manifest.moves[id].hit??manifest.moves[id].launch);
+  }
+ }finally{SPITTER_ART.manifest=null;}
+});
+test('Spitter bite and tail hit only on the full-extension drawing, not on a late approach',()=>{
+ for(const [id,gap,damage] of [['bite',92,7],['whip',127,8]])for(const face of [-1,1]){
+  const [g,e]=variantEncounter('spitter',850,gap);
+  e.x=MARSH_W+650;g.p.x=e.x+face*gap;e.face=face;g.p.face=-face;
+  const spec=variantAPI.snakeSpec(e).moves[id];
+  assert(startSnakeAttack(g,e,id));marshTicks(g,spec.tell-1);
+  assert.equal(g.p.hp,100);g.tick();assert.equal(g.p.hp,100-damage);
+  const [m,s]=variantEncounter('spitter',850,gap);
+  s.x=MARSH_W+650;m.p.x=s.x+face*gap;s.face=face;m.p.face=-face;
+  assert(startSnakeAttack(m,s,id));marshTicks(m,spec.tell-1);
+  m.p.x=s.x+face*220;m.tick();assert.equal(m.p.hp,100);
+  m.p.x=s.x+face*gap;marshTicks(m,spec.active+2);assert.equal(m.p.hp,100);
+ }
+});
+test('Spitter has dedicated rise, drop, hurt and defeat poses in both facings',()=>{
+ const {spitterDrawing,snakeState,snakeTookHit}=vm.runInNewContext('({spitterDrawing,snakeState,snakeTookHit})',context);
+ for(const face of [-1,1]){
+  const [g,e]=variantEncounter('spitter',850,200);e.face=face;
+  for(const state of ['rear','drop']){
+   snakeState(g,e,state);const seq=Array.from({length:12},(_,i)=>spitterDrawing(e,g.frame+i));
+   assert.equal(new Set(seq.map(d=>d.index)).size,12);assert(seq.every(d=>d.name===state));
+  }
+  e.snake.up=true;snakeTookHit(g,e,face,'normal');assert.equal(spitterDrawing(e,g.frame).name,'hurt');
+  assert.equal(spitterDrawing(e,g.frame+11).index,11);
+  e.snake.up=false;snakeTookHit(g,e,face,'normal');assert.equal(spitterDrawing(e,g.frame).name,'hurt-low');
+  e.snake.up=true;e.hp=0;snakeTookHit(g,e,face,'normal');assert.equal(spitterDrawing(e,g.frame).name,'defeat');
+  assert.equal(spitterDrawing(e,g.frame+29).index,11);
  }
 });
 test('Constrictor bites and slams, holds and squeezes, then releases immediately at the Ice Stone',()=>{
@@ -7692,6 +7792,7 @@ test('the polar bear holds Reina at its jaws until she mashes free',()=>{
   assert(g.ruins.bearHold,'grabbed');
   g.input.x=1;g.tick();assert(Math.abs(p.x-(e.x+e.face*FROST_BEAR.hold.offset))<1,'held in front of the bear');
   if(mash){for(let i=0;i<FROST_BEAR.hold.presses;i++){g.actionInput('attack',true);g.actionInput('attack',false);}g.tick();
+   assert.equal(g.ruins.bearHold.phase,'escape');for(let i=0;i<FROST_BEAR.hold.exit;i++)g.tick();
    assert.equal(g.ruins.bearHold,null);assert(!(p.down>g.frame+10),'she breaks free on her feet');}
   else{const hp=p.hp;for(let i=0;i<200&&g.ruins.bearHold;i++)g.tick();
    assert.equal(g.ruins.bearHold,null);assert(p.hp<hp,'gnawed');assert(p.down>g.frame,'thrown down');}
@@ -7966,4 +8067,185 @@ test('Death Roll: caught under the jaws, then turning in front of the crocodile;
  const [h,f]=marshFight();assert.ok(startColossusAttack(h,f,'maul'));marshTicks(h,40);
  const n=h.effects.find(q=>q.kind==='number'&&q.which==='hero');
  assert.ok(n&&n.height<80,'number sits just above the pinned Reina');
+});
+
+function reviewWolverine(form='normal',dir=1,gap=65){
+ const {g,e}=frostRoomWith(1,'frostWolverine'),p=g.p,a=e.frostWolverine;
+ g.options.ai='idle';g.options.heroHP=false;g.ruins.protected=0;
+ g.extraFrostWolverines=[];g.extraGuards=[];g.d=e;
+ // Initialize each form through the real constructor instead of a sprite override.
+ if(form!=='normal'){
+  const other=new Glade({start:'frost',frostArea:1,gem:form,gemTime:'unlimited',ai:'idle',heroHP:false});
+  other.sound=()=>{};other.ruins.protected=0;
+  const wolf=other.enemies().find(t=>t.frostWolverine);
+  other.extraFrostWolverines=[];other.extraGuards=[];other.d=wolf;
+  return place(other,wolf);
+ }
+ return place(g,e);
+ function place(g,e){
+  const p=g.p,a=e.frostWolverine,x=510;
+  Object.assign(e,{x:MARSH_W+x,y:g.ruins.h(x),floorY:g.ruins.h(x),face:dir,recoil:0,stagger:0,down:0});
+  Object.assign(p,{x:e.x+dir*gap,y:g.ruins.h(x+dir*gap),floorY:g.ruins.h(x+dir*gap),face:-dir,recoil:0,vy:0,speed:0,down:0,stagger:0,move:null,transform:null});
+  a.burrowed=false;a.state='stalk';a.ready=g.frame+10000;
+  return {g,e,p,a};
+ }
+}
+test('Wolverine attack phases select every intended impact drawing and keep the chosen facing',()=>{
+ const {wolverineCel,beginFrostMove,FROST_WOLVERINE:c}=context.gladeAPI;
+ for(const dir of [-1,1])for(const [name,delay,cel] of [['erupt',c.burrow.shake+4,6],['hamstring',c.hamstring.tell+2,6],['rising',c.rising.tell+2,6],['rake',c.rake.tell+2,5],['spring',c.spring.tell+4,6]]){
+  const {g,e,a}=reviewWolverine('normal',dir,65);beginFrostMove(e,name,g.frame,dir);
+  g.frame+=delay;assert.equal(wolverineCel(g,e).frame,cel,name);
+  if(name==='rake'){g.frame+=7;assert.equal(wolverineCel(g,e).frame,7);g.frame+=7;assert.equal(wolverineCel(g,e).frame,9);}
+ }
+ for(const dir of [-1,1])for(const id of ['lunge','spring']){
+  const {g,e,p}=reviewWolverine('normal',dir,id==='lunge'?200:165);beginFrostMove(e,id,g.frame,dir);
+  let hit=false;
+  for(let i=0;i<44;i++){g.tick();if(e.frostWolverine.move?.hitAt===g.frame){hit=true;assert.equal(wolverineCel(g,e).frame,6);assert.equal(e.face,dir);break;}}
+  assert(hit,id+' hits during its active phase');
+ }
+});
+test('Wolverine latch uses a real single-owner paired hold, all forms, both facings, and two release cels',()=>{
+ const {wolverineCel,beginFrostMove,FROST_WOLVERINE:c}=context.gladeAPI;
+ for(const [i,form] of ['normal','fire','ice','storm','magnetic','earth'].entries()){
+  const dir=i%2?1:-1,{g,e,p}=reviewWolverine(form,dir);assert.equal(g.currentGem(),form);
+  beginFrostMove(e,'latch',g.frame,dir);
+  for(let t=0;t<22&&!g.ruins.wolverineHold;t++)g.tick();
+  const h=g.ruins.wolverineHold;assert(h,form+' latch');assert.equal(h.e,e);
+  const x=p.x,seen=new Set();g.input.x=dir;
+  for(let t=0;t<100&&g.ruins.wolverineHold;t++){
+   const cel=wolverineCel(g,e);assert(cel.paired);assert.equal(cel.name,'latch-'+form);seen.add(cel.frame);
+   assert(Math.abs(p.x-e.x-dir*c.latch.offset)<.01);assert.equal(p.x,x);
+   assert.equal(g.playerMove('combo'),false);
+   if(i%2&&t===24)for(let q=0;q<h.need;q++){g.actionInput('attack',true);g.actionInput('attack',false);}
+   g.tick();
+  }
+  assert.equal(g.ruins.wolverineHold,null);assert(seen.has(10)&&seen.has(11));assert.equal(h.bites,i%2?2:4);
+  assert(!wolverineCel(g,e).paired);
+ }
+});
+test('Wolverine latch misses and interrupted holds never hide or trap Reina',()=>{
+ const {beginFrostMove,wolverineCel}=context.gladeAPI;
+ for(const kind of ['far','guard','dodge','freeze','defeat']){
+  const {g,e,p}=reviewWolverine('normal',1,kind==='far'?220:65);
+  if(kind==='guard')g.input.guard=true;
+  if(kind==='dodge')g.playerMove('dodge');
+  beginFrostMove(e,'latch',g.frame,1);
+  for(let t=0;t<16;t++)g.tick();
+  if(kind==='freeze'||kind==='defeat'){
+   assert(g.ruins.wolverineHold,kind);if(kind==='freeze')e.frozenUntil=g.frame+30;else e.hp=0;g.tick();
+  }
+  assert.equal(g.ruins.wolverineHold,null,kind);assert(!wolverineCel(g,e).paired);
+ }
+});
+test('Wolverine walk animation uses actual travelled distance and stops advancing when stationary',()=>{
+ const {wolverineCel}=context.gladeAPI,{g,e,a}=reviewWolverine('normal',1,370);
+ g.options.heroHP=true;g.options.ai='live';a.ready=0;
+ const cels=new Set();
+ for(let i=0;i<25;i++){g.tick();const pose=wolverineCel(g,e);if(pose.name==='walk')cels.add(pose.frame);}
+ assert(cels.size>=5,'gait advances without rendering');
+ g.options.ai='idle';a.move=null;g.tick();g.tick();assert.equal(wolverineCel(g,e).name,'idle');
+});
+test('Polar Bear maul draws each bite, and both exit paths before returning control in all six forms',()=>{
+ const {FROST_BEAR:c,beginFrostMove,frostCritterArtFrame,frostReinaInPairedSheet}=context.gladeAPI;
+ const previous=art.frost;art.frost={...previous};
+ try{
+  for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+   const key='bearMaul'+form[0].toUpperCase()+form.slice(1);art.frost[key]={image:{form}};
+   for(const dir of [-1,1])for(const escape of [true,false]){
+    const g=new Glade({start:'frost',frostArea:3,gem:form,gemTime:'unlimited',ai:'idle'});
+    const e=g.enemies().find(t=>t.frostBear),p=g.p;g.options.heroHP=false;
+    e.x=MARSH_W+560;p.x=e.x+dir*125;p.y=e.y;p.floorY=e.floorY;
+    beginFrostMove(e,'grab',g.frame,dir);
+    for(let i=0;i<c.grab.tell;i++)g.tick();
+    const hold=g.ruins.bearHold;assert(hold,form);
+    const cels=new Set(),bites=[];let prev=0;
+    for(let i=0;i<210&&g.ruins.bearHold;i++){
+     const selected=frostCritterArtFrame(g,e);assert.equal(selected.image.form,form);assert(frostReinaInPairedSheet(g));
+     cels.add(selected.frame);
+     if(hold.bites!==prev){prev=hold.bites;bites.push(selected.frame);}
+     if(escape&&g.frame-hold.at===48){
+      // Unique input also counts as a mash, rather than invoking a level power.
+      for(let j=0;j<hold.need;j++){g.actionInput('unique',true);g.actionInput('unique',false);}
+     }
+     g.tick();
+    }
+    assert(!g.ruins.bearHold);assert(!frostReinaInPairedSheet(g));
+    assert.equal(hold.need,form==='fire'?10:18);
+    assert([0,1,2,3].every(n=>cels.has(n)));
+    assert(escape?[16,17,18,19].every(n=>cels.has(n)):[20,21,22,23].every(n=>cels.has(n)));
+    assert.deepEqual(bites,escape?[6]:[6,12,6,12]);
+    assert.equal(p.face,-dir);assert.equal(p.down>g.frame,!escape);
+   }
+  }
+ }finally{art.frost=previous;}
+});
+
+test('Polar Bear strikes and ground impact are drawn at the simulation hit events, with a locked facing',()=>{
+ const {FROST_BEAR:c,beginFrostMove,frostCritterArtFrame,tickFrostBear}=context.gladeAPI;
+ const previous=art.frost;art.frost={...previous};
+ for(const k of ['Swipe','Double','Slam','SlamFx','ChargeStart','ChargeRun','ChargeStop','ChargeStopFx','GrabMiss','Stagger','Idle','Walk','Stun'])art.frost['bear'+k]={image:{k}};
+ try{
+  for(const [id,expected] of [['swipe',[6]],['double',[4,7]],['slam',[8,8]]]){
+   const {g,e}=frostRoomWith(3,'frostBear');g.options.ai='idle';g.p.x=e.x+100;g.p.y=e.y;g.p.floorY=e.floorY;
+   const hits=[];g.applyDamage=(which,raw,force,dir,move)=>{hits.push({dir,frame:frostCritterArtFrame(g,e).frame,move});return true;};
+   beginFrostMove(e,id,g.frame,1);
+   for(let i=0;i<110&&e.frostBear.move;i++){g.frame++;tickFrostBear(g,e);}
+   assert.deepEqual(hits.map(h=>h.frame),expected,id);assert(hits.every(h=>h.dir===1));
+  }
+  // Direction remains locked after Reina crosses behind the bear.
+  const {g,e}=frostRoomWith(3,'frostBear');g.p.x=e.x-145;g.p.y=e.y;g.p.floorY=e.floorY;
+  let hits=0;g.applyDamage=()=>{hits++;return true;};beginFrostMove(e,'swipe',g.frame,1);
+  for(let i=0;i<50;i++){g.frame++;tickFrostBear(g,e);}
+  assert.equal(hits,0);assert.equal(e.face,1);
+ }finally{art.frost=previous;}
+});
+
+test('Polar Bear walk and charge cels advance with real stride distance, then stop on impact',()=>{
+ const {FROST_BEAR:c,beginFrostMove,frostBeastMove,frostCritterArtFrame,tickFrostBear}=context.gladeAPI;
+ const previous=art.frost;art.frost={...previous};
+ for(const k of ['Walk','Idle','ChargeStart','ChargeRun','ChargeStop','ChargeStopFx','Stun'])art.frost['bear'+k]={image:{k}};
+ try{
+  const {g,e}=frostRoomWith(3,'frostBear');g.options.ai='idle';e.x=MARSH_W+350;e.frostBear.state='hostile';
+  const seen=new Set();
+  for(let i=0;i<65;i++){g.frame++;frostBeastMove(g,e,120);const s=frostCritterArtFrame(g,e);assert.equal(s.name,'walk');seen.add(s.frame);}
+  assert.equal(seen.size,12);g.frame++;assert.equal(frostCritterArtFrame(g,e).name,'idle');
+  e.x=MARSH_W+350;g.p.x=e.x+250;g.p.y=e.y;g.p.floorY=e.floorY;
+  beginFrostMove(e,'charge',g.frame,1);
+  for(let i=0;i<80&&e.frostBear.move.stopAt===undefined;i++){g.frame++;tickFrostBear(g,e);}
+  assert.equal(e.frostBear.move.stopAt,g.frame);const stop=frostCritterArtFrame(g,e);assert.equal(stop.name,'charge-stop');assert.equal(stop.frame,0);assert.equal(stop.overlay.frame,0);
+  const x=e.x;g.frame++;tickFrostBear(g,e);assert.equal(e.x,x);
+ }finally{art.frost=previous;}
+});
+
+test('Polar Bear wall collision plays its skid then stun, and a wall-side grab does not clip Reina',()=>{
+ const {FROST_BEAR:c,beginFrostMove,frostCritterArtFrame,tickFrostBear}=context.gladeAPI;
+ const previous=art.frost;art.frost={...previous};
+ for(const k of ['ChargeStart','ChargeRun','ChargeStop','ChargeStopFx','Stun','GrabMiss'])art.frost['bear'+k]={image:{k}};
+ try{
+  for(const dir of [-1,1]){
+   const {g,e}=frostRoomWith(3,'frostBear');g.options.ai='idle';
+   e.x=dir===1?2*MARSH_W-104:MARSH_W+104;g.p.x=e.x-dir*250;g.p.y=e.y;
+   beginFrostMove(e,'charge',g.frame,dir);
+   for(let i=0;i<c.charge.tell;i++){g.frame++;tickFrostBear(g,e);}
+   assert.equal(frostCritterArtFrame(g,e).name,'charge-stop');
+   const x=e.x;for(let i=0;i<24;i++){g.frame++;tickFrostBear(g,e);}
+   assert.equal(frostCritterArtFrame(g,e).name,'stun');assert.equal(e.x,x);
+   e.frostBear.stunUntil=0;g.p.x=e.x+dir*60;g.p.y=e.y;g.p.down=0;
+   beginFrostMove(e,'grab',g.frame,dir);
+   for(let i=0;i<c.grab.tell+c.grab.active+1;i++){g.frame++;tickFrostBear(g,e);}
+   assert(!g.ruins.bearHold);assert.equal(frostCritterArtFrame(g,e).name,'grab-miss');
+  }
+ }finally{art.frost=previous;}
+});
+
+test('Polar Bear claws cannot damage from the former extended legacy range',()=>{
+ const {beginFrostMove,tickFrostBear}=context.gladeAPI;
+ for(const id of ['swipe','double','slam']){
+  const {g,e}=frostRoomWith(3,'frostBear');g.options.ai='idle';g.p.x=e.x+155;g.p.y=e.y;g.p.floorY=e.floorY;
+  const hits=[];g.applyDamage=(who,raw,force,dir,move)=>{hits.push(move);return true;};
+  beginFrostMove(e,id,g.frame,1);
+  for(let i=0;i<90&&e.frostBear.move;i++){g.frame++;tickFrostBear(g,e);}
+  // The slam's separate ground shockwave can travel farther than the paws.
+  assert.deepEqual(hits,id==='slam'?['Slam shockwave']:[]);
+ }
 });

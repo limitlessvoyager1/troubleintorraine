@@ -97,3 +97,6 @@ Each form's sheet uses that form's outfit, colours and hair, matching Reina's cu
 - Wolverine `lunge`: mark `shifts`, since the body moves forward inside the cell.
 - Name the paired moves `maul` (bear) and `latch` (wolverine) with `"file": "maul-{form}.png"` and `"file": "latch-{form}.png"`, so `tools/audit-enemy-art.py` finds all six sheets. Mark the 6-drawing moves `"short": true`.
 - Give each attack its `tell`, `active`, `recover` and `hit` drawings, using the splits above.
+
+### Polar Bear integration review
+The existing bear artwork is retained, with the heavy swipe's translucent background removed and its paw baseline corrected. The regular and six paired maul sheets share one manifest; the maul entry overrides the grid and registration. The actual second double-claw contact is drawing 7; the slam contacts on drawing 8. The 16-tick capture and exit sections display all four of their drawings at simulation speed; bite damage coincides with drawings 6 and 12. If there is not enough trail space for the paired hurtbox, the bear performs the missed grab instead of clipping Reina beyond the boundary. Walking and galloping advance with distance, and stops use the actual collision frame. Claw hit reach is tightened to match the drawn paws and ice arcs; the separate slam shockwave retains its wider ground reach.

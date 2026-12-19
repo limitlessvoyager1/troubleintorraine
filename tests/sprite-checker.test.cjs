@@ -106,3 +106,30 @@ with tempfile.TemporaryDirectory() as d:
  sheet('walk-up.png',0);errs=check();assert any('walk-up' in e and 'slope line' in e for e in errs),errs
 `,checker],{stdio:'pipe'});
 });
+test('sprite checker validates paired overrides of cell, baseline and registration without weakening normal sheets',()=>{
+ const checker=path.resolve(__dirname,'../tools/check-sprite-sheet.py');
+ execFileSync('python3',['-B','-c',String.raw`
+import importlib.util,json,sys,tempfile
+from pathlib import Path
+from PIL import Image,ImageDraw
+spec=importlib.util.spec_from_file_location('checker',sys.argv[1]);c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c)
+with tempfile.TemporaryDirectory() as d:
+ p=Path(d);manifest=p/'manifest.json'
+ def sheet(name,w,h,baseline,center):
+  im=Image.new('RGBA',(6*w,2*h));dr=ImageDraw.Draw(im)
+  for i in range(12):
+   x,y=i%6*w,i//6*h;dr.rectangle((x+center-12,y+baseline-40,x+center+12,y+baseline-1),fill='white')
+  im.save(p/name)
+ sheet('idle.png',72,72,64,36)
+ for form in c.FORMS:sheet('maul-'+form+'.png',120,96,88,45)
+ m={'cell':[72,72],'baseline':64,'centerX':36,'idleHeight':40,'moves':{
+   'idle':{'file':'idle.png','frames':12},
+   'maul':{'file':'maul-{form}.png','frames':12,'paired':True,'cell':[120,96],'baseline':88,'centerX':45}}}
+ def check():manifest.write_text(json.dumps(m));return c.check(manifest)
+ assert not check(),check()
+ m['moves']['maul']['baseline']=64;assert any('baseline is 64' in x and 'maul' in x for x in check())
+ m['moves']['maul']['baseline']=88;m['moves']['maul']['centerX']=120;assert any('inside the move cell' in x for x in check())
+ m['moves']['maul']['centerX']=45
+ sheet('idle.png',72,72,56,36);assert any('idle' in x and 'baseline' in x for x in check())
+`,checker],{stdio:'pipe'});
+});

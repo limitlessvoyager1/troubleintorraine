@@ -18,7 +18,8 @@
       "file": "walk.png",
       "frames": 12,
       "cols": 6,
-      "loop": true
+      "loop": true,
+      "motionCheck": true
     },
     "huff": {
       "file": "huff.png",
@@ -83,7 +84,7 @@
       ],
       "hits": [
         4,
-        6
+        7
       ]
     },
     "slam": {
@@ -92,10 +93,10 @@
       "cols": 6,
       "tell": [
         0,
-        4
+        6
       ],
       "active": [
-        5,
+        7,
         8
       ],
       "recover": [
@@ -103,7 +104,6 @@
         11
       ],
       "hits": [
-        7,
         8
       ]
     },
@@ -130,7 +130,8 @@
       "frames": 12,
       "cols": 6,
       "loop": true,
-      "shifts": true
+      "shifts": true,
+      "motionCheck": true
     },
     "charge-stop": {
       "file": "charge-stop.png",
@@ -206,6 +207,54 @@
       "file": "charge-stop-fx.png",
       "frames": 12,
       "cols": 6
+    },
+    "maul": {
+      "file": "maul-{form}.png",
+      "frames": 24,
+      "cols": 6,
+      "paired": true,
+      "reinaX": 430,
+      "shifts": true,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        15
+      ],
+      "recover": [
+        16,
+        23
+      ],
+      "loopSection": [
+        4,
+        15
+      ],
+      "hits": [
+        6,
+        12
+      ],
+      "biteIntervalFrames": 40,
+      "maxBites": 4,
+      "mashToBreakFree": 18,
+      "fireMashToBreakFree": 10,
+      "cell": [
+        640,
+        512
+      ],
+      "baseline": 496,
+      "centerX": 224,
+      "escape": [
+        16,
+        19
+      ],
+      "throw": [
+        20,
+        23
+      ],
+      "entryFrames": 16,
+      "exitFrames": 16
     }
   }
 }

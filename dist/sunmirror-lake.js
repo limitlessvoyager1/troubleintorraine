@@ -35,8 +35,8 @@ function screenAt(x){return clamp(Math.floor((x-OVERLAP/2)/STEP),0,2);}
 function cameraFor(x){return clamp(x-460,0,SPAN-W);}
 function loadImage(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(Error('Lake asset: '+src));i.src=src;});}
 async function loadSunmirrorArt(){
- loadLionfishArt();
- if(art.ready){await loadPiranhaArt();return art;}
+ const lionfish=loadLionfishArt();
+ if(art.ready){await Promise.all([loadPiranhaArt(),lionfish]);return art;}
  try{
   const get=async path=>{const r=await fetch(path);if(!r.ok)throw Error(path);return r.json();};
   const base='assets/sunmirror-lake/',m=await get(base+'manifest.json');
@@ -53,7 +53,7 @@ async function loadSunmirrorArt(){
    return [name,{manifest:d,move,image:await loadImage(dir+move.file)}];
   }));
   const plants=await Promise.all(m.plants.map(async p=>({...p,image:await loadImage(base+p.file)})));
-  await loadPiranhaArt();
+  await Promise.all([loadPiranhaArt(),lionfish]);
   art.plates=plates;art.wildlife=Object.fromEntries(wildlife);art.plants=plants;art.ready=true;
  }catch(e){console.warn('Sunmirror Lake art was not loaded',e.message);}
  return art;
