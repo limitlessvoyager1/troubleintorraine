@@ -3039,6 +3039,7 @@ class Glade{
   this.sound?.('stormGustBurst');
  }
  actionInput(kind,pressed,source='keyboard'){
+  if(ramPinInput(this,kind,pressed))return;
   if(eliminatorInput(this,kind,pressed))return;
   if(this.underwaterTest){this.underwaterTest.action(kind,pressed);return;}
   if(altairisInput(this,kind,pressed))return;
@@ -3250,6 +3251,7 @@ class Glade{
   }
  }
  command(cmd){
+  if(ramPinInput(this,cmd,true))return;
   if(this.ruins?.shadeHold)return;
   if(this.underwaterTest){this.underwaterTest.action(cmd,true);return;}
   if(optiInputBlocked(this,cmd))return;
@@ -3731,6 +3733,7 @@ class Glade{
  }
  applyDamage(which,raw,force,dir,move='',launch=0,element=this.currentGem(),part=0,source=null){
   const p=this.p,target=typeof which==='object'?which:which==='hero'?p:which==='dwarf'?this.d:this.t;
+  if(target===p&&p.ramPin)return false;
   if(this.ruins?.moonveil){
    if(target===p&&this.ruins.shadeHold&&!source?.shadeDrain)return false;
    if(shadeActive(this))raw*=target===p?1.25:.75;
@@ -8046,6 +8049,7 @@ class Glade{
   else q.life--;
  }
  updatePlayer(){
+  if(ramPinTick(this))return;
   if(optiAmnesiaLocked(this,'dash'))this.input.run=false;
   const p=this.p,form=this.currentGem();
   if(p.hp<=0){
@@ -11742,6 +11746,7 @@ function magneticSwordEmbedded(g,placement,flight){
  return !flight.hiki&&!flight.denji&&!flight.outbound&&!g.kusabi&&!g.kugutsu;
 }
 function paintHero(c,g,offset){
+ if(ramPinVisible(g))return;
  const pair=eliminatorPair(g);if(pair&&art.eliminator?.[(pair.eliminator.final?'final':'standard')+'/'+eliminatorArtKey(g,pair)]?.image)return;
  if(paintAltairisHero(c,g,offset))return;
  const birdHold=kestrelPaired(g);
@@ -19747,7 +19752,7 @@ async function loadSprites(){
  for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku|shidare|hyakka)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all([
   ...critical.map(([form,key])=>loadSprite(form,key)),
-  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadMoonSpiritManifests(),loadMineManifests(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),loadEliminatorManifests(),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
+  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadMoonSpiritManifests(),loadMineManifests(),loadMountainRamManifest(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),loadEliminatorManifests(),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
  ]);
  if(prefs.start==='moonveil'||prefs.start==='mines'||prefs.start==='altairis'||prefs.start==='aqualis')await loadReinaStage1();else void loadReinaStage1();
  if(prefs.start==='aqualis')await Promise.all([loadUnderwaterArt(),loadAqualisArt()]);
