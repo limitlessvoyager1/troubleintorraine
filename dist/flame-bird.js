@@ -19,7 +19,74 @@ const FLAME_BIRD=Object.freeze({
  jetArt:{ignite:[16,85.5],stream:[15,112],cutoff:[15,59.5]}
 });
 
+// The Flame Bird is baked from independently articulated wings, tail and talons.
+// All cels share a body anchor; the simulation remains the sole source of altitude.
+const FLAME_BIRD_ATLAS={manifest:null,images:null,ready:false};
+let flameBirdArtLoad;
+function loadFlameBirdArt(){
+ if(typeof Image==='undefined')return Promise.resolve(FLAME_BIRD_ATLAS);
+ if(flameBirdArtLoad)return flameBirdArtLoad;
+ const base='assets/flame-bird/';
+ const load=file=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error(file));i.src=base+file;});
+ flameBirdArtLoad=(async()=>{
+  try{
+   const r=await fetch(base+'manifest.json');if(!r.ok)throw Error('manifest');
+   const m=await r.json(),images=await Promise.all(Object.entries({...m.moves,...m.projectiles}).map(async ([k,v])=>[k,await load(v.file)]));
+   Object.assign(FLAME_BIRD_ATLAS,{manifest:m,images:Object.fromEntries(images),ready:true});
+  }catch(err){console.warn('Flame Bird atlas unavailable; using legacy rig',err.message);flameBirdArtLoad=null;}
+  return FLAME_BIRD_ATLAS;
+ })();return flameBirdArtLoad;
+}
+const flameBirdCelSpan=(range,age,duration)=>range[0]+clamp(Math.floor(age*(range[1]-range[0]+1)/Math.max(1,duration)),0,range[1]-range[0]);
+function flameBirdDrawing(g,t){
+ const ai=t.flameBird,m=ai.move,f=g.frame,c=FLAME_BIRD;
+ const cel=(name,index)=>({name,index});
+ const seq=(name,age,duration,count=12)=>cel(name,flameBirdCelSpan([0,count-1],age,duration));
+ const loop=(name,period,age=f+ai.index*5)=>cel(name,Math.floor(Math.max(0,age)*12/period)%12);
+ if(!t.hp)return seq('defeat',f-(ai.death??t.defeatAt??f),42);
+ if(ai.state==='frozen'||ai.state==='downed')return seq(ai.state,f-(ai.groundAt??f),22);
+ if(ai.state==='hit'||t.stagger>f||!m&&ai.fireHitAt!==ai.hurtAt&&f-(ai.hurtAt??-Infinity)<c.flinch)return seq('hurt',f-(ai.hurtAt??t.hurtAt??f),c.flinch,6);
+ if(ai.state==='rise')return seq('rise',f-(ai.riseAt??f),24);
+ if(m){
+  const age=f-m.start;
+  if(m.id==='hiyoku'||m.id==='charged'){
+   const q=m.id==='charged'?c.charged:c.hiyoku,v=FLAME_BIRD_ATLAS.manifest?.moves[m.id]??{tell:[0,4],active:[5,7],recover:[8,11]},t=age-q.tell;
+   return cel(m.id,t<0?flameBirdCelSpan(v.tell,age,q.tell):t<8?flameBirdCelSpan(v.active,t,8):flameBirdCelSpan(v.recover,t-8,q.recovery-8));
+  }
+  if(m.id==='haneya'){
+   const q=c.haneya,v=FLAME_BIRD_ATLAS.manifest?.moves.haneya??{tell:[0,4],active:[5,13],recover:[14,17]},t=age-q.tell;
+   if(t<0)return cel(m.id,flameBirdCelSpan(v.tell,age,q.tell));
+   if(t<q.gap*q.count)return cel(m.id,v.active[0]+Math.floor(t/q.gap)*3+Math.floor((t%q.gap)*3/q.gap));
+   return cel(m.id,flameBirdCelSpan(v.recover,t-q.gap*q.count,q.recovery-q.gap));
+  }
+  if(m.id==='hifuri'){
+   const q=c.hifuri,v=FLAME_BIRD_ATLAS.manifest?.moves.hifuri??{tell:[0,5],active:[6,17],recover:[18,23]};
+   if(age<q.climb)return cel(m.id,flameBirdCelSpan(v.tell,age,q.climb));
+   if(ai.state==='recover')return cel(m.id,flameBirdCelSpan(v.recover,f-(m.endAt??f)-1,q.recovery));
+   return cel(m.id,v.active[0]+Math.floor(Math.max(0,f-(m.passAt??f))*12/18)%12);
+  }
+  if(m.id==='swoop'){
+   const q=c.swoop;if(age<q.dive)return seq('dive',age,q.dive);
+   if(age<q.dive+q.hold)return loop('glide',24,age-q.dive);
+   return seq('climb',age-q.dive-q.hold,q.climb);
+  }
+ }
+ return ai.state==='reposition'||Math.abs(t.speed)>55?loop('flight',18):loop('idle',16);
+}
+function flameBirdAtlasFrame(g,t){
+ if(!FLAME_BIRD_ATLAS.ready)return null;
+ const d=flameBirdDrawing(g,t),m=FLAME_BIRD_ATLAS.manifest,v=m.moves[d.name],im=FLAME_BIRD_ATLAS.images[d.name];
+ return v&&im?{...d,manifest:m,spec:v,image:im}:null;
+}
+// Blend from the flight anchor to registered contact only as physics approaches the floor.
+function flameBirdAnchorY(t,frame){
+ const m=frame.manifest,v=frame.spec,base=FLAME_BIRD.height/2,ground=v.groundY?.[frame.index];
+ const altitude=Math.max(0,t.y-(t.floorY??0)),contact=ground===undefined?0:clamp(1-altitude/30,0,1);
+ return FLOOR-t.y-(base*(1-contact)+(ground===undefined?base:(ground-m.baseline)*m.scale)*contact);
+}
+
 function makeFlameBird(g,x,index=0){
+ void loadFlameBirdArt();
  const c=FLAME_BIRD,hp=Math.round(c.hpCombos*HANAFUBUKI.reduce((sum,hit)=>sum+hit.damage,0));
  return {...freshActor(x,hp,-1),kind:'dwarf',y:c.hover[0]+index*30,flightHeight:c.hover[0],hasAxe:false,
   metalArmor:false,slideWeight:'light',elementRules:true,weaknesses:['ice'],resistances:['fire'],
@@ -53,6 +120,7 @@ function flameBirdHurt(g,t,amount,element){
 function flameBirdFreeze(g,t){flameBirdGround(g,t,FLAME_BIRD.iceGround,true);}
 function flameBirdGround(g,t,frames,iced){
  const ai=t.flameBird;
+ if(!(ai.groundedUntil>g.frame)||iced&&!ai.iced)ai.groundAt=g.frame;
  ai.move=null;ai.iced=iced||ai.iced;ai.groundedUntil=Math.max(ai.groundedUntil??0,g.frame+frames);
  ai.state=iced?'frozen':'downed';t.vy=Math.min(t.vy,0);
  if(iced)g.sound?.('iceCrack');
@@ -96,13 +164,22 @@ function flameJet(t){
  const dir=t.face||1,beakX=t.x+dir*46,beakY=t.y+FLAME_BIRD.height*.5+8;
  return {x0:beakX,y0:beakY,x1:beakX+dir*beakY*.42,y1:0,dir};
 }
+// The Volcano has elevated shelves. Register the highest solid shelf below
+// the bird so a fallen or defeated bird rests on the ledge it actually hits.
+function flameBirdSupport(g,t){
+ if(!g.ruins?.volcano)return t.floorY??0;
+ const x=ruinsLocal(t.x);
+ return Math.max(0,...g.ruins.solids(g).filter(s=>x>=s.left&&x<=s.right)
+  .map(s=>g.ruins.ledgeTop(s,x)).filter(y=>y<=t.y+1.5));
+}
 function updateFlameBird(g,t){
  const ai=t.flameBird,c=FLAME_BIRD,f=g.frame,p=g.p,[low,high]=g.clockworkBounds();
  t.speed=0;
  if(g.room!==1){ai.move=null;return;}
+ t.floorY=flameBirdSupport(g,t);
  if(!t.hp){
   if(ai.death===undefined){ai.death=f;ai.move=null;t.vy=Math.min(t.vy,80);t.recoil=0;g.sound?.('jacketPollen');}
-  if(t.y>0||t.vy){t.x=clamp(t.x+Math.sin((f-ai.death)*.3)*3.5,low,high);g.physics(t,low,high,GRAVITY*.55);}
+  if(t.y>(t.floorY??0)||t.vy){t.x=clamp(t.x+Math.sin((f-ai.death)*.3)*3.5,low,high);t.floorY=flameBirdSupport(g,t);g.physics(t,low,high,GRAVITY*.55);}
   else if(ai.landed===undefined)ai.landed=f;
   return;
  }
@@ -111,7 +188,7 @@ function updateFlameBird(g,t){
  if(grounded){
   if(t.down>f&&!(ai.groundedUntil>f))flameBirdGround(g,t,c.knockGround,false);
   ai.move=null;
-  if(t.y>0||t.vy)g.physics(t,low,high);else{t.y=0;t.vy=0;}
+  if(t.y>(t.floorY??0)||t.vy)g.physics(t,low,high);else{t.y=t.floorY??0;t.vy=0;}
   return;
  }
  if(ai.state==='frozen'||ai.state==='downed'){ai.state='rise';ai.riseAt=f;ai.iced=false;t.down=0;ai.lockUntil=f+60;}
@@ -261,12 +338,14 @@ function updateFlameShots(g){
    }
    continue;
   }
+  // Ground streaks are stationary timed effects, not moving projectiles.
+  // Integrating their intentionally absent velocity corrupts x/y with NaN.
+  if(q.kind==='streak'){if(f>=q.until)q.dead=true;continue;}
   q.x+=q.vx*DT;q.y+=q.vy*DT;
   if(q.x<left||q.x>right||q.y<-60||q.y>H){q.dead=true;continue;}
   if(q.kind==='feather'&&q.y<=0){q.ang=Math.atan2(-q.vy,q.vx);q.y=0;q.vx=q.vy=0;q.kind='stuck';q.until=f+40;continue;}
   if(q.kind==='stuck'){if(f>=q.until)q.dead=true;continue;}
   if(q.kind==='wing'&&q.y<=8&&!q.streak){q.streak=true;g.flameShots.push({kind:'streak',x:q.x,born:f,until:f+20});}
-  if(q.kind==='streak'){if(f>=q.until)q.dead=true;continue;}
   if(q.hit)continue;
   const half=q.kind==='wing'?q.height/2:8,reach=q.kind==='wing'?34:14;
   if(Math.abs(q.x-p.x)<reach&&q.y+half>p.y&&q.y-half<p.y+REINA_STANDING_HEIGHT*.95){
@@ -386,8 +465,9 @@ function paintFlameBird(c,g,t,offset){
  const dead=!t.hp,deathAge=dead?f-(ai.death??f):0;
  if(dead&&ai.landed!==undefined&&f-ai.landed>70)return;
  const fade=dead&&ai.landed!==undefined?Math.max(0,1-(f-ai.landed)/70):1;
- const grounded=ai.state==='frozen'||ai.state==='downed';
- ellipse(c,x,FLOOR+4,Math.max(26,64-t.y*.18),5,`rgba(30,20,15,${.35*fade})`);
+ const grounded=ai.state==='frozen'||ai.state==='downed',atlas=flameBirdAtlasFrame(g,t);
+ const altitude=Math.max(0,t.y-(t.floorY??0));
+ ellipse(c,x,FLOOR-(t.floorY??0)+4,Math.max(26,64-altitude*.18),5,`rgba(30,20,15,${.35*fade})`);
  const s=FLAME_BIRD.sprite,scale=image?s.width/image.width:1;
  const pose=flameBirdPose(ai,f,t);
  let tilt=pose.pitch;
@@ -395,18 +475,25 @@ function paintFlameBird(c,g,t,offset){
  if(dead)tilt=deathAge*.18;
  c.save();
  c.globalAlpha*=fade;
- c.translate(x,(grounded?FLOOR-26:cy)+pose.bob);c.scale(t.face>0?-1:1,1);c.rotate(tilt);
+ c.translate(x,atlas?flameBirdAnchorY(t,atlas):(grounded?FLOOR-t.y-26:cy)+pose.bob);
+ c.scale(atlas?t.face:t.face>0?-1:1,1);if(!atlas)c.rotate(tilt);
  // Wing glow while winding up Hiyoku, brighter for the charged wing.
  const m=ai.move;
  if(ai.state==='tell'&&m){
   const q=m.charged?FLAME_BIRD.charged:m.id==='hifuri'?FLAME_BIRD.hifuri:m.id==='haneya'?FLAME_BIRD.haneya:FLAME_BIRD.hiyoku;
   const u=clamp((f-m.start)/(m.id==='hifuri'?FLAME_BIRD.hifuri.climb:q.tell),0,1);
-  const glow=c.createRadialGradient(20,-20,4,20,-20,90+40*u);
+  const glowX=atlas?-20:20,glow=c.createRadialGradient(glowX,-20,4,glowX,-20,90+40*u);
   const col=m.id==='haneya'?'255,250,230':'255,150,40';
   glow.addColorStop(0,`rgba(${col},${.55*u+(m.charged?.25:0)})`);glow.addColorStop(1,`rgba(${col},0)`);
-  c.fillStyle=glow;c.beginPath();c.arc(20,-20,130,0,Math.PI*2);c.fill();
+  c.fillStyle=glow;c.beginPath();c.arc(glowX,-20,130,0,Math.PI*2);c.fill();
  }
- if(image){
+ if(atlas){
+  const {manifest:m,spec:v,image:im,index}=atlas,[w,h]=m.cell,k=m.scale;
+  if(ai.iced)c.filter='saturate(.25) hue-rotate(170deg) brightness(1.35)';
+  else if(t.flash>f||ai.state==='hit')c.filter='brightness(1.6)';
+  c.drawImage(im,index%v.cols*w,Math.floor(index/v.cols)*h,w,h,-m.centerX*k,-m.baseline*k,w*k,h*k);
+  c.filter='none';
+ }else if(image){
   if(ai.iced)c.filter='saturate(.25) hue-rotate(170deg) brightness(1.35)';
   else if(t.flash>f||ai.state==='hit')c.filter='brightness(1.6)';
   const rig=flameBirdRig(image);
@@ -477,11 +564,15 @@ function paintFlameShots(c,g,offset){
    // feather tip and a heat glow around it. No feathers or bird colours.
    const ang=Math.atan2(-q.vy,q.vx);
    c.save();c.translate(x,y);c.rotate(ang);if(q.vx<0)c.scale(1,-1);
-   const flame=fireWingImage(wing,q.length,q.height,f);
+   const fx=FLAME_BIRD_ATLAS.manifest?.projectiles?.wing,fxImage=FLAME_BIRD_ATLAS.images?.wing;
+   const flame=fxImage?null:fireWingImage(wing,q.length,q.height,f);
    const glow=c.createRadialGradient(0,0,4,0,0,q.length*.62);
    glow.addColorStop(0,'rgba(255,150,40,.32)');glow.addColorStop(1,'rgba(255,80,10,0)');
    c.fillStyle=glow;c.beginPath();c.ellipse(-q.length*.1,0,q.length*.7,q.height*.62,0,0,Math.PI*2);c.fill();
-   if(flame)c.drawImage(flame,-(flame.width-2*flame.pad)*.7-flame.pad,-flame.height*.5);
+   if(fx&&fxImage){
+    const [w,h]=fx.cell,k=q.length/fx.referenceWidth,i=Math.floor((f-q.born)/2)%fx.frames;
+    c.drawImage(fxImage,i%fx.cols*w,Math.floor(i/fx.cols)*h,w,h,-fx.pivot[0]*k,-fx.pivot[1]*k,w*k,h*k);
+   }else if(flame)c.drawImage(flame,-(flame.width-2*flame.pad)*.7-flame.pad,-flame.height*.5);
    // Tongues of flame trailing off the feather tips.
    for(let i=0;i<9;i++){
     const u=((f*.11+i/9)%1),k=i/8,tx=-q.length*(.25+.55*u)+Math.sin(i*4.1+f*.4)*3,ty=(k-.5)*q.height*.8*(1-u*.4);

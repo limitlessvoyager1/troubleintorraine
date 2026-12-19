@@ -1,0 +1,127 @@
+{
+  "creature": "opti-eye",
+  "cell": [
+    288,
+    288
+  ],
+  "pivot": "center",
+  "baseline": 144,
+  "centerX": 144,
+  "idleHeight": 220,
+  "scale": 0.3090909090909091,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "flight": {
+      "file": "flight.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "laser": {
+      "file": "laser.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 5
+    },
+    "amnesia": {
+      "file": "amnesia.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 5
+    },
+    "sweep": {
+      "file": "sweep.png",
+      "frames": 24,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        17
+      ],
+      "recover": [
+        18,
+        23
+      ],
+      "hit": 6
+    },
+    "shield": {
+      "file": "shield.png",
+      "frames": 18,
+      "cols": 6,
+      "active": [
+        0,
+        11
+      ],
+      "recover": [
+        12,
+        17
+      ]
+    },
+    "repair": {
+      "file": "repair.png",
+      "frames": 18,
+      "cols": 6,
+      "active": [
+        0,
+        11
+      ],
+      "recover": [
+        12,
+        17
+      ]
+    },
+    "reopen": {
+      "file": "reopen.png",
+      "frames": 12,
+      "cols": 6
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 6,
+      "cols": 6,
+      "short": true
+    },
+    "frozen": {
+      "file": "frozen.png",
+      "frames": 12,
+      "cols": 6
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 6
+    }
+  }
+}

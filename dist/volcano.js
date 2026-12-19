@@ -51,6 +51,8 @@ class VolcanoRun extends RuinsRun {
  get areas(){return VOLCANO_AREAS;}
  enter(g,index,entryX=this.areas[index].start){
   super.enter(g,index,entryX);
+  // Start the bird atlas early in the Volcano route, not on every level.
+  void loadFlameBirdArt();
   const area=this.areaInfo;
   const height=this.ledgeTop(area.stone[0],entryX);
   g.p.floorY=g.p.y=this.safe.y=this.entry.y=height;

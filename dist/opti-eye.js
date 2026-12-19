@@ -9,6 +9,55 @@ const OPTI_ATTACKS={
  shield:{tell:0,active:44,recover:12,cooldown:180,label:'Shutter block'},
  repair:{tell:0,active:138,recover:30,cooldown:415,label:'Repair program'}
 };
+// Registered, right-facing mechanical cels. Load atomically so a partial failure
+// cannot leave the encounter without a sprite; legacy poses remain the fallback.
+const OPTI_ATLAS={manifest:null,images:null,ready:false};
+let optiArtLoad;
+function loadOptiEyeArt(){
+ if(typeof Image==='undefined')return Promise.resolve(OPTI_ATLAS);
+ if(optiArtLoad)return optiArtLoad;
+ const base='assets/opti-eye/';
+ const load=file=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error(file));i.src=base+file;});
+ optiArtLoad=(async()=>{
+  try{
+   const r=await fetch(base+'manifest.json');if(!r.ok)throw Error('manifest');
+   const m=await r.json(),images=await Promise.all(Object.entries(m.moves).map(async ([k,v])=>[k,await load(v.file)]));
+   Object.assign(OPTI_ATLAS,{manifest:m,images:Object.fromEntries(images),ready:true});
+  }catch(err){console.warn('Opti-Eye atlas unavailable; using legacy art',err.message);optiArtLoad=null;}
+  return OPTI_ATLAS;
+ })();return optiArtLoad;
+}
+const optiCelSpan=(range,age,duration)=>range[0]+clamp(Math.floor(age*(range[1]-range[0]+1)/Math.max(1,duration)),0,range[1]-range[0]);
+function optiEyeDrawing(g,e){
+ const a=e.optiEye,m=a.move,f=g.frame;
+ const cel=(name,index)=>({name,index});
+ const seq=(name,age,duration,count=12)=>cel(name,optiCelSpan([0,count-1],age,duration));
+ if(!e.hp)return seq('defeat',f-(e.defeatAt??a.deathAt??f),44);
+ if(e.frozenUntil>f)return seq('frozen',f-(a.freezeAt??f),20);
+ if(m){
+  const def=OPTI_ATTACKS[m.id],spec=OPTI_ATLAS.manifest?.moves[m.id]??(m.id==='sweep'?{tell:[0,5],active:[6,17],recover:[18,23]}:
+   ['shield','repair'].includes(m.id)?{active:[0,11],recover:[12,17]}:{tell:[0,4],active:[5,7],recover:[8,11]});
+  const age=f-m.at,t=age-def.tell;
+  if(t<0)return cel(m.id,optiCelSpan(spec.tell,age,def.tell));
+  if(t<def.active)return cel(m.id,optiCelSpan(spec.active,t,def.active));
+  return cel(m.id,optiCelSpan(spec.recover,t-def.active,def.recover));
+ }
+ if(e.stagger>f||f-(e.hurtAt??-Infinity)<12||e.flash>f)return seq('hurt',f-(e.hurtAt??a.hurtAt??f),12,6);
+ if(f-(a.reopenAt??-Infinity)<12)return seq('reopen',f-a.reopenAt,12);
+ if(f-(a.flightAt??-Infinity)<2)return cel('flight',Math.floor(f/3)%12);
+ return cel('idle',Math.floor(f/5)%12);
+}
+function paintOptiEyeAtlas(c,g,e,x,y,fade){
+ if(!OPTI_ATLAS.ready)return false;
+ const d=optiEyeDrawing(g,e),m=OPTI_ATLAS.manifest,v=m.moves[d.name],im=OPTI_ATLAS.images[d.name];
+ if(!im||!v)return false;
+ const [w,h]=m.cell,s=m.scale??OPTI_EYE_HEIGHT/m.idleHeight;
+ c.save();c.translate(x,y-OPTI_EYE_HEIGHT/2);c.scale(e.face,1);c.globalAlpha*=fade;
+ if(e.frozenUntil>g.frame)c.filter='saturate(.5) hue-rotate(165deg) brightness(1.25)';
+ else if(e.flash>g.frame)c.filter='brightness(1.45)';
+ c.drawImage(im,(d.index%v.cols)*w,Math.floor(d.index/v.cols)*h,w,h,-m.centerX*s,-m.baseline*s,w*s,h*s);
+ c.restore();return true;
+}
 const OPTI_LOCKS=['combo','special','dash','dodge','items'];
 const OPTI_LABEL={combo:'Normal combo',special:'Special moves',dash:'Dash',dodge:'Dodge',items:'Items'};
 
@@ -38,7 +87,7 @@ function optiEyeDamaged(g,e,amount,hit){
  if(!m||m.id!=='repair'||!hit.rear)return;
  m.rearDamage=(m.rearDamage??0)+amount;
  if(m.rearDamage>=OPTI_EYE.repairLimit){
-  a.move=null;a.ready=g.frame+38;g.sound?.('guardJam');g.log('Opti-eye repair interrupted');
+  a.move=null;a.reopenAt=g.frame;a.ready=g.frame+38;g.sound?.('guardJam');g.log('Opti-eye repair interrupted');
  }
 }
 
@@ -120,6 +169,7 @@ function optiEyeHit(g,e,m,qx,qy,dx,dy){
 function tickOptiEyeMove(g,e,m){
  const a=e.optiEye,p=g.p,f=g.frame,def=OPTI_ATTACKS[m.id],age=f-m.at,active=age-def.tell;
  if(active>=def.active+def.recover){
+  if(['shield','repair','sweep'].includes(m.id))a.reopenAt=f;
   a.move=null;a.target=null;a.ready=f+12;return;
  }
  if(m.id==='repair'){
@@ -152,17 +202,20 @@ function tickOptiEyeMove(g,e,m){
 }
 function updateOptiEye(g,e){
  const a=e.optiEye,p=g.p,f=g.frame;
- if(!e.hp){a.move=null;g.physics(e,W+35,ARENA_END-35);return;}
+ if(!e.hp){a.deathAt??=f;a.move=null;g.physics(e,W+35,ARENA_END-35);return;}
  // Closed-shell moves tolerate shallow rear hits; the repair threshold handles its own interrupt.
  if(e.frozenUntil>f||optiEyePose(g,e)!=='closed'&&e.down>f){
+  if(e.frozenUntil>f)a.freezeAt??=f;
   a.move=null;a.ready=f+22;
   if(e.frozenUntil<=f)g.physics(e,W+35,ARENA_END-35);
   return;
  }
+ if(a.freezeAt!==undefined){a.freezeAt=undefined;a.reopenAt=f;}
  if(a.move){tickOptiEyeMove(g,e,a.move);return;}
  if(g.options.ai==='idle'||!p.hp)return;
  if(e.stagger>f)return;
  optiEyeObserve(g,e);
+ const oldX=e.x,oldY=e.y;
  const dx=p.x-e.x,gap=Math.abs(dx),repair=e.hp<e.max*.57&&(a.cooldown.repair??0)<=f;
  e.face=Math.sign(dx)||e.face;
  const id=f>=a.ready?optiEyePlan(g,e):null;
@@ -177,6 +230,7 @@ function updateOptiEye(g,e){
   }
   optiEyeMoveTo(e,a.target.x,a.target.y,6.8);
  }
+ if(Math.hypot(e.x-oldX,e.y-oldY)>.2)a.flightAt=f;
 }
 
 function paintOptiBeamColumn(c,x,top,bottom,f,tell=false){
@@ -205,10 +259,11 @@ function paintOptiEye(c,g,offset,e){
  const pose=optiEyePose(g,e),img=art.optiEye?.[pose]?.image;
  if(e.hp||f-(e.defeatAt??f)<45){
   ellipse(c,x,ground+3,16*OPTI_EYE_SCALE+e.y*.024,4,'#10172264');
-  if(img){
+  const fade=e.hp?1:clamp(1-(f-(e.defeatAt??a.deathAt??f))/45,0,1);
+  if(!paintOptiEyeAtlas(c,g,e,x,y,fade)&&img){
    const h=OPTI_EYE_HEIGHT,w=h*img.width/img.height;
    c.save();c.translate(x,y);c.scale(e.face>0?-1:1,1);
-   c.globalAlpha=e.hp?1:clamp(1-(f-(e.defeatAt??f))/45,0,1);
+   c.globalAlpha=fade;
    if(e.flash>f)c.filter='brightness(1.48)';
    c.drawImage(img,-w/2,-h,w,h);c.restore();
   }
@@ -218,7 +273,10 @@ function paintOptiEye(c,g,offset,e){
  if(m.id==='repair'){
   if(active>=def.active)return;
   c.save();
-  c.shadowBlur=15;c.shadowColor='#36aaff';ellipse(c,x,y-28*OPTI_EYE_SCALE,36*OPTI_EYE_SCALE,32*OPTI_EYE_SCALE,'#59bbff35');
+  // Outline the repair field instead of covering the moving hatch with an opaque glow.
+  c.shadowBlur=7;c.shadowColor='#36aaff';c.strokeStyle='rgba(95,202,255,.50)';c.lineWidth=1.5;
+  c.beginPath();c.ellipse(x,y-OPTI_EYE_HEIGHT/2,38*OPTI_EYE_SCALE,34*OPTI_EYE_SCALE,0,0,Math.PI*2);c.stroke();
+  c.shadowBlur=3;
   for(let i=0;i<6;i++){
    const a0=i*1.04+age*.12;
    ellipse(c,x+Math.cos(a0)*33*OPTI_EYE_SCALE,y+(-28+Math.sin(a0*1.5)*24)*OPTI_EYE_SCALE,1.8,1.8,'#bdecff');

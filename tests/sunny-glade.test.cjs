@@ -8249,3 +8249,141 @@ test('Polar Bear claws cannot damage from the former extended legacy range',()=>
   assert.deepEqual(hits,id==='slam'?['Slam shockwave']:[]);
  }
 });
+
+test('Opti-Eye atlas registers all phase cels without changing attack timing',()=>{
+ const {optiEyeDrawing,OPTI_ATLAS}=vm.runInContext('({optiEyeDrawing,OPTI_ATLAS})',context);
+ const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/opti-eye/manifest.json'),'utf8'));
+ const old=OPTI_ATLAS.manifest;OPTI_ATLAS.manifest=manifest;
+ try{
+  assert.equal(manifest.pivot,'center');assert.equal(manifest.idleHeight*manifest.scale,68);
+  for(const [id,def] of Object.entries(OPTI_ATTACKS)){
+   const {g,e}=optiFixture(),spec=manifest.moves[id];const move=startOptiEyeMove(g,e,id),seen=new Set();
+   for(let age=0;age<def.tell+def.active+def.recover;age++){
+    g.frame=move.at+age;const d=optiEyeDrawing(g,e);
+    assert.equal(d.name,id);seen.add(d.index);
+    const range=age<def.tell?spec.tell:age<def.tell+def.active?spec.active:spec.recover;
+    assert(d.index>=range[0]&&d.index<=range[1],id+' phase '+age);
+    if(age===def.tell)assert.equal(d.index,spec.active[0]);
+   }
+   assert.equal(seen.size,spec.frames,id+' uses all drawings');
+  }
+ }finally{OPTI_ATLAS.manifest=old;}
+});
+test('Opti-Eye idle, flight, recoil, frozen lock, reopen and defeat have registered sequences',()=>{
+ const {optiEyeDrawing}=vm.runInContext('({optiEyeDrawing})',context);
+ const {g,e}=optiFixture(),a=e.optiEye;
+ for(const [name,count,step,setup] of [
+  ['idle',12,5,()=>{}],
+  ['flight',12,3,f=>{a.flightAt=f;}],
+  ['hurt',6,2,()=>{e.hurtAt=100;}],
+  ['frozen',12,2,()=>{e.frozenUntil=145;a.freezeAt=100;}],
+  ['reopen',12,1,()=>{a.reopenAt=100;}],
+  ['defeat',12,4,()=>{e.hp=0;e.defeatAt=100;}]
+ ]){
+  const seen=new Set();Object.assign(e,{hp:e.max,flash:0,stagger:0,hurtAt:undefined,frozenUntil:0});Object.assign(a,{move:null,flightAt:undefined,reopenAt:undefined,freezeAt:undefined});
+  // Frozen and defeat take 20 and 44 ticks, respectively; sample every tick.
+  for(let age=0;age<(name==='frozen'?20:name==='defeat'?44:count*step);age++){
+   g.frame=100+age;setup(g.frame);const d=optiEyeDrawing(g,e);assert.equal(d.name,name);seen.add(d.index);
+  }
+  assert.equal(seen.size,count,name);
+ }
+});
+test('Opti-Eye renderer uses one centered scale and mirrors only the facing direction',()=>{
+ const {OPTI_ATLAS,paintOptiEyeAtlas}=vm.runInContext('({OPTI_ATLAS,paintOptiEyeAtlas})',context);
+ const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/opti-eye/manifest.json'),'utf8'));
+ const old={...OPTI_ATLAS},im={};Object.assign(OPTI_ATLAS,{ready:true,manifest,images:{idle:im}});
+ try{
+  const {g,e}=optiFixture();g.frame=0;
+  for(const face of [1,-1]){
+   const calls=[],c={globalAlpha:1,save(){},restore(){},translate(...v){calls.push(['translate',...v])},scale(...v){calls.push(['scale',...v])},drawImage(...v){calls.push(['draw',...v])}};
+   e.face=face;assert(paintOptiEyeAtlas(c,g,e,520,340,1));assert.deepEqual(calls[0],['translate',520,306]);assert.deepEqual(calls[1],['scale',face,1]);
+   const draw=calls[2];assert.equal(draw[1],im);assert.equal(draw[6],-144*manifest.scale);assert.equal(draw[7],-144*manifest.scale);assert.equal(draw[8],288*manifest.scale);assert.equal(draw[9],288*manifest.scale);
+  }
+ }finally{Object.assign(OPTI_ATLAS,old);}
+});
+
+test('Flame Bird atlas uses each registered Hiyoku and Haneya phase, including all three volley releases',()=>{
+ const {FLAME_BIRD,FLAME_BIRD_ATLAS,flameBirdDrawing,startFlameBirdAttack}=vm.runInContext('({FLAME_BIRD,FLAME_BIRD_ATLAS,flameBirdDrawing,startFlameBirdAttack})',context);
+ const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/flame-bird/manifest.json'),'utf8')),old=FLAME_BIRD_ATLAS.manifest;
+ FLAME_BIRD_ATLAS.manifest=manifest;
+ try{
+  for(const id of ['hiyoku','charged','haneya']){
+   const g=new Glade({start:'arena',practiceEnemy:'flameBird',ai:'live'}),e=g.d,a=e.flameBird,q=FLAME_BIRD[id],spec=manifest.moves[id];
+   a.enteredAt=-999;g.p.x=1450;e.x=1750;
+   assert(startFlameBirdAttack(g,e,id));const m=a.move,seen=new Set();
+   const end=q.tell+(id==='haneya'?q.gap*(q.count-1):0)+q.recovery;
+   for(let age=0;age<end;age++){
+    g.frame=m.start+age;const d=flameBirdDrawing(g,e);assert.equal(d.name,id);seen.add(d.index);
+    const active=id==='haneya'?q.gap*q.count:8;
+    const range=age<q.tell?spec.tell:age<q.tell+active?spec.active:spec.recover;
+    assert(d.index>=range[0]&&d.index<=range[1],id+' '+age);
+    if(age===q.tell)assert.equal(d.index,spec.active[0]);
+    if(id==='haneya'&&age>=q.tell&&age<q.tell+active&&(age-q.tell)%q.gap===0)
+     assert.equal(d.index,spec.hits[(age-q.tell)/q.gap]);
+   }
+   assert.equal(seen.size,spec.frames,id);
+  }
+ }finally{FLAME_BIRD_ATLAS.manifest=old;}
+});
+test('Flame Bird flyover loops twelve passing drawings and finishes with recovery rather than resetting early',()=>{
+ const {FLAME_BIRD,flameBirdDrawing}=vm.runInContext('({FLAME_BIRD,flameBirdDrawing})',context);
+ const g=new Glade({start:'arena',practiceEnemy:'flameBird',ai:'idle'}),e=g.d,a=e.flameBird,q=FLAME_BIRD.hifuri;
+ const start=10,m=a.move={id:'hifuri',start,passAt:start+q.climb,endAt:start+q.climb+40};
+ const seen=new Set();
+ for(let i=0;i<q.climb;i++){g.frame=start+i;a.state='tell';const d=flameBirdDrawing(g,e);assert(d.index<6);seen.add(d.index);}
+ assert.equal(seen.size,6);seen.clear();
+ for(let i=0;i<36;i++){g.frame=m.passAt+i;a.state='pass';const d=flameBirdDrawing(g,e);assert(d.index>=6&&d.index<=17);seen.add(d.index);}
+ assert.equal(seen.size,12);seen.clear();
+ for(let i=1;i<=q.recovery;i++){g.frame=m.endAt+i;a.state='recover';const d=flameBirdDrawing(g,e);assert(d.index>=18&&d.index<=23);seen.add(d.index);}
+ assert.equal(seen.size,6);
+});
+test('Flame Bird ice drop and defeat use the same simulation altitude and contact register, including high ledges',()=>{
+ const {FLAME_BIRD_ATLAS,flameBirdAtlasFrame,flameBirdAnchorY,flameBirdGround,flameBirdSupport,updateFlameBird}=vm.runInContext('({FLAME_BIRD_ATLAS,flameBirdAtlasFrame,flameBirdAnchorY,flameBirdGround,flameBirdSupport,updateFlameBird})',context);
+ const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/flame-bird/manifest.json'),'utf8')),old={...FLAME_BIRD_ATLAS};
+ Object.assign(FLAME_BIRD_ATLAS,{ready:true,manifest,images:Object.fromEntries(Object.keys(manifest.moves).map(k=>[k,{}]))});
+ try{
+  const g=new Glade({start:'volcano',volcanoArea:5,ai:'idle'}),e=g.d;assert(e.flameBird);
+  e.x=1120+330;e.y=205;e.vy=0;e.floorY=flameBirdSupport(g,e);assert(e.floorY>0&&e.floorY<e.y);
+  flameBirdGround(g,e,150,true);const air=flameBirdAtlasFrame(g,e);
+  assert.equal(air.name,'frozen');assert.equal(flameBirdAnchorY(e,air),477-e.y-45);
+  for(let i=0;i<120;i++){g.frame++;updateFlameBird(g,e);}
+  assert.equal(e.y,e.floorY);const ground=flameBirdAtlasFrame(g,e);
+  assert.equal(ground.index,11);
+  const bottom=flameBirdAnchorY(e,ground)+(ground.spec.groundY[ground.index]-manifest.baseline)*manifest.scale;
+  assert(Math.abs(bottom-(477-e.floorY))<.001);
+  e.hp=0;g.frame++;updateFlameBird(g,e);assert.equal(e.flameBird.landed,g.frame);
+  assert.equal(flameBirdAtlasFrame(g,e).name,'defeat');
+ }finally{Object.assign(FLAME_BIRD_ATLAS,old);}
+});
+test('Flame Bird post-strike swoop has separate dive, sustained glide and climb cels',()=>{
+ const {FLAME_BIRD,flameBirdDrawing}=vm.runInContext('({FLAME_BIRD,flameBirdDrawing})',context);
+ const g=new Glade({start:'arena',practiceEnemy:'flameBird',ai:'idle'}),e=g.d,a=e.flameBird,q=FLAME_BIRD.swoop;
+ a.move={id:'swoop',start:0};
+ for(const [name,start,end] of [['dive',0,q.dive],['glide',q.dive,q.dive+q.hold],['climb',q.dive+q.hold,q.dive+q.hold+q.climb]]){
+  const seen=new Set();for(let f=start;f<end;f++){g.frame=f;const d=flameBirdDrawing(g,e);assert.equal(d.name,name);seen.add(d.index);}
+  assert.equal(seen.size,12);
+ }
+});
+test('Flame Bird fire-wing effect uses an independent twelve-frame projectile registration',()=>{
+ const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/flame-bird/manifest.json'),'utf8')),wing=manifest.projectiles.wing;
+ assert.equal(wing.frames,12);assert.equal(wing.cols,6);assert(wing.pivot.every((x,i)=>x>=0&&x<wing.cell[i]));
+ assert(wing.referenceWidth>0&&wing.referenceWidth<wing.cell[0]);
+ assert(fs.existsSync(path.join(__dirname,'../dist/assets/flame-bird',wing.file)));
+});
+test('Flame Bird charged-wing ground streak remains stationary and expires with finite draw coordinates',()=>{
+ const {updateFlameShots}=vm.runInContext('({updateFlameShots})',context);
+ const g=new Glade({start:'arena',practiceEnemy:'flameBird',ai:'idle'}),e=g.d;
+ g.p.x=1480;g.flameShots=[{kind:'wing',owner:e,x:1800,y:9,vx:60,vy:-120,charged:true,height:96,length:125,born:g.frame,damage:.13,force:560,hit:false}];
+ updateFlameShots(g);
+ const streak=g.flameShots.find(q=>q.kind==='streak');assert(streak);assert(Number.isFinite(streak.x));const x=streak.x;
+ g.frame++;updateFlameShots(g);assert.equal(streak.x,x);assert(Number.isFinite(streak.x));
+ g.frame=streak.until;updateFlameShots(g);assert(!g.flameShots.includes(streak));
+});
+test('Flame Bird ordinary non-staggering damage still selects the dedicated visual flinch',()=>{
+ const {flameBirdHurt,flameBirdDrawing,FLAME_BIRD}=vm.runInContext('({flameBirdHurt,flameBirdDrawing,FLAME_BIRD})',context);
+ const g=new Glade({start:'arena',practiceEnemy:'flameBird',ai:'idle'}),e=g.d;
+ g.frame=20;flameBirdHurt(g,e,6,'normal');assert.equal(e.stagger,0);
+ const seen=new Set();for(let f=20;f<20+FLAME_BIRD.flinch;f++){g.frame=f;const d=flameBirdDrawing(g,e);assert.equal(d.name,'hurt');seen.add(d.index);}
+ assert.equal(seen.size,6);g.frame++;assert.notEqual(flameBirdDrawing(g,e).name,'hurt');
+ flameBirdHurt(g,e,6,'fire');assert.notEqual(flameBirdDrawing(g,e).name,'hurt','resisted fire retains its existing no-flinch response');
+});

@@ -1,0 +1,229 @@
+{
+  "creature": "flame-bird",
+  "cell": [
+    440,
+    416
+  ],
+  "baseline": 233,
+  "centerX": 314,
+  "pivot": "center",
+  "idleHeight": 251.25,
+  "scale": 0.6524822695035462,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "motionCheck": true
+    },
+    "flight": {
+      "file": "flight.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "motionCheck": true
+    },
+    "glide": {
+      "file": "glide.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "motionCheck": true
+    },
+    "hiyoku": {
+      "file": "hiyoku.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 5,
+      "motionCheck": true
+    },
+    "charged": {
+      "file": "charged.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 5,
+      "motionCheck": true
+    },
+    "haneya": {
+      "file": "haneya.png",
+      "frames": 18,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        13
+      ],
+      "recover": [
+        14,
+        17
+      ],
+      "hits": [
+        5,
+        8,
+        11
+      ],
+      "motionCheck": true
+    },
+    "hifuri": {
+      "file": "hifuri.png",
+      "frames": 24,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        17
+      ],
+      "recover": [
+        18,
+        23
+      ],
+      "motionCheck": true
+    },
+    "dive": {
+      "file": "dive.png",
+      "frames": 12,
+      "cols": 6,
+      "motionCheck": true
+    },
+    "climb": {
+      "file": "climb.png",
+      "frames": 12,
+      "cols": 6,
+      "motionCheck": true
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 6,
+      "cols": 6,
+      "short": true,
+      "motionCheck": true
+    },
+    "downed": {
+      "file": "downed.png",
+      "frames": 12,
+      "cols": 6,
+      "motionCheck": true,
+      "groundY": [
+        362,
+        360,
+        356,
+        350,
+        343,
+        334,
+        324,
+        315,
+        307,
+        307,
+        306,
+        306
+      ]
+    },
+    "frozen": {
+      "file": "frozen.png",
+      "frames": 12,
+      "cols": 6,
+      "motionCheck": true,
+      "groundY": [
+        362,
+        360,
+        357,
+        352,
+        346,
+        338,
+        330,
+        322,
+        315,
+        309,
+        307,
+        307
+      ]
+    },
+    "rise": {
+      "file": "rise.png",
+      "frames": 12,
+      "cols": 6,
+      "motionCheck": true,
+      "groundY": [
+        306,
+        306,
+        307,
+        307,
+        306,
+        312,
+        321,
+        334,
+        347,
+        359,
+        366,
+        367
+      ]
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 6,
+      "motionCheck": true,
+      "groundY": [
+        362,
+        359,
+        351,
+        339,
+        323,
+        310,
+        306,
+        304,
+        302,
+        298,
+        295,
+        295
+      ]
+    }
+  },
+  "projectiles": {
+    "wing": {
+      "file": "wing-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        208
+      ],
+      "pivot": [
+        166,
+        104
+      ],
+      "referenceWidth": 190
+    }
+  }
+}
