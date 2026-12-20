@@ -8813,3 +8813,45 @@ test('Carnivorous Plant flinch, defeat and interrupted vine snare restore indepe
  const defeatAt=g.frame,defeat=new Set();for(let i=0;i<42;i++){g.frame=defeatAt+i;const d=carnivorousPlantDrawing(g,e);assert.equal(d.name,'defeat');defeat.add(d.index);}
  assert.equal(defeat.size,12);
 });
+
+test('Ringo Oni atlas registers the five Thrash contacts and both Fruit Bomb releases',()=>{
+ const drawing=vm.runInContext('ringoOniDrawing',context),g=ringoPractice(),t=g.d;
+ g.p.x=t.x-90;assert(g.startRingoAttack(t,'thrash'));
+ assert.equal(drawing(t,23).index,5);
+ for(let i=0;i<5;i++)assert.equal(drawing(t,24+12*i).index,6+6*(i%2));
+ assert.equal(drawing(t,84).index,18);assert.equal(drawing(t,113).index,23);
+ const fruit=ringoPractice(),e=fruit.d;assert(fruit.startRingoAttack(e,'fruit',{single:true}));e.tree.move.count=2;
+ assert.equal(drawing(e,18).index,6);assert.equal(drawing(e,25).index,13);assert.equal(drawing(e,26).index,0);assert.equal(drawing(e,34).index,6);
+});
+test('Ringo Oni atlas covers real spear, daze, freeze, turn and defeat phases',()=>{
+ const draw=vm.runInContext('ringoOniDrawing',context),g=ringoPractice(),t=g.d;
+ assert(g.startRingoAttack(t,'spear'));assert.equal(draw(t,43).index,5);
+ assert.equal(draw(t,44).index,6);assert.equal(draw(t,53).index,15);
+ assert.equal(draw(t,54).index,16);assert.equal(draw(t,73).index,27);
+ assert.equal(draw(t,74).index,28);assert.equal(draw(t,103).index,39);
+ g.dazeRingo(t,1);assert.equal(draw(t,0).name,'daze');assert.equal(draw(t,12).name,'dazed');assert.equal(draw(t,52).name,'rise');
+ t.down=t.tree.dazeUntil=0;t.frozenUntil=90;t.lastIceFreeze=0;assert.equal(draw(t,12).name,'frozen');
+ t.frozenUntil=0;t.tree.turn={start:0,dir:1};assert.equal(draw(t,10).name,'turn');
+ t.hp=0;t.tree.death=0;assert.equal(draw(t,34).index,11);
+});
+test('Ringo Oni art anchors stay inside each cell and preserve mirrored fruit and sap launch physics',()=>{
+ const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/ringo-oni/manifest.json'))),atlas=vm.runInContext('RINGO_ONI_ATLAS',context);
+ for(const [key,m] of Object.entries(manifest.moves)){
+  assert.equal(m.anchors.length,m.frames,key);
+  for(const pts of m.anchors)for(const [x,y] of Object.values(pts)){const [w,h]=m.cell??manifest.cell;assert(x>0&&x<w&&y>0&&y<h,key);}
+ }
+ atlas.manifest=manifest;
+ try{
+  const anchor=vm.runInContext('ringoAtlasAnchor',context);
+  for(const face of [-1,1])for(const id of ['fruit','sap']){
+   const g=ringoPractice(),t=g.d;t.x=1730;t.face=face;g.p.x=t.x+face*245;
+   assert(g.startRingoAttack(t,id,{single:true}));
+   ticks(g,id==='fruit'?18:20);
+   const q=g.ringoSeeds[0],pt=anchor(t,g.frame,id==='fruit'?'near':'mouth',face);
+   assert.equal(q.from,t.x+face*(id==='fruit'?67:26));
+   assert.equal(q.fromY,id==='fruit'?182:110);
+   assert(Math.abs(q.from+q.drawDx-t.x-pt[0])<1e-8);
+   assert(Math.abs(q.fromY+q.drawDy+(id==='fruit'?10:0)-(t.y-pt[1]))<1e-8);
+  }
+ }finally{atlas.manifest=null;}
+});

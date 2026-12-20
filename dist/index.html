@@ -161,6 +161,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="opti-eye.js"></script>
 <script src="clockwork-guard-art.js"></script>
 <script src="volt-beetle-art.js"></script>
+<script src="ringo-oni-art.js"></script>
 <script src="glade-moth-art.js"></script>
 <script src="frostspire.js"></script>
 <script src="factory-floor.js"></script>
@@ -2048,6 +2049,7 @@ class Glade{
 
  }
  makeRingoOni(x){
+  if(typeof Image!=='undefined')void loadRingoOniArt();
   const sum=HANAFUBUKI.reduce((total,hit)=>total+hit.damage,0);
   return {...freshActor(x,RINGO_ONI.combos*sum,-1),kind:'dwarf',slideWeight:'heavy',metalArmor:false,
    hasAxe:false,elementRules:true,weaknesses:['fire','lightning'],resistances:['earth'],
@@ -2174,6 +2176,7 @@ class Glade{
     const [low,high]=this.clockworkBounds();
     this.ringoSeeds.push({kind:'fruit',owner:t,x:t.x+dir*67,y:t.y+182,
      from:t.x+dir*67,fromY:t.y+182,to:clamp(target,low,high),start:f,dir});
+    m.visualDir=dir;registerRingoSeed(t,this.ringoSeeds.at(-1),f);
     if(ai.fruit===q.supply)ai.grow=f+q.grow;
     ai.fruit--;this.sound?.('ringoThrow');
    }
@@ -2186,6 +2189,7 @@ class Glade{
     const [low,high]=this.clockworkBounds(),from=t.x+m.dir*26;
     this.ringoSeeds.push({kind:'sap',owner:t,x:from,y:110,from,fromY:110,
      to:clamp(p.x+clamp(p.speed*DT*12,-75,75),low,high),start:f,dir:m.dir});
+    registerRingoSeed(t,this.ringoSeeds.at(-1),f);
     this.sound?.('ringoSpit');
    }
    if(age>=q.tell+q.spit)finish();
@@ -13404,6 +13408,7 @@ function paintRingoBranch(c,x,y,end,endY,dir,visual){
  c.restore();
 }
 function paintRingoOni(c,g,t,x,y,shadow){
+ if(paintRingoOniAtlas(c,g,t,x,y,shadow))return;
  const ai=t.tree,m=ai.move,f=g.frame,v=g.visualFrame,age=m?f-m.start:0;
  const dazed=ringoDazed(t,f),walking=ai.state==='lumber'&&t.speed,dead=ai.death!==undefined;
  const phase=dead?clamp((f-ai.death)/34,0,1):0;
@@ -13540,7 +13545,8 @@ function paintRingoHazards(c,g,offset,front){
  }
  for(const seed of g.ringoSeeds){
   if(seed.ignited!==undefined)continue;
-  const x=seed.x-offset,y=FLOOR-seed.y;
+  const blend=seed.drawAt===undefined?0:clamp(1-(f-seed.drawAt)/6,0,1);
+  const x=seed.x-offset+(seed.drawDx??0)*blend,y=FLOOR-seed.y-(seed.drawDy??0)*blend;
   if(seed.kind==='fruit'){
    const fuse=seed.landed===undefined?0:(f-seed.landed)/RINGO_ONI.fruit.fuse;
    paintRingoApple(c,x,y-10,10+Math.sin(f*(.23+fuse*.55))*fuse*2,seed.roll?f:0,seed.landed!==undefined||seed.batted);
@@ -20017,7 +20023,7 @@ async function loadSprites(){
  for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku|shidare|hyakka)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all([
   ...critical.map(([form,key])=>loadSprite(form,key)),
-  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadFrostWolverineManifest(),loadFrostBearManifest(),...(prefs.start==='frost'&&FROST_ROOMS[prefs.frostArea]?.boss?[loadIceGolemArt()]:[]),...(inCliffs||prefs.practiceEnemy==='oreman'?[loadOremanArt()]:[]),...(prefs.start==='factory'||['machine','guard','guardGroup','guardMixed','heavyMixed'].includes(prefs.practiceEnemy)?[loadClockworkGuardArt()]:[]),...(prefs.start==='arena'||['beetle','beetleGroup'].includes(prefs.practiceEnemy)?[loadVoltBeetleArt()]:[]),...(prefs.start==='arena'||prefs.start==='entry'||prefs.start==='glade'||/mixed|moth/i.test(prefs.practiceEnemy??'')?[loadGladeMothArt()]:[]),loadSpitterArt(),...(prefs.start==='marsh'||prefs.start==='jungle'?[loadConstrictorArt(),loadMarshColossusArt(prefs.gem),loadCarnivorousPlantArt(prefs.gem)]:[]),loadPoisonPlantArt(),loadOptiEyeArt(),...(prefs.start==='factory'&&FACTORY_AREA[prefs.factoryArea]?.boss?[loadAssassinArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='flameBird'?[loadFlameBirdArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='caldera'?[loadCalderaArt()]:[]),loadMoonSpiritManifests(),loadMineManifests(),loadMountainRamManifest(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),loadEliminatorManifests(),loadJackManifests(),...Object.keys(JACK_TAYLOR_ART).map(k=>loadSprite('jackTaylor',k)),...Object.keys(JACK_DRONE_ART).map(k=>loadSprite('jackDrone',k)),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
+  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadFrostWolverineManifest(),loadFrostBearManifest(),...(prefs.start==='frost'&&FROST_ROOMS[prefs.frostArea]?.boss?[loadIceGolemArt()]:[]),...(inCliffs||prefs.practiceEnemy==='oreman'?[loadOremanArt()]:[]),...(prefs.start==='factory'||['machine','guard','guardGroup','guardMixed','heavyMixed'].includes(prefs.practiceEnemy)?[loadClockworkGuardArt()]:[]),...(prefs.start==='arena'||['beetle','beetleGroup'].includes(prefs.practiceEnemy)?[loadVoltBeetleArt()]:[]),...(['ringo','ringoGroup'].includes(prefs.practiceEnemy)?[loadRingoOniArt()]:[]),...(prefs.start==='arena'||prefs.start==='entry'||prefs.start==='glade'||/mixed|moth/i.test(prefs.practiceEnemy??'')?[loadGladeMothArt()]:[]),loadSpitterArt(),...(prefs.start==='marsh'||prefs.start==='jungle'?[loadConstrictorArt(),loadMarshColossusArt(prefs.gem),loadCarnivorousPlantArt(prefs.gem)]:[]),loadPoisonPlantArt(),loadOptiEyeArt(),...(prefs.start==='factory'&&FACTORY_AREA[prefs.factoryArea]?.boss?[loadAssassinArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='flameBird'?[loadFlameBirdArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='caldera'?[loadCalderaArt()]:[]),loadMoonSpiritManifests(),loadMineManifests(),loadMountainRamManifest(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),loadEliminatorManifests(),loadJackManifests(),...Object.keys(JACK_TAYLOR_ART).map(k=>loadSprite('jackTaylor',k)),...Object.keys(JACK_DRONE_ART).map(k=>loadSprite('jackDrone',k)),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
  ]);
  // Never expose older art just because modern sheets are still decoding.
  await loadReinaStage1();
