@@ -156,6 +156,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="caldera-brute.js"></script>
 <script src="volcano.js"></script>
 <script src="opti-eye.js"></script>
+<script src="clockwork-guard-art.js"></script>
 <script src="frostspire.js"></script>
 <script src="factory-floor.js"></script>
 <script src="factory-assassin.js"></script>
@@ -2019,6 +2020,7 @@ class Glade{
   this.projectiles=this.projectiles.filter(q=>q.style!=='raikoBolt');
  }
  makeClockworkGuard(x,heavy=false){
+  if(!heavy&&typeof Image!=='undefined')void loadClockworkGuardArt();
   const config=heavy?CLOCKWORK_HEAVY:CLOCKWORK_GUARD;
   const hp=(heavy?8:4)*HANAFUBUKI.reduce((sum,hit)=>sum+hit.damage,0);
   return {...freshActor(x,hp,-1),kind:'dwarf',machine:true,metalArmor:true,slideWeight:heavy?'heavy':'standard',
@@ -9102,6 +9104,7 @@ class Glade{
   const [low,high]=this.clockworkBounds(),end=clamp(t.x+speed*DT,low,high);
   if(this.earthBarrier(t.x,end,t.y+34))return;
   t.speed=(end-t.x)*HZ;t.distance+=Math.abs(end-t.x);t.x=end;
+  if(t.guardAI&&!t.guardAI.heavy&&Math.abs(t.speed)>10)t.guardAI.walkAt=this.frame;
   jackGuardSupport(t);
  }
  updateClockworkAction(t,move){
@@ -9124,8 +9127,10 @@ class Glade{
    if(this.frame-this.guardSawAt<cfg.spacing){move.def.length++;return;}
    move.spent.add(0);
    if(this.projectiles.filter(q=>q.style==='clockworkSaw'&&q.owner===t&&q.life>0).length>=cfg.max)return;
-   this.guardSawAt=this.frame;this.sound?.('guardSaw');
-   this.projectiles.push({style:'clockworkSaw',name:cfg.name,owner:t,hostile:true,projectileType:'physical',
+   this.guardSawAt=move.sawReleaseAt=this.frame;this.sound?.('guardSaw');
+   const launcher=clockworkGuardAtlasPoint(t,this.frame,'launcher');
+   const drawLaunch=launcher?{dx:launcher.x-(t.x+requested*47),dy:(t.floorY??0)+16-launcher.y}:null;
+   this.projectiles.push({drawLaunch,style:'clockworkSaw',name:cfg.name,owner:t,hostile:true,projectileType:'physical',
     x:t.x+requested*47,y:(t.floorY??0)+16,dir:requested,speed:cfg.speed,radius:14,life:52,fired:this.frame});
   }
   if(id==='laser'&&canAttack){
@@ -9605,7 +9610,7 @@ class Glade{
    this.fx('mothDeath',d.x,d.y+23,{life:45});
   }
   if(d.guardAI){
-   this.interruptClockwork(d);d.guardAI.state='dead';
+   this.interruptClockwork(d);d.guardAI.state='dead';d.guardAI.wreckAt=this.frame;
    this.fx('guardWreck',d.x,d.y+51,{dir:d.face,life:42});
    this.looseObjects.push({kind:'metal',metal:true,x:d.x,droppedBy:d,y:d.floorY??0});
    this.sound?.('guardJam');
@@ -9681,6 +9686,7 @@ class Glade{
   if(a===this.p&&(!a.move||a.move.id==='dodge'))speed=marshGroundSpeed(this,speed,a.move)*snakeMovementFactor(this);
   if(a!==this.p&&this.corruptedGlade)speed*=1.22;
   a.speed=speed;a.distance+=Math.abs(speed)*DT;
+  if(a.guardAI&&!a.guardAI.heavy&&Math.abs(speed)>10)a.guardAI.walkAt=this.frame;
   const next=clamp(a.x+speed*DT,min,max);
   const wanted=a!==this.p?next:this.ruins?this.ruins.travel(this,a,next):this.limitEncounterExit(a.x,next);
   const pillar=(a===this.t||a===this.d)&&speed&&Math.abs(wanted-a.x)>.001?this.earthBarrier(a.x,wanted,a.y+33):null;
@@ -12535,6 +12541,7 @@ function clockworkPose(t,frame){
  return 'idle';
 }
 function clockworkAttachment(t,frame,name,pose=clockworkPose(t,frame)){
+ const attachment=clockworkGuardAtlasPoint(t,frame,name);if(attachment)return attachment;
  const key=ASSETS.clockwork[pose];
  const [px,py]=key[name];
  return {x:t.x+(px-key.px)*key.scale*t.face,y:t.y+(key.py-py)*key.scale};
@@ -12627,11 +12634,15 @@ function paintHeavyEffects(c,g,offset){
 }
 function paintMachine(c,g,t,x,y){
  if(t.guardAI?.heavy){paintClockworkHeavy(c,g,t,x,y);return;}
- if(t.denjiWreck||t.guardAI?.state==='dead')return;
+ const drawn=CLOCKWORK_GUARD_ATLAS.ready&&t.guardAI?clockworkGuardDrawing(t,g.frame):null;
+ if(t.denjiWreck||t.guardAI?.state==='dead'||drawn&&!t.hp){
+  if(drawn&&!t.hp&&Number.isFinite(t.defeatAt)&&g.frame-t.defeatAt<Math.max(54,(t.guardAI.wreckAt??g.frame)-t.defeatAt+24))paintClockworkGuardAtlas(c,t,g.frame,x,y,drawn);
+  return;
+ }
  const pose=clockworkPose(t,g.frame),key=art.clockwork?.[pose];
- if(!key)return;
+ if(!key&&!drawn)return;
  const ai=t.guardAI,cfg=ai?.config;
- const saw=ai?.actions.find(a=>a.id==='saw'),laser=ai?.actions.find(a=>a.id==='laser');
+ const saw=ai?.actions.find(a=>a.id==='saw'&&!a.spent.has(0))??ai?.actions.find(a=>a.id==='saw'),laser=ai?.actions.find(a=>a.id==='laser');
  const sawAge=saw?g.frame-saw.start:0,laserAge=laser?g.frame-laser.start:0;
  const sawCharging=saw&&!saw.spent.has(0),laserCharging=laser&&laserAge<cfg.laser.tell;
  const jammed=ai?.jammedUntil>g.frame,berserk=t.berserk>g.frame,allied=t.reprogrammed>g.frame;
@@ -12650,7 +12661,7 @@ function paintMachine(c,g,t,x,y){
   c.translate(x,mid);c.rotate(lean);c.translate(-x,-mid);
  }
  if(shocked)c.filter='brightness(.45) saturate(.62)';
- sprite(c,key,x,y-(reactionTilt?spriteBottom(key,t.face<0,reactionTilt):0),t.face<0,reactionTilt,!shocked&&t.flash>g.frame);
+ if(!drawn||!paintClockworkGuardAtlas(c,t,g.frame,x,y,drawn,!shocked&&t.flash>g.frame))sprite(c,key,x,y-(reactionTilt?spriteBottom(key,t.face<0,reactionTilt):0),t.face<0,reactionTilt,!shocked&&t.flash>g.frame);
  if(shocked)c.filter='none';
  // All light and projectile cues originate at the single eye or the forearm launcher.
  if(laserCharging){
@@ -17559,7 +17570,11 @@ function effects(c,g,offset){
    if(q.style==='clockworkReturn')magneticRay(c,x-q.dir*46,y,x,y,g.frame*.34,.83);
   }
   else if(q.style==='clockworkSaw'||q.style==='clockworkReturn'){
-   paintClockworkSaw(c,x,y,q.embedded?g.frame*.025:g.frame*q.dir*.9);
+   // The disk drops from the forearm to the ground trajectory over its first
+   // three visual ticks; the physics and hit box retain the original location.
+   const u=q.style==='clockworkSaw'&&q.drawLaunch&&!q.embedded?clamp(1-(g.frame-q.fired)/3,0,1):0;
+   const dx=u*(q.drawLaunch?.dx??0),dy=u*(q.drawLaunch?.dy??0);
+   paintClockworkSaw(c,x+dx,y+dy,q.embedded?g.frame*.025:g.frame*q.dir*.9);
    if(q.style==='clockworkReturn')magneticRay(c,x-q.dir*37,y,x,y,g.frame*.34,.83);
   }else if(q.style==='clockworkLaser'){
    const tail=x-q.dir*Math.min(q.length,Math.abs(q.x-q.origin));
@@ -19828,7 +19843,7 @@ async function loadSprites(){
  for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku|shidare|hyakka)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all([
   ...critical.map(([form,key])=>loadSprite(form,key)),
-  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadFrostWolverineManifest(),loadFrostBearManifest(),...(prefs.start==='frost'&&FROST_ROOMS[prefs.frostArea]?.boss?[loadIceGolemArt()]:[]),...(inCliffs||prefs.practiceEnemy==='oreman'?[loadOremanArt()]:[]),loadSpitterArt(),loadPoisonPlantArt(),loadOptiEyeArt(),...(prefs.start==='factory'&&FACTORY_AREA[prefs.factoryArea]?.boss?[loadAssassinArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='flameBird'?[loadFlameBirdArt()]:[]),loadMoonSpiritManifests(),loadMineManifests(),loadMountainRamManifest(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),loadEliminatorManifests(),loadJackManifests(),...Object.keys(JACK_TAYLOR_ART).map(k=>loadSprite('jackTaylor',k)),...Object.keys(JACK_DRONE_ART).map(k=>loadSprite('jackDrone',k)),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
+  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadFrostWolverineManifest(),loadFrostBearManifest(),...(prefs.start==='frost'&&FROST_ROOMS[prefs.frostArea]?.boss?[loadIceGolemArt()]:[]),...(inCliffs||prefs.practiceEnemy==='oreman'?[loadOremanArt()]:[]),...(prefs.start==='factory'||['machine','guard','guardGroup','guardMixed','heavyMixed'].includes(prefs.practiceEnemy)?[loadClockworkGuardArt()]:[]),loadSpitterArt(),loadPoisonPlantArt(),loadOptiEyeArt(),...(prefs.start==='factory'&&FACTORY_AREA[prefs.factoryArea]?.boss?[loadAssassinArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='flameBird'?[loadFlameBirdArt()]:[]),loadMoonSpiritManifests(),loadMineManifests(),loadMountainRamManifest(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),loadEliminatorManifests(),loadJackManifests(),...Object.keys(JACK_TAYLOR_ART).map(k=>loadSprite('jackTaylor',k)),...Object.keys(JACK_DRONE_ART).map(k=>loadSprite('jackDrone',k)),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
  ]);
  if(prefs.start==='moonveil'||prefs.start==='mines'||prefs.start==='altairis'||prefs.start==='aqualis')await loadReinaStage1();else void loadReinaStage1();
  if(prefs.start==='aqualis')await Promise.all([loadUnderwaterArt(),loadAqualisArt()]);

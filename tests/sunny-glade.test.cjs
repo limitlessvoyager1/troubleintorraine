@@ -8538,3 +8538,53 @@ test('Summit clear permits Oreman’s full defeat animation without restarting c
  for(let i=0;i<60;i++){seen.add(oremanDrawing(foe.engine,foe.actor).index);game.tick(1/60,{});}
  assert(game.cleared);assert.equal(seen.size,12);assert.equal(foe.engine.frame-foe.actor.defeatAt,44);
 });
+
+test('Clockwork Guard atlas covers the actual attack phases and preserves the original hit ticks',()=>{
+ const {clockworkGuardDrawing,CLOCKWORK_GUARD_ATLAS}=vm.runInNewContext('({clockworkGuardDrawing,CLOCKWORK_GUARD_ATLAS})',context);
+ const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/clockwork-guard/manifest.json'),'utf8'));
+ const old=CLOCKWORK_GUARD_ATLAS.manifest;CLOCKWORK_GUARD_ATLAS.manifest=manifest;
+ try{
+  for(const [id,high] of [['saw',false],['laser',false],['laser',true],['punch',false],['hop',false]]){
+   const g=clockworkFixture(),e=g.d,def=e.guardAI.config[id];if(id==='punch')g.p.x=e.x-85;
+   assert(g.startClockworkAction(e,id,high));const m=e.move,name=high?'laser-high':id,seen=new Set(),hits=[];
+   for(let n=0;n<m.def.length;n++){
+    const d=clockworkGuardDrawing(e,g.frame);assert.equal(d.name,name);seen.add(d.index);
+    if(id==='saw'&&n===def.tell)assert.equal(d.index,manifest.moves[name].hit);
+    if(id==='punch'&&n===def.tell)assert.equal(d.index,manifest.moves[name].hit);
+    if(id==='laser'&&[12,22,32].includes(n))hits.push(d.index);
+    g.tick();
+   }
+   assert.equal(seen.size,manifest.moves[name].frames,name);
+   if(id==='laser')assert.deepEqual(hits,[5,9,13]);
+  }
+ }finally{CLOCKWORK_GUARD_ATLAS.manifest=old;}
+});
+test('Clockwork Guard atlas holds saw anticipation during spacing delay and releases exactly on the real shot',()=>{
+ const {clockworkGuardDrawing}=vm.runInNewContext('({clockworkGuardDrawing})',context);
+ const g=clockworkFixture(),e=g.d;assert(g.startClockworkAction(e,'saw'));g.guardSawAt=15;
+ ticks(g,20);assert.equal(g.projectiles.length,0);assert.equal(clockworkGuardDrawing(e,g.frame).index,5);
+ ticks(g,14);assert.equal(clockworkGuardDrawing(e,g.frame).index,5);assert.equal(g.projectiles.length,0);
+ ticks(g,1);assert.equal(g.projectiles[0]?.fired,35);assert.equal(e.move.sawReleaseAt,35);assert.equal(clockworkGuardDrawing(e,g.frame).index,6);
+});
+test('Clockwork Guard atlas mirrors optical and launcher anchors and selects gait by traveled distance',()=>{
+ const {clockworkGuardDrawing,clockworkGuardAtlasPoint,CLOCKWORK_GUARD_ATLAS}=vm.runInNewContext('({clockworkGuardDrawing,clockworkGuardAtlasPoint,CLOCKWORK_GUARD_ATLAS})',context);
+ const old={...CLOCKWORK_GUARD_ATLAS};CLOCKWORK_GUARD_ATLAS.manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/clockwork-guard/manifest.json'),'utf8'));CLOCKWORK_GUARD_ATLAS.ready=true;
+ try{
+  const g=clockworkFixture(),e=g.d;
+  e.face=1;e.y=0;const a=clockworkGuardAtlasPoint(e,g.frame,'eye'),l=clockworkGuardAtlasPoint(e,g.frame,'launcher');
+  e.face=-1;const b=clockworkGuardAtlasPoint(e,g.frame,'eye'),r=clockworkGuardAtlasPoint(e,g.frame,'launcher');
+  assert(Math.abs(a.x+b.x-2*e.x)<.001);assert.equal(a.y,b.y);assert(Math.abs(l.x+r.x-2*e.x)<.001);assert.equal(l.y,r.y);
+  e.face=1;const frames=new Set();for(let i=0;i<60;i++){g.frame++;g.moveClockwork(e,112);frames.add(clockworkGuardDrawing(e,g.frame).index);}
+  assert.equal(frames.size,12);e.speed=-112;e.distance=22.5;assert.equal(clockworkGuardDrawing(e,g.frame).index,9);
+  g.frame+=3;assert.equal(clockworkGuardDrawing(e,g.frame).name,'idle');
+ }finally{Object.assign(CLOCKWORK_GUARD_ATLAS,old);}
+});
+test('Clockwork Guard atlas has distinct freeze, suspension, fall, ground and all get-up and defeat drawings',()=>{
+ const {clockworkGuardDrawing}=vm.runInNewContext('({clockworkGuardDrawing})',context),g=clockworkFixture(),e=g.d;
+ g.applyIceFreeze(e,120,{});assert.equal(clockworkGuardDrawing(e,g.frame).name,'frozen');
+ g.frame+=61;e.manipulated=true;assert.equal(clockworkGuardDrawing(e,g.frame).name,'lift');e.manipulated=false;
+ e.down=g.frame+90;e.fallAt=g.frame;e.downStart=g.frame;e.y=50;assert.equal(clockworkGuardDrawing(e,g.frame).name,'fall');
+ e.y=0;e.vy=0;g.frame+=25;assert.equal(clockworkGuardDrawing(e,g.frame).name,'down');
+ const rise=new Set();for(let n=12;n>0;n--){g.frame=e.down-n;const d=clockworkGuardDrawing(e,g.frame);assert.equal(d.name,'rise');rise.add(d.index);}assert.equal(rise.size,12);
+ e.hp=0;e.defeatAt=g.frame;const died=new Set();for(let n=0;n<44;n++){const d=clockworkGuardDrawing(e,e.defeatAt+n);assert.equal(d.name,'defeat');died.add(d.index);}assert.equal(died.size,12);
+});
