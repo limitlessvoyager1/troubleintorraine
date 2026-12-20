@@ -8855,3 +8855,36 @@ test('Ringo Oni art anchors stay inside each cell and preserve mirrored fruit an
   }
  }finally{atlas.manifest=null;}
 });
+
+vm.runInNewContext('this.trollAtlasAPI={trollAtlasDrawing,E}',context);
+const trollArtManifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/troll/manifest.json'),'utf8'));
+test('Troll atlas shows exact three legacy contact beats and preserves combat windows in both directions',()=>{
+ const {trollAtlasDrawing:draw,E}=context.trollAtlasAPI;
+ const windows={swing:[[22,26]],bash:[[24,28],[53,57],[81,86]],belly:[[21,32]]};
+ for(const dir of [1,-1])for(const [id,beats] of Object.entries(windows)){
+  const g=practice('normal');g.t.x=1680;g.p.x=g.t.x+dir*100;
+  assert.equal(g.trollMove(id),true);
+  assert.deepEqual(Array.from(E[id].windows,w=>[w.first,w.last]),beats);
+  const seen=new Set();
+  for(let age=0;age<E[id].length;age++){g.frame=g.t.move.start+age;const d=draw(g);assert(d.index>=0&&d.index<trollArtManifest.moves[d.name].frames);seen.add(d.name+':'+d.index);
+   if(id==='bash'){const beat=beats.findIndex(([start,end])=>age>=start&&age<=end);if(beat>=0)assert.equal(d.index,3+beat*3);}
+   if(id==='swing'&&age===22)assert.equal(d.index,6);
+   if(id==='belly'&&age===21)assert.equal(d.index,8);
+  }
+  assert(seen.size>=12);
+ }
+});
+test('Troll atlas has 168 cels with grounded registration and complete reaction coverage',()=>{
+ const {trollAtlasDrawing:draw}=context.trollAtlasAPI,g=practice('normal'),t=g.t;
+ assert.equal(Object.values(trollArtManifest.moves).reduce((n,m)=>n+m.frames,0),168);
+ assert.equal(draw(g).name,'idle');
+ t.speed=100;assert.equal(draw(g).name,'walk');t.speed=0;
+ t.hurtAt=g.frame;assert.equal(draw(g).name,'hurt');t.hurtAt=-1000;
+ t.stagger=g.frame+30;assert.equal(draw(g).name,'stagger');t.stagger=0;
+ t.frozenUntil=g.frame+90;t.lastIceFreeze=g.frame;assert.equal(draw(g).name,'frozen');t.frozenUntil=0;
+ t.thawUntil=g.frame+12;assert.equal(draw(g).name,'thaw');t.thawUntil=0;
+ t.down=g.frame+70;t.downStart=g.frame;t.fallAt=g.frame;assert.equal(draw(g).name,'fall');
+ g.frame+=24;assert.equal(draw(g).name,'down');
+ g.frame=t.down-2;assert.equal(draw(g).name,'rise');
+ t.hp=0;t.defeatAt=g.frame;assert.equal(draw(g).name,'defeat');
+});

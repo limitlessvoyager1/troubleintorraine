@@ -162,6 +162,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="clockwork-guard-art.js"></script>
 <script src="volt-beetle-art.js"></script>
 <script src="ringo-oni-art.js"></script>
+<script src="troll-art.js"></script>
 <script src="glade-moth-art.js"></script>
 <script src="frostspire.js"></script>
 <script src="factory-floor.js"></script>
@@ -1937,7 +1938,7 @@ class Glade{
  // Factions enemies (Glade Troll, Axe Dwarf) are held back from the story Sunny Glade unless asked for.
  factionsHeld(){return !this.options.factions&&this.options.practiceEnemy==='both';}
  hasEnemy(kind){if(this.mindOpponent)return false;return ['both','machine','airborne'].includes(this.options.practiceEnemy)||['moth','mothGroup','guard','guardGroup','guardMixed','heavy','heavyPair','heavyMixed','beetle','beetleGroup','beetleMixed','jacket','jacketSwarm','jacketSix','ringo','ringoMixed','wild','flameBird','mountainRam','kestrel','windcutter','caldera','oreman'].includes(this.options.practiceEnemy)&&kind==='dwarf'||this.options.practiceEnemy===kind;}
- spawnTroll(){this.t={...freshActor(HOME,420,-1),kind:'troll',next:0,rotation:0};}
+ spawnTroll(){this.t={...freshActor(HOME,420,-1),kind:'troll',next:0,rotation:0};if(typeof Image!=='undefined'&&(this.options.factions||this.corruptedGlade))void loadTrollArt();}
  spawnDwarf(){
   const x=this.options.practiceEnemy==='dwarf'?HOME:1930;
   const mode=this.options.practiceEnemy;
@@ -13655,10 +13656,11 @@ function paintEnemyBody(c,g,offset,t,shadow=true){
  const lean=t.hp<=0?.08:t.ryuPushedBy?.ryuSlide?-.14*t.ryuPushedBy.ryuSlide.dir:t.waveRecoil>g.frame?magneticWaveLean(t,g.frame):t.reel>g.frame?t.reelDir*Math.min(9,t.reel-g.frame)*.008:0;
  const frozen=t.frozenUntil>g.frame,slow=t.slow>g.frame;
  const family=dwarf?'dwarf':'troll',pose=frozen?t.frozenPose:t.denjiHalt?.until>g.frame?t.denjiHalt.pose:dwarf?dwarfKey(g):trollKey(g);
- const key=spriteAt(family,pose),mirror=t.face>0;
+ const atlasKey=!dwarf&&t.kind==='troll'?trollAtlasKey(g,t):null;
+ const key=atlasKey??spriteAt(family,pose),mirror=atlasKey?t.face<0:t.face>0;
  const bodyReaction=knockdownMotion(t,g.frame);
  const downAge=g.frame-(t.downStart??-Infinity);
- const fallTilt=!bodyReaction?0:dwarf?
+ const fallTilt=!bodyReaction||atlasKey?0:dwarf?
   pose==='kusabiRecline'?bodyReaction.dir*(bodyReaction.air?.42*bodyReaction.fall:.20*(1-bodyReaction.rise)):0:
   bodyReaction.dir*(1.46*bodyReaction.fall*(1-bodyReaction.rise)+(t.stormAirTumble&&bodyReaction.air?Math.PI*2*clamp(downAge/34,0,1):0));
  const hitLean=!bodyReaction&&!m&&(t.reel>g.frame||t.stagger>g.frame)?hurtMotion(t,g.frame)*.19*(t.hurtDir||-t.face):0;
@@ -13690,7 +13692,7 @@ function paintEnemyBody(c,g,offset,t,shadow=true){
  }
  if(frozen&&angle){c.save();c.translate(x,y);c.rotate(angle);c.translate(-x,-y);}
  if(shockFrame(t,g.frame)){
-  paintShockedSprite(c,key,x,drawY,mirror,angle,SHOCK_RIGS[family][pose]);
+  paintShockedSprite(c,key,x,drawY,mirror,angle,atlasKey?trollShockRig(SHOCK_RIGS.troll[pose]??SHOCK_RIGS.troll.idle):SHOCK_RIGS[family][pose]);
  }else if(slow&&!frozen){
   if(deepIceSlow(t,g.frame))paintColdTroll(c,key,x,drawY,mirror,angle,true);
   else if(t.hyokaChillUntil>g.frame){
@@ -20023,6 +20025,7 @@ async function loadSprites(){
  for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku|shidare|hyakka)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all([
   ...critical.map(([form,key])=>loadSprite(form,key)),
+  ...(prefs.factions||prefs.start==='corrupted-glade'?[loadTrollArt()]:[]),
   loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadFrostWolverineManifest(),loadFrostBearManifest(),...(prefs.start==='frost'&&FROST_ROOMS[prefs.frostArea]?.boss?[loadIceGolemArt()]:[]),...(inCliffs||prefs.practiceEnemy==='oreman'?[loadOremanArt()]:[]),...(prefs.start==='factory'||['machine','guard','guardGroup','guardMixed','heavyMixed'].includes(prefs.practiceEnemy)?[loadClockworkGuardArt()]:[]),...(prefs.start==='arena'||['beetle','beetleGroup'].includes(prefs.practiceEnemy)?[loadVoltBeetleArt()]:[]),...(['ringo','ringoGroup'].includes(prefs.practiceEnemy)?[loadRingoOniArt()]:[]),...(prefs.start==='arena'||prefs.start==='entry'||prefs.start==='glade'||/mixed|moth/i.test(prefs.practiceEnemy??'')?[loadGladeMothArt()]:[]),loadSpitterArt(),...(prefs.start==='marsh'||prefs.start==='jungle'?[loadConstrictorArt(),loadMarshColossusArt(prefs.gem),loadCarnivorousPlantArt(prefs.gem)]:[]),loadPoisonPlantArt(),loadOptiEyeArt(),...(prefs.start==='factory'&&FACTORY_AREA[prefs.factoryArea]?.boss?[loadAssassinArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='flameBird'?[loadFlameBirdArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='caldera'?[loadCalderaArt()]:[]),loadMoonSpiritManifests(),loadMineManifests(),loadMountainRamManifest(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),loadEliminatorManifests(),loadJackManifests(),...Object.keys(JACK_TAYLOR_ART).map(k=>loadSprite('jackTaylor',k)),...Object.keys(JACK_DRONE_ART).map(k=>loadSprite('jackDrone',k)),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
  ]);
  // Never expose older art just because modern sheets are still decoding.

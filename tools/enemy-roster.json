@@ -5,7 +5,7 @@
     {"id": "jack-taylor", "name": "Jack Taylor", "where": "Factory — Rear Loading Yard (final boss)", "code": "dist/jack-taylor.js", "brief": "art-briefs/jack-taylor.md", "manifest": "dist/assets/jack-taylor/manifest.json", "paired": []},
     {"id": "jack-drone", "name": "Jack Taylor’s drone", "where": "Factory — Rear Loading Yard", "code": "dist/jack-taylor.js", "manifest": "dist/assets/jack-drone/manifest.json", "paired": []},
     {"id": "axe-dwarf", "name": "Axe Dwarf", "where": "Factions (to be placed later); taken out of Sunny Glade", "code": "dist/index.html (kind 'dwarf')", "legacy": "built-in sprites: ASSETS.dwarf (9 drawings)", "paired": [], "faction": true},
-    {"id": "troll", "name": "Troll", "where": "Factions (to be placed later); taken out of Sunny Glade", "code": "dist/index.html (ASSETS.troll)", "legacy": "built-in sprites: ASSETS.troll (16 drawings)", "paired": [], "faction": true},
+    {"id": "troll", "name": "Troll", "where": "Factions (to be placed later); taken out of Sunny Glade", "code": "dist/index.html; dist/troll-art.js", "manifest": "dist/assets/troll/manifest.json", "brief": "art-briefs/troll.md", "paired": [], "faction": true},
     {"id": "ringo-oni", "name": "Ringo Oni", "where": "Sunny Glade", "code": "dist/index.html; dist/ringo-oni-art.js", "manifest": "dist/assets/ringo-oni/manifest.json", "brief": "art-briefs/ringo-oni.md", "paired": []},
     {"id": "glade-moth", "name": "Glade Moth", "where": "Sunny Glade", "code": "dist/index.html", "manifest": "dist/assets/glade-moth/manifest.json", "brief": "art-briefs/glade-moth.md", "paired": []},
     {"id": "volt-beetle", "name": "Volt Beetle", "where": "Sunny Glade", "code": "dist/index.html", "legacy": "volt-beetle", "paired": []},
