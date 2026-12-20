@@ -5,7 +5,104 @@ const CALDERA_BRUTE={height:166,radius:76,hp:370,beamLength:790,poolLife:270,
   slap:{tell:35,active:9,recover:32,cooldown:95}}};
 const CALDERA_ART=Object.fromEntries(['idle','coil','leap','roll','raise','slap'].map(pose=>[pose,{src:'assets/caldera-'+pose+'.webp'}]));
 
+// Manifest-backed art, with the original six poses retained as a load fallback.
+const CALDERA_ATLAS={ready:false,manifest:null,images:null};
+let calderaAtlasLoad,calderaBlendCanvas;
+function loadCalderaArt(){
+ if(typeof Image==='undefined'||typeof fetch==='undefined')return Promise.resolve(CALDERA_ATLAS);
+ if(calderaAtlasLoad)return calderaAtlasLoad;
+ const base='assets/caldera-brute/';
+ const load=file=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>ok(img);img.onerror=()=>no(Error(file));img.src=base+file;});
+ calderaAtlasLoad=(async()=>{try{
+  const response=await fetch(base+'manifest.json');if(!response.ok)throw Error('manifest');
+  const manifest=await response.json();
+  const names=['idle','pools','beam','bound','roll','roll-spin','slap','hurt','stagger','frozen','thaw','knockdown','down','rise','defeat'];
+  const images=await Promise.all(names.map(async k=>{
+   const move=manifest.moves[k];if(!move)throw Error('missing '+k);
+   const img=await load(move.file),[w,h]=move.cell??manifest.cell;
+   if(img.width!==w*move.cols||img.height!==h*Math.ceil(move.frames/move.cols))throw Error('grid '+k);
+   return [k,img];
+  }));
+  Object.assign(CALDERA_ATLAS,{ready:true,manifest,images:Object.fromEntries(images)});
+ }catch(err){console.warn('Caldera Brute atlas unavailable; using legacy poses',err.message);calderaAtlasLoad=null;}
+ return CALDERA_ATLAS;})();return calderaAtlasLoad;
+}
+const CALDERA_PHASES={pools:[[0,5],[6,17],[18,23]],beam:[[0,5],[6,11],[12,17]],
+ bound:[[0,5],[6,17],[18,23]],roll:[[0,5],[6,17],[18,23]],slap:[[0,5],[6,11],[12,17]]};
+function calderaSpan(name,range,age,duration){
+ const len=range[1]-range[0]+1,q=clamp(age*len/Math.max(1,duration),0,len-1);
+ const i=Math.floor(q),index=range[0]+i;
+ return {name,index,next:Math.min(range[1],index+1),mix:clamp((q-i-.65)/.35,0,1)};
+}
+function calderaLoop(name,position,n=12){
+ const q=((position%n)+n)%n,i=Math.floor(q);
+ return {name,index:i,next:(i+1)%n,mix:clamp((q-i-.65)/.35,0,1)};
+}
+function calderaDrawing(g,e){
+ const s=e.caldera,m=s.move,f=g.frame;
+ const seq=(name,age,duration,n=12)=>calderaSpan(name,[0,(CALDERA_ATLAS.manifest?.moves[name]?.frames??n)-1],age,duration);
+ const phase=(name,k,age,duration)=>{
+  const a=CALDERA_ATLAS.manifest?.moves[name],span=a?[a.tell,a.active,a.recover][k]:CALDERA_PHASES[name][k];
+  return calderaSpan(name,span,age,duration);
+ };
+ if(!e.hp)return seq('defeat',f-(e.defeatAt??f),36);
+ if(e.frozenUntil>f)return seq('frozen',f-(e.lastIceFreeze??f),24);
+ if(e.down>f){
+  const age=f-(e.fallAt??e.downStart??e.hurtAt??f),remaining=e.down-f;
+  if(age<18)return seq('knockdown',age,18);
+  if(remaining<=16)return seq('rise',16-remaining,16);
+  return calderaLoop('down',(age-18)/5);
+ }
+ if(e.thawUntil>f)return seq('thaw',Math.max(0,12-(e.thawUntil-f)),12);
+ if(e.stagger>f)return seq('stagger',f-(e.hurtAt??f),Math.max(12,e.stagger-(e.hurtAt??f)));
+ if(m){
+  const def=CALDERA_BRUTE.moves[m.id],age=f-m.at-def.tell,active=m.finished??def.active;
+  if(age<0)return phase(m.id,0,age+def.tell,def.tell);
+  if(age>=active)return phase(m.id,2,age-active,def.recover);
+  if(m.id==='roll'){
+   if(age<24)return phase(m.id,1,age,24);
+   return calderaLoop('roll-spin',(m.distance*e.face)/75/(Math.PI*2)*12);
+  }
+  if(m.id==='pools'){
+   // Match each four-cel recoil to the original glob launch at 0, 9, 18.
+   const volley=Math.min(2,Math.floor(age/9)),span=CALDERA_ATLAS.manifest?.moves.pools.active??CALDERA_PHASES.pools[1];
+   const first=span[0]+volley*4;
+   return calderaSpan('pools',[first,first+3],age-volley*9,volley===2?7:9);
+  }
+  return phase(m.id,1,age,active);
+ }
+ if(f-(e.hurtAt??-Infinity)<12)return seq('hurt',f-e.hurtAt,12,6);
+ return calderaLoop('idle',f/5);
+}
+function paintCalderaAtlas(c,g,e,x,y){
+ if(!CALDERA_ATLAS.ready)return false;
+ const a=CALDERA_ATLAS.manifest,d=calderaDrawing(g,e),v=a.moves[d.name],img=CALDERA_ATLAS.images[d.name];
+ if(!v||!img)return false;
+ const [w,h]=v.cell??a.cell,cx=v.centerX??a.centerX,base=v.baseline??a.baseline,sc=a.scale;
+ const ball=d.name==='roll-spin'||d.name==='roll'&&d.index>=v.active[0]&&d.index<=v.active[1];
+ ellipse(c,x,FLOOR-e.floorY+3,ball?62:116,10,'#20120e85');
+ c.save();c.translate(x,y);c.scale(e.face,1);
+ if(!e.hp)c.globalAlpha=clamp((45-(g.frame-(e.defeatAt??g.frame)))/9,0,1);
+ if(e.flash>g.frame)c.filter='brightness(1.5)';
+ if(e.frozenUntil>g.frame)c.filter='brightness(1.35) saturate(.62)';
+ const draw=i=>c.drawImage(img,i%v.cols*w,Math.floor(i/v.cols)*h,w,h,-cx*sc,-base*sc,w*sc,h*sc);
+ // Blend premultiplied cels in an isolated buffer. Compositing two partial
+ // alphas directly on the scenery would make overlapping rock translucent.
+ if(d.mix>0&&d.next!==d.index&&typeof document!=='undefined'){
+  const buf=calderaBlendCanvas??=document.createElement('canvas');
+  if(buf.width!==w)buf.width=w;if(buf.height!==h)buf.height=h;
+  const b=buf.getContext('2d');b.clearRect(0,0,w,h);b.save();
+  b.globalCompositeOperation='source-over';b.globalAlpha=1-d.mix;
+  b.drawImage(img,d.index%v.cols*w,Math.floor(d.index/v.cols)*h,w,h,0,0,w,h);
+  b.globalCompositeOperation='lighter';b.globalAlpha=d.mix;
+  b.drawImage(img,d.next%v.cols*w,Math.floor(d.next/v.cols)*h,w,h,0,0,w,h);
+  b.restore();c.drawImage(buf,-cx*sc,-base*sc,w*sc,h*sc);
+ }else draw(d.mix>=.5?d.next:d.index);
+ c.restore();return true;
+}
+
 function makeCalderaBrute(g,x,y){
+ if(typeof Image!=='undefined')void loadCalderaArt();
  return {...freshActor(x,CALDERA_BRUTE.hp,-1),kind:'dwarf',floorY:y,y,elementRules:true,weaknesses:['ice'],resistances:['fire'],
   hasAxe:false,metalArmor:false,caldera:{ready:{},next:g.frame+65,pools:[],shots:[],distance:0}};
 }
@@ -154,7 +251,7 @@ function paintCalderaBrute(c,g,offset,e){
  const s=e.caldera,m=s.move,f=g.frame,x=e.x-offset,y=FLOOR-e.y;
  const age=m?f-m.at-CALDERA_BRUTE.moves[m.id].tell:0;
  const nozzle=calderaNozzle(e,m),nx=nozzle.x-offset,ny=FLOOR-nozzle.y+(age<0?15:0);
- if(e.hp||f-(e.defeatAt??f)<45){
+ if((e.hp||f-(e.defeatAt??f)<45)&&!paintCalderaAtlas(c,g,e,x,y)){
   const pose=calderaPose(g,e),img=art.caldera?.[pose]?.image;
   if(img){
    const dimensions={idle:[285,166],coil:[285,154],leap:[325,137],roll:[156,152],raise:[235,212],slap:[334,157]};

@@ -35,7 +35,7 @@
     {"id": "altairis", "name": "Altairis, the Tempest Emperor", "where": "Treetops boss: Windswept Summit and the sky platform", "code": "dist/altairis.js", "brief": "art-briefs/altairis.md", "paired": ["tornado-lift", "tornado-spin", "tornado-slam-side", "tornado-slam-ground", "tornado-break", "finish"]},
     {"id": "windcutter", "name": "Wingcutter", "where": "Treetops (Windswept Summit); Duskrise Cliffs", "code": "dist/windcutter.js", "brief": "art-briefs/windcutter.md", "paired": []},
     {"id": "flame-bird", "name": "Flame Bird", "where": "Volcano", "code": "dist/flame-bird.js", "manifest": "dist/assets/flame-bird/manifest.json", "brief": "art-briefs/flame-bird.md", "paired": []},
-    {"id": "caldera-brute", "name": "Caldera Brute", "where": "Volcano", "code": "dist/caldera-brute.js", "legacy": "caldera-* (6 drawings)", "paired": []},
+    {"id": "caldera-brute", "name": "Caldera Brute", "where": "Volcano", "code": "dist/caldera-brute.js", "manifest": "dist/assets/caldera-brute/manifest.json", "brief": "art-briefs/caldera-brute.md", "paired": []},
     {"id": "opti-eye", "name": "Opti-Eye", "where": "Factory", "code": "dist/opti-eye.js", "manifest": "dist/assets/opti-eye/manifest.json", "brief": "art-briefs/opti-eye.md", "paired": []},
     {"id": "a-type-900", "name": "A-Type-900 assassin", "where": "Factory", "code": "dist/factory-assassin.js", "manifest": "dist/assets/a-type-900/manifest.json", "brief": "art-briefs/a-type-900.md", "paired": []},
     {"id": "ice-golem", "name": "Ice Golem", "where": "Frostspire", "code": "dist/frostspire.js", "manifest": "dist/assets/ice-golem/manifest.json", "brief": "art-briefs/ice-golem.md", "paired": []},
