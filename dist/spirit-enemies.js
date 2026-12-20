@@ -1,1 +1,1 @@
-spirit-enemies-v5.js
+spirit-enemies-v6.js
