@@ -149,6 +149,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="marsh-colossus-art.js"></script>
 <script src="marsh-platforms.js"></script>
 <script src="marsh-plants.js"></script>
+<script src="carnivorous-plant-art.js"></script>
 <script src="mirkmire-marsh.js"></script>
 <script src="stormwild-jungle.js"></script>
 <script src="oreman.js"></script>
@@ -11815,7 +11816,7 @@ function paintHero(c,g,offset){
  return paintReinaBody(c,g,offset);
 }
 function paintReinaBody(c,g,offset){
- if(paintPoisonPlantHeldHero(c,g,offset))return;
+ if(paintPoisonPlantHeldHero(c,g,offset)||paintCarnivorousPlantHeldHero(c,g,offset))return;
  if(ramPinVisible(g))return;
  const pair=eliminatorPair(g);if(pair&&art.eliminator?.[(pair.eliminator.final?'final':'standard')+'/'+eliminatorArtKey(g,pair)]?.image)return;
  if(paintAltairisHero(c,g,offset))return;
@@ -19856,7 +19857,7 @@ async function loadSprites(){
  for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku|shidare|hyakka)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all([
   ...critical.map(([form,key])=>loadSprite(form,key)),
-  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadFrostWolverineManifest(),loadFrostBearManifest(),...(prefs.start==='frost'&&FROST_ROOMS[prefs.frostArea]?.boss?[loadIceGolemArt()]:[]),...(inCliffs||prefs.practiceEnemy==='oreman'?[loadOremanArt()]:[]),...(prefs.start==='factory'||['machine','guard','guardGroup','guardMixed','heavyMixed'].includes(prefs.practiceEnemy)?[loadClockworkGuardArt()]:[]),...(prefs.start==='arena'||['beetle','beetleGroup'].includes(prefs.practiceEnemy)?[loadVoltBeetleArt()]:[]),...(prefs.start==='arena'||prefs.start==='entry'||prefs.start==='glade'||/mixed|moth/i.test(prefs.practiceEnemy??'')?[loadGladeMothArt()]:[]),loadSpitterArt(),...(prefs.start==='marsh'||prefs.start==='jungle'?[loadConstrictorArt(),loadMarshColossusArt(prefs.gem)]:[]),loadPoisonPlantArt(),loadOptiEyeArt(),...(prefs.start==='factory'&&FACTORY_AREA[prefs.factoryArea]?.boss?[loadAssassinArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='flameBird'?[loadFlameBirdArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='caldera'?[loadCalderaArt()]:[]),loadMoonSpiritManifests(),loadMineManifests(),loadMountainRamManifest(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),loadEliminatorManifests(),loadJackManifests(),...Object.keys(JACK_TAYLOR_ART).map(k=>loadSprite('jackTaylor',k)),...Object.keys(JACK_DRONE_ART).map(k=>loadSprite('jackDrone',k)),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
+  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadFrostWolverineManifest(),loadFrostBearManifest(),...(prefs.start==='frost'&&FROST_ROOMS[prefs.frostArea]?.boss?[loadIceGolemArt()]:[]),...(inCliffs||prefs.practiceEnemy==='oreman'?[loadOremanArt()]:[]),...(prefs.start==='factory'||['machine','guard','guardGroup','guardMixed','heavyMixed'].includes(prefs.practiceEnemy)?[loadClockworkGuardArt()]:[]),...(prefs.start==='arena'||['beetle','beetleGroup'].includes(prefs.practiceEnemy)?[loadVoltBeetleArt()]:[]),...(prefs.start==='arena'||prefs.start==='entry'||prefs.start==='glade'||/mixed|moth/i.test(prefs.practiceEnemy??'')?[loadGladeMothArt()]:[]),loadSpitterArt(),...(prefs.start==='marsh'||prefs.start==='jungle'?[loadConstrictorArt(),loadMarshColossusArt(prefs.gem),loadCarnivorousPlantArt(prefs.gem)]:[]),loadPoisonPlantArt(),loadOptiEyeArt(),...(prefs.start==='factory'&&FACTORY_AREA[prefs.factoryArea]?.boss?[loadAssassinArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='flameBird'?[loadFlameBirdArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='caldera'?[loadCalderaArt()]:[]),loadMoonSpiritManifests(),loadMineManifests(),loadMountainRamManifest(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),loadEliminatorManifests(),loadJackManifests(),...Object.keys(JACK_TAYLOR_ART).map(k=>loadSprite('jackTaylor',k)),...Object.keys(JACK_DRONE_ART).map(k=>loadSprite('jackDrone',k)),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
  ]);
  if(prefs.start==='moonveil'||prefs.start==='mines'||prefs.start==='altairis'||prefs.start==='aqualis')await loadReinaStage1();else void loadReinaStage1();
  if(prefs.start==='aqualis')await Promise.all([loadUnderwaterArt(),loadAqualisArt()]);

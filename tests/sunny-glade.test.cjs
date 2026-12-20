@@ -8742,3 +8742,74 @@ test('Marsh Colossus paired atlas tracks pin bites, mash release and death roll 
   }
  }finally{api.COLOSSUS_ART.ready=false;api.COLOSSUS_ART.manifest=null;api.COLOSSUS_ART.forms.clear();}
 });
+
+test('Carnivorous Plant atlas registers all move cels, including the original three five-tick contact windows',()=>{
+ const {carnivorousPlantDrawing,CARNIVOROUS_PLANT_ART,MARSH_PLANT_MOVES}=vm.runInNewContext('({carnivorousPlantDrawing,CARNIVOROUS_PLANT_ART,MARSH_PLANT_MOVES})',context);
+ const dir=path.join(__dirname,'../dist/assets/carnivorous-plant'),m=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json')));
+ const saved=CARNIVOROUS_PLANT_ART.manifest;CARNIVOROUS_PLANT_ART.manifest=m;
+ try{
+  for(const d of Object.values(m.moves)){
+   const forms=d.file.includes('{form}')?['normal','fire','ice','storm','magnetic','earth']:[''];
+   for(const form of forms){
+    const png=fs.readFileSync(path.join(dir,d.file.replace('{form}',form)));
+    assert.equal(png.readUInt32BE(16),m.cell[0]*d.cols);assert.equal(png.readUInt32BE(20),m.cell[1]*Math.ceil(d.frames/d.cols));
+    const boxes=form?d.boxes[form]:d.boxes;assert.equal(boxes.length,d.frames);
+    assert(boxes.every(([x,y,w,h])=>x>=0&&y>=0&&w>0&&h>0&&x+w<=m.cell[0]&&y+h<=m.cell[1]));
+   }
+  }
+  for(const id of ['swipe','snap','snare']){
+   const [g,e]=plantTestGame(0,160),def=m.moves[id],move=MARSH_PLANT_MOVES[id];
+   assert(startMarshPlantMove(g,e,id));const start=g.frame,seen=new Set(),total=move.tell+move.active+(id==='swipe'?24:0)+move.recover;
+   for(let i=0;i<total;i++){
+    g.frame=start+i;const cel=carnivorousPlantDrawing(g,e);assert.equal(cel.name,id);seen.add(cel.index);
+    const age=i-move.tell;
+    if(id==='swipe'&&age>=0&&age<29){
+     const pulse=Math.floor(age/12),u=age%12;
+     if(u<5)assert(cel.index>=5+4*pulse&&cel.index<=5+4*pulse+(pulse===2?3:1));
+     else assert(cel.index>=7+4*pulse&&cel.index<=8+4*pulse);
+    }
+   }
+   assert.equal(seen.size,def.frames,id);
+  }
+ }finally{CARNIVOROUS_PLANT_ART.manifest=saved;}
+});
+test('Carnivorous Plant retains late active contact and non-toxic damage, unlike the poisonous variant',()=>{
+ for(const [id,gap,tell,damage] of [['snap',75,17,10],['swipe',129,23,3],['snare',165,32,14]]){
+  const [g,e]=plantTestGame(0,gap);assert(startMarshPlantMove(g,e,id));
+  plantTestTicks(g,tell-1);g.p.x=e.x-300;g.tick();assert.equal(g.p.hp,100);
+  g.p.x=e.x-gap;g.tick();
+  if(id==='snare'){assert(g.ruins.plantHold);plantTestTicks(g,25);assert(!g.ruins.plantHold);}
+  assert.equal(g.p.hp,100-damage,id);assert(!g.p.snakeVenom);
+ }
+});
+test('Carnivorous Plant paired cels follow the real 25-tick pull in all six forms and both directions',()=>{
+ const {carnivorousPlantDrawing,carnivorousPlantPair,CARNIVOROUS_PLANT_ART}=vm.runInNewContext('({carnivorousPlantDrawing,carnivorousPlantPair,CARNIVOROUS_PLANT_ART})',context);
+ const m=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/carnivorous-plant/manifest.json')));
+ const forms=['normal','fire','ice','storm','magnetic','earth'],old={...CARNIVOROUS_PLANT_ART};
+ Object.assign(CARNIVOROUS_PLANT_ART,{manifest:m,ready:true,forms:new Set(forms)});
+ try{
+  for(const [i,form] of forms.entries())for(const dir of [1,-1]){
+   const [g,e]=plantTestGame(0,165),gap=[165,125,220,160,190,102][i];g.p.x=e.x+dir*gap;g.p.face=-dir;
+   if(form!=='normal')g.activate(form);g.p.transform=null;assert.equal(g.currentGem(),form);
+   assert(startMarshPlantMove(g,e,'snare'));plantTestTicks(g,32);assert(g.ruins.plantHold);
+   const seen=new Set();
+   for(let j=0;j<25;j++){
+    const pair=carnivorousPlantPair(g);assert(pair);assert.equal(pair.form,form);assert.equal(pair.h.dir,dir);assert.equal(pair.grip.length,2);
+    seen.add(pair.index);assert((g.p.x-e.x)*dir>=71.9);g.tick();
+   }
+   assert.equal(seen.size,12);assert.equal(g.ruins.plantHold,null);assert.equal(carnivorousPlantPair(g),null);
+   assert.equal(carnivorousPlantDrawing(g,e).name,'snare-release');assert(Math.abs(Math.abs(g.p.x-e.x)-72)<12);assert(!g.p.snakeVenom);
+  }
+ }finally{Object.assign(CARNIVOROUS_PLANT_ART,old);}
+});
+test('Carnivorous Plant flinch, defeat and interrupted vine snare restore independent hero rendering',()=>{
+ const {carnivorousPlantDrawing,carnivorousPlantPair,CARNIVOROUS_PLANT_ART}=vm.runInNewContext('({carnivorousPlantDrawing,carnivorousPlantPair,CARNIVOROUS_PLANT_ART})',context);
+ const [g,e]=plantTestGame(0,165);assert(startMarshPlantMove(g,e,'snare'));plantTestTicks(g,32);assert(g.ruins.plantHold);
+ assert(g.applyDamage(e,12,0,1,'Sword',0,'normal'));assert(!g.ruins.plantHold);assert(!carnivorousPlantPair(g));
+ assert.equal(carnivorousPlantDrawing(g,e).name,'hurt');
+ const start=g.frame,seen=new Set();for(let i=0;i<18;i++){g.frame=start+i;seen.add(carnivorousPlantDrawing(g,e).index);}
+ assert.equal(seen.size,12);g.frame=start+18;
+ assert(g.applyDamage(e,1000,0,1,'Sword',0,'normal'));assert.equal(e.hp,0);
+ const defeatAt=g.frame,defeat=new Set();for(let i=0;i<42;i++){g.frame=defeatAt+i;const d=carnivorousPlantDrawing(g,e);assert.equal(d.name,'defeat');defeat.add(d.index);}
+ assert.equal(defeat.size,12);
+});

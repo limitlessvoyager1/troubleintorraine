@@ -154,7 +154,7 @@ function tickMarshPlantHold(g,e){
  const toxic=MARSH_PLANTS[q.variety].toxic;
  releaseMarshPlant(g,e);
  if(Math.abs(p.x-e.x)>104)return;
- if(toxic)q.releasedAt=g.frame;
+ q.releasedAt=g.frame;
  g.sound?.('marshSnap',h.dir*.2);
  marshPlantContact(g,e,{dir:h.dir},MARSH_PLANT_MOVES.snare.damage+(toxic?.04:0),
   toxic?'Toxic Snare Bite':'Snare Bite',toxic,330);
@@ -207,10 +207,10 @@ function hurtMarshPlant(g,e,raw,move,element){
  if(!e.hp)return false;
  const q=e.plant,amount=Math.round(raw*(waterStormWeak(g,e,element)?ELEMENT_RULES.weak:enemyElementMultiplier(e,element))*100)/100;
  if(!g.options.trollHP)e.hp=Math.max(0,Math.round((e.hp-amount)*100)/100);
- if(amount>0){e.flash=g.frame+8;if(q.variety==='poisonous')q.hurtAt=g.frame;}
+ if(amount>0){e.flash=g.frame+8;q.hurtAt=g.frame;}
  if(e.hp<=0||q.hold&&amount>0){
   releaseMarshPlant(g,e);
-  if(q.variety==='poisonous')q.releasedAt=null;
+  q.releasedAt=null;
   if(e.hp<=0)e.defeatAt=g.frame;
  }
  marshDamageNumber(g,e,amount,e.kind);
@@ -289,6 +289,7 @@ function paintMarshPlant(c,g,offset,e){
  if(down>=1)return;
  const x=e.x-offset,y=FLOOR-e.y,breathe=Math.sin((g.visualFrame+e.x)*.092);
  if(q.variety==='poisonous'&&paintPoisonPlantAtlas(c,g,offset,e,x,y,down))return;
+ if(q.variety==='carnivorous'&&paintCarnivorousPlantAtlas(c,g,offset,e,x,y,down))return;
  const active=a&&age>=0&&age<(a.id==='swipe'?29:MARSH_PLANT_MOVES[a.id].active);
  const pull=a?.id==='snare'&&q.hold;
  const lunging=active&&(a.id==='snap'||a.id==='spew')||Boolean(pull&&g.frame-h.at>MARSH_PLANT_PULL*.58);
