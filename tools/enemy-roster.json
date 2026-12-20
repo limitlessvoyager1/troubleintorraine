@@ -7,7 +7,7 @@
     {"id": "axe-dwarf", "name": "Axe Dwarf", "where": "Factions (to be placed later); taken out of Sunny Glade", "code": "dist/index.html (kind 'dwarf')", "legacy": "built-in sprites: ASSETS.dwarf (9 drawings)", "paired": [], "faction": true},
     {"id": "troll", "name": "Troll", "where": "Factions (to be placed later); taken out of Sunny Glade", "code": "dist/index.html (ASSETS.troll)", "legacy": "built-in sprites: ASSETS.troll (16 drawings)", "paired": [], "faction": true},
     {"id": "ringo-oni", "name": "Ringo Oni", "where": "Sunny Glade", "code": "dist/index.html", "legacy": "ringo-idle, ringo-stride, ringo-dazed", "paired": []},
-    {"id": "glade-moth", "name": "Glade Moth", "where": "Sunny Glade", "code": "dist/index.html", "legacy": "moth-hover, moth-ground", "paired": []},
+    {"id": "glade-moth", "name": "Glade Moth", "where": "Sunny Glade", "code": "dist/index.html", "manifest": "dist/assets/glade-moth/manifest.json", "brief": "art-briefs/glade-moth.md", "paired": []},
     {"id": "volt-beetle", "name": "Volt Beetle", "where": "Sunny Glade", "code": "dist/index.html", "legacy": "volt-beetle", "paired": []},
     {"id": "yellow-jacket", "name": "Yellow Jacket", "where": "Sunny Glade; Stormwild Jungle", "code": "dist/index.html", "legacy": "yellow-jacket", "paired": []},
     {"id": "clockwork-guard", "name": "Clockwork Guard", "where": "Factory", "code": "dist/index.html; dist/clockwork-guard-art.js", "manifest": "dist/assets/clockwork-guard/manifest.json", "brief": "art-briefs/clockwork-guard.md", "paired": []},
