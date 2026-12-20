@@ -8478,3 +8478,63 @@ test('Ice Golem floor FX never draw before contact and stay at the registered sp
   g.frame=b.impact+32;paintIceGolemImpactFX(c,g,e);assert.equal(draws.length,2);
  }finally{Object.assign(GOLEM_ATLAS,old);}
 });
+
+test('Oreman atlas registers all attack phases and exactly the three stomp impact draws',()=>{
+ const {oremanDrawing,startOremanMove,OREMAN}=vm.runInNewContext('({oremanDrawing,startOremanMove,OREMAN})',context);
+ const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/oreman/manifest.json'),'utf8'));
+ for(const [id,def] of Object.entries(OREMAN.moves)){
+  const g=enemyPractice('oreman'),e=g.d;
+  assert.equal(oremanDrawing(g,e).name,'idle');
+  const m=startOremanMove(g,e,id),seen=new Set();
+  for(let i=0;i<def.tell+def.active+def.recover;i++){
+   g.frame=m.at+i;const d=oremanDrawing(g,e);assert.equal(d.name,id);seen.add(d.index);
+  }
+  assert.equal(seen.size,manifest.moves[id].frames,id);
+  if(id==='stomp'){
+   for(let beat=0;beat<3;beat++){
+    g.frame=m.at+def.tell+beat*39+35;assert.notEqual(oremanDrawing(g,e).index,manifest.moves.stomp.hit);
+    g.frame++;assert.equal(oremanDrawing(g,e).index,manifest.moves.stomp.hit);
+   }
+  }else{g.frame=m.at+def.tell;assert.equal(oremanDrawing(g,e).index,manifest.moves[id].hit);}
+ }
+ for(const [name,m] of Object.entries(manifest.moves)){
+  assert.equal(m.grip.length,m.frames,name);for(const point of m.grip)assert(point.every((v,i)=>v>=0&&v<m.cell[i]),name);
+ }
+});
+test('Oreman uses distance-driven walking and all twelve drawings on the live Summit adapter',()=>{
+ const {oremanDrawing,updateOreman}=vm.runInNewContext('({oremanDrawing,updateOreman})',context);
+ const g=enemyPractice('oreman'),e=g.d,s=e.oreman;g.options.ai='live';e.x=1120+90;g.p.x=1120+995;
+ const seen=new Set();for(let i=0;i<100;i++){g.frame++;updateOreman(g,e);const d=oremanDrawing(g,e);if(d.name==='walk')seen.add(d.index);}
+ assert.equal(seen.size,12);assert(s.distance>140);
+ const cliff=new EnemyCliffs(makeCliffEnemy,6);const c=cliff.oreman;
+ cliff.hero.x=130;cliff.tick(1/60,{});assert.equal(oremanDrawing(c.engine,c.actor).name,'walk');
+});
+test('Oreman atlas preserves armor vulnerability and uses the matching collapse, kneel and rise phases',()=>{
+ const {oremanDrawing,oremanBreakArmor,oremanArmored,oremanHurt,OREMAN}=vm.runInNewContext('({oremanDrawing,oremanBreakArmor,oremanArmored,oremanHurt,OREMAN})',context);
+ const g=enemyPractice('oreman'),e=g.d;
+ oremanHurt(g,e,5,'normal','Sword');assert.equal(oremanDrawing(g,e).name,'armor');
+ g.frame+=20;oremanBreakArmor(g,e);const at=g.frame;
+ assert.equal(oremanDrawing(g,e).name,'armor-break');assert.equal(oremanArmored(g,e),false);
+ g.frame=at+40;assert.equal(oremanDrawing(g,e).name,'kneel');
+ oremanHurt(g,e,5,'normal','Sword');assert.equal(oremanDrawing(g,e).name,'hurt');
+ g.frame=at+OREMAN.stun-32;assert.equal(oremanDrawing(g,e).name,'rise');
+ g.frame=at+OREMAN.stun-1;assert.equal(oremanDrawing(g,e).index,11);assert.equal(oremanArmored(g,e),false);
+ g.frame++;assert.equal(oremanDrawing(g,e).name,'idle');assert(oremanArmored(g,e));
+});
+test('Oreman frozen and suspended poses are driven by actual actor states and defeat settles to ground',()=>{
+ const {oremanDrawing,updateOreman}=vm.runInNewContext('({oremanDrawing,updateOreman})',context);
+ const g=enemyPractice('oreman'),e=g.d;
+ e.frozenUntil=g.frame+60;updateOreman(g,e);assert.equal(oremanDrawing(g,e).name,'frozen');
+ g.frame+=61;e.manipulated=true;e.y=100;updateOreman(g,e);assert.equal(oremanDrawing(g,e).name,'lift');
+ e.manipulated=false;e.hp=0;e.defeatAt=g.frame;
+ for(let i=0;i<10;i++){g.frame++;updateOreman(g,e);assert.equal(oremanDrawing(g,e).name,'defeat');}
+ assert.equal(e.y,e.floorY);
+});
+test('Summit clear permits Oreman’s full defeat animation without restarting combat',()=>{
+ const {oremanDrawing}=vm.runInNewContext('({oremanDrawing})',context);
+ const game=new EnemyCliffs(makeCliffEnemy,6),foe=game.oreman;
+ foe.hit(foe.actor.hp,1);
+ const seen=new Set();
+ for(let i=0;i<60;i++){seen.add(oremanDrawing(foe.engine,foe.actor).index);game.tick(1/60,{});}
+ assert(game.cleared);assert.equal(seen.size,12);assert.equal(foe.engine.frame-foe.actor.defeatAt,44);
+});

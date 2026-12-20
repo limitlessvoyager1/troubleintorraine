@@ -83,7 +83,11 @@ class DuskriseCliffs {
     }else{p.kestrelAttackDown=false;p.kestrelJumpDown=false;}
     this.kestrelInput=input;
     if(input.restart){this.ramDefeated=this.kestrelDefeated=false;this.enter(this.cleared?0:this.index);return;}
-    if(this.cleared)return;
+    if(this.cleared){
+      // Finish the defeated Oreman’s visual collapse without resuming combat.
+      if(this.oreman&&!this.oreman.actor.hp&&this.oreman.engine.frame-this.oreman.actor.defeatAt<44)this.oreman.tick();
+      return;
+    }
     this.storm=Math.max(0,this.storm-dt);
     this.cool=Math.max(0,this.cool-dt);
     if(!this.room.sheltered&&input.up&&p.ground&&Math.abs(p.x-this.room.start[0])<55&&p.y===this.room.start[1])this.storm=30;
