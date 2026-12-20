@@ -157,6 +157,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="volcano.js"></script>
 <script src="opti-eye.js"></script>
 <script src="clockwork-guard-art.js"></script>
+<script src="volt-beetle-art.js"></script>
 <script src="frostspire.js"></script>
 <script src="factory-floor.js"></script>
 <script src="factory-assassin.js"></script>
@@ -2551,6 +2552,7 @@ class Glade{
   }
  }
  makeVoltBeetle(x,face=-1){
+  if(typeof Image!=='undefined')void loadVoltBeetleArt();
   const hp=VOLT_BEETLE.hpCombos*HANAFUBUKI.reduce((sum,hit)=>sum+hit.damage,0);
   return {...freshActor(x,hp,face),kind:'dwarf',slideWeight:'light',metalArmor:false,hasAxe:false,
    elementRules:true,weaknesses:['ice'],resistances:['lightning'],beetle:{
@@ -2759,6 +2761,9 @@ class Glade{
    dir:Math.sign(Math.cos(angle))||t.face,angle,style:'voltBolt',name:'Volt Stream',energy:true,hostile:true,
    life:Math.round(c.stream.travelTime*HZ),fired:this.frame});
   t.beetle.lastShot={at:this.frame,antenna:index%2};
+  // Art-only muzzle registration; collision origin and aim remain unchanged.
+  const tip=voltAtlasAnchors(t,this.frame)?.antennas[index%2]?.tip;
+  if(tip){const bolt=this.projectiles.at(-1);bolt.drawDx=t.x+tip[0]-x;bolt.drawDy=t.y-tip[1]-y;}
   this.sound?.('voltZap');
  }
  updateVoltBolt(q){
@@ -12895,6 +12900,7 @@ function paintVoltLashTrail(c,root,tip,age,index,strike){
  }
 }
 function paintVoltBeetle(c,g,t,x,y,shadow){
+ if(paintVoltBeetleAtlas(c,g,t,x,y,shadow))return;
  const image=art.voltBeetle?.idle?.image;
  if(!image)return;
  const ai=t.beetle,f=g.frame,m=ai.move,age=f-(m?.start??f),visual=g.visualFrame;
@@ -17550,7 +17556,7 @@ function effects(c,g,offset){
   else if(q.style==='iceArrow')paintIceArrow(c,x,y,q,g.visualFrame);
   else if(q.style==='jishin'||q.style==='michibiki')paintMagLauncherProjectile(c,q,offset,g.visualFrame);
   else if(q.style==='stormArrow')paintStormArrow(c,x,y,q,g.visualFrame);
-  else if(q.style==='voltBolt')paintVoltBolt(c,q,x,y,g.visualFrame);
+  else if(q.style==='voltBolt'){const blend=clamp(1-(g.frame-q.fired)/5,0,1);paintVoltBolt(c,q,x+(q.drawDx??0)*blend,y-(q.drawDy??0)*blend,g.visualFrame);}
   else if(q.style==='terrorArrow'){
    c.save();c.translate(x,y);c.rotate(Math.atan2(-q.vy,q.vx));
    stroke(c,-28,0,-3,0,'#805a38',2);
@@ -19843,7 +19849,7 @@ async function loadSprites(){
  for(const pose of Object.keys(ASSETS.normal))if(/^(?:hana|sakura|aerial|hien|tenku|shidare|hyakka)\d+$/.test(pose))critical.push(['normal',pose]);
  await Promise.all([
   ...critical.map(([form,key])=>loadSprite(form,key)),
-  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadFrostWolverineManifest(),loadFrostBearManifest(),...(prefs.start==='frost'&&FROST_ROOMS[prefs.frostArea]?.boss?[loadIceGolemArt()]:[]),...(inCliffs||prefs.practiceEnemy==='oreman'?[loadOremanArt()]:[]),...(prefs.start==='factory'||['machine','guard','guardGroup','guardMixed','heavyMixed'].includes(prefs.practiceEnemy)?[loadClockworkGuardArt()]:[]),loadSpitterArt(),loadPoisonPlantArt(),loadOptiEyeArt(),...(prefs.start==='factory'&&FACTORY_AREA[prefs.factoryArea]?.boss?[loadAssassinArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='flameBird'?[loadFlameBirdArt()]:[]),loadMoonSpiritManifests(),loadMineManifests(),loadMountainRamManifest(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),loadEliminatorManifests(),loadJackManifests(),...Object.keys(JACK_TAYLOR_ART).map(k=>loadSprite('jackTaylor',k)),...Object.keys(JACK_DRONE_ART).map(k=>loadSprite('jackDrone',k)),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
+  loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadFrostWolverineManifest(),loadFrostBearManifest(),...(prefs.start==='frost'&&FROST_ROOMS[prefs.frostArea]?.boss?[loadIceGolemArt()]:[]),...(inCliffs||prefs.practiceEnemy==='oreman'?[loadOremanArt()]:[]),...(prefs.start==='factory'||['machine','guard','guardGroup','guardMixed','heavyMixed'].includes(prefs.practiceEnemy)?[loadClockworkGuardArt()]:[]),...(prefs.start==='arena'||['beetle','beetleGroup'].includes(prefs.practiceEnemy)?[loadVoltBeetleArt()]:[]),loadSpitterArt(),loadPoisonPlantArt(),loadOptiEyeArt(),...(prefs.start==='factory'&&FACTORY_AREA[prefs.factoryArea]?.boss?[loadAssassinArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='flameBird'?[loadFlameBirdArt()]:[]),loadMoonSpiritManifests(),loadMineManifests(),loadMountainRamManifest(),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),loadWindcutterManifest(),loadEliminatorManifests(),loadJackManifests(),...Object.keys(JACK_TAYLOR_ART).map(k=>loadSprite('jackTaylor',k)),...Object.keys(JACK_DRONE_ART).map(k=>loadSprite('jackDrone',k)),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
  ]);
  if(prefs.start==='moonveil'||prefs.start==='mines'||prefs.start==='altairis'||prefs.start==='aqualis')await loadReinaStage1();else void loadReinaStage1();
  if(prefs.start==='aqualis')await Promise.all([loadUnderwaterArt(),loadAqualisArt()]);

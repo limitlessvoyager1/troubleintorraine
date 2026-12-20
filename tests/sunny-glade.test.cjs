@@ -8588,3 +8588,47 @@ test('Clockwork Guard atlas has distinct freeze, suspension, fall, ground and al
  const rise=new Set();for(let n=12;n>0;n--){g.frame=e.down-n;const d=clockworkGuardDrawing(e,g.frame);assert.equal(d.name,'rise');rise.add(d.index);}assert.equal(rise.size,12);
  e.hp=0;e.defeatAt=g.frame;const died=new Set();for(let n=0;n<44;n++){const d=clockworkGuardDrawing(e,e.defeatAt+n);assert.equal(d.name,'defeat');died.add(d.index);}assert.equal(died.size,12);
 });
+
+test('Volt Beetle atlas registers both lashes and every alternating shot to the existing hit windows',()=>{
+ const drawing=vm.runInContext('voltBeetleDrawing',context),g=voltPractice(),e=g.d;
+ g.p.x=1740;e.x=1830;e.face=-1;assert(g.startBeetleMove(e,'lash'));
+ assert.equal(drawing(e,0).index,0);
+ assert.equal(drawing(e,18).index,6);assert.equal(drawing(e,26).index,14);
+ assert.equal(drawing(e,43).index,23);
+ const s=voltPractice();assert(s.startBeetleMove(s.d,'stream'));
+ for(let i=0;i<8;i++)assert.equal(drawing(s.d,20+i*10).index,6+i%2*6);
+ const m=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/volt-beetle/manifest.json')));
+ for(const [key,move] of Object.entries(m.moves)){
+  assert.equal(move.antennae.length,move.frames,key);assert.equal(move.shell.length,move.frames,key);
+  for(const anchors of move.antennae)for(const {root,tip} of anchors)for(const [x,y] of [root,tip])assert(x>0&&x<m.cell[0]&&y>0&&y<m.cell[1],key);
+ }
+});
+test('Volt Beetle atlas walks, opens wings, hovers, lands and uses all three flip phases',()=>{
+ const draw=vm.runInContext('voltBeetleDrawing',context),g=voltPractice(),e=g.d;
+ g.p.x=1730;e.x=2040;
+ assert(g.startBeetleMove(e,'flight'));assert.equal(draw(e,0).name,'flight');
+ assert.equal(new Set(Array.from({length:60},(_,i)=>draw(e,14+i).index)).size,12);
+ ticks(g,74);assert.equal(e.beetle.move.id,'airStream');assert.equal(draw(e,g.frame).name,'air-stream');
+ ticks(g,70);assert.equal(draw(e,g.frame).name,'land');ticks(g,12);assert.equal(draw(e,g.frame).name,'overheat');
+ const f=g.frame;e.beetle.flipUntil=f+60;
+ assert.equal(draw(e,f).name,'flip');assert.equal(draw(e,f+12).name,'flipped');assert.equal(draw(e,f+48).name,'rise');
+ e.beetle.flipUntil=0;e.beetle.overheat=0;e.speed=102.5;e.distance=22;assert.equal(draw(e,f).name,'walk');
+ e.frozenUntil=f+50;e.lastIceFreeze=f;assert.equal(draw(e,f+12).name,'frozen');
+ e.frozenUntil=0;e.manipulated=true;assert.equal(draw(e,f).name,'lift');
+ e.manipulated=false;e.hp=0;e.beetle.death=f;assert.equal(draw(e,f+24).name,'defeat');assert.equal(draw(e,f+24).index,11);
+});
+test('Volt Beetle muzzle offsets mirror with atlas registration without moving projectile collision origins',()=>{
+ const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/volt-beetle/manifest.json')));
+ const atlas=vm.runInContext('VOLT_BEETLE_ATLAS',context);atlas.manifest=manifest;
+ try{
+  const anchors=vm.runInContext('voltAtlasAnchors',context);
+  for(const face of [-1,1]){
+   const g=voltPractice(),e=g.d;e.x=1730;g.p.x=e.x+face*180;e.face=face;
+   assert(g.startBeetleMove(e,'stream'));
+   g.frame=20;g.fireVoltBolt(e,0);const bolt=g.projectiles.at(-1),tip=anchors(e,20).antennas[0].tip;
+   assert.equal(bolt.x,e.x+face*78);assert.equal(bolt.y,e.y+58);
+   assert(Math.abs(bolt.x+bolt.drawDx-(e.x+tip[0]))<1e-8);
+   assert(Math.abs(bolt.y+bolt.drawDy-(e.y-tip[1]))<1e-8);
+  }
+ }finally{atlas.manifest=null;}
+});
