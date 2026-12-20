@@ -1,0 +1,118 @@
+{
+  "creature": "earth-spirit",
+  "cell": [
+    336,
+    336
+  ],
+  "grounded": false,
+  "baseline": 266,
+  "centerX": 168,
+  "idleHeight": 190,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "drift": {
+      "file": "drift.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "form": {
+      "file": "form.png",
+      "frames": 12,
+      "cols": 6
+    },
+    "fade": {
+      "file": "fade.png",
+      "frames": 12,
+      "cols": 6
+    },
+    "lob": {
+      "file": "lob.png",
+      "frames": 18,
+      "cols": 6,
+      "tell": [
+        0,
+        7
+      ],
+      "active": [
+        8,
+        11
+      ],
+      "recover": [
+        12,
+        17
+      ],
+      "hit": 8
+    },
+    "slap": {
+      "file": "slap.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6
+    },
+    "drain": {
+      "file": "drain.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6
+    },
+    "possess": {
+      "file": "possess.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 8,
+      "cols": 6,
+      "short": true
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 18,
+      "cols": 6
+    }
+  }
+}
