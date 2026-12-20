@@ -652,6 +652,39 @@
       ],
       "airborne": [],
       "motionCheck": true
+    },
+    "crouch": {
+      "file": "crouch.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        4
+      ],
+      "recover": [
+        5,
+        11
+      ],
+      "hold": 4,
+      "sourceCels": [
+        "idle:0",
+        "jump:0",
+        "jump:1",
+        "jump:2",
+        "getup:3",
+        "jump:10",
+        "getup:4",
+        "jump:11",
+        "idle:1",
+        "idle:2",
+        "idle:3",
+        "idle:4"
+      ],
+      "shifts": true
     }
   },
   "wristLauncher": true

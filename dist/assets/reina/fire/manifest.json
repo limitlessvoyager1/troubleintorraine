@@ -672,6 +672,71 @@
       ],
       "airborne": [],
       "motionCheck": true
+    },
+    "crouch": {
+      "file": "crouch.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        4
+      ],
+      "recover": [
+        5,
+        11
+      ],
+      "hold": 4,
+      "sourceCels": [
+        "idle:0",
+        "jump:0",
+        "jump:1",
+        "jump:2",
+        "getup:3",
+        "jump:10",
+        "getup:4",
+        "jump:11",
+        "idle:1",
+        "idle:2",
+        "idle:3",
+        "idle:4"
+      ],
+      "shifts": true
+    },
+    "hyper": {
+      "file": "hyper.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        2
+      ],
+      "active": [
+        3,
+        8
+      ],
+      "recover": [
+        9,
+        11
+      ],
+      "sourceCels": [
+        "combo:1",
+        "combo:2",
+        "combo:3",
+        "combo:4",
+        "combo:7",
+        "combo:8",
+        "combo:9",
+        "combo:10",
+        "combo:13",
+        "combo:14",
+        "combo:15",
+        "combo:17"
+      ],
+      "shifts": true
     }
   },
   "wristLauncher": true

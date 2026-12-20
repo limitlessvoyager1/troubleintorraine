@@ -315,6 +315,19 @@ function makeDuskriseRamEncounter(game,kind='ram',spawn){
   };
 }
 
+// This mode shares Reina's approved form atlas rather than the pre-redraw poses.
+function cliffReinaAtlasPose(game){
+ const p=game.hero,time=game.time;
+ if(p.ramDown)return p.ground&&p.ramAge>=3?'stage23_knockdown_11':'stage23_knockdown_2';
+ if(p.hurt)return 'stage23_stagger_'+Math.min(5,Math.max(0,Math.floor((.56-p.hurt)*12)));
+ if(p.dodge)return 'stage23_dodge_'+Math.min(11,Math.max(0,Math.floor((1-p.dodge/.36)*12)));
+ if(game.cast)return game.cast<60?'stage23_charge_'+Math.min(3,Math.floor(game.cast/15)):'stage23_combo_'+(2+Math.floor((game.cast-60)/3)%4);
+ if(p.swing)return 'stage23_combo_'+Math.min(5,Math.max(0,Math.floor((1-p.swing/.34)*6)));
+ if(!p.ground)return 'stage23_jump_'+(p.jumps===2?6:p.vy<0?4:8);
+ if(Math.abs(p.vx)>5)return 'stage1_run_'+Math.floor(time*14)%12;
+ if(game.kestrelInput?.down)return 'stage23_crouch_4';
+ return 'stage1_idle_'+Math.floor(time*12)%12;
+}
 function startDuskrise(canvas,assets,renderSprite,index=0,{isPaused=()=>false,menuInput=()=>{},roomChanged=()=>{},images}={}) {
   const game=new DuskriseCliffs(makeDuskriseRamEncounter,index), c=canvas.getContext('2d');
   const backgrounds=images??CLIFF_ROOMS.map((room,index)=>{
@@ -461,14 +474,22 @@ function startDuskrise(canvas,assets,renderSprite,index=0,{isPaused=()=>false,me
     game.ram?.paint(c);
     game.kestrel?.paint(c);
     game.oreman?.paint(c);
-    if(p.ledge)ledgePose(p);
+    if(p.ledge){
+      const form=game.storm?'storm':'normal',i=p.climb?Math.min(11,8+Math.floor(p.climb/.48*4)):7;
+      const asset=assets[form]?.['stage23_willow-grab_'+i];
+      if(asset?.grip){const {edge,side,shelf}=p.ledge,sc=.58;
+       c.save();c.translate(edge-side*(asset.grip[0]-asset.px)*asset.scale*sc,shelf.y-(asset.grip[1]-asset.py)*asset.scale*sc);c.scale(sc,sc);
+       renderSprite(c,asset,0,0,side<0);c.restore();
+      }else ledgePose(p);
+    }
     else if(![game.kestrel,...game.pack].some(v=>v?.actor.kestrel&&['latched','release','impact'].includes(v.actor.kestrel.phase))){
       const supine=p.ramDown&&p.ground&&p.ramAge>=3;
       const pose=supine?'ramSupine':p.ramDown?'knockAir':p.hurt?'stagger':p.dodge?'dodge1':p.swing?'combo'+(p.swing>.22?0:p.swing>.13?1:2):
         !p.ground?(p.jumps===2?'spin1':p.vy<0?'jump1':'jump3'):
         Math.abs(p.vx)>5?'run'+Math.floor(game.time*12)%4:'idle';
       const action=game.cast?(game.cast<60?'charge1':'combo'+[1,2,3,1][Math.floor((game.cast-60)/9)]):pose;
-      const sprite=(game.storm&&assets.storm?.[action]||assets.normal[pose])??assets.normal.idle;
+      const form=game.storm?'storm':'normal',modern=cliffReinaAtlasPose(game);
+      const sprite=assets[form]?.[modern]??assets[form]?.stage1_idle_0??(game.storm&&assets.storm?.[action]||assets.normal[pose])??assets.normal.idle;
       c.save();c.translate(p.x,p.y);c.scale(.58,.58);
       renderSprite(c,sprite,0,0,supine?p.ramDir>0:p.face<0,p.ramDown&&!supine?p.ramDir*.38:0);c.restore();
     }
@@ -527,7 +548,7 @@ function startDuskrise(canvas,assets,renderSprite,index=0,{isPaused=()=>false,me
       game.tick(1/60,{
         move:move||(Math.abs(stick)>.27?stick:0),
         jump:pressed.has('Space')||tapped(1), up:keys.has('ArrowUp')||keys.has('KeyW')||down(12),
-        down:keys.has('ArrowDown')||keys.has('KeyS')||down(13), attack:pressed.has('KeyJ')||tapped(2),
+        down:keys.has('ArrowDown')||keys.has('KeyS')||menu.y>0, attack:pressed.has('KeyJ')||tapped(2),
         wind:pressed.has('KeyE')||tapped(7),dodge:pressed.has('KeyX')||tapped(0),guard:keys.has('KeyC')||down(5),restart:pressed.has('KeyR')
       });
       pressed.clear();padButtons=Array.from(pad?.buttons??[],button=>button.pressed);

@@ -9,7 +9,7 @@ const forms = ['normal', 'fire', 'ice', 'storm', 'magnetic', 'earth'];
 
 test('the game loads each approved Reina stage-one manifest and selects atlas frames', () => {
   assert.match(html, /async function loadReinaStage1\(\)/);
-  assert.match(html, /void loadReinaStage1\(\);/);
+  assert.match(html, /await loadReinaStage1\(\);/);
   assert.match(html, /function reinaStage1Frame\(g,form,pose\)/);
   assert.match(html, /stage1_idle_/);
   assert.match(html, /drawLayer\(s\.source\?\?s\.image/);
