@@ -236,9 +236,10 @@ function moonPaintWillowHero(c,g,offset){
  const placement={key,pose:'willow-'+(s?(q.grab?'grab':'swing'):'release'),form,x,y,placedY:y,mirror:q.mirror,tilt};
  c.save();
  // Keep the normal per-form aura throughout, instead of bypassing it on
- // the hanging sprite. Magnetic's floating sword is already in each cel.
+ // the hanging sprite, with the same independent long Magnetic weapon.
  if(form==='earth')paintEarthAura(c,g,placement,false);else if(form!=='normal')formAura(c,g,x,y,form,false,placement);
  sprite(c,key,x,y,q.mirror,tilt);
+ if(form==='magnetic'&&key.magneticHover)paintMagneticFreeBlade(c,g,offset,placement);
  if(form==='earth')paintEarthAura(c,g,placement,true);else if(form!=='normal')formAura(c,g,x,y,form,true,placement);
  c.restore();return true;
 }

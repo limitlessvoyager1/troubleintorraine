@@ -607,25 +607,24 @@
   c.restore();
  }
  function paintMagneticSword(c,state,sword){
-  const {x,y,body,frame,attachment,hand}=state;
-  const {x:sx,y:sy,angle,length}=sword;
-  const scale=body/176,t=frame/60;
-  const anchors=sword.remote&&hand?[hand,hand,hand]:magneticContourAnchors(state.placement,sword)??[
-   attachment(9*scale,-body*.75),attachment(17*scale,-body*.59),hand??attachment(14*scale,-body*.48)];
-  const ux=Math.cos(angle),uy=Math.sin(angle);
-  const distance=Math.hypot(sx-x,sy-y+body*.62);
-  const strength=clamp(1.03-distance*.001,.50,.96);
-  // One beam holds the sword: from her hand (or her middle anchor) to the
-  // blade's balance point, with a pulse travelling along it.
-  c.save();c.lineJoin='round';c.lineCap='round';
-  const from=hand??anchors[1],point=sword.remote?2:length*.41;
-  const to=[sx+ux*point,sy+uy*point];
-  const pts=magneticArc(from,to,t,10.7,6*Math.sin(t*5)*scale,30);
-  const pulse=.79+.21*Math.sin(t*7.1)**2;
-  magneticGlow(c,pts,strength*pulse,1.63);
-  const transit=(t*2.1)%1,idx=Math.floor(transit*30);
-  const streak=pts.slice(Math.max(0,idx-3),Math.min(31,idx+2));
-  if(streak.length>1)magneticGlow(c,streak,.82,1.45);
+  const {x:sx,y:sy,angle,length}=sword,t=state.frame/60;
+  // The field travels with the blade, not with the caster's hand.
+  const power=sword.remote?1:.62,radius=sword.remote?19:10;
+  c.save();c.translate(sx,sy);c.rotate(angle);c.lineCap='round';
+  const glow=c.createLinearGradient(0,-radius*1.8,0,radius*1.8);
+  glow.addColorStop(0,'#9c42fb00');glow.addColorStop(.5,sword.remote?'#bc76ffb8':'#b479ff55');glow.addColorStop(1,'#9c42fb00');
+  c.fillStyle=glow;c.fillRect(-12,-radius*1.8,length+22,radius*3.6);
+  for(let i=0;i<3;i++){
+   const pts=Array.from({length:28},(_,j)=>{
+    const u=j/27;
+    return [-8+(length+14)*u,Math.sin(u*13.5+t*8+i*2.094)*radius*(.55+.45*Math.sin(u*Math.PI))];
+   });
+   magneticGlow(c,pts,power*(.75+.12*Math.sin(t*5+i)),sword.remote?1.55:.85);
+  }
+  for(let i=0;i<(sword.remote?13:6);i++){
+   const u=positive(t*1.7+i*.177),a=t*6+i*2.399;
+   spark(c,-8+u*(length+18),Math.sin(a)*radius,-2-power*3,Math.cos(a)*2,'#e5b7ff',(1-u)*power);
+  }
   c.restore();
  }
  function earth(c,s){

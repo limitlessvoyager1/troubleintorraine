@@ -5,13 +5,13 @@ const dist=path.resolve(__dirname,'../dist'),html=fs.readFileSync(path.join(dist
 const code=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>fs.readFileSync(path.join(dist,m[1]),'utf8')).join('\n')+'\n'+html.split('<script>')[1].split('</script>')[0];
 const context={Math:Object.create(Math)};
 const fallbackCode=code.slice(code.indexOf('const REINA_TRANSFORM_FALLBACK='),code.indexOf('function reinaStage1FallbackManifest'));
-vm.runInNewContext(code.split('const $=q=>')[0]+'\n'+fallbackCode+'\nthis.api={Glade,art,heroPlacement,reinaTransformKey,reinaTransformGlow,REINA_TRANSFORM,REINA_TRANSFORM_FALLBACK,magneticSwordEmbedded,GEM,HZ,FLOOR,W};',context);
-const {Glade,art,heroPlacement,reinaTransformKey,reinaTransformGlow,REINA_TRANSFORM,REINA_TRANSFORM_FALLBACK,magneticSwordEmbedded,GEM,HZ,FLOOR,W}=context.api;
+vm.runInNewContext(code.split('const $=q=>')[0]+'\n'+fallbackCode+'\nthis.api={Glade,art,heroPlacement,reinaTransformKey,reinaTransformGlow,REINA_TRANSFORM,REINA_TRANSFORM_FALLBACK,MAGNETIC_HOVER_CUTS,magneticSwordEmbedded,GEM,HZ,FLOOR,W};',context);
+const {Glade,art,heroPlacement,reinaTransformKey,reinaTransformGlow,REINA_TRANSFORM,REINA_TRANSFORM_FALLBACK,MAGNETIC_HOVER_CUTS,magneticSwordEmbedded,GEM,HZ,FLOOR,W}=context.api;
 const assets=path.join(dist,'assets/reina/magnetic'),manifest=JSON.parse(fs.readFileSync(path.join(assets,'manifest.json')));
 const base={image:{width:350,height:390},px:manifest.centerX-48,py:manifest.baseline-54,scale:166/manifest.idleHeight,exact:true,wristLauncher:true};
 base.support=[[base.px,base.py]];
 art.normal={idle:base};art.fire={idle:base};art.magnetic={idle:base,stage23Moves:manifest.moves};
-for(const kind of ['activate','revert'])for(let i=0;i<manifest.moves[kind].frames;i++)art.magnetic[kind+i]={...base,embeddedSword:true};
+for(const kind of ['activate','revert'])for(let i=0;i<manifest.moves[kind].frames;i++)art.magnetic[kind+i]={...base,embeddedSword:!MAGNETIC_HOVER_CUTS[kind][i],magneticHover:Boolean(MAGNETIC_HOVER_CUTS[kind][i])};
 function make(face=1){
  const g=new Glade({start:'arena',gem:'normal',gemTime:'standard',ai:'idle'});
  Object.assign(g.p,{x:W+500,y:0,floorY:0,face,vy:0,recoil:0});
@@ -76,12 +76,13 @@ test('Switching between active elements stays instant; the manual return to Norm
  sequence(g,'revert','normal');
 });
 
-test('Every Magnetic transformation cel owns a single embedded sword and disables the separate runtime weapon even with stale flight flags',()=>{
+test('Magnetic transformations preserve gripped blades and render the shared long weapon for hovering cels',()=>{
  const g=make();g.activate('magnetic');
  for(const kind of ['activate','revert'])for(let i=0;i<manifest.moves[kind].frames;i++){
-  const placement={key:art.magnetic[kind+i],pose:kind+i};assert.equal(placement.key.embeddedSword,true);
-  assert.equal(magneticSwordEmbedded(g,placement,{}),true);
-  assert.equal(magneticSwordEmbedded({...g,kusabi:{},kugutsu:{}},placement,{hiki:true,denji:true,outbound:true}),true);
+  const placement={key:art.magnetic[kind+i],pose:kind+i};const gripped=!MAGNETIC_HOVER_CUTS[kind][i];
+  assert.equal(placement.key.embeddedSword,gripped);
+  assert.equal(magneticSwordEmbedded(g,placement,{}),gripped);
+  assert.equal(magneticSwordEmbedded({...g,kusabi:{},kugutsu:{}},placement,{hiki:true,denji:true,outbound:true}),gripped);
  }
  assert.equal(magneticSwordEmbedded(g,{key:{embeddedSword:true},pose:'stage1_idle_0'},{}),true);
  assert.equal(magneticSwordEmbedded(g,{key:{embeddedSword:true},pose:'stage1_idle_0'},{outbound:true}),false);

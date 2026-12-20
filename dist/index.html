@@ -804,25 +804,24 @@ summary{cursor:pointer;color:var(--light)}
   c.restore();
  }
  function paintMagneticSword(c,state,sword){
-  const {x,y,body,frame,attachment,hand}=state;
-  const {x:sx,y:sy,angle,length}=sword;
-  const scale=body/176,t=frame/60;
-  const anchors=sword.remote&&hand?[hand,hand,hand]:magneticContourAnchors(state.placement,sword)??[
-   attachment(9*scale,-body*.75),attachment(17*scale,-body*.59),hand??attachment(14*scale,-body*.48)];
-  const ux=Math.cos(angle),uy=Math.sin(angle);
-  const distance=Math.hypot(sx-x,sy-y+body*.62);
-  const strength=clamp(1.03-distance*.001,.50,.96);
-  // One beam holds the sword: from her hand (or her middle anchor) to the
-  // blade's balance point, with a pulse travelling along it.
-  c.save();c.lineJoin='round';c.lineCap='round';
-  const from=hand??anchors[1],point=sword.remote?2:length*.41;
-  const to=[sx+ux*point,sy+uy*point];
-  const pts=magneticArc(from,to,t,10.7,6*Math.sin(t*5)*scale,30);
-  const pulse=.79+.21*Math.sin(t*7.1)**2;
-  magneticGlow(c,pts,strength*pulse,1.63);
-  const transit=(t*2.1)%1,idx=Math.floor(transit*30);
-  const streak=pts.slice(Math.max(0,idx-3),Math.min(31,idx+2));
-  if(streak.length>1)magneticGlow(c,streak,.82,1.45);
+  const {x:sx,y:sy,angle,length}=sword,t=state.frame/60;
+  // The field travels with the blade, not with the caster's hand.
+  const power=sword.remote?1:.62,radius=sword.remote?19:10;
+  c.save();c.translate(sx,sy);c.rotate(angle);c.lineCap='round';
+  const glow=c.createLinearGradient(0,-radius*1.8,0,radius*1.8);
+  glow.addColorStop(0,'#9c42fb00');glow.addColorStop(.5,sword.remote?'#bc76ffb8':'#b479ff55');glow.addColorStop(1,'#9c42fb00');
+  c.fillStyle=glow;c.fillRect(-12,-radius*1.8,length+22,radius*3.6);
+  for(let i=0;i<3;i++){
+   const pts=Array.from({length:28},(_,j)=>{
+    const u=j/27;
+    return [-8+(length+14)*u,Math.sin(u*13.5+t*8+i*2.094)*radius*(.55+.45*Math.sin(u*Math.PI))];
+   });
+   magneticGlow(c,pts,power*(.75+.12*Math.sin(t*5+i)),sword.remote?1.55:.85);
+  }
+  for(let i=0;i<(sword.remote?13:6);i++){
+   const u=positive(t*1.7+i*.177),a=t*6+i*2.399;
+   spark(c,-8+u*(length+18),Math.sin(a)*radius,-2-power*3,Math.cos(a)*2,'#e5b7ff',(1-u)*power);
+  }
   c.restore();
  }
  function earth(c,s){
@@ -11101,6 +11100,42 @@ const REINA_ATLAS_ARC={
 };
 function reinaStage23Frame(g,form,pose){
  const p=g.p,m=p.move;
+ // Ice's hold/confirm state machines must not return legacy pose names.
+ if(form==='ice'&&art.ice?.stage23Moves?.charge){
+  const gesture=g.chargeGesture,held=Math.max(0,(g.visualFrame??g.frame)-(gesture?.start??g.frame));
+  if(gesture?.form==='ice'&&(!m||m.id==='combo'&&held>=20)&&onFloor(p)){
+   if(['attack','charge'].includes(gesture.kind))return 'stage23_charge_'+Math.min(4,Math.floor(held/4));
+   if(!m&&['arrowTrigger','power'].includes(gesture.kind))return 'stage23_power_'+(held<6?Math.floor(held/2):3+Math.floor((held-6)/5)%3);
+  }
+  if(m?.form==='ice'&&m.id==='flying'){
+   const age=g.frame-m.start;
+   if(m.kickedAt!==undefined){
+    const k=g.frame-m.kickedAt;
+    return k<4?'stage23_dodge_9':k<8?'stage23_dodge_10':k<12?'stage23_dragon_8':k<16?'stage23_dragon_10':'stage23_dragon_11';
+   }
+   if(m.touchAt!==undefined){
+    const t=g.frame-m.touchAt;
+    return 'stage23_dragon_'+(m.target?(t<3?4:t<6?5:6):t<4?4:10);
+   }
+   return age<4?'stage1_run_1':age<8?'stage1_run_5':age<12?'stage23_dragon_4':age<21?'stage23_dragon_9':'stage23_dragon_11';
+  }
+  if(m?.id==='shieldBash'&&m.form==='ice'){
+   const age=g.frame-m.start,w=m.def.windows?.[0],first=w?.first??6,last=w?.last??10;
+   return 'stage23_dragon_'+(age<first?Math.min(3,Math.floor(age/Math.max(1,first)*4)):age<=last+3?5:10);
+  }
+  if(!m&&p.shield&&!gesture&&/^hyoheki/.test(pose)){
+   const sh=p.shield;
+   if(g.frame<sh.flashUntil)return 'stage23_dragon_6';
+   if(sh.held)return 'stage23_dragon_5';
+   if(g.frame<sh.lowerUntil)return 'stage23_dragon_10';
+   if(!onFloor(p))return 'stage23_jump_6';
+   if(Math.abs(p.speed)>20)return 'stage1_walk_'+Math.floor((p.distance??0)/18)%12;
+   return 'stage23_dragon_5';
+  }
+  if(!m&&g.ruins&&(g.ruins.hail||g.ruins.cast?.form==='ice'||g.ruins.frost&&g.ruins.cast)){
+   return 'stage23_dragon_'+(/^(hyoka10|shot0)$/.test(pose)?2:5);
+  }
+ }
  if(m){
   if(m.form===form&&(form!=='normal'||m.id==='combo')){
    let moveName=m.id,age=Math.max(0,g.frame-m.start);
@@ -11331,7 +11366,10 @@ function heroPlacement(g,offset){
  const borrowed=Boolean(lender&&!art[form]?.[pose]&&BORROWED_REACTION_POSES.has(pose)&&art[lender]?.[pose]);
  const native=borrowed||Boolean(art[form]?.[pose]);
  const fallback=pose==='knockAir'||pose==='knockGround'?'down':pose==='recover'?'dodge3':pose;
- const asset=pose==='unarmedKick'?spriteAt('normal','drop2'):borrowed?spriteAt(lender,pose):spriteAt(form,native?pose:fallback);
+ let asset=pose==='unarmedKick'?spriteAt('normal','drop2'):borrowed?spriteAt(lender,pose):spriteAt(form,native?pose:fallback);
+ // The Ice palm/kick and shield state reuse modern body art, never another move's effect sheet.
+ if(form==='ice'&&(/^stage23_(dragon|dodge)_/.test(pose))&&(p.move?.id==='flying'||p.move?.id==='shieldBash'||!p.move))
+  asset={...asset,effectSource:null};
  const key=pose.startsWith('earth')?{...asset,scale:asset.renderHeight?asset.renderHeight/asset.image.height:asset.scale}:
   reinaSprite(borrowed?lender:form,native||pose==='unarmedKick'?pose:fallback,asset);
  if(!reaction&&!sneeze&&!clutch&&!consume&&doubleJumpTuck(g)){
@@ -11837,7 +11875,9 @@ function paintReinaBody(c,g,offset){
    c.beginPath();c.ellipse(0,0,radius+i*8,radius*.75+i*6,0,g.visualFrame*.22+i*1.85,g.visualFrame*.22+i*1.85+1.82);
    c.strokeStyle=i?'#cedec486':'#eff4cfda';c.lineWidth=(i?1.3:2.6)*Math.max(.4,u);c.stroke();
   }
-  c.restore();sprite(c,key,x,cy,mirror,tilt);return;
+  c.restore();sprite(c,key,x,cy,mirror,tilt);
+  if(form==='magnetic')paintMagneticFreeBlade(c,g,offset,placement);
+  return;
  }
  const repelling=g.ruins?.possession?.rejected||g.ruins&&g.effects.some(e=>e.kind==='spirit-repel'&&g.frame-e.start<e.life);
  ellipse(c,x,FLOOR-(p.floorY??0)+2,Math.max(18,30-heightAboveFloor(p)*.08),4,'#29352764');
@@ -11915,15 +11955,15 @@ function paintReinaBody(c,g,offset){
  if(p.shield||isHyoheki(p.move))paintHyoheki(c,g,placement);
  if(form==='ice'&&!/^(hyoka|hyochu|shimo|nadare|ryu|fubuki)/.test(pose)||form==='fire'&&(!isSoen(p.move)||g.frame-p.move.start<5||g.frame-p.move.start>=SOEN.burst))paintSpriteFinish(c,placement,g);
  if(form==='magnetic'){
-  const sword=magneticWeapon(),flight=magneticSword(g);
+  const sword=magneticWeapon(),flight=magneticDisplayFlight(g,placement);
   const sx=flight.x-offset,sy=FLOOR-flight.y,angle=flight.angle;
   const length=(sword.image.width-sword.px)*sword.scale;
   paintHikiyoseMotion(c,g,offset,placement);
   const swordInHand=(pose.startsWith('hurt')||placement.borrowedReaction)&&!flight.hiki&&!flight.denji&&!flight.outbound&&!g.kusabi&&!g.kugutsu;
-  // Locomotion and transformation art already contains the sword.
+  // Only deliberately gripped cels may embed a sword; hovering and combat use the same weapon.
   const embeddedSword=magneticSwordEmbedded(g,placement,flight);
-  if(flight.linked!==false&&!swordInHand&&!embeddedSword)TorraineElementalEffects.paintMagneticSword(c,
-   auraState(g,x,y,form,true,placement),{x:sx,y:sy,angle,length,remote:Boolean(flight.hiki||flight.denji||g.kugutsu||g.kusabi&&flight.outbound||boomerangRipping(p.move,g.frame))});
+  if(!swordInHand&&!embeddedSword)TorraineElementalEffects.paintMagneticSword(c,
+   auraState(g,x,y,form,true,placement),{x:sx,y:sy,angle,length,remote:Boolean(flight.hiki||flight.denji||flight.outbound||g.kugutsu||boomerangRipping(p.move,g.frame))});
   if(!flight.comboBlade&&!(g.kusabi&&flight.outbound)&&!swordInHand&&!embeddedSword)sprite(c,sword,sx,sy,false,angle);
   paintMagJumpFist(c,g,placement);
   paintHanpatsuShield(c,g,placement);
@@ -11943,7 +11983,7 @@ function paintReinaBody(c,g,offset){
  if(form==='magnetic')paintMichiGuidance(c,g,offset,placement);
  if(form==='storm'&&(isStormArrow(p.move)||isStormArrowCharge(g.chargeGesture)))
   paintStormLauncher(c,g,offset,placement);
- if(pose==='power0'&&isIceArrowCharge(g.chargeGesture))paintIceArrowCharge(c,g,offset);
+ if((pose==='power0'||/^stage23_power_[0-5]$/.test(pose))&&isIceArrowCharge(g.chargeGesture))paintIceArrowCharge(c,g,offset);
  if(g.input.guard&&p.hp>0&&!inBolt&&!sneeze){
   c.beginPath();c.ellipse(x+p.face*26,y-57,31,49,0,-1.45,1.45);c.strokeStyle='#e2f2c4ba';c.lineWidth=2;c.stroke();
  }
@@ -12355,6 +12395,36 @@ function magneticSword(g){
    angle:rest.angle+(-.46*p.face-rest.angle)*history};
  }
  return rest;
+}
+function magneticDisplayFlight(g,placement){
+ const flight=magneticSword(g);
+ if(placement.key.magneticRear&&!g.p.move&&!flight.outbound&&!g.kugutsu&&!g.kusabi){
+  const [x,y]=effectPoint(placement,...placement.key.magneticRear),sword=magneticWeapon();
+  const angle=Math.PI/2+(placement.mirror?.15:-.15)+(placement.tilt??0);
+  const half=(sword.image.width-sword.px)*sword.scale/2;
+  return {...flight,x:g.p.x+x-placement.x-Math.cos(angle)*half,
+   y:FLOOR-y+Math.sin(angle)*half,angle};
+ }
+ if(!g.p.move&&!flight.outbound&&!g.kugutsu&&!g.kusabi&&placement.key.magneticHover){
+  const rest=/^(?:stage1_)?rest_?(\d+)$/.exec(placement.pose);
+  if(rest){
+   const angles={8:1.95,9:2.33,10:2.9,11:Math.PI,12:0,13:.4,19:1.82};
+   const angle=angles[Number(rest[1])];
+   if(angle!==undefined){
+    const heading=g.p.face>0?angle:Math.PI-angle,blade=magneticWeapon();
+    const half=(blade.image.width-blade.px)*blade.scale/2;
+    return {...flight,x:g.p.x+g.p.face*66-Math.cos(heading)*half,y:g.p.y+155+Math.sin(heading)*half,angle:heading};
+   }
+  }
+ }
+ return flight;
+}
+function paintMagneticFreeBlade(c,g,offset,placement){
+ const sword=magneticWeapon(),flight=magneticDisplayFlight(g,placement);
+ const x=flight.x-offset,y=FLOOR-flight.y,angle=flight.angle,length=(sword.image.width-sword.px)*sword.scale;
+ TorraineElementalEffects.paintMagneticSword(c,auraState(g,placement.x,placement.y,'magnetic',true,placement),
+  {x,y,angle,length,remote:Boolean(flight.outbound||flight.hiki||flight.denji||g.kugutsu)});
+ sprite(c,sword,x,y,false,angle);
 }
 function paintMagneticComboBlade(c,offset,flight){
  const sword=magneticWeapon(),{x,y,angle}=flight;
@@ -14921,10 +14991,7 @@ function paintKugutsu(c,g,offset){
   if(f.kind==='kugutsuWeak'){
    text(c,'WEAK',x,y-u*20,17,rgb('245,173,255',a),'center',true);continue;
   }
-  if(f.kind==='kugutsuSnap'){
-   const dx=(f.to-offset-x)*.35,dy=(FLOOR-f.toY-y)*.35;
-   magneticRay(c,x,y,x+dx*a,y+dy*a,t*.4,a*.59);
-  }
+  if(f.kind==='kugutsuSnap')denjiGlow(c,x,y,12,'201,122,255',a*.6);
   if(f.kind==='kugutsuGround'){
    paintHyochuMist(c,x,y-3,35+65*u,8+u*4,u,a*.8,'152,120,165');
    c.save();c.beginPath();c.ellipse(x,y-2,15+97*u,5+9*u,0,0,Math.PI*2);
@@ -15522,13 +15589,7 @@ function paintHikiyoseMotion(c,g,offset,placement){
    const v=fireRandom(i*19+Math.floor(t/2)),far=x-dir*(20+v*reach),py=y-40-i*4.25+(v-.5)*16;
    stroke(c,far,py,far-dir*(9+v*44),py-4,rgb(i%3?'213,155,255':'250,218,255',motion*(.42+.37*v)),1.1+v*1.5);
   }
-  if(blade){
-   const state=auraState(g,x,y,'magnetic',true,placement);
-   const hand=state.hand??[x+dir*34,y-79],sx=blade.x-offset,sy=FLOOR-blade.y;
-   magneticRay(c,...hand,sx,sy,t*.58,.73);
-   const near=((t*.19)%1);
-   denjiGlow(c,blendNumber(sx,hand[0],near),blendNumber(sy,hand[1],near),16,'201,122,255',.83);
-  }
+
  }
 }
 function paintHikiyoseEffects(c,g,offset){
@@ -19700,6 +19761,42 @@ const REINA_WILLOW_FALLBACK={"normal":{"willow-grab":{"grip":[[227,226],[223,222
 const REINA_EARTH_FALLBACK={"charge":{"file":"charge.png","frames":12,"cols":6,"tell":[0,2],"active":[3,11],"hit":[4,6,9,11],"motionCheck":true},"dragon":{"file":"dragon.png","frames":12,"cols":6,"tell":[0,4],"active":[5,9],"recover":[10,11],"hit":[6,9],"motionCheck":true,"worldFx":{"file":"dragon-fx.png","frames":12,"cols":6,"role":"world-pillar"}},"drop":{"file":"drop.png","frames":12,"cols":6,"tell":[0,2],"active":[3,9],"recover":[10,11],"hit":6,"motionCheck":true,"airborne":[1,2,3,4,5,6,7],"arc":[0,20,55,85,95,80,55,30,0,0,0,0]},"slash":{"file":"slash.png","frames":12,"cols":6,"tell":[0,3],"active":[4,9],"recover":[10,11],"hit":7,"motionCheck":true,"airborne":[1,2,3,4,5],"arc":[0,20,55,85,95,85,0,0,0,0,0,0]},"flying":{"file":"flying.png","frames":12,"cols":6,"tell":[0,5],"active":[6,8],"recover":[9,11],"hit":7,"motionCheck":true,"shifts":true},"hyper":{"file":"hyper.png","frames":12,"cols":6,"tell":[0,2],"active":[3,8],"recover":[9,11],"hit":5,"motionCheck":true,"shifts":true,"loop":[3,8]},"power":{"file":"power.png","frames":12,"cols":6,"tell":[0,5],"active":[6,7],"recover":[8,11],"hit":6,"motionCheck":true,"loop":[3,5],"muzzleReview":[[260,322],[274,281],[285,269],[286,275],[297,266],[288,289],[313,287],[263,271],[278,273],[280,308],[265,319],[263,322]]},"spin":{"file":"spin.png","frames":12,"cols":6,"tell":[0,2],"active":[3,9],"recover":[10,11],"hit":8,"motionCheck":true,"airborne":[1,2,3,4,5,6,7],"arc":[0,20,55,85,95,80,55,30,0,0,0,0]},"shot":{"file":"shot.png","frames":12,"cols":6,"tell":[0,5],"active":[6,7],"recover":[8,11],"hit":6,"motionCheck":true,"muzzleReview":[[259,310],[271,290],[264,270],[285,264],[294,263],[288,263],[283,267],[264,276],[275,298],[259,311],[254,320],[250,318]]},"dodge":{"file":"dodge.png","frames":12,"cols":6,"tell":[0,2],"active":[3,8],"recover":[9,11],"motionCheck":true,"worldFx":{"file":"dodge-fx.png","frames":12,"cols":6,"role":"world-wall"}}};
 const REINA_SNEEZE_FALLBACK={"normal":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[271,290],[273,288],null,null,null]},"fire":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[281,280],[277,271],null,null,null]},"ice":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[276,276],[279,285],null,null,null]},"storm":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[296,281],[293,260],null,null,null]},"magnetic":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[270,265],[271,256],null,null,null]},"earth":{"file":"sneeze.png","frames":12,"cols":6,"tell":[0,6],"active":[7,8],"recover":[9,11],"hit":7,"motionCheck":true,"mouthReview":[null,null,null,null,null,null,null,[258,282],[259,269],null,null,null]}};
 const REINA_TRANSFORM_FALLBACK={fire:{"activate":{"file":"activate.png","frames":24,"cols":6,"tell":[0,11],"active":[12,17],"recover":[18,23],"airborne":[],"motionCheck":true},"revert":{"file":"revert.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"airborne":[],"motionCheck":true}},ice:{"activate":{"file":"activate.png","frames":24,"cols":6,"tell":[0,11],"active":[12,17],"recover":[18,23],"airborne":[],"motionCheck":true},"revert":{"file":"revert.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"airborne":[],"motionCheck":true}},storm:{"activate":{"file":"activate.png","frames":24,"cols":6,"tell":[0,11],"active":[12,17],"recover":[18,23],"airborne":[],"motionCheck":true},"revert":{"file":"revert.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"airborne":[],"motionCheck":true}},magnetic:{"activate":{"file":"activate.png","frames":24,"cols":6,"tell":[0,11],"active":[12,17],"recover":[18,23],"airborne":[],"motionCheck":true},"revert":{"file":"revert.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"airborne":[],"motionCheck":true}},earth:{"activate":{"file":"activate.png","frames":24,"cols":6,"tell":[0,11],"active":[12,17],"recover":[18,23],"airborne":[],"motionCheck":true},"revert":{"file":"revert.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"airborne":[],"motionCheck":true}}};
+// Cell-local cuts remove only the short levitating blade baked into the updated drawings.
+// Gripped draw/catch/revert poses remain intact. The shared legacy long weapon is rendered separately.
+const MAGNETIC_HOVER_CUTS={"idle":[[262,215,301,286],[261,214,300,284],[263,214,301,282],[262,214,301,282],[260,214,299,280],[260,214,299,280],[260,214,299,281],[261,214,299,283],[262,215,301,285],[263,215,302,286],[263,216,302,286],[263,217,302,288]],"walk":[[245,217,280,288],[245,220,280,290],[245,220,281,291],[246,220,281,290],[246,219,282,290],[246,220,283,290],[246,222,283,293],[246,224,283,294],[246,223,282,294],[246,220,281,290],[245,216,281,287],[245,216,280,286]],"run":[[256,229,291,300],[256,231,291,302],[256,232,292,303],[257,231,293,302],[257,231,293,301],[257,232,295,302],[257,234,294,305],[257,236,295,306],[257,235,293,305],[257,231,293,302],[256,228,292,299],[256,227,291,298]],"idle-up":[[267,183,306,254],[266,182,305,252],[268,182,306,250],[267,182,306,250],[265,182,304,248],[265,182,304,248],[265,182,304,249],[266,182,304,251],[267,183,306,253],[268,183,307,254],[268,184,307,254],[268,185,307,256]],"idle-down":[[257,183,296,254],[256,182,295,252],[258,182,296,250],[257,182,296,250],[255,182,294,248],[255,182,294,248],[255,182,294,249],[256,182,294,251],[257,183,296,253],[258,183,297,254],[258,184,297,254],[258,185,297,256]],"walk-up":[[258,188,295,258],[258,188,295,258],[258,188,295,258],[258,188,294,258],[258,188,295,258],[259,188,296,258],[258,190,295,260],[258,192,295,262],[258,190,295,260],[258,188,294,258],[258,189,295,259],[258,188,295,258]],"walk-down":[[237,194,273,264],[237,194,272,264],[237,194,273,265],[238,194,273,264],[238,194,274,264],[237,194,275,264],[238,196,275,267],[238,198,275,268],[238,197,276,268],[238,194,273,264],[237,192,273,262],[236,190,272,260]],"run-up":[[271,200,307,270],[271,199,306,270],[271,200,307,271],[272,199,308,270],[273,199,309,269],[273,200,311,270],[272,202,309,273],[272,204,310,274],[272,203,310,273],[272,199,308,270],[272,196,308,267],[272,198,308,268]],"run-down":[[248,205,285,276],[248,205,285,276],[248,205,285,276],[248,205,285,276],[247,205,285,275],[248,209,286,279],[248,212,287,282],[249,214,287,284],[248,212,286,282],[248,205,285,276],[248,208,285,279],[248,206,285,278]],"jump":[[258,215,300,287],[276,238,322,304],[283,256,329,326],[275,231,321,301],[267,201,310,282],[261,188,304,261],[269,181,312,248],[275,158,317,231],[276,163,317,236],[266,188,308,261],[270,240,312,315],[267,217,310,295]],"rest":[[262,215,301,286],[263,211,306,290],[267,212,307,289],[265,210,308,290],[266,210,305,288],[265,210,304,288],[265,210,305,288],[265,205,307,285],[268,213,310,275],[262,213,315,270],[251,224,331,267],[251,232,343,281],[253,237,342,282],[258,236,341,288],[264,207,307,279],[265,208,307,287],null,null,null,[268,207,308,283],[265,206,306,285],[264,206,305,284],[265,206,306,285],[263,217,301,288]],"activate":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,[280,229,319,305],[270,214,313,287],[269,213,310,288],[269,213,309,288],[268,212,307,288],[269,211,308,288],[269,212,309,289],[269,212,309,289],[262,215,301,286]],"revert":[[262,215,301,286],[260,228,300,298],[260,236,298,309],null,null,null,null,null,null,null,null,null],"hurt-torso":[[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448]],"hurt-leg":[[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448]],"stagger":[[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448]],"knockdown":[[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448]],"getup":[[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448]],"pinned":[[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448]],"raft":[[151,293,188,374],[151,293,188,374],[152,292,188,373],[152,292,189,373],[152,292,189,373],[152,291,190,372],[153,291,190,372],[153,291,190,372],[153,291,191,372],[154,290,191,372],[154,290,191,372],[154,290,192,372]],"willow-grab":[[157,286,194,370],[154,286,190,370],[150,286,187,370],[153,275,189,359],[160,286,190,371],[162,299,198,383],[162,310,199,394],[164,319,198,403],[166,322,199,407],[161,324,198,408],[170,309,201,394],[167,291,204,375]],"willow-swing":[[168,286,206,369],[166,305,205,388],[169,313,199,396],[166,326,199,409],[166,314,200,398],[167,287,198,370],[164,279,202,364],[168,279,202,363],[168,291,198,376],[163,300,201,385],[163,292,201,377],[166,284,203,370]]};
+function magneticAtlasBody(asset,box,move,i){
+ const cut=MAGNETIC_HOVER_CUTS[move]?.[i];
+ if(!cut){
+  if(move==='activate'||move==='revert'||move==='rest'&&i>=16&&i<=18)asset.embeddedSword=true;
+  return;
+ }
+ const [x,y,X,Y]=cut;
+ const ctx=asset.image.getContext('2d'),left=Math.max(0,x-box.x),top=Math.max(0,y-box.y);
+ const w=Math.max(0,Math.min(asset.image.width,X-box.x)-left),h=Math.max(0,Math.min(asset.image.height,Y-box.y)-top);
+ if(w&&h){
+  // Where the sword tip overlapped an open palm in the original drawing,
+  // keep the warm skin and its immediate outline in the final few rows.
+  if(['jump','rest','activate','revert'].includes(move)){
+   const pixels=ctx.getImageData(left,top,w,h),data=pixels.data,skin=new Uint8Array(w*h);
+   for(let yy=Math.max(0,h-15);yy<h;yy++)for(let xx=0;xx<w;xx++){
+    const j=(yy*w+xx)*4,r=data[j],g=data[j+1],b=data[j+2];
+    if(data[j+3]>30&&r>g*1.08&&r>b*1.16&&g>b*1.06)skin[yy*w+xx]=1;
+   }
+   for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){
+    let keep=false;
+    for(let dy=-1;dy<=1&&!keep;dy++)for(let dx=-1;dx<=1;dx++){
+     const X=xx+dx,Y=yy+dy;
+     if(X>=0&&X<w&&Y>=0&&Y<h&&skin[Y*w+X]){keep=true;break;}
+    }
+    if(!keep)data[(yy*w+xx)*4+3]=0;
+   }
+   ctx.putImageData(pixels,left,top);
+  }else ctx.clearRect(left,top,w,h);
+ }
+ asset.magneticHover=true;
+ if(['raft','willow-grab','willow-swing'].includes(move))asset.magneticRear=[(x+X)/2-box.x,(y+Y)/2-box.y];
+}
+const REINA_ICE_MAGNETIC_FALLBACK={"ice":{"charge":{"file":"charge.png","frames":12,"cols":6,"tell":[0,4],"active":[5,7],"recover":[8,11],"hit":6,"fx":"charge-fx.png"},"slash":{"file":"slash.png","frames":12,"cols":6,"tell":[0,3],"active":[4,9],"recover":[10,11],"hit":7,"airborne":[0,1,2,3,4,5],"fx":"slash-fx.png"},"drop":{"file":"drop.png","frames":12,"cols":6,"tell":[0,3],"active":[4,7],"recover":[8,11],"hit":5,"airborne":[0,1,2,3]},"drop-kip":{"file":"drop-kip.png","frames":6,"cols":6,"short":true,"airborne":[3]},"dodge":{"file":"dodge.png","frames":12,"cols":6,"tell":[0,2],"active":[3,8],"recover":[9,11],"loop":[3,8],"fx":"dodge-fx.png"},"dragon":{"file":"dragon.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"fx":"dragon-fx.png"},"hyper":{"file":"hyper.png","frames":12,"cols":6,"tell":[0,2],"active":[3,9],"recover":[10,11],"hit":4,"loop":[3,9],"fx":"hyper-fx.png"},"spin":{"file":"spin.png","frames":12,"cols":6,"tell":[0,3],"active":[4,7],"recover":[8,11],"hit":5,"airborne":[0,1,2,3,4,5,6,7],"fx":"spin-fx.png"},"shot":{"file":"shot.png","frames":12,"cols":6,"tell":[0,5],"active":[6,7],"recover":[8,11],"hit":6},"power":{"file":"power.png","frames":12,"cols":6,"tell":[0,5],"active":[6,7],"recover":[8,11],"hit":6,"loop":[3,5]},"combo":{"file":"combo.png","frames":24,"cols":6}},"magnetic":{"combo":{"file":"combo.png","fx":"combo-fx.png","frames":18,"cols":6,"hits":[[0,5],[6,11],[12,17]],"hit":[2,8,14],"hitPhases":[{"tell":[0,1],"active":[2,3],"recover":[4,5],"hit":2},{"tell":[6,7],"active":[8,9],"recover":[10,11],"hit":8},{"tell":[12,13],"active":[14,15],"recover":[16,17],"hit":14}]},"charge":{"file":"charge.png","fx":"charge-fx.png","frames":12,"cols":6,"tell":[0,3],"active":[4,9],"recover":[10,11],"hit":9,"loop":[4,8]},"flying":{"file":"flying.png","fx":"flying-fx.png","frames":12,"cols":6,"tell":[0,3],"active":[4,9],"recover":[10,11],"hit":8,"airborne":[5,6,7,8,9]},"slash":{"file":"slash.png","fx":"slash-fx.png","frames":12,"cols":6,"tell":[0,3],"active":[4,9],"recover":[10,11],"hit":[5,8],"hits":[[4,6],[7,9]],"airborne":[0,1,2,3,4,5]},"drop":{"file":"drop.png","fx":"drop-fx.png","frames":12,"cols":6,"tell":[0,3],"active":[4,9],"recover":[10,11],"hit":8,"airborne":[0,1,2,3,4,5,6,7]},"dodge":{"file":"dodge.png","fx":"dodge-fx.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"hit":7,"loop":[2,3]},"dragon":{"file":"dragon.png","fx":"dragon-fx.png","frames":12,"cols":6,"tell":[0,8],"active":[9,10],"recover":[11,11]},"hyper":{"file":"hyper.png","fx":"hyper-fx.png","frames":12,"cols":6,"tell":[0,3],"active":[4,9],"recover":[10,11]},"spin":{"file":"spin.png","fx":"spin-fx.png","frames":12,"cols":6,"tell":[0,3],"active":[4,8],"recover":[9,11],"hit":[4,6,8],"hits":[[4,4],[6,6],[8,8]],"loop":[4,8],"airborne":[0,1,2,3,4,5,6,7,8]},"shot":{"file":"shot.png","fx":"shot-fx.png","frames":12,"cols":6,"tell":[0,5],"active":[6,7],"recover":[8,11],"hit":6},"power":{"file":"power.png","fx":"power-fx.png","frames":12,"cols":6,"tell":[0,5],"active":[6,9],"recover":[10,11],"hit":6,"loop":[3,5]}}};
 function reinaStage1FallbackManifest(form){
  const move=(name,frames,fx)=>({file:name+'.png',frames,cols:6,loop:frames===12,fx:fx?name+'-fx.png':undefined});
  return {cell:[448,448],baseline:432,centerX:224,idleHeight:216,wristLauncher:true,moves:{
@@ -19715,6 +19812,7 @@ function reinaStage1FallbackManifest(form){
   ...Object.fromEntries((form==='normal'?['slash','drop','dodge','shot','power']:['jump']).map(name=>[name,move(name,12,false)])),
   ...(REINA_SNEEZE_FALLBACK[form]?{sneeze:REINA_SNEEZE_FALLBACK[form]}:{}),
   ...(REINA_TRANSFORM_FALLBACK[form]??{}),
+  ...(REINA_ICE_MAGNETIC_FALLBACK[form]??{}),
   ...(form==='earth'?REINA_EARTH_FALLBACK:{})
  }};
 }
@@ -19771,8 +19869,9 @@ async function loadReinaStage1(){
      const drawScale=form==='normal'&&move==='jump'?scale*217/235:scale;
      const asset={image:cut(sheet,x,y),px,py,scale:drawScale,exact:true,wristLauncher:Boolean(manifest.wristLauncher),renderHeight:manifest.idleHeight,support:[[px,py]]};
      if(reinaSlopeMove(move))asset.slope=def.slope;
-     if(form==='magnetic'&&(/^(idle|walk|run|activate|revert)$/.test(move)||reinaSlopeMove(move)))asset.embeddedSword=true;
-     if(fx)asset.effectSource=cut(fx,x,y);
+     if(form==='magnetic')magneticAtlasBody(asset,box,move,i);
+     // Remote sword effects must follow the weapon, never the old body-anchored arcs.
+     if(fx&&!(form==='magnetic'&&['rest','combo','flying','drop','hyper'].includes(move)))asset.effectSource=cut(fx,x,y);
      if(['idle','walk','run','raft'].includes(move)&&!(def.airborne??[]).includes(i)){
       // Actual opaque foot contact. The atlas baseline permits ±4 pixels;
       // compensate that small variance in Moonveil's ground-contact pass.
