@@ -16,6 +16,44 @@ const ruinsStone=(left,right,top=0,kind='stone',bottom=top-76)=>({left,right,top
 const ruinsTrap=(kind,x,y=0,options={})=>({kind,x,y,...options});
 const COURTYARD_BOW={height:62,string:23,draw:12,shaft:45,reload:14};
 const COURTYARD_ARCHER={height:74,left:-26};
+// Artwork follows the existing pressure plate clock. Neither selection nor
+// readiness can affect arrow births, hitboxes, or the trap's cooldown.
+const COURTYARD_ARCHER_ATLAS={manifest:null,images:{},ready:false,pending:null};
+function loadCourtyardArcherArt(){
+ const atlas=COURTYARD_ARCHER_ATLAS;
+ if(typeof Image==='undefined'||typeof fetch==='undefined')return Promise.resolve(atlas);
+ if(!atlas.pending)atlas.pending=(async()=>{
+  const root='assets/stone-archer/';
+  const res=await fetch(root+'manifest.json');if(!res.ok)throw Error('Stone Archer manifest unavailable');
+  const manifest=await res.json();
+  const images=Object.fromEntries(await Promise.all(Object.entries(manifest.moves).map(async ([key,move])=>[key,await loadImage(root+move.file)])));
+  atlas.manifest=manifest;atlas.images=images;atlas.ready=true;
+  return atlas;
+ })().catch(()=>{atlas.pending=null;return atlas;});
+ return atlas.pending;
+}
+function courtyardArcherDrawing(g,t){
+ const {reload}=COURTYARD_BOW,active=RUINS.traps.arrow.active;
+ const age=g.frame-t.start-t.delay,m=COURTYARD_ARCHER_ATLAS.manifest;
+ const range=(name,phase,elapsed,duration)=>{
+  const defaultRanges={draw:{tell:[0,11]},volley:{active:[0,4],tell:[5,11]},recover:{active:[0,2],recover:[3,11]}};
+  const range=m?.moves[name]?.[phase]??defaultRanges[name][phase];
+  return range[0]+Math.min(range[1]-range[0],Math.floor(clamp(elapsed/duration,0,1)*(range[1]-range[0]+1)));
+ };
+ if(Number.isFinite(age)&&g.frame>=t.start){
+  if(age<0)return {name:'draw',index:range('draw','tell',age+t.delay,t.delay)};
+  if(age<reload)return {name:'volley',index:age<5?range('volley','active',age,5):range('volley','tell',age-5,reload-5)};
+  if(age<active)return {name:'recover',index:age<reload+4?range('recover','active',age-reload,4):range('recover','recover',age-reload-4,active-reload-4)};
+ }
+ return {name:'idle',index:Math.floor(g.frame/8)%12};
+}
+function courtyardArcherAtlasFrame(g,t){
+ const atlas=COURTYARD_ARCHER_ATLAS;if(!atlas.ready)return null;
+ const {name,index}=courtyardArcherDrawing(g,t),m=atlas.manifest,move=m.moves[name],im=atlas.images[name];
+ if(!im)return null;
+ return {name,index,im,m,move,attachment:move.attachments[index]};
+}
+
 const RUINS_AREAS=[
  {screen:1,name:'Entry Arch',note:'Follow the rainlit passage into the temple.',rain:[196,755],exit:0,
   stone:[ruinsStone(0,1120)]},
@@ -76,6 +114,7 @@ class RuinsRun {
   this.area=index;
   const area=this.areaInfo;
   this.jobs=(area.traps??[]).map(t=>({...t,start:-Infinity,ready:0,hit:new Set(),exposure:new Map()}));
+  if(this.areas===RUINS_AREAS&&typeof Image!=='undefined')void loadCourtyardArcherArt();
   this.arrows=[];this.done=false;this.flash=null;this.hang=null;this.regrab=0;this.respawn=null;
   // a short grace on arrival so nothing can hit her before she has a chance to look
   this.protected=(g.frame??0)>0||g.options?.arrivalGrace?(g.frame??0)+RUINS.arrival:0;this.wave=0;
@@ -795,30 +834,49 @@ function courtyardArcherTexture(image,density){
 function paintCourtyardArcher(c,g,t,warning,age){
  const x=t.from,y=FLOOR-t.pedestal,dir=t.dir;
  c.save();c.translate(x,y);c.scale(dir,1);
- const image=art.ruinsProps?.archer?.image;
- if(image){
+ const image=art.ruinsProps?.archer?.image,frame=courtyardArcherAtlasFrame(g,t);
+ const {height,string,draw,shaft,reload}=COURTYARD_BOW;
+ const recoil=age>=0&&age<reload+6?Math.max(0,1-(age%reload)/5):0;
+ let nocking=warning||age>=5&&age<reload;
+ let pull=warning?clamp(1+age/t.delay,0,1):nocking?(age-5)/(reload-5):0;
+ let gripX=33.5,gripY=-height,nock=string-pull*draw;
+ if(frame){
+  const {m,move,index,im,attachment}=frame,[cw,ch]=m.cell,[l,top,r,b]=move.bounds[index];
+  // Reuse only the original integrated stone plinth, not the legacy figure.
+  // The sprite soles are planted on its top at the original world height.
+  const baseHeight=COURTYARD_ARCHER.height*(37/360),baseY=-baseHeight;
+  ellipse(c,5,-.8,28,2.8,'#16262394');
+  if(image)c.drawImage(image,0,image.height*323/360,image.width,image.height*37/360,COURTYARD_ARCHER.left,baseY,COURTYARD_ARCHER.height*image.width/image.height,baseHeight);
+  const local=([px,py])=>[5+(px-m.centerX)*m.scale,baseY+(py-m.baseline)*m.scale];
+  const [dx,dy]=local([l,top]),[gx,gy]=local(attachment.grip),[hx]=local(attachment.drawHand);
+  c.drawImage(im,index%move.cols*cw+l,Math.floor(index/move.cols)*ch+top,r-l,b-top,dx,dy,(r-l)*m.scale,(b-top)*m.scale);
+  gripX=gx;gripY=gy;
+  // The tell starts with a reach for an arrow. Once nocked, the string is
+  // pulled to the reviewed rear-hand x instead of floating outside the hand.
+  if(warning&&index<4)nocking=false;
+  if(!warning&&frame.name==='volley'&&index<5)nocking=false;
+  nock=nocking?Math.min(gripX-10,hx):gripX-10.5;
+ }else if(image){
   const stoneHeight=COURTYARD_ARCHER.height,density=clamp(Math.round(Math.abs(c.getTransform().d)),1,3);
   const texture=courtyardArcherTexture(image,density);
   ellipse(c,5,-.8,28,2.8,'#16262394');
   c.drawImage(texture,COURTYARD_ARCHER.left,-stoneHeight,texture.width/density,stoneHeight);
  }
- const {height,string,draw,shaft,reload}=COURTYARD_BOW;
- const recoil=age>=0&&age<reload+6?Math.max(0,1-(age%reload)/5):0;
- const nocking=warning||age>=5&&age<reload;
- const pull=warning?clamp(1+age/t.delay,0,1):nocking?(age-5)/(reload-5):0;
- const nock=string-pull*draw;
- c.beginPath();c.moveTo(string,-height-21);c.quadraticCurveTo(44+recoil*3,-height,string,-height+22);
- const bow=c.createLinearGradient(string,-height-20,37,-height+16);
+ const tip=gripX-10.5;
+ c.beginPath();c.moveTo(tip,gripY-21);c.quadraticCurveTo(gripX+10.5,gripY,tip,gripY+22);
+ const bow=c.createLinearGradient(tip,gripY-20,gripX+3.5,gripY+16);
  bow.addColorStop(0,'#d7c395');bow.addColorStop(.51,'#8e7753');bow.addColorStop(1,'#b4a07a');
  c.strokeStyle='#3b3c30';c.lineWidth=3.8;c.stroke();c.strokeStyle=bow;c.lineWidth=2;c.stroke();
- poly(c,[[string,-height-21],[nock,-height],[string,-height+22]],nocking?'#f0d7a2':'#737f68',1.65);
- if(nocking){
-  const heat=c.createRadialGradient(30,-height,0,30,-height,17);
-  heat.addColorStop(0,rgb('255,209,127',.49*pull));heat.addColorStop(1,'#eaa45400');
-  ellipse(c,30,-height,17,17,heat);
-  paintCourtyardArrow(c,nock+shaft,-height,1);
- }else if(recoil>0){
-  for(let i=0;i<4;i++)stroke(c,34,-height,39+recoil*8,-height-6+i*4,rgb('250,212,153',recoil*.73),1.2);
+ poly(c,[[tip,gripY-21],[nock,gripY],[tip,gripY+22]],nocking?'#f0d7a2':'#737f68',1.65);
+ if(warning||nocking){
+  const heat=c.createRadialGradient(gripX,gripY,0,gripX,gripY,17);
+  heat.addColorStop(0,rgb('255,209,127',.18+.31*pull));heat.addColorStop(1,'#eaa45400');
+  ellipse(c,gripX,gripY,17,17,heat);
+ }
+ if(nocking)paintCourtyardArrow(c,nock+shaft,gripY,1);
+ else if(recoil>0){
+  // A short visual release flash; the independent projectile retains its original muzzle.
+  for(let i=0;i<4;i++)stroke(c,gripX,gripY,gripX+5+recoil*8,gripY-6+i*4,rgb('250,212,153',recoil*.73),1.2);
  }
  c.restore();
 }

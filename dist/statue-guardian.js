@@ -50,6 +50,7 @@ function guardianBlinking(g){
 
 const guardianFloor=(g,e,x)=>g.ruins.solids(g).find(s=>!['coals','weak','drop'].includes(s.kind)&&x-W>=s.left&&x-W<=s.right&&Math.abs(e.y-s.top)<=12);
 function makeStatueGuardian(g,x,y=0,decoy=false){
+ if(typeof Image!=='undefined')void loadStatueGuardianArt();
  const config=guardianPreset(g);
  return {...freshActor(x,STATUE_GUARDIAN.combos*guardianComboHP(),-1),y,floorY:y,kind:'guardian',slideWeight:'heavy',
   guardian:{config,decoy,state:'dormant',shield:true,sword:true,guard:config.guard,kneel:0,hits:[],dodges:[],next:0,walk:false}};
@@ -72,7 +73,7 @@ function guardianStage(s,f){
 }
 function interruptGuardian(g,e,until){
  const s=e.guardian;
- s.stagger=Math.max(s.stagger??0,until);
+ s.staggerStart=g.frame;s.stagger=Math.max(s.stagger??0,until);
  if(s.move?.id==='ground'&&g.frame<s.move.end)return;
  s.turn=null;s.move=null;s.walk=false;
 }
@@ -135,7 +136,7 @@ function damageGuardian(g,e,raw,force,dir,name,launch,element,source){
  if(!g.options.trollHP)e.hp=Math.max(0,Math.round((e.hp-amount)*100)/100);
  if(old>=e.max*.5&&e.hp<e.max*.5&&guardianShield(e))guardianFX(g,'dust',e,{life:37});
  if(old>=e.max*.25&&e.hp<e.max*.25){guardianFX(g,'break',e,{life:43});g.sound?.('statueCrack');}
- if(!blocked&&!front&&!dormant&&!s.move)s.stagger=Math.max(s.stagger??0,f+7);
+ if(!blocked&&!front&&!dormant&&!s.move){s.staggerStart=f;s.stagger=Math.max(s.stagger??0,f+7);}
  if(source?.guardianThrown)interruptGuardian(g,e,f+c.disarm.stagger);
  e.flash=f+6;
  g.fx('number',e.x,e.y+c.height,{amount,which:'guardian',life:43});
@@ -396,10 +397,10 @@ function paintGuardian(c,g,offset,e){
  const s=e.guardian,f=g.frame,v=g.visualFrame,move=s.move,phase=guardianStage(s,f);
  if(s.dropped)return;
  const x=e.x-offset,y=FLOOR-e.y,birth=s.state==='awakening'?clamp((s.awakeAt-f)/18,0,1):0;
- const key=guardianPose(g,e);
+ const key=guardianPose(g,e),atlas=statueGuardianAtlasKey(g,e);
  const unarmedBash=!s.sword&&key.startsWith('bash-');
  const img=art.statueGuardian?.[unarmedBash?key+'-unarmed':key]?.image;
- if(!img)return;
+ if(!atlas&&!img)return;
  if(s.state==='dormant'||s.state==='awakening'){
   const alpha=s.state==='dormant'?1:birth;
   poly(c,[[x-50,y],[x-44,y-14*alpha],[x+42,y-14*alpha],[x+49,y]],rgb('63,75,60',alpha),1,rgb('108,116,91',alpha*.82));
@@ -409,15 +410,17 @@ function paintGuardian(c,g,offset,e){
  const turn=s.turn?clamp((f-s.turn.start)/(s.turn.end-s.turn.start),0,1):0;
  const face=s.turn&&turn>.5?s.turn.dir:e.face;
  const squash=s.turn?Math.max(.31,Math.abs(Math.cos(turn*Math.PI))):1;
- c.scale(face*.86*squash,.86);
- if(s.death!==undefined&&key!=='rubble')c.globalAlpha=clamp(1-(f-s.death)/31,0,1);
+ c.scale(face*squash,1);
+ if(!atlas)c.scale(.86,.86);
+ if(!atlas&&s.death!==undefined&&key!=='rubble')c.globalAlpha=clamp(1-(f-s.death)/31,0,1);
  if(e.flash>f)c.filter='brightness(1.34)';
  else if(s.chill>f)c.filter='brightness(1.04) saturate(.72)';
  else if(s.state==='dormant')c.filter='brightness(.79) saturate(.68)';
- c.drawImage(img,-238,-GUARDIAN_SOLES[key]);
+ if(atlas)paintStatueGuardianAtlasBody(c,g,e,atlas);
+ else c.drawImage(img,-238,-GUARDIAN_SOLES[key]);
  c.restore();
  if(s.state==='dormant'||s.decoy||s.death!==undefined)return;
- const eyeX=x+face*34,eyeY=y-(key==='kneel'?125:165);
+ const eyeX=atlas?x+face*squash*(atlas.attachment.eye[0]-atlas.cx)*atlas.scale:x+face*34,eyeY=atlas?y-birth*14+(atlas.attachment.eye[1]-atlas.baseline)*atlas.scale:y-(key==='kneel'?125:165);
  const bright=s.state==='awakening'?clamp(1-(s.awakeAt-f)/40,0,1):Math.sin(v*.12)*.18+.72;
  ellipse(c,eyeX,eyeY,3.8,2,rgb('193,255,140',bright));
  if(s.heat>f||e.hp<e.max*.75){
@@ -478,7 +481,11 @@ function paintGuardianExtras(c,g,offset,front){
  const v=g.visualFrame;
  if(!front){
   const rubble=art.statueGuardian?.rubble?.image;
-  if(rubble)for(const e of r.guardians)if(e.guardian.dropped)c.drawImage(rubble,e.x-offset-238*.55,FLOOR-e.y-299*.55,480*.55,340*.55);
+  for(const e of r.guardians)if(e.guardian.dropped){
+   const atlas=statueGuardianAtlasKey(g,e);
+   if(atlas){c.save();c.translate(e.x-offset,FLOOR-e.y);c.scale(e.face*.72,.72);paintStatueGuardianAtlasBody(c,g,e,atlas);c.restore();}
+   else if(rubble)c.drawImage(rubble,e.x-offset-238*.55,FLOOR-e.y-299*.55,480*.55,340*.55);
+  }
   for(const q of r.guardianDrops){
    const x=q.x-offset,y=FLOOR-q.y-24+Math.sin(v*.17)*5;
    ellipse(c,x,y,17,14,'#b7ef8242');ellipse(c,x,y,5,4,'#e1ffae');
