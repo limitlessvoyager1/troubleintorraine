@@ -50,6 +50,7 @@ const spiritFeet=(g,x,y)=>{
  return Math.max(-180,...(g.ruins?.solids(g)??[]).filter(s=>local>=s.left&&local<=s.right&&s.top<=y).map(s=>s.top));
 };
 function makeSpirit(g,type,x,y=93,lantern=null){
+ if(type==='hollow'&&!g.ruins?.moonveil)void loadHollowArt();
  const spec=SPIRIT_VARIANTS[type];
  const max=spec.combos*HANAFUBUKI.reduce((sum,w)=>sum+w.damage,0);
  return {...freshActor(x,max,-1),kind:'spirit',flightHeight:SPIRIT.height,metalArmor:false,
@@ -153,7 +154,7 @@ function tickSpiritPossession(g){
  p.y=q.y+lift;
  if(age<ticks)return true;
  r.possession=null;r.possessReady=f+SPIRIT.shared;
- s.inside=false;s.stun=f+(q.rejected?SPIRIT.rejectStun:SPIRIT.stun);s.state='hurt';s.visible=f;
+ s.inside=false;s.hurtAt=f;s.stun=f+(q.rejected?SPIRIT.rejectStun:SPIRIT.stun);s.state='hurt';s.visible=f;
  e.x=spiritBound(p.x+q.dir*(q.rejected?29:96));e.y=p.y+48;
  if(q.rejected){
   s.push=0;s.repel={from:e.x,to:spiritBound(p.x+q.dir*184),y:e.y,start:f};
@@ -318,6 +319,7 @@ function updateSpirit(g,e){
  if(s.stun>f||e.stagger>f||e.jiraiStun?.end>f||e.denjiHalt?.until>f){
   s.state='hurt';return;
  }
+ if(s.type==='hollow')s.gliding=false;
  if(g.options.ai==='idle'&&!s.move||g.ruins.possession){s.state='drift';return;}
  if(s.move){tickSpiritAction(g,e,s.move);return;}
  const gap=spiritGap(g,e),sign=Math.sign(p.x-e.x)||1,form=g.currentGem();
@@ -346,6 +348,7 @@ function updateSpirit(g,e){
  const toward=s.type==='ice'&&inFire?-1:gap<215?-1:gap>328?1:0;
  const aimX=s.type==='fire'&&pit&&e.hp<e.max*.45&&form!=='ice'?W+(pit[0]+pit[1])/2:e.x+sign*toward*SPIRIT.chase*s.spec.speed;
  if(!(e.tatsumakiPulled?.until>f||e.otatsuPull?.until>f||e.tatsumakiCarry)){
+  if(s.type==='hollow')s.gliding=!!toward;
   e.x=spiritBound(e.x+clamp(aimX-e.x,-SPIRIT.chase*s.spec.speed,SPIRIT.chase*s.spec.speed)*DT*(keep>35?1:.64));
   e.y=blendNumber(e.y,home,.035*s.spec.speed);
  }
@@ -496,12 +499,71 @@ function spiritDifficultyText(g){
   return s.spec.name+' · '+s.state+fade+(cd?' · '+cd:'');
  });
 }
+const hollowAtlas={};
+function loadHollowArt(){
+ if(typeof Image==='undefined'||typeof fetch==='undefined')return;
+ if(hollowAtlas.loading)return hollowAtlas.loading;
+ const base='assets/hollow-spirit/';
+ hollowAtlas.loading=(async()=>{
+  const r=await fetch(base+'manifest.json');
+  if(!r.ok)throw Error('Hollow Spirit manifest');
+  const manifest=await r.json();
+  const sheets=await Promise.all(Object.entries(manifest.moves).map(async ([name,m])=>{
+   const image=await loadImage(base+m.file);
+   if(image.width!==manifest.cell[0]*m.cols||image.height!==manifest.cell[1]*Math.ceil(m.frames/m.cols))throw Error(m.file);
+   return [name,image];
+  }));
+  Object.assign(hollowAtlas,{manifest,images:Object.fromEntries(sheets)});
+ })().catch(error=>{
+  hollowAtlas.loading=null;
+  console.warn('Using the static Hollow Spirit until the atlas is available',error);
+ });
+ return hollowAtlas.loading;
+}
+function hollowDrawing(g,s){
+ const f=g.frame,m=s.move,age=f-s.born,moves=hollowAtlas.manifest.moves;
+ function span(name,time,duration,range=[0,moves[name].frames-1]){
+  const [lo,hi]=range;
+  const i=lo+Math.min(hi-lo,Math.floor(Math.max(0,time)*(hi-lo+1)/duration));
+  return {name,i};
+ }
+ if(s.death)return span('defeat',f-s.death.at,36);
+ if(age<SPIRIT.spawn)return span('form',age,SPIRIT.spawn);
+ if(s.stun>f||s.state==='hurt'&&!m)return span('hurt',f-(s.hurtAt??s.stun-SPIRIT.hitstun),SPIRIT.hitstun);
+ if(!m){
+  const name=s.gliding?'drift':'idle',ticks=name==='idle'?5:3;
+  return span(name,age%(moves[name].frames*ticks),moves[name].frames*ticks);
+ }
+ const t=f-m.start;
+ if(m.id==='fade')return f<m.arrive?span('fade',t,SPIRIT.fadeOut):span('form',f-m.arrive,SPIRIT.fadeIn);
+ const key=m.id,move=moves[key],u=t-m.tell;
+ if(u<0)return span(key,t,m.tell,move.tell);
+ if(key==='lob'){
+  // Alternate recoil and extension for all five pulses, including the last release.
+  const last=(m.count-1)*s.spec.gap;
+  if(u<last+3)return {name:key,i:Math.min(move.active[1],move.active[0]+Math.floor(2*u/s.spec.gap))};
+  return span(key,u-last-3,SPIRIT.lobRecovery-3,move.recover);
+ }
+ const [active,recovery]=key==='slap'?[SPIRIT.slap.dash,SPIRIT.slap.recovery]:
+  key==='drain'?[SPIRIT.dash,SPIRIT.drainRecovery]:[SPIRIT.lunge,SPIRIT.miss];
+ return u<active?span(key,u,active,move.active):span(key,u-active,recovery,move.recover);
+}
+function hollowSpiritFrame(g,s){
+ if(!hollowAtlas.manifest||s.type!=='hollow'||g.ruins?.moonveil)return null;
+ const {cell:[cellW,cellH],centerX,baseline,idleHeight,moves}=hollowAtlas.manifest;
+ const {name,i}=hollowDrawing(g,s),{cols,loop,frames}=moves[name];
+ const prev=i?i-1:loop?frames-1:0;
+ return {name,i,image:hollowAtlas.images[name],cellW,cellH,centerX,baseline,scale:SPIRIT.height/idleHeight,
+  sx:i%cols*cellW,sy:Math.floor(i/cols)*cellH,previousX:prev%cols*cellW,previousY:Math.floor(prev/cols)*cellH,
+  mix:loop&&(g.frame-s.born)%(name==='idle'?5:3)===0?.18:0};
+}
 function paintSpirit(c,g,offset,e){
  if(e.shade)return paintShade(c,g,offset,e);
  const s=e.spirit,m=s.move,f=g.frame,v=g.visualFrame,age=f-s.born;
  if(s.inside||age<0)return;
  const x=e.x-offset,y=FLOOR-e.y,bob=Math.sin(v*.105+e.x*.02)*4;
- const moonFrame=g.ruins?.moonveil?moonSpiritFrame(g,s):null;
+ const hollow=hollowSpiritFrame(g,s);
+ const moonFrame=g.ruins?.moonveil?moonSpiritFrame(g,s):hollow;
  const image=moonFrame?.image??art.spirit?.[s.type]?.image;
  if(!image)return;
  if(s.death&&f-s.death.at>=(moonFrame?36:20))return;
@@ -519,7 +581,7 @@ function paintSpirit(c,g,offset,e){
  glow.addColorStop(.52,rgb(s.spec.color,charge*.21));glow.addColorStop(1,rgb(s.spec.color,0));
  ellipse(c,0,-72,98,105,glow);
  c.scale(e.face,1);
- c.rotate(m?.id==='slap'?(telling?-.19:.31):telling&&m.id==='drain'?-.11:m?.id==='possess'&&!telling?.12:Math.sin(v*.081+e.x)*.026);
+ c.rotate(hollow?.image?Math.sin(v*.081+e.x)*.026:m?.id==='slap'?(telling?-.19:.31):telling&&m.id==='drain'?-.11:m?.id==='possess'&&!telling?.12:Math.sin(v*.081+e.x)*.026);
  c.globalAlpha=opacity;
  // On Frostspire's snow a pale ice spirit nearly vanishes, so it gets a dark outline there.
  const outline=g.ruins?.frost?'drop-shadow(0 0 3px rgba(6,20,52,.95)) drop-shadow(0 0 9px rgba(18,54,130,.85)) ':'';
@@ -530,7 +592,7 @@ function paintSpirit(c,g,offset,e){
  else if(telling&&m.id==='possess')c.filter=outline+'brightness(1.58)';
  else if(charge)c.filter=outline+'brightness('+(1+charge*1.25)+') saturate('+(1+charge*.52)+')';
  else if(e.flash>f)c.filter=outline+'brightness(1.37)';
- const stretch=m?.id==='slap'?(telling?.88:moveAge<m.tell+SPIRIT.slap.dash?1.18:1):telling&&m.id==='possess'?1+moveAge/m.tell*.22:1;
+ const stretch=hollow?1+.013*Math.sin(v*.11):m?.id==='slap'?(telling?.88:moveAge<m.tell+SPIRIT.slap.dash?1.18:1):telling&&m.id==='possess'?1+moveAge/m.tell*.22:1;
  if(s.death&&!s.death.ice&&!moonFrame){const u=1-(f-s.death.at)/24;c.scale(u,u);}
  if(charge){c.shadowColor=rgb(s.spec.color,charge);c.shadowBlur=8+charge*25;}
  // Frostspire: a deep-blue body pass behind the wispy art so the spirit reads against bright snow.
