@@ -1,0 +1,162 @@
+{
+  "creature": "constrictor",
+  "cell": [
+    560,
+    344
+  ],
+  "centerX": 260,
+  "baseline": 316,
+  "idleHeight": 261,
+  "scale": 0.75,
+  "motionCheck": true,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "loop": true
+    },
+    "slither": {
+      "file": "slither.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "loop": true
+    },
+    "rear": {
+      "file": "rear.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "drop": {
+      "file": "drop.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "bite": {
+      "file": "bite.png",
+      "frames": 24,
+      "cols": 6,
+      "shifts": true,
+      "tell": [
+        0,
+        7
+      ],
+      "active": [
+        8,
+        15
+      ],
+      "recover": [
+        16,
+        23
+      ],
+      "hit": 8
+    },
+    "slam": {
+      "file": "slam.png",
+      "frames": 24,
+      "cols": 6,
+      "shifts": true,
+      "tell": [
+        0,
+        9
+      ],
+      "active": [
+        10,
+        17
+      ],
+      "recover": [
+        18,
+        23
+      ],
+      "hit": 10
+    },
+    "grab": {
+      "file": "grab.png",
+      "frames": 24,
+      "cols": 6,
+      "shifts": true,
+      "tell": [
+        0,
+        7
+      ],
+      "active": [
+        8,
+        15
+      ],
+      "recover": [
+        16,
+        23
+      ],
+      "hit": 8
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 6,
+      "cols": 6,
+      "shifts": true,
+      "short": true
+    },
+    "hurt-low": {
+      "file": "hurt-low.png",
+      "frames": 6,
+      "cols": 6,
+      "shifts": true,
+      "short": true
+    },
+    "frozen": {
+      "file": "frozen.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "frozen-low": {
+      "file": "frozen-low.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "thaw": {
+      "file": "thaw.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "defeat-low": {
+      "file": "defeat-low.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true
+    },
+    "wrap": {
+      "file": "wrap-{form}.png",
+      "frames": 24,
+      "cols": 6,
+      "shifts": true,
+      "paired": true,
+      "reinaX": 270,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        17
+      ],
+      "recover": [
+        18,
+        23
+      ],
+      "hit": 6
+    }
+  }
+}

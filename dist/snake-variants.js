@@ -216,6 +216,7 @@ function paintSnakeShots(c,g,offset){
 }
 function paintSnakeWrap(c,g,offset){
  const h=g.ruins?.snakeHold,image=art.constrictor?.finish?.image;
+ if(constrictorPairedReady(g,h)){paintMarshActor(c,g,g.p,()=>paintConstrictorPair(c,g,offset));return;}
  if(!h||!image||!g.p.hp)return;
  const throb=1+.034*Math.sin((g.frame-h.at)*.29);
  const x=h.x-offset,y=FLOOR-h.y,w=133*throb,hh=101*throb;
@@ -227,8 +228,10 @@ function paintSnakeVariant(c,g,e,x,y){
  const s=e.snake,a=s.attack,f=g.frame,age=a?f-a.start-a.tell:0,type=s.variant,draw=(pose,options={})=>snakeCel(c,pose,x,y,e.face<0,{variant:type,...options});
  if(g.ruins.snakeHold?.e===e){
   const h=g.ruins.snakeHold;
+  if(constrictorPairedReady(g,h))return;
   snakeCel(c,'finish',h.x-(e.x-x),FLOOR-h.y,e.face<0,{variant:type,lift:.69,wide:.75});return;
  }
+ if(type==='constrictor'&&paintConstrictorAtlas(c,e,f,x,y))return;
  if(type==='spitter'&&paintSpitterAtlas(c,e,f,x,y)){
   if(a?.id==='spit'&&age<0&&age>-a.tell*.58){
    const mouth=spitterMouth(e,spitterDrawing(e,f)),u=1+age/a.tell;

@@ -98,6 +98,7 @@ function snakeTravel(g,e,delta){
  if(!under.length)return false;
  e.x=ruinsWorld(to);
  if(e.snake.variant==='spitter')e.snake.spitterDistance=(e.snake.spitterDistance??0)+Math.abs(to-from);
+ if(e.snake.variant==='constrictor')e.snake.constrictorDistance=(e.snake.constrictorDistance??0)+Math.abs(to-from);
  e.floorY=Math.max(...under.map(s=>s.top));
  if(!e.vy&&e.y<e.floorY)e.y=e.floorY;
  return to!==from;
@@ -438,6 +439,7 @@ function paintVenomSnake(c,g,offset,e){
  if(!e.hp){
   const t=clamp(age/VENOM_SNAKE.death,0,1);
   if(s.iceDeath){
+   if(s.variant==='constrictor'){c.save();c.globalAlpha=1-t;c.filter='brightness(1.37) saturate(.72) hue-rotate(119deg)';paintConstrictorAtlas(c,e,f,x,y);c.restore();}
    c.shadowColor='#b8f1ff';c.shadowBlur=6;
    for(let i=0;i<17;i++){
     const dx=Math.cos(i*2.39)*(12+t*(48+i*2)),dy=27+t*(50+i*3)-t*t*106;
@@ -445,6 +447,7 @@ function paintVenomSnake(c,g,offset,e){
    }
   }else{
    c.globalAlpha=t<.65?1:clamp((1-t)/.35,0,1);
+   if(s.variant==='constrictor'&&paintConstrictorAtlas(c,e,f,x,y)){c.restore();return;}
    if(s.variant==='spitter'&&paintSpitterAtlas(c,e,f,x,y)){c.restore();return;}
    c.globalAlpha=1-t;
    snakeCel(c,'slither',x,y,e.face<0,{lift:1-.39*t,wide:1-.43*t,wave:4*(1-t),phase:t*15,variant:s.variant});

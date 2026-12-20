@@ -8632,3 +8632,56 @@ test('Volt Beetle muzzle offsets mirror with atlas registration without moving p
   }
  }finally{atlas.manifest=null;}
 });
+
+test('Constrictor atlas covers every move phase and reaction with the original combat timing',()=>{
+ const api=vm.runInNewContext('({constrictorDrawing,snakeState,snakeTookHit,CONSTRICTOR_ART})',context);
+ const m=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/constrictor/manifest.json'),'utf8'));
+ api.CONSTRICTOR_ART.manifest=m;
+ for(const face of [-1,1]){
+  for(const [id,gap] of [['bite',119],['slam',180],['grab',109]]){
+   const [g,e]=variantEncounter('constrictor',912,gap);e.x=MARSH_W+680;g.p.x=e.x+face*gap;e.face=face;
+   assert(startSnakeAttack(g,e,id));const a=e.snake.attack,cfg=variantAPI.snakeSpec(e).moves[id];
+   for(const [phase,start,duration] of [['tell',0,a.tell],['active',a.tell,cfg.active],['recover',a.tell+cfg.active,cfg.recover]]){
+    const first=api.constrictorDrawing(e,a.start+start),last=api.constrictorDrawing(e,a.start+start+duration-1);
+    assert.equal(first.name,id);assert.equal(first.index,m.moves[id][phase][0]);assert.equal(last.index,m.moves[id][phase][1]);
+   }
+   assert.equal(m.moves[id].hit,m.moves[id].active[0]);
+  }
+  const [g,e]=variantEncounter('constrictor',912,200);e.face=face;
+  for(const state of ['rear','drop']){api.snakeState(g,e,state);assert.equal(api.constrictorDrawing(e,g.frame).name,state);}
+  e.snake.up=true;api.snakeTookHit(g,e,face,'normal');e.hurtAt=g.frame;assert.equal(api.constrictorDrawing(e,g.frame).name,'hurt');
+  e.snake.up=false;api.snakeTookHit(g,e,face,'normal');assert.equal(api.constrictorDrawing(e,g.frame).name,'hurt-low');
+  e.snake.up=true;e.snake.freezeUntil=g.frame+90;assert.equal(api.constrictorDrawing(e,g.frame).name,'frozen');
+  e.snake.up=false;assert.equal(api.constrictorDrawing(e,g.frame).name,'frozen-low');
+  api.snakeState(g,e,'retreat');assert.equal(api.constrictorDrawing(e,g.frame+90).name,'thaw');
+  e.snake.up=true;e.hp=0;api.snakeTookHit(g,e,face,'normal');assert.equal(api.constrictorDrawing(e,g.frame).name,'defeat');
+  e.snake.up=false;api.snakeTookHit(g,e,face,'normal');assert.equal(api.constrictorDrawing(e,g.frame).name,'defeat-low');
+ }
+ api.CONSTRICTOR_ART.manifest=null;
+});
+
+test('Constrictor paired cels keep both directions anchored to Reina and fall back safely',()=>{
+ const api=vm.runInNewContext('({constrictorPairDrawing,constrictorPairedReady,paintConstrictorPair,CONSTRICTOR_ART})',context);
+ const m=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/constrictor/manifest.json'),'utf8')),wrap=m.moves.wrap;
+ assert.equal(wrap.paired,true);
+ assert.equal(api.constrictorPairedReady({ruins:{},p:{hp:100}}),false);
+ try{
+  api.CONSTRICTOR_ART.manifest=m;api.CONSTRICTOR_ART.ready=true;
+  const forms=['normal','fire','ice','storm','magnetic','earth'];
+  api.CONSTRICTOR_ART.images=Object.fromEntries(forms.map(form=>['wrap-'+form,{name:form}]));
+  for(const form of forms)for(const dir of [-1,1]){
+   assert(fs.existsSync(path.join(__dirname,'../dist/assets/constrictor',wrap.file.replace('{form}',form))));
+   const h={e:{face:dir,snake:{variant:'constrictor',attack:{dir,start:0,tell:26,id:'grab'}}},x:1500,y:13,at:26,until:162},g={ruins:{snakeHold:h},p:{hp:100,x:1500},currentGem:()=>form,frame:26};
+   assert(api.constrictorPairedReady(g));assert.equal(api.constrictorPairDrawing(g).index,0);
+   g.frame=50;assert.equal(api.constrictorPairDrawing(g).form,form);assert(api.constrictorPairDrawing(g).index>=6&&api.constrictorPairDrawing(g).index<=17);
+   g.frame=91;assert(api.constrictorPairDrawing(g).index>=6&&api.constrictorPairDrawing(g).index<=17);
+   g.frame=161;assert.equal(api.constrictorPairDrawing(g).index,23);
+   const calls=[],c={save(){},restore(){},translate(...p){calls.push(p)},scale(...p){calls.push(p)},drawImage(...p){calls.push(p)}};
+   assert(api.paintConstrictorPair(c,g,1120));assert.deepEqual(calls[0],[380,FLOOR-13]);assert.deepEqual(calls[1],[dir,1]);
+   assert.equal(calls[2][5],-wrap.reinaX*m.scale);
+   assert.equal(g.p.x,1500);
+  }
+  delete api.CONSTRICTOR_ART.images['wrap-ice'];
+  assert.equal(api.constrictorPairedReady({ruins:{snakeHold:{e:{snake:{variant:'constrictor'}}}},p:{hp:100},currentGem:()=> 'ice'}),false);
+ }finally{Object.assign(api.CONSTRICTOR_ART,{manifest:null,images:null,ready:false});}
+});

@@ -549,7 +549,7 @@ function paintMarshActor(c,g,actor,draw){
  }
  const {x,y,depth}=water,f=g.visualFrame;
  if(actor.snake?.state==='hidden')return;
- if(g.ruins.jungle&&actor.snake&&actor.hp&&!actor.snake.up&&(!actor.snake.attack||actor.snake.attack.id==='ankle')&&(actor.snake.variant!=='spitter'||!['rear','drop','hurt','frozen'].includes(actor.snake.state))){
+ if(g.ruins.jungle&&actor.snake&&actor.hp&&!actor.snake.up&&(!actor.snake.attack||actor.snake.attack.id==='ankle')&&(!['spitter','constrictor'].includes(actor.snake.variant)||!['rear','drop','hurt','frozen'].includes(actor.snake.state))){
   paintMarshSnakeSwim(c,g,actor,x,y);return;
  }
  // Mirkmire keeps snake coils on one plane. Only the wading hero sinks.
@@ -584,7 +584,7 @@ function paintMarshSnakeSwim(c,g,e,x,y){
  c.moveTo(x-side*87,y-1);c.quadraticCurveTo(x-side*27,y-6,x+side*27,y-12);
  c.lineTo(x+side*95,y-34);c.lineTo(x+side*104,y+1);c.lineTo(x-side*90,y+1);c.closePath();c.clip();
  if(e.snake.coldUntil>g.frame)c.filter='brightness(1.13) saturate(.9) hue-rotate(24deg)';
- if(e.snake.variant!=='spitter'||!paintSpitterAtlas(c,e,g.frame,x,y+9+Math.sin(phase)*1.5))snakeCel(c,'slither',x,y+9+Math.sin(phase)*1.5,dir<0,{wave:3.5,phase,variant:e.snake.variant});c.restore();
+ if(!(e.snake.variant==='spitter'&&paintSpitterAtlas(c,e,g.frame,x,y+9+Math.sin(phase)*1.5)||e.snake.variant==='constrictor'&&paintConstrictorAtlas(c,e,g.frame,x,y+9+Math.sin(phase)*1.5)))snakeCel(c,'slither',x,y+9+Math.sin(phase)*1.5,dir<0,{wave:3.5,phase,variant:e.snake.variant});c.restore();
  for(let j=0;j<2;j++){
   const points=Array.from({length:31},(_,i)=>{
    const u=i/30,xx=x+dir*(47-u*144);
