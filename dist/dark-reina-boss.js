@@ -16,14 +16,42 @@ const MIND_REPLIES=[
  'I know who I am.','My anger does not define me.','I will not shut out the world.',
  'I can weather this.','My choices are my own.','I accept you. But you do not control me.'
 ];
-const MIND_MOVES={
- normal:{close:['combo','charge','hyper','dragon'],mid:['flying','hyper'],far:['shot','power']},
- fire:{close:['combo','charge','dragon','hyper'],mid:['flying','hyper'],far:['shot','power']},
- ice:{close:['combo','charge','dodge','dragon'],mid:['flying','hyper'],far:['shot','power']},
- storm:{close:['combo','dragon','charge'],mid:['flying','hyper'],far:['shot','power']},
- magnetic:{close:['combo','charge','hyper'],mid:['combo','hyper','dragon'],far:['shot','power','combo']},
- earth:{close:['combo','charge','dragon','hyper'],mid:['flying','hyper'],far:['shot','power']}
-};
+// Every regular input slot remains available. Values are personality
+// biases, not replacement attack definitions or damage/physics data.
+const MIND_MOVES=Object.freeze({
+ normal:{combo:1.5,charge:1.1,flying:1,slash:1,drop:1,dodge:1,dragon:1,hyper:1,spin:1,shot:1,power:1},
+ fire:{combo:1.1,charge:1.7,flying:1.25,slash:1,drop:1.2,dodge:1.4,dragon:1.5,hyper:1.6,spin:1.1,shot:.8,power:1.1},
+ ice:{combo:1.4,charge:1.6,flying:1.4,slash:1.15,drop:1.4,dodge:1.3,dragon:1.4,hyper:1.4,spin:1.2,shot:1,power:1.25,hyozan:1.8},
+ storm:{combo:1.3,charge:1.5,flying:1.6,slash:1.3,drop:1.3,dodge:1.8,dragon:1.15,hyper:1.3,spin:1.6,shot:1.2,power:1.35},
+ magnetic:{combo:1.65,charge:1.3,flying:1.35,slash:1.25,drop:1.1,dodge:1.4,dragon:1.65,hyper:1.6,spin:1.4,shot:1.3,power:1.5,jiraiThrow:2},
+ earth:{combo:1.25,charge:1.7,flying:1.2,slash:1.4,drop:1.45,dodge:.9,dragon:1.7,hyper:1.7,spin:1.4,shot:.8,power:1.2}
+});
+const MIND_STYLE_FORM=Object.freeze({balanced:'normal',defensive:'fire',rush:'ice',mobile:'storm',ranged:'magnetic',heavy:'earth'});
+const MIND_TIERS=[
+ {name:'Observation',cooldown:900,decision:26,defend:.48},
+ {name:'Adaptation',cooldown:780,decision:20,defend:.55},
+ {name:'Domination',cooldown:660,decision:14,defend:.52},
+ {name:'Desperation',cooldown:600,decision:10,defend:.22}
+];
+const MIND_TELL=36;
+const MIND_AIR=['slash','drop','spin'];
+function mindTier(hp,max){const r=hp/max;return r>.75?0:r>.40?1:r>.15?2:3;}
+function mindStyle(scores){
+ const ranked=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+ return ranked[0]&&ranked[0][1]>.8?ranked[0][0]:'balanced';
+}
+function mindRange(id,form){
+ if(id==='shot'||id==='power'||id==='jiraiThrow')return [140,900];
+ if(id==='flying')return [90,420];
+ if(id==='hyozan')return [0,300];
+ if(id==='hyper')return [0,['storm','magnetic','ice','earth'].includes(form)?620:245];
+ if(id==='combo'&&form==='magnetic')return [0,410];
+ if(id==='dragon'&&['magnetic','ice','storm','fire'].includes(form))return [0,480];
+ if(id==='charge'&&['storm','magnetic','earth'].includes(form))return [0,310];
+ if(id==='dodge')return [0,300];
+ if(MIND_AIR.includes(id))return [0,id==='drop'?280:205];
+ return [0,185];
+}
 function mindClamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function mindReactionControlled(g){
  const p=g.p,f=g.frame;
@@ -49,43 +77,39 @@ function mindTickTargetReaction(g){
 // the divide even when a pose bows its head or leans. The elemental forms
 // belong to the foreground fighters, not their inner selves.
 const MIND_PORTRAIT_CELS=Object.freeze({
- composed: ['stage1_idle_0',244],
- determined: ['stage1_rest_16',226],
- strained: ['stage23_hurt-torso_2',245],
- overwhelmed: ['stage23_hurt-torso_3',257],
- reclaimed: ['stage1_rest_15',241],
- confident: ['stage1_idle_8',244],
- defiant: ['stage23_power_2',231],
- unsettled: ['stage23_stagger_2',221],
- faltering: ['stage23_stagger_3',229],
- subdued: ['stage1_rest_5',251],
- dominant: ['stage23_power_4',230]
+ composed: ['stage1_idle_0',244,238],
+ determined: ['stage1_rest_16',226,242],
+ strained: ['stage23_hurt-torso_2',245,260],
+ overwhelmed: ['stage23_hurt-torso_3',257,279],
+ reclaimed: ['stage1_rest_15',241,244],
+ confident: ['stage1_idle_8',244,244],
+ defiant: ['stage23_power_2',231,246],
+ unsettled: ['stage23_stagger_2',221,260],
+ faltering: ['stage23_stagger_3',229,264],
+ subdued: ['stage1_rest_5',251,260],
+ dominant: ['stage23_power_4',230,244]
 });
 const MIND_HERO_MOODS=['composed','determined','strained','overwhelmed'];
+const MIND_DARK_MOODS=['confident','defiant','unsettled','faltering'];
+function mindPortraitDamage(duel,side){
+ const g=side<0?duel.hero:duel.boss,key=side<0?'hero':'dark';
+ return mindClamp(Math.max(duel.portraitDamage?.[key]||0,1-g.p.hp/g.p.max),0,1);
+}
 function mindPortraitStates(duel){
  if(duel.state==='won')return {hero:'reclaimed',dark:'subdued'};
  if(duel.state==='lost')return {hero:'overwhelmed',dark:'dominant'};
- const risk=Math.max(duel.corruption,100*(1-duel.hero.p.hp/duel.hero.p.max));
- const previous=Math.max(0,MIND_HERO_MOODS.indexOf(duel.portraits?.hero));
- // Separate rising/falling thresholds prevent single-hit or recovery
- // boundary flicker. Phase progress keeps a surviving Reina determined.
- let level=Math.max(previous,duel.phase>0?1:0);
- const enter=[0,16,45,76],leave=[0,10,37,67];
- while(level<3&&risk>=enter[level+1])level++;
- while(level>(duel.phase>0?1:0)&&risk<leave[level])level--;
- const reflection=duel.boss.p.hp/duel.boss.p.max;
- const dark=duel.phase>=5||reflection<=.20?'faltering':
-  duel.phase>=3||reflection<=.52?'unsettled':
-  duel.phase>=1||reflection<=.90?'defiant':'confident';
- return {hero:MIND_HERO_MOODS[level],dark};
+ const mood=d=>d>=.76?3:d>=.45?2:d>=.12?1:0;
+ return {hero:MIND_HERO_MOODS[mood(mindPortraitDamage(duel,-1))],
+  dark:MIND_DARK_MOODS[mood(mindPortraitDamage(duel,1))]};
 }
 function mindPortraitPlacement(duel,side,assets=art.normal){
  const state=side<0?duel.portraits.hero:duel.portraits.dark;
- const [key,faceX]=MIND_PORTRAIT_CELS[state];
+ const [key,faceX,faceY]=MIND_PORTRAIT_CELS[state];
  const cel=assets?.[key]||assets?.stage1_idle_0||assets?.idle;
  if(!cel)return null;
- const scale=cel.scale*2.5;
- return {state,key,cel:{...cel,scale},x:side*(51+(assets[key]?faceX-224:20)*scale),y:310,mirror:side>0};
+ // Large, face-focused stationary crops, not live fighter sprites.
+ const scale=cel.scale*7.2;
+ return {state,key,cel:{...cel,scale},x:side*(83+(assets[key]?faceX-224:20)*scale),y:(432-faceY)*scale-38,mirror:side>0};
 }
 function mindSetActor(g,x,face,hp,max,dark){
  const p=g.p;
@@ -104,6 +128,12 @@ class MindDuel{
   this.corruption=0;this.pressure=0;this.stepping=false;this.events=[];this.damageEvents=[];
   this.lastAction=null;this.wasAttacking=false;this.choices=0;this.nextDecision=0;this.guardUntil=0;this.evadeAt=-999;
   this.previousHeroMove=null;this.lastSeenMove=null;this.rejected=new WeakMap();
+  this.portraitDamage={hero:0,dark:0};
+  this.styleScores={defensive:0,rush:0,mobile:0,ranged:0,heavy:0};
+  this.style='balanced';this.lastHeroX=hero.p.x;this.observedMove=null;
+  this.lastSwitchAt=0;this.switchCount=0;this.pendingShift=null;this.retryShiftAt=0;
+  this.attackMemory=new Map();this.activeAttempt=null;this.airPlan=null;
+  this.charging=null;this.shieldUntil=0;this.evadeAt=-999;this.nextDecision=0;
   this.bind(300,520);
   this.portraits=mindPortraitStates(this);
   this.events.push({frame:0,type:'phase',form:'normal'});
@@ -116,7 +146,8 @@ class MindDuel{
   mindSetActor(b,W+820,-1,bossHP,520,true);
   b.options.heroHP=Boolean(a.options.trollHP);b.sound=(...args)=>a.sound?.(...args);
  }
- get form(){return MIND_FORMS[this.phase];}
+ get form(){return this.boss.currentGem();}
+ get tier(){return mindTier(this.boss.p.hp,this.boss.p.max);}
  get live(){return this.state==='fight';}
  event(type,extra={}){
   this.events.push({frame:this.age,type,...extra});
@@ -152,6 +183,9 @@ class MindDuel{
   if(victim===this.boss&&this.phase<5)target.hp=Math.max(MIND_THRESHOLDS[this.phase],target.hp);
   const loss=Math.max(0,before-target.hp);
   if(loss){
+   const side=victim===this.hero?'hero':'dark';
+   this.portraitDamage[side]=mindClamp(this.portraitDamage[side]+loss/target.max,0,1);
+   if(attacker===this.boss&&this.activeAttempt)this.activeAttempt.hit=true;
    this.damageEvents.push({frame:this.age,from:attacker===this.boss?'dark':'reina',form:attacker.currentGem(),move,damage:loss,part});
    if(this.damageEvents.length>500)this.damageEvents.shift();
    if(victim===this.hero)this.pressure=mindClamp(this.pressure+loss*.15,0,100);
@@ -163,21 +197,146 @@ class MindDuel{
   return Boolean(result&&(loss>0||victim.options.heroHP));
  }
  transition(){
-  const a=this.hero,b=this.boss;
-  this.phase++;this.phaseAge=0;this.state='shift';this.until=this.age+78;
+  // Keep the original resolve checkpoints, but never reset the arena,
+  // reposition the fighters, destroy shots, or force an elemental change.
+  this.phase++;this.phaseAge=0;
   this.pressure=Math.max(0,this.pressure-12);
-  const remaining=b.p.hp,resolve=Math.min(a.p.max,a.p.hp+44),form=a.currentGem();
-  const input=a.input;
-  // A clean arena on each beat prevents lingering projectiles or captured
-  // targets from the previous form striking through the transformation.
-  a.reset('arena');a.startPlace='mind-duel';a.options.gem=form;a.activate(form);
-  b.options.gem=this.form;b.reset('arena');
-  // Starting from normal plays the authored transformation sequence.
-  b.activate('normal');b.activate(this.form);
-  this.bind(resolve,remaining);a.input={...input,x:0,y:0,run:false,guard:false};
-  this.nextDecision=0;this.guardUntil=0;this.evadeAt=-999;this.previousHeroMove=null;this.lastSeenMove=null;this.lastAction=null;this.wasAttacking=false;this.rejected=new WeakMap();
+  this.hero.p.hp=Math.min(this.hero.p.max,this.hero.p.hp+44);
   this.refreshPortraits();
-  this.event('phase',{form:this.form});a.log('Dark Reina · '+MIND_NAMES[this.phase]);
+  this.event('phase',{phase:this.phase+1,form:this.form,tier:MIND_TIERS[this.tier].name});
+  this.hero.log('Dark Reina · '+MIND_TIERS[this.tier].name);
+ }
+ observe(){
+  const a=this.hero,h=a.p,b=this.boss,p=b.p,f=a.frame;
+  if(h.move!==this.lastSeenMove){this.lastSeenMove=h.move;this.noticeAt=f;}
+  if(this.age%6!==0)return;
+  for(const k of Object.keys(this.styleScores))this.styleScores[k]*=.987;
+  const scores=this.styleScores,gap=Math.abs(h.x-p.x),toward=(h.x-this.lastHeroX)*Math.sign(p.x-h.x);
+  // The same predicate that draws the visible guard arc, never an
+  // uncommitted attack button, and only sampled after visible commitment.
+  if(!h.move&&h.hp>0&&h.down<=f&&h.stagger<=f&&(a.input.guard||h.shield?.raisedAt<=f))scores.defensive+=.23;
+  if(h.y>28||toward<-7||h.move?.id==='dodge')scores.mobile+=.17;
+  if(toward>8&&gap<300)scores.rush+=.15;
+  if(gap>280)scores.ranged+=.055;
+  if(h.move&&h.move!==this.observedMove&&f-(this.noticeAt??f)>=9){
+   this.observedMove=h.move;
+   const id=h.move.id;
+   if(['shot','power','jiraiThrow'].includes(id))scores.ranged+=id==='power'?1.8:1.1;
+   else if(['charge','dragon','hyper','spin'].includes(id))scores.heavy+=1.25;
+   else if(['combo','flying','slash','drop'].includes(id))scores.rush+=.85;
+   else if(id==='dodge')scores.mobile+=.75;
+  }
+  this.lastHeroX=h.x;this.style=mindStyle(scores);
+ }
+ safeToShift(){
+  const b=this.boss,p=b.p,f=b.frame;
+  return !p.move&&!b.chargeGesture&&!p.leap&&p.y<=2&&p.vy<=0&&
+   p.down<=f&&p.stagger<=f&&!mindReactionControlled(b)&&!p.transform&&
+   !b.kugutsu&&!b.manipulation&&!b.metalLift&&!p.shield&&!b.raijinActive&&
+   !b.magneticBlade&&!b.hikiyose&&!b.kusabi&&!b.jiraiInPlay()&&
+   !b.projectiles.some(q=>q.life>0)&&!(p.infernal>f);
+ }
+ selectForm(){
+  const current=this.form,hero=this.hero.currentGem(),preferred=MIND_STYLE_FORM[this.style];
+  // Deliberate rivalry is occasional, not a guaranteed counter. A
+  // counter already in use can give way to a different viable strategy.
+  if((this.switchCount+1)%3===0&&hero!==current)return {form:hero,reason:'Mirror rivalry'};
+  if(preferred!==current&&Math.random()<.76)return {form:preferred,reason:this.style};
+  const alternatives=MIND_FORMS.filter(v=>v!==current&&v!==preferred);
+  return {form:alternatives[Math.floor(Math.random()*alternatives.length)],reason:'Change of strategy'};
+ }
+ shift(){
+  const b=this.boss,p=b.p;
+  if(this.pendingShift){
+   const q=this.pendingShift;
+   if(q.stage==='tell'){
+    if(p.down>b.frame||p.stagger>b.frame||mindReactionControlled(b)||p.hp<q.hp-3){
+     this.event('shift-interrupted',{form:q.form});this.pendingShift=null;
+     this.retryShiftAt=this.age+180;return true;
+    }
+    if(this.age<q.until)return true;
+    if(!this.safeToShift()){this.pendingShift=null;this.retryShiftAt=this.age+120;return true;}
+    if(this.form!=='normal'&&q.form!=='normal'){
+     b.activate('normal');q.stage='revert';q.until=this.age+24;return true;
+    }
+   }else if(this.age<q.until||!this.safeToShift())return true;
+   b.activate(q.form);this.lastSwitchAt=this.age;this.switchCount++;
+   this.event('form-switch',{form:this.form,from:q.from,reason:q.reason,style:this.style});
+   this.hero.log('Dark Reina · '+MIND_NAMES[MIND_FORMS.indexOf(this.form)]+' · '+q.reason);
+   this.pendingShift=null;this.nextDecision=b.frame+22;return true;
+  }
+  if(this.age<this.retryShiftAt||this.age-this.lastSwitchAt<MIND_TIERS[this.tier].cooldown||!this.safeToShift())return false;
+  const pick=this.selectForm();
+  this.pendingShift={...pick,from:this.form,stage:'tell',until:this.age+MIND_TELL,hp:p.hp};
+  this.event('shift-tell',{form:pick.form,reason:pick.reason});
+  b.fx('gem',p.x,p.y+64,{form:pick.form==='normal'?this.form:pick.form,life:MIND_TELL});
+  return true;
+ }
+ noteAttack(id){
+  const b=this.boss,f=b.frame,form=this.form,move=b.p.move;
+  if(!move)return false;
+  id=move.id;
+  const key=form+':'+id,m=this.attackMemory.get(key)||{uses:0,hits:0,last:-9999};
+  m.uses++;m.last=this.age;this.attackMemory.set(key,m);
+  this.activeAttempt={key,hit:false,start:this.age};this.lastAction=id;
+  this.wasAttacking=true;this.choices++;this.event('attack',{form,move:id,name:move.def?.name});
+  return true;
+ }
+ finishAttempt(){
+  const q=this.activeAttempt;if(!q)return;
+  if(q.hit)this.attackMemory.get(q.key).hits++;
+  const gap=Math.abs(this.hero.p.x-this.boss.p.x);
+  const miss=!q.hit&&!['dodge','dragon'].includes(this.lastAction)&&gap>110;
+  this.nextDecision=Math.max(this.nextDecision,this.boss.frame+MIND_TIERS[this.tier].decision+(miss?(this.tier===3?29:13):0));
+  this.activeAttempt=null;this.wasAttacking=false;
+ }
+ pickAttack(gap,air,threat){
+  const b=this.boss,p=b.p,h=this.hero.p,form=this.form,table=MIND_MOVES[form];
+  const candidates=Object.keys(table).filter(id=>{
+   if(air)return MIND_AIR.includes(id)||form==='storm'&&id==='dodge';
+   if(MIND_AIR.includes(id))return false;
+   if(id==='hyozan')return !!p.shield;
+   if(id==='jiraiThrow')return p.orbs>0;
+   if(id==='dragon'&&form==='ice'&&p.shield)return false;
+   if(id==='hyper'&&form==='fire'&&!p.engetsuMeter)return false;
+   if(id==='dodge'&&!threat&&gap>160)return false;
+   return true;
+  });
+  return candidates.map(id=>{
+   const [lo,hi]=mindRange(id,form);const mem=this.attackMemory.get(form+':'+id);
+   const reach=gap>=lo&&gap<=hi?1:.10;
+   const recent=mem?mindClamp((this.age-mem.last)/210,.10,1):1;
+   const diversity=mem?1/(1+mem.uses*.22):1.8;
+   const accuracy=mem?(1+mem.hits)/(1+mem.uses):.8;
+   let situational=1;
+   if(threat&&id==='dodge')situational=2.8;
+   if(h.y>80&&['shot','power','dragon','spin'].includes(id))situational*=1.35;
+   if(this.style==='defensive'&&['charge','hyper','dragon'].includes(id))situational*=1.25;
+   if(this.tier===3&&['charge','hyper','spin','dragon','power'].includes(id))situational*=1.55;
+   if(form==='magnetic'&&id==='jiraiThrow')situational*=3;
+   return {id,score:table[id]*reach*recent*diversity*(.7+accuracy*.4)*situational*(.7+Math.random()*.6)};
+  }).sort((a,b)=>b.score-a.score).map(q=>q.id);
+ }
+ startAttack(id,dir){
+  const b=this.boss,p=b.p,form=this.form;
+  b.input.x=b.input.y=0;b.input.run=false;
+  if(id==='flying'){b.input.x=dir;b.input.run=true;}
+  if(id==='hyper'||id==='drop'||id==='hyozan')b.input.x=dir;
+  if(id==='dodge')b.input.x= -dir;
+  if(id==='charge'||id==='power'){
+   b.actionInput(id,true,'mind-ai');
+   if(!b.chargeGesture)return false;
+   this.charging={id,until:b.visualFrame+64};
+   this.event('charge-tell',{form,move:id});return true;
+  }
+  if(id==='jiraiThrow'){b.input.x=dir;if(!b.startJiraiThrow())return false;}
+  else if(id==='hyozan'){b.iceSpecial('mind-ai');if(!p.move)return false;}
+  else if(id==='dragon'&&form==='ice'){b.iceSpecial('mind-ai');if(!p.move)return false;this.shieldUntil=b.frame+70;}
+  else if(id==='dodge'){
+   b.actionInput('dodge',true,'mind-ai');
+   if(!p.move)return false;
+  }else if(!b.playerMove(id))return false;
+  return this.noteAttack(id);
  }
  finish(state){
   this.state=state;this.until=Infinity;
@@ -193,51 +352,75 @@ class MindDuel{
   const a=this.hero,b=this.boss,p=b.p,h=a.p,f=b.frame;
   const gap=Math.abs(p.x-h.x),dir=Math.sign(h.x-p.x)||p.face;
   b.input.x=0;b.input.y=0;b.input.run=false;b.input.guard=false;b.input.jumpHeld=false;
-  if(!this.live||!p.hp||p.down>f||p.stagger>f||mindReactionControlled(b))return;
+  if(!this.live||!p.hp)return;
+  this.observe();
+  if(p.down>f||p.stagger>f||mindReactionControlled(b)){
+   this.charging=null;this.airPlan=null;
+   if(this.pendingShift?.stage==='tell')this.shift();
+   if(!p.move&&this.activeAttempt)this.finishAttempt();
+   return;
+  }
   if(p.transform&&reinaTransforming(b))return;
-  if(p.move){
-   this.wasAttacking=true;
-   if(p.move.id==='combo'&&f%8===0)b.command('attack');
+  if(this.charging){
+   const q=this.charging;
+   if(p.move){this.charging=null;this.noteAttack(q.id);return;}
+   if(!b.chargeGesture){this.charging=null;this.nextDecision=f+18;return;}
+   if(b.visualFrame>=q.until){b.actionInput(q.id,false,'mind-ai');this.charging=null;
+    if(!this.noteAttack(q.id))this.nextDecision=f+22;
+   }
    return;
   }
-  if(this.wasAttacking){this.wasAttacking=false;this.nextDecision=Math.max(this.nextDecision,f+25);return;}
-  if(p.y>4||p.vy>0){b.input.x=dir;
-   if(gap<140&&p.vy<0&&f>=this.nextDecision){b.playerMove('slash');this.nextDecision=f+24;}
+  if(p.shield?.held&&f>=this.shieldUntil)b.releaseHyoheki('mind-ai');
+  if(p.move||b.kugutsu){
+   const m=p.move;
+   if((m?.id==='combo'||b.kugutsu)&&f%7===0)b.command('attack');
+   if(m&&isEngetsu(m)&&f%9===0)b.linkEngetsu(m);
+   if(m&&isUsugori(m)&&f-m.start>=24)b.releaseUsugori('mind-ai');
+   // Continue native projectile steering in the direction of the visible rival.
+   if(m&&isMagneticLauncher(m)){b.input.x=dir;b.input.y=h.y>p.y+45?-1:0;}
+   if(m&&isDenko(m))b.input.x=m.dir===dir?-dir:dir;
    return;
   }
-  p.face=dir;
-  if(f<this.guardUntil){b.input.guard=true;return;}
-  // She reads only visible committed motion, not the player's key inputs or
-  // future position. A reaction delay and cooldown leave openings.
-  if(h.move!==this.lastSeenMove){this.lastSeenMove=h.move;this.noticeAt=f;}
+  if(this.activeAttempt)this.finishAttempt();
+  if(p.y<=2&&p.vy<=0&&this.shift())return;
+  if(p.shield?.held)return;
   const threat=h.move&&f-(this.noticeAt??f)>=9&&gap<195&&h.move.dir===-dir;
-  if(threat&&this.previousHeroMove!==h.move&&f-this.evadeAt>95){
+  if(p.leap&&!p.leap.launched)return;
+  if(p.y>4||p.vy>0){
+   b.input.x=dir;
+   if(p.y>42&&gap<285&&(!this.airPlan||!this.airPlan.used)){
+    const pool=this.airPlan?[this.airPlan.id,...this.pickAttack(gap,true,threat)]:this.pickAttack(gap,true,threat);
+    for(const id of new Set(pool))if(this.startAttack(id,dir)){if(this.airPlan)this.airPlan.used=true;return;}
+   }
+   return;
+  }
+  this.airPlan=null;p.face=dir;
+  if(f<this.guardUntil){b.input.guard=true;return;}
+  if(threat&&this.previousHeroMove!==h.move&&f-this.evadeAt>110&&Math.random()<MIND_TIERS[this.tier].defend){
    this.previousHeroMove=h.move;this.evadeAt=f;
-   if((this.choices++ +this.phase)%3===0){b.input.x=-dir;b.playerMove('dodge');this.event('evade',{form:this.form});}
-   else{this.guardUntil=f+18;b.input.guard=true;this.event('guard',{form:this.form});}
+   if(Math.random()<.42&&this.startAttack('dodge',dir))this.event('evade',{form:this.form});
+   else{this.guardUntil=f+16;b.input.guard=true;this.event('guard',{form:this.form});}
    return;
   }
-  if(f<this.nextDecision){
-   // Close distance naturally with real stride/run frames. Magnetic is a
-   // ranged fighter, and Ice maintains a slightly longer spacing.
-   const desired=this.form==='magnetic'?225:this.form==='ice'?140:105;
-   if(gap>desired+18){b.input.x=dir;b.input.run=gap>260;}
-   return;
+  if(f<this.nextDecision)return;
+  const desired={normal:120,fire:125,ice:150,storm:185,magnetic:275,earth:115}[this.form];
+  if(gap>desired+110&&Math.random()<.58){b.input.x=dir;b.input.run=true;this.nextDecision=f+12;return;}
+  if(gap<desired-65&&['magnetic','storm','ice'].includes(this.form)&&Math.random()<.26){
+   b.input.x=-dir;this.nextDecision=f+9;return;
   }
-  if(h.y>135&&gap<210&&this.choices%3===1){
-   b.input.x=dir;b.jump();this.nextDecision=f+25;this.event('jump',{form:this.form});this.choices++;return;
+  // Grounded decisions can explicitly plan any of the three aerial
+  // moves. Physics supplies the jump and native eligibility the release.
+  if(gap<285&&(h.y>70||Math.random()<.20)){
+   const aerial=this.pickAttack(gap,true,threat).filter(id=>MIND_AIR.includes(id));
+   this.airPlan={id:aerial[0],used:false};b.input.x=this.airPlan.id==='drop'?dir:0;
+   b.jump();this.event('jump',{form:this.form,plan:this.airPlan.id});return;
   }
-  if(gap>340&&this.choices%3!==0){b.input.x=dir;b.input.run=true;this.nextDecision=f+16;this.choices++;return;}
-  if(gap>175&&gap<340&&this.form!=='magnetic'&&this.choices%3===0){b.input.x=dir;b.input.run=true;this.nextDecision=f+14;this.choices++;return;}
-  const table=MIND_MOVES[this.form],band=gap<150?'close':gap<350?'mid':'far';
-  const pool=table[band];let id=pool[this.choices++%pool.length];
-  if(id==='flying'){b.input.x=dir;b.input.run=true;}
-  if(id==='dodge')b.input.x=dir;
-  if(id==='hyper')b.input.x=dir;
-  if(id==='dragon'&&this.form==='storm')b.input.x=0;
-  if(b.playerMove(id)){
-   this.lastAction=id;this.wasAttacking=true;this.nextDecision=f+18;this.event('attack',{form:this.form,move:id});
-  }else{b.input.x=gap>110?dir:0;this.nextDecision=f+10;}
+  for(const id of this.pickAttack(gap,false,threat)){
+   const [lo,hi]=mindRange(id,this.form);
+   if(gap>hi+50||gap<lo-65)continue;
+   if(this.startAttack(id,dir))return;
+  }
+  b.input.x=gap>desired?dir:0;b.input.run=gap>270;this.nextDecision=f+9;
  }
  tick(visualAdvanced=false){
   const a=this.hero,b=this.boss;
@@ -303,7 +486,7 @@ function mindGlow(c,x,y,r,color){
 }
 function mindBackground(c,duel){
  const t=duel.age,phase=duel.phase,fracture=duel.state==='won'?duel.corruption/100:Math.max(duel.corruption/100,phase*.085);
- const center=560,cy=242,r=132;
+ const center=560,cy=240,r=199;
  const base=c.createLinearGradient(0,0,W,H*.7);
  base.addColorStop(0,'#07172e');base.addColorStop(.47,'#101225');base.addColorStop(1,'#2b091d');c.fillStyle=base;c.fillRect(0,0,W,H);
  mindGlow(c,185,200,390,'#25578b40');mindGlow(c,940,210,420,'#93205638');mindGlow(c,center,cy,310,'#5c386a65');
@@ -329,7 +512,7 @@ function mindBackground(c,duel){
  }
  for(let i=0;i<6;i++){
   const a=-Math.PI/2+i*Math.PI/3+t*.0012,x=Math.cos(a)*(r+31),y=Math.sin(a)*(r+31);
-  const active=i<=phase,colors=['#bc9cff','#ffd59a','#bde8ff','#ff9ecb','#d5a6ff','#fbd37c'];
+  const active=MIND_FORMS[i]===duel.form,colors=['#bc9cff','#ffd59a','#bde8ff','#ff9ecb','#d5a6ff','#fbd37c'];
   if(active)mindGlow(c,x,y,24,colors[i]+'88');
   c.fillStyle=active?colors[i]:'#5d506f';c.beginPath();c.moveTo(x,y-10);c.lineTo(x+6,y);c.lineTo(x,y+10);c.lineTo(x-6,y);c.closePath();c.fill();
  }
@@ -346,26 +529,46 @@ function mindBackground(c,duel){
   mindGlow(c,side*85,-46,150,side<0?'#c5f7ffbb':'#ffc4c5b0');
   const portrait=mindPortraitPlacement(duel,side);
   if(portrait){
-   c.save();c.globalAlpha=.88;c.filter='brightness(.49) saturate(.52)';
-   sprite(c,portrait.cel,portrait.x,portrait.y,portrait.mirror);
+   const wear=mindPortraitDamage(duel,side);
+   c.save();c.globalAlpha=.90;c.filter='brightness('+(1-wear*.32)+') saturate('+(0.72-wear*.31)+')';
+   const cel=side>0?darkReinaAsset(portrait.cel,'normal'):portrait.cel;
+   sprite(c,cel,portrait.x,portrait.y,portrait.mirror);
    c.restore();
   }
-  c.strokeStyle=side<0?'#d4f7ff8a':'#ffb2d789';c.lineWidth=2;
-  for(let i=0;i<4;i++){
-   const v=fracture*20+Math.sin(t*.047+i)*4;
-   mindLine(c,[[0,-125+i*82],[side*(38+v),-95+i*66],[side*(99+v*.5),-73+i*52]],side<0?'#ceefff48':'#f7b5d95a',1);
+  // Each face accumulates its own damage. Cracked glass and displaced
+  // fragments expand on the struck side only, and persist through healing.
+  const wear=mindPortraitDamage(duel,side);
+  const fractures=[
+   [[190,-105],[135,-71],[101,-38],[65,-21],[19,9]],
+   [[190,78],[151,44],[116,49],[81,16],[45,29]],
+   [[96,-180],[88,-133],[104,-87],[71,-54],[40,-68]],
+   [[170,142],[131,112],[102,72],[76,77],[32,104]],
+   [[8,-130],[34,-94],[58,-69],[49,-33],[77,-7]],
+   [[7,159],[36,125],[56,86],[90,61],[117,30]]
+  ];
+  for(let i=0;i<fractures.length;i++){
+   const growth=mindClamp(wear*2.6-i*.32,0,1);if(growth<=0)continue;
+   const raw=fractures[i],pts=raw.map(([x,y])=>[side*(raw[0][0]+(x-raw[0][0])*growth),raw[0][1]+(y-raw[0][1])*growth]);
+   c.save();c.shadowBlur=5+wear*7;c.shadowColor=side<0?'#9beaff':'#ff9dcc';
+   mindLine(c,pts,side<0?'#daf8ffe0':'#ffc9e8e5',.8+wear*1.9);
+   c.shadowBlur=0;mindLine(c,pts.map(([x,y])=>[x+side*2,y+1]),'#241528b8',1.3+wear);
+   if(growth>.55){
+    const [x,y]=pts[2];mindLine(c,[[x,y],[x+side*19*growth,y+23*growth],[x+side*40*growth,y+34*growth]],'#f5e1e49c',1);
+   }c.restore();
+  }
+  if(wear>.45){
+   for(let i=0;i<4;i++){
+    const alpha=Math.round(mindClamp((wear-.45)*.6,0,.35)*255).toString(16).padStart(2,'0');
+    const x=side*(49+i*30),y=-100+(i*47)%130;
+    c.beginPath();c.moveTo(x,y);c.lineTo(x+side*24,y+16);c.lineTo(x+side*10,y+45);c.closePath();c.fillStyle='#241733'+alpha;c.fill();
+   }
   }
   c.restore();
  }
  // Central fissure splits more as the corruption meter rises. Branch
  // growth is progressive and the edges pulse when damage lands.
- const crack=[[-4,-r],[7,-108],[-8,-77],[13,-45],[-4,-13],[9,17],[-8,40],[5,73],[-6,98],[3,r]];
+ const crack=[[-4,-r],[7,-155],[-8,-112],[13,-66],[-4,-18],[9,25],[-8,64],[5,108],[-6,154],[3,r]];
  c.save();c.shadowBlur=9+fracture*20;c.shadowColor='#fff2c6';mindLine(c,crack,'#ffe9bd',1.6+fracture*2);
- for(let i=0;i<7;i++){
-  const grow=mindClamp(fracture*2.2+i*.075-.25,0,1),s=i%2?1:-1,[x,y]=crack[i+1];
-  if(grow<=0)continue;
-  mindLine(c,[[x,y],[x+s*(18+8*i)*grow,y-12*grow],[x+s*(39+i*16)*grow,y+(i%3-1)*29*grow],[x+s*(75+9*i)*grow,y-27*grow]],'#ffe6d7a0',.8+grow);
- }
  c.restore();c.restore();
  // The ground is a real flat arena (at the game's shared foot baseline).
  const floor=c.createLinearGradient(0,FLOOR,0,H);floor.addColorStop(0,'#201a39');floor.addColorStop(1,'#080b1c');c.fillStyle=floor;c.fillRect(0,FLOOR,W,H-FLOOR);
@@ -431,20 +634,21 @@ function paintMindDuel(c,duel){
  c.textAlign='center';c.fillStyle='#0a0a1cdd';c.fillRect(390,12,340,63);
  c.fillStyle='#f9dfb5';c.font='bold 17px system-ui';c.fillText('INSIDE REINA’S MIND',560,34);
  c.fillStyle='#f79ac3';c.font='bold 14px system-ui';c.fillText('Corruption  '+Math.round(duel.corruption)+'%',560,57);
- const shifting=duel.state==='intro'||duel.state==='shift',finished=duel.state==='won'||duel.state==='lost';
+ const shifting=duel.state==='intro'||duel.pendingShift,finished=duel.state==='won'||duel.state==='lost';
  if(!finished){
   c.fillStyle='#080b1bdc';c.fillRect(350,510,420,85);
-  c.fillStyle='#d2bdd8';c.font='bold 13px system-ui';c.fillText('FORM DUEL  /  '+String(duel.phase+1).padStart(2,'0')+' OF 06',560,530);
+  c.fillStyle='#d2bdd8';c.font='bold 13px system-ui';c.fillText(MIND_TIERS[duel.tier].name.toUpperCase()+'  /  '+String(duel.phase+1).padStart(2,'0')+' OF 06',560,530);
   c.font='bold 16px system-ui';c.fillStyle='#8de9f6';c.fillText(MIND_NAMES[MIND_FORMS.indexOf(a.currentGem())],445,557);
-  c.fillStyle='#f7dba0';c.fillText('VS',560,557);c.fillStyle='#ff90be';c.fillText(MIND_NAMES[duel.phase],675,557);
+  c.fillStyle='#f7dba0';c.fillText('VS',560,557);c.fillStyle='#ff90be';c.fillText(MIND_NAMES[MIND_FORMS.indexOf(duel.form)],675,557);
   c.fillStyle='#d8c4dd';c.font='12px system-ui';c.fillText('1–6: change form  ·  R: retry',560,579);
  }
  if(shifting){
   c.fillStyle='#0c0a1ee6';c.fillRect(227,391,666,65);
-  c.font='italic 18px system-ui';c.fillStyle='#ffb2d1';c.fillText('“'+MIND_VOICES[duel.phase]+'”',560,417);
-  c.fillStyle='#a8e6ee';c.font='14px system-ui';c.fillText('“'+MIND_REPLIES[duel.phase]+'”',560,440);
+  c.font='italic 18px system-ui';c.fillStyle='#ffb2d1';c.fillText(duel.pendingShift?'Dark Reina prepares '+MIND_NAMES[MIND_FORMS.indexOf(duel.pendingShift.form)]:'“'+MIND_VOICES[0]+'”',560,417);
+  c.fillStyle='#a8e6ee';c.font='14px system-ui';c.fillText(duel.pendingShift?duel.pendingShift.reason==='Mirror rivalry'?'“I can become what you become.”':'“I see how you fight.”':'“'+MIND_REPLIES[0]+'”',560,440);
  }
  if(a.chargeGesture&&!a.metalLift)paintChargeMeter(c,a,a.chargeGesture);
+ if(b.chargeGesture&&!b.metalLift){c.save();c.translate(W-340,0);paintChargeMeter(c,b,b.chargeGesture);c.restore();}
  if(finished){
   // The final emotional portraits and healing/fracturing glass are the
   // resolution of the fight. Keep the outcome panel below them.

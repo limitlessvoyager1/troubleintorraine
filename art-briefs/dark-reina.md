@@ -42,25 +42,46 @@ hit windows, pivots, or physics values to maintain.
   Developer level selector. Uses the standard keyboard and DualSense mappings;
   1–6 switch Reina's form when free to act (the existing Developer gem selector
   also works). R or Developer Reset retries the duel.
-* The six phases are Regular → Fire → Ice → Storm → Magnetic → Earth. Reina has
-  300 resolve, Dark Reina has 520 reflection; phase transitions restore up to
-  44 resolve, isolate lingering attacks and play the authored gem animations.
-  The opponent reacts to visible committed attacks after a delay, guards or
-  dodges with cooldowns, uses different moves by spacing/form, and has a
-  punishable pause after each completed attack. No added grabs or paired holds.
-* The blue/rose mirror uses fixed, separately selected portraits of Reina's
-  and Dark Reina's mental states, not copies of their live combat animations.
-  Reina moves from composed through determined, strained or overwhelmed as
-  resolve/corruption change, with a recovery deadband; Dark Reina progresses
-  from confident through defiant, unsettled and faltering as reflection
-  weakens. Victory shows reclaimed/subdued, and defeat shows
-  overwhelmed/dominant. The portraits retain their regular-form identities and
-  stay stationary while the progressive fracture branches, six-gem geometric
-  frame and grid arena remain dynamic. Rising corruption fractures the mirror;
-  victory gradually restores it. Both sides' local
-  and world-space effects are painted per owner with the dark palette only on
-  the reflection. The normal game's rendering is unchanged. Underwater is art
-  only for now, since this duel is explicitly a dry arena.
+* Six resolve checkpoints retain the original shared 520 reflection HP and
+  300 Reina resolve (up to 44 restored per checkpoint), without resetting
+  actors, clearing shots/effects or forcing forms. Dark Reina opens Regular.
+  Health bands (>75%, >40%, >15%, final 15%) change aggression and minimum
+  form-switch cooldown (15/13/11/10 simulation seconds). The AI observes
+  visible guarding, committed moves after nine frames, range, movement and
+  airtime. Decaying style scores favor Fire against defensive play, Ice
+  against rushing, Storm against mobility, Magnetic against ranged play and
+  Earth against heavy specials; balanced play favors Regular. Alternative
+  choices and every third eligible mirror-rivalry opportunity prevent a
+  perfect rock-paper-scissors counter. A 36-frame vulnerable tell precedes
+  native transformation cels. A substantial hit/stagger can interrupt the
+  tell; an elemental-to-elemental switch uses native revert then activate.
+  No switching while attacking, charging, captured, airborne or maintaining
+  persistent native specials.
+* All 11 native land move slots per form are in the weighted arsenal, with
+  native held charges, real jump plans for three aerial specials, per-tap
+  combos, dodge/guard, Engetsu links, ice shield creation and bash, Jirai
+  summon/three lob releases, and Magnetic launcher guidance. Distance,
+  form-specific preference, visible threats, recent use/success and boss
+  health weight the choices. Existing timers, energy, eligibility, hit
+  windows and punishable recovery remain authoritative. The AI adds longer
+  pauses after misses, especially during desperation. R2 interactions that
+  require level props, outdoor wind, water or machinery are not invented in
+  the empty mind arena; underwater remains inherited art only.
+* The split blue/rose mirror holds enlarged, face-centered normal-form
+  portraits, facing each other even when the fighters cross over. Each
+  side has independently accumulated actual HP loss, progressive facial
+  expression and mirror fractures/shadowed chips (no gore). Damage persists
+  through resolve recovery and clears on retry. Victory/loss select the
+  ending expressions without erasing the accumulated fractures. The central
+  fissure and ground corruption are independent encounter atmosphere. The
+  reflection's local/world-space effects use Dark Reina's material layer;
+  the regular game renderer is unchanged.
+* Run `node --test tests/dark-reina-boss.test.cjs` for all 66 native input
+  slots, follow-ups, cooldowns, damage independence and actual complete
+  encounters. `node --expose-gc tools/record-dark-reina-duel.cjs output.mp4`
+  records a native game-speed fight using a scripted QA player that varies
+  visible tactics. It does not set boss HP, moves or forms. A single fight
+  need not exhibit every possible move or form; selection is adaptive.
 * This standalone level is not yet connected to a campaign story trigger.
   The source art manifest uses material inheritance; it is audited against
   every canonical manifest, while exported dark PNGs can be checked directly.
