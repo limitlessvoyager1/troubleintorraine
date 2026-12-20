@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const dist=path.resolve(__dirname,'../dist');
 const manifest=require('../dist/assets/hollow-spirit/manifest.json');
 const ctx=vm.createContext({MINE_ART:{},manifest});
-for(const file of ['spirit-enemies.js','hollow-scorpion.js'])vm.runInContext(fs.readFileSync(path.join(dist,file),'utf8'),ctx);
+for(const file of ['spirit-enemies-v2.js','hollow-scorpion.js'])vm.runInContext(fs.readFileSync(path.join(dist,file),'utf8'),ctx);
 vm.runInContext('hollowAtlas.manifest=manifest;hollowAtlas.images={};',ctx);
 const state={type:'hollow',born:0};
 const sample=(frame,extra)=>ctx.hollowSpiritFrame({frame,ruins:{}},{...state,...extra});
