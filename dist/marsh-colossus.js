@@ -26,6 +26,8 @@ function makeMarshColossus(g,x,hidden){
  }};
 }
 function colossusState(g,e,state){
+ if(e.croc.state==='flipped'&&state==='stalk')e.croc.artRise=g.frame;
+ if(state==='attack')e.croc.artBreak=null;
  Object.assign(e.croc,{state,at:g.frame,next:g.frame+COLOSSUS.decision});
 }
 const CROCODILE_BODY_GAP=230;
@@ -38,7 +40,8 @@ function crocMove(g,e,dx){
  const p=g.p,side=Math.sign(e.x-p.x)||e.croc.side||-p.face;
  if(!colossusHidden(e)&&colossusSameLane(g,e,p)&&dx*side<0)
   dx=side*Math.max(dx*side,Math.min(0,CROCODILE_BODY_GAP-Math.abs(e.x-p.x)));
- e.x=clamp(e.x+dx,W+75,ARENA_END-75);
+ const before=e.x;e.x=clamp(e.x+dx,W+75,ARENA_END-75);
+ e.croc.artDistance=(e.croc.artDistance??0)+Math.abs(e.x-before);
 }
 function colossusLimitReina(g,from,to,y){
  if(!g.ruins?.colossi)return to;
@@ -186,7 +189,7 @@ function colossusInput(g,kind,pressed){
   if(kind==='dodge'&&window&&Math.abs(age-28)<=window){
    const p=g.p;g.ruins.crocHold=null;
    colossusHit(g,hold.e,.25,0,hold.e.face,'Death Roll Escape',true);
-   colossusKnock(g,hold.e.face);colossusState(g,hold.e,'recover');hold.e.croc.recovery=60;
+   colossusKnock(g,hold.e.face);colossusState(g,hold.e,'recover');hold.e.croc.recovery=60;hold.e.croc.artRecovery='roll';
    marshFX(g,'splash',p.x,91,27);g.sound?.('marshSplash');
   }
  }
@@ -206,7 +209,7 @@ function tickColossusHold(g){
   if(age<120&&!(hold.presses>=20&&hold.bites>=2)&&p.hp>0)return;
   // Released where she lies: she rolls clear and gets up, no launch into the air.
   r.crocHold=null;colossusRelease(g,-e.face);g.sound?.('marshThud');
-  colossusState(g,e,'recover');e.croc.recovery=29;return;
+  colossusState(g,e,'recover');e.croc.recovery=29;e.croc.artRecovery='maul';e.croc.artBreak={at:g.frame};return;
  }
  p.x=hold.reinaX;p.y=p.floorY=0;
  if(age<=COLOSSUS_HOLD.plunge){const t=age/COLOSSUS_HOLD.plunge;e.x=hold.enemyStart+(hold.pinX-hold.enemyStart)*t*t*(3-2*t);}
@@ -216,7 +219,7 @@ function tickColossusHold(g){
  r.crocHold=null;
  if(g.options.heroHP)colossusKnock(g,e.face);
  else{p.hp=0;p.defeatAt=g.frame;p.defeatDir=e.face;p.defeatForm=g.currentGem();}
- colossusState(g,e,'recover');e.croc.recovery=60;
+ colossusState(g,e,'recover');e.croc.recovery=60;e.croc.artRecovery='roll';
 }
 const lowBiteHeight=id=>id==='tail'||id==='charge'?29:88;
 function colossusAttackBounds(g,e){
@@ -279,7 +282,7 @@ function tickColossusAttack(g,e){
   if(dx>63&&dx<310&&p.y<29&&(!p.down||f>=p.down+COLOSSUS.grace))colossusHit(g,e,.04,87,a.dir,'Maul Shockwave');
  }
  if(time>=m.active+sequence){
-  q.attack=null;colossusState(g,e,'recover');q.recovery=m.recover;
+  q.attack=null;colossusState(g,e,'recover');q.recovery=m.recover;q.artRecovery=a.id;
  }
 }
 function tickColossus(g,e){
@@ -412,7 +415,7 @@ function damageColossus(g,e,raw,force,dir,label,launch,element,source){
   }
  }else if(colossusTell(g,e,'roll')&&zone==='head'&&
   (source?.id&&['dragon','hyper','spin'].includes(source.id)||launch>210||force>=470||/special|raikō|hyochu|engetsu|kasha/i.test(label))){
-  q.attack=null;colossusState(g,e,'recover');q.recovery=60;g.sound?.('marshThud');
+  q.attack=null;colossusState(g,e,'recover');q.recovery=60;q.artRecovery='roll';g.sound?.('marshThud');
  }
  return true;
 }
@@ -472,7 +475,11 @@ function colossusWaterline(g,e,x){
  return center+clamp(contactLine-center,-12,56);
 }
 function paintMarshColossus(c,g,offset,e){
- const q=e.croc,a=q.attack,f=g.frame,x=e.x-offset,age=f-q.at;
+ const q=e.croc,a=q.attack,f=g.frame,age=f-q.at;
+ const paired=colossusPairedArtReady(g,e);
+ // Pair uses Reina's unchanged locked centre. The entry cels articulate the final approach.
+ const x=paired?g.p.x-offset-e.face*COLOSSUS_HOLD.chest:e.x-offset;
+ if(COLOSSUS_ART.ready&&!COLOSSUS_ART.forms.has(g.currentGem()))void loadColossusPairForm(g.currentGem());
  const water=marshWaterAt(g,e.x),surface=water?colossusWaterline(g,e,x):FLOOR;
  const y=water?surface:FLOOR-e.y;
  const phase=a?f-a.at-a.tell:0,state=q.state;
@@ -502,7 +509,7 @@ function paintMarshColossus(c,g,offset,e){
  if(!e.hp){pose=water?'crouch':'flip';sink=water?Math.min(96,age*1.45):0;tilt=water?0:e.face*.09;}
  if(!art.crocodile?.[pose]?.image)pose='idle';
  const img=art.crocodile?.[pose]?.image,cel=CROCODILE_CEL[pose];
- if(!img)return;
+ if(!img&&!COLOSSUS_ART.ready)return;
  c.save();
  if(!e.hp)c.globalAlpha=clamp((92-age)/38,0,1);
  if(water){
@@ -514,10 +521,11 @@ function paintMarshColossus(c,g,offset,e){
  // Sink the body by water depth so its legs and belly stay under the surface
  // instead of the crocodile standing on top of waist- or chest-deep water.
  const hull=water&&!g.ruins.jungle?FLOOR-surface+14:water?(state==='flipped'?27:state==='pin'?21:{shallow:10,wading:30,waist:50,deep:58}[water.depth]??28):0;
- c.translate(x,y+sink+hull);c.rotate(tilt);c.scale(e.face*colossusBodyRenderScale(g,e,cel),1);
+ c.translate(x,y+(paired?(water?8:0):sink+hull));c.rotate(paired?0:tilt);c.scale(e.face*(paired?1:colossusBodyRenderScale(g,e,cel)),1);
  if(q.freeze>f)c.filter='brightness(1.24) saturate(.67)';
  const left=-cel.width*cel.pivot;
- if(state==='flipped'&&e.hp){
+ if((paired||!['pin','roll'].includes(state))&&paintColossusAtlas(c,g,e,paired)){/* registered cel */}
+ else if(img&&state==='flipped'&&e.hp){
   const joint=.44,rows=12;
   c.drawImage(img,0,img.height*joint,img.width,img.height*(1-joint),left,-cel.height*(1-joint),cel.width,cel.height*(1-joint));
   for(let i=0;i<rows;i++){
@@ -526,13 +534,13 @@ function paintMarshColossus(c,g,offset,e){
    c.drawImage(img,0,img.height*joint*u,img.width,img.height*joint/rows+1,
     left+kick,-cel.height+i*dy,cel.width,dy+1);
   }
- }else c.drawImage(img,left,-cel.height,cel.width,cel.height);
- if((q.rage||a?.id==='roll'&&phase<0)&&e.hp&&pose!=='flip'){
+ }else if(img)c.drawImage(img,left,-cel.height,cel.width,cel.height);
+ if(!paired&&(q.rage||a?.id==='roll'&&phase<0)&&e.hp&&pose!=='flip'){
   const eyeX=left+cel.width*.81,eyeY=-cel.height*.45;
   c.shadowColor='#f44324';c.shadowBlur=a?.id==='roll'?19:9;
   ellipse(c,eyeX,eyeY,4,2.3,a?.id==='roll'?'#ff5239':'#ff8060');
  }
- if(e.hp<e.max*.75&&e.hp>0&&pose!=='flip'){
+ if(!paired&&e.hp<e.max*.75&&e.hp>0&&pose!=='flip'){
   const fracture=[[left+cel.width*.51,-cel.height*.82],[left+cel.width*.49,-cel.height*.69],[left+cel.width*.52,-cel.height*.58]];
   poly(c,fracture,'#342b19bd',2);
  }
@@ -550,6 +558,7 @@ function paintColossusHold(c,g,offset,cues){
  if(!hold)return;
  const p=g.p,x=p.x-offset,wet=marshWaterAt(g,hold.e.x),y=wet?colossusWaterline(g,hold.e,hold.e.x-offset)+8:FLOOR,age=g.frame-hold.at;
  if(!cues){
+  if(colossusPairedArtReady(g,hold.e))return;
   const pose=colossusHoldPose(g.currentGem())??colossusHoldPose('normal'),e=hold.e,pin=hold.mode==='pin';
   const bite=pin?colossusBiteCycle(age):null,jolt=bite?.shake?bite.shake*4:0;
   // Rolling: she turns with the crocodile, shown by squashing the drawing

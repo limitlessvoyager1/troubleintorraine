@@ -8685,3 +8685,60 @@ test('Constrictor paired cels keep both directions anchored to Reina and fall ba
   assert.equal(api.constrictorPairedReady({ruins:{snakeHold:{e:{snake:{variant:'constrictor'}}}},p:{hp:100},currentGem:()=> 'ice'}),false);
  }finally{Object.assign(api.CONSTRICTOR_ART,{manifest:null,images:null,ready:false});}
 });
+
+test('Marsh Colossus selects all six attack phases, hard second bite and existing recovery clocks',()=>{
+ const api=vm.runInNewContext('({COLOSSUS_ART,colossusArtDrawing,colossusState,COLOSSUS})',context);
+ const m=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/marsh-colossus/manifest.json'),'utf8'));api.COLOSSUS_ART.manifest=m;
+ try{
+  for(const face of [-1,1])for(const id of Object.keys(api.COLOSSUS.attacks)){
+   const [g,e]=marshFight({face,hidden:id==='ambush',x:face===1?850:400,enemy:620});
+   g.frame=300;g.p.hp=49;
+   if(id==='tail')e.face=-face;
+   if(id!=='tail')e.face=face;
+   assert(startColossusAttack(g,e,id),id);
+   const a=e.croc.attack,v=m.moves[id],cfg=api.COLOSSUS.attacks[id];
+   assert.equal(api.colossusArtDrawing(g,e).index,v.tell[0]);
+   g.frame=a.at+a.tell;assert.equal(api.colossusArtDrawing(g,e).index,v.active[0]);
+   g.frame+=cfg.active-1;assert.equal(api.colossusArtDrawing(g,e).name,id);
+   e.croc.attack=null;api.colossusState(g,e,'recover');e.croc.artRecovery=id;e.croc.recovery=cfg.recover;
+   assert.equal(api.colossusArtDrawing(g,e).index,v.recover[0]);
+   g.frame+=cfg.recover-1;assert.equal(api.colossusArtDrawing(g,e).index,v.recover[1]);
+  }
+  const [g,e]=marshFight({difficulty:'hard'});assert(startColossusAttack(g,e,'bite'));const a=e.croc.attack,v=m.moves.bite;
+  g.frame=a.at+a.tell+6;assert.equal(api.colossusArtDrawing(g,e).index,v.tell[0]);
+  g.frame=a.at+a.tell+16;assert.equal(api.colossusArtDrawing(g,e).index,v.active[0]);
+  e.croc.attack=null;api.colossusState(g,e,'flipped');assert.equal(api.colossusArtDrawing(g,e).name,'flip');
+  g.frame+=30;assert.equal(api.colossusArtDrawing(g,e).name,'belly');
+  api.colossusState(g,e,'stalk');assert.equal(api.colossusArtDrawing(g,e).name,'rise');
+ }finally{api.COLOSSUS_ART.manifest=null;}
+});
+
+test('Marsh Colossus paired atlas tracks pin bites, mash release and death roll in all six forms',()=>{
+ const api=vm.runInNewContext('({COLOSSUS_ART,colossusPairDrawing,colossusPairedArtReady,colossusBreakReady,beginColossusHold,COLOSSUS_HOLD})',context);
+ const m=JSON.parse(fs.readFileSync(path.join(__dirname,'../dist/assets/marsh-colossus/manifest.json'),'utf8'));
+ try{
+  api.COLOSSUS_ART.manifest=m;api.COLOSSUS_ART.ready=true;
+  for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+   api.COLOSSUS_ART.forms.add(form);
+   for(const name of ['pin','pin-break','death-roll']){
+    const v=m.moves[name];assert(v.paired);assert(Math.abs((v.reinaX-m.centerX)*m.scale-165)<1);
+    assert.equal(v.boxes[form].length,v.frames);assert(fs.existsSync(path.join(__dirname,'../dist/assets/marsh-colossus',v.file.replace('{form}',form))));
+   }
+   for(const face of [-1,1]){
+    const [g,e]=marshFight({face});g.currentGem=()=>form;g.p.x=e.x+face*230;
+    api.beginColossusHold(g,e,'pin');const h=g.ruins.crocHold;
+    assert(api.colossusPairedArtReady(g,e));assert.equal(api.colossusPairDrawing(g,e).index,0);
+    g.frame=h.at+40;assert.equal(api.colossusPairDrawing(g,e).index,6);
+    h.presses=20;h.bites=1;g.frame=h.at+28;assert.equal(api.colossusPairDrawing(g,e).name,'pin-break');h.presses=0;h.bites=0;
+    g.frame=h.at+119;assert.equal(api.colossusPairDrawing(g,e).index,23);
+    g.ruins.crocHold=null;g.p.x=e.x+face*165;g.p.down=g.frame+40;e.croc.artBreak={at:g.frame};
+    assert(api.colossusBreakReady(g));assert.equal(api.colossusPairDrawing(g,e).name,'pin-break');
+    g.p.x+=face*40;assert(!api.colossusBreakReady(g));
+    g.p.down=0;api.beginColossusHold(g,e,'roll');const at=g.frame;
+    g.frame=at+28;assert(api.colossusPairDrawing(g,e).index>=6&&api.colossusPairDrawing(g,e).index<=11);
+    g.frame=at+41;assert.equal(api.colossusPairDrawing(g,e).index,12);
+    g.frame=at+89;assert.equal(api.colossusPairDrawing(g,e).index,29);
+   }
+  }
+ }finally{api.COLOSSUS_ART.ready=false;api.COLOSSUS_ART.manifest=null;api.COLOSSUS_ART.forms.clear();}
+});
