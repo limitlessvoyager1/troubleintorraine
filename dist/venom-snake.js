@@ -7,7 +7,8 @@ const VENOM_SNAKE = Object.freeze({
   snap:{name:'Snap Bite',tell:10,active:4,recover:20,damage:.05,reach:84},
   venom:{name:'Venom Bite',tell:30,active:6,recover:36,damage:.07,reach:117,cooldown:240},
   ankle:{name:'Ankle Strike',tell:18,active:6,recover:24,damage:.04,reach:152,cooldown:180},
-  tail:{name:'Tail Whip',tell:14,active:6,recover:18,damage:.04,reach:86,cooldown:120}
+  // Rear coil separation is 95 px. The extended tail must reach that contact point.
+  tail:{name:'Tail Whip',tell:14,active:6,recover:18,damage:.04,reach:96,cooldown:120}
  },
  difficulty:{
   easy:{speed:1.3,tell:36,drain:.0075,slow:.15,chain:[1,2],attackers:1,arrow:true},
@@ -97,6 +98,7 @@ function snakeTravel(g,e,delta){
  const under=surfaces.filter(s=>to>=s.left&&to<=s.right&&s.top<=e.floorY+48);
  if(!under.length)return false;
  e.x=ruinsWorld(to);
+ if(!e.snake.variant&&to!==from){e.snake.distance=(e.snake.distance??0)+Math.abs(to-from);e.snake.lastTravel=g.frame;}
  if(e.snake.variant==='spitter')e.snake.spitterDistance=(e.snake.spitterDistance??0)+Math.abs(to-from);
  if(e.snake.variant==='constrictor')e.snake.constrictorDistance=(e.snake.constrictorDistance??0)+Math.abs(to-from);
  e.floorY=Math.max(...under.map(s=>s.top));
@@ -155,6 +157,7 @@ function tickSnakeAttack(g,e){
  if(a.id==='venom')applySnakeVenom(g,a.dir);
  if(a.id==='snap'&&time.step+1<a.count)p.stagger=Math.min(p.stagger,f+8);
  if(a.id==='ankle'&&p.hp>0&&g.currentGem()!=='earth'&&!(g.input.guard&&p.face===-a.dir)){
+  s.tripAt=f;
   Object.assign(p,{down:f+32,fallAt:f,fallDir:a.dir,downStart:f,downDir:a.dir,downLanded:false,
    snakeTripAt:f,vy:Math.sqrt(2*g.jumpGravity()*9),move:null,leap:null});
  }
@@ -413,6 +416,82 @@ function snakeSound(cue,t){
  if(cue==='snakeSizzle')return env*noise*.43*(.72+.28*Math.sin(t*92));
  return env*noise*(cue==='snakeHiss'?.35:.23)*(.8+.2*Math.cos(t*82));
 }
+// Venom Snake art is optional while assets stream. Keep the original cels for fallback.
+const venomArt={};
+function loadVenomSnakeArt(){
+ if(typeof Image==='undefined'||typeof fetch==='undefined')return;
+ if(venomArt.loading)return venomArt.loading;
+ const base='assets/venom-snake/';
+ venomArt.loading=(async()=>{
+  const r=await fetch(base+'manifest.json');
+  if(!r.ok)throw Error('manifest');
+  const manifest=await r.json(),images={};
+  await Promise.all(Object.entries(manifest.moves).flatMap(([k,m])=>
+   (m.paired?['normal','fire','ice','storm','magnetic','earth']:['']).map(async form=>{
+    const file=m.file.replace('{form}',form),image=await loadImage(base+file);
+    const [w,h]=m.cell??manifest.cell;
+    if(image.width!==w*m.cols||image.height!==h*Math.ceil(m.frames/m.cols))throw Error(file);
+    images[form?k+'-'+form:k]=image;
+   })));
+  Object.assign(venomArt,{manifest,images});
+ })().catch(err=>{venomArt.loading=null;console.warn('Using legacy snake artwork',err.message)});
+ return venomArt.loading;
+}
+function venomDrawing(e,f,swim=false){
+ const s=e.snake,a=s.attack,age=Math.max(0,f-s.at),c=VENOM_SNAKE,moves=venomArt.manifest.moves;
+ const span=(name,t,d,[lo,hi]=[0,moves[name].frames-1])=>({name,index:lo+clamp(Math.floor(t*(hi-lo+1)/d),0,hi-lo)});
+ if(!e.hp)return span(s.defeatRaised?'defeat':'defeat-low',age,c.death);
+ if(s.freezeUntil>f)return span(s.up?'frozen':'frozen-low',age,c.freeze);
+ if(a){
+  const m=moves[a.id],cfg=c.moves[a.id],t=snakeAttackFrame(e,f);
+  if(t.age<0)return span(a.id,t.elapsed,a.tell,m.tell);
+  if(t.age<cfg.active)return span(a.id,t.age,cfg.active,m.active);
+  // The next snap starts 12 ticks after the last. Recoil for four and reload for four.
+  if(t.step<a.count-1)return t.age<8?span(a.id,t.age-4,4,m.recover):span(a.id,t.age-8,4,[1,4]);
+  return span(a.id,t.age-cfg.active,cfg.recover,m.recover);
+ }
+ if(s.state==='emerge')return span('emerge',age,c.emerge);
+ if(s.state==='rear')return span('rear',age,c.rise);
+ if(s.state==='drop')return span(s.up?'drop':'hurt',age,c.drop);
+ if(s.state==='hurt')return span(s.hurtRaised?'hurt':'hurt-low',age,c.hurt);
+ if(s.up)return span('idle',age%60,60);
+ if(swim)return span('swim',f%36,36);
+ if(f-(s.lastTravel??-10)>2)return span('rest',age%60,60);
+ const name=['circle','retreat'].includes(s.state)?s.state:'slither';
+ return span(name,s.distance%120,120);
+}
+function venomPair(g){
+ const p=g.p,age=g.frame-p.snakeTripAt;
+ if(!venomArt.images||!(age>=0&&age<28)||p.fallAt!==p.snakeTripAt||!p.hp||!p.down)return null;
+ const e=g.ruins?.snakes?.find(v=>v.snake?.tripAt===p.snakeTripAt&&v.hp&&v.snake.attack?.id==='ankle');
+ if(!e||Math.abs(e.y-p.y)>26||Math.abs(e.x-p.x)>145||g.currentGem()==='earth')return null;
+ // Wading actors may occupy different water planes. Preserve individual clipping there.
+ if(g.ruins.marsh&&(marshActorSurface(g,e)||marshActorSurface(g,p)))return null;
+ const image=venomArt.images['trip-'+g.currentGem()];
+ return image?{e,image,index:Math.floor(age*12/28)}:null;
+}
+function paintVenomAtlas(c,g,e,x,y,swim=false){
+ if(!venomArt.images||e.snake.variant)return false;
+ const pair=venomPair(g),paired=pair?.e===e,s=e.snake;
+ const {name,index}=paired?{name:'trip',index:pair.index}:venomDrawing(e,g.frame,swim);
+ const atlas=venomArt.manifest,m=atlas.moves[name],image=paired?pair.image:venomArt.images[name];
+ const [w,h]=m.cell??atlas.cell,center=m.centerX??atlas.centerX,base=m.baseline??atlas.baseline;
+ c.save();c.translate(x,y);c.scale(e.face*atlas.scale,atlas.scale);
+ if(name==='emerge')c.globalAlpha*=clamp((g.frame-s.at+1)/VENOM_SNAKE.emerge,0,1);
+ if(paired)c.filter='none';
+ const draw=i=>c.drawImage(image,i%m.cols*w,Math.floor(i/m.cols)*h,w,h,-center,-base,w,h);
+ if(m.loop&&g.frame%3===0){c.save();c.globalAlpha*=.18;draw((index+m.frames-1)%m.frames);c.restore()}
+ draw(index);
+ if(name==='venom'&&index>=2&&index<=6){
+  const [mx,my]=m.mouth[index];
+  c.shadowColor='#af46ff';c.shadowBlur=9;
+  for(let i=0;i<3;i++){
+   const d=(g.frame+3*i)%11;
+   ellipse(c,(mx-3*i)*1.5,(-my+5+d*1.6)*1.5,2,3.2,rgb('211,116,255',1-d/12));
+  }
+ }
+ c.restore();return true;
+}
 const snakeCels={
  slither:{width:168,height:33,pivot:.49},rear:{width:126,height:119,pivot:.64},
  tell:{width:121,height:116,pivot:.69},strike:{width:192,height:99,pivot:.57}
@@ -439,6 +518,7 @@ function paintVenomSnake(c,g,offset,e){
  if(!e.hp){
   const t=clamp(age/VENOM_SNAKE.death,0,1);
   if(s.iceDeath){
+   if(!s.variant){c.save();c.globalAlpha=1-t;c.filter='brightness(1.37) saturate(.72) hue-rotate(119deg)';paintVenomAtlas(c,g,e,x,y);c.restore();}
    if(s.variant==='constrictor'){c.save();c.globalAlpha=1-t;c.filter='brightness(1.37) saturate(.72) hue-rotate(119deg)';paintConstrictorAtlas(c,e,f,x,y);c.restore();}
    c.shadowColor='#b8f1ff';c.shadowBlur=6;
    for(let i=0;i<17;i++){
@@ -448,6 +528,7 @@ function paintVenomSnake(c,g,offset,e){
   }else{
    c.globalAlpha=t<.65?1:clamp((1-t)/.35,0,1);
    if(s.variant==='constrictor'&&paintConstrictorAtlas(c,e,f,x,y)){c.restore();return;}
+   if(paintVenomAtlas(c,g,e,x,y)){c.restore();return;}
    if(s.variant==='spitter'&&paintSpitterAtlas(c,e,f,x,y)){c.restore();return;}
    c.globalAlpha=1-t;
    snakeCel(c,'slither',x,y,e.face<0,{lift:1-.39*t,wide:1-.43*t,wave:4*(1-t),phase:t*15,variant:s.variant});
@@ -457,6 +538,7 @@ function paintVenomSnake(c,g,offset,e){
  if(s.freezeUntil>f)c.filter='brightness(1.37) saturate(.72) hue-rotate(119deg)';
  else if(s.coldUntil>f)c.filter='brightness(1.13) saturate(.9) hue-rotate(24deg)';
  if(s.variant){paintSnakeVariant(c,g,e,x,y);c.restore();return;}
+ if(paintVenomAtlas(c,g,e,x,y)){c.restore();return;}
  const time=a?snakeAttackFrame(e,f):null,sway=s.freezeUntil>f?0:Math.sin((f+s.at)*Math.PI/18);
  if(s.state==='emerge'){
   const u=clamp(age/VENOM_SNAKE.emerge,0,1);
