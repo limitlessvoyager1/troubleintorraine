@@ -1,0 +1,325 @@
+{
+  "creature": "riptide-shark",
+  "cell": [
+    896,
+    448
+  ],
+  "centerX": 448,
+  "centerY": 224,
+  "pivot": "center",
+  "grounded": false,
+  "idleHeight": 252,
+  "motionCheck": true,
+  "moves": {
+    "swim": {
+      "file": "swim.png",
+      "frames": 12,
+      "cols": 4,
+      "loop": true
+    },
+    "turn": {
+      "file": "turn.png",
+      "frames": 12,
+      "cols": 4
+    },
+    "charge": {
+      "file": "charge.png",
+      "frames": 12,
+      "cols": 4,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        8
+      ],
+      "hit": 6,
+      "recover": [
+        9,
+        11
+      ]
+    },
+    "bite-pass": {
+      "file": "bite-pass.png",
+      "frames": 12,
+      "cols": 4,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "hit": 7,
+      "recover": [
+        8,
+        11
+      ]
+    },
+    "ambush": {
+      "file": "ambush.png",
+      "frames": 12,
+      "cols": 4,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        7
+      ],
+      "hit": 7,
+      "recover": [
+        8,
+        11
+      ]
+    },
+    "gape": {
+      "file": "gape.png",
+      "frames": 12,
+      "cols": 4,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        11
+      ],
+      "hit": 11
+    },
+    "stunned": {
+      "file": "stunned.png",
+      "frames": 12,
+      "cols": 4,
+      "loop": true
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 6,
+      "cols": 3,
+      "short": true
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 4
+    },
+    "deathbite-hold": {
+      "file": "deathbite-hold.png",
+      "frames": 12,
+      "cols": 4,
+      "loop": true,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        8
+      ],
+      "hit": 7,
+      "recover": [
+        9,
+        11
+      ],
+      "paired": true,
+      "reinaForm": "water",
+      "reinaX": 670,
+      "reinaCenters": [
+        [
+          670,
+          257
+        ],
+        [
+          670,
+          256
+        ],
+        [
+          670,
+          256
+        ],
+        [
+          669,
+          256
+        ],
+        [
+          665,
+          251
+        ],
+        [
+          666,
+          248
+        ],
+        [
+          667,
+          237
+        ],
+        [
+          668,
+          225
+        ],
+        [
+          671,
+          242
+        ],
+        [
+          670,
+          254
+        ],
+        [
+          669,
+          256
+        ],
+        [
+          669,
+          257
+        ]
+      ]
+    },
+    "deathbite-escape": {
+      "file": "deathbite-escape.png",
+      "frames": 12,
+      "cols": 4,
+      "tell": [
+        0,
+        2
+      ],
+      "active": [
+        3,
+        6
+      ],
+      "hit": 4,
+      "recover": [
+        7,
+        11
+      ],
+      "paired": true,
+      "reinaForm": "water",
+      "reinaX": 670,
+      "reinaCenters": [
+        [
+          670,
+          250
+        ],
+        [
+          671,
+          246
+        ],
+        [
+          671,
+          230
+        ],
+        [
+          694,
+          232
+        ],
+        [
+          713,
+          218
+        ],
+        [
+          737,
+          205
+        ],
+        [
+          754,
+          192
+        ],
+        [
+          762,
+          177
+        ],
+        [
+          763,
+          167
+        ],
+        [
+          755,
+          156
+        ],
+        [
+          748,
+          141
+        ],
+        [
+          737,
+          125
+        ]
+      ]
+    },
+    "deathbite-kill": {
+      "file": "deathbite-kill.png",
+      "frames": 12,
+      "cols": 4,
+      "tell": [
+        0,
+        2
+      ],
+      "active": [
+        3,
+        5
+      ],
+      "hit": 3,
+      "recover": [
+        6,
+        11
+      ],
+      "paired": true,
+      "reinaForm": "water",
+      "reinaX": 671,
+      "reinaCenters": [
+        [
+          671,
+          247
+        ],
+        [
+          672,
+          224
+        ],
+        [
+          670,
+          208
+        ],
+        [
+          670,
+          237
+        ],
+        [
+          666,
+          273
+        ],
+        [
+          663,
+          288
+        ],
+        [
+          664,
+          285
+        ],
+        [
+          667,
+          268
+        ],
+        [
+          670,
+          243
+        ],
+        [
+          671,
+          223
+        ],
+        [
+          672,
+          217
+        ],
+        [
+          672,
+          228
+        ]
+      ]
+    }
+  }
+}

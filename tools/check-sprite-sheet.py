@@ -75,7 +75,16 @@ def check(manifest_path):
                     moves.append((f'{name} effects page {j + 1}', fxmove, path.parent / page['file']))
                 if total != move['frames']:
                     problems.append(f'{name}: fxPages cover {total} drawings, expected {move["frames"]}')
-        if move.get('paired') and '{form}' not in move['file']:
+        # Submerged grabs use the single Water suit. Still check the full
+        # sheet, including every cell, just as for each land variant.
+        if move.get('paired') and move.get('reinaForm') == 'water':
+            if not centered or m.get('grounded') is not False or m.get('pivot') != 'center':
+                problems.append(f'{name}: Water suit pairs require a floating, centered manifest')
+            if '{form}' in move['file'] or not move['file'].endswith('.png'):
+                problems.append(f'{name}: Water suit pairs need a single PNG')
+            if not isinstance(move.get('reinaX'), (int, float)) or not 0 <= move['reinaX'] < move.get('cell', m['cell'])[0]:
+                problems.append(f'{name}: Water suit pair needs reinaX inside the cell')
+        elif move.get('paired') and '{form}' not in move['file']:
             problems.append(f'{name}: paired art needs one sheet per Reina form; name it like "{name}-{{form}}.png"')
         files = [move['file'].replace('{form}', f) for f in FORMS] if '{form}' in move['file'] else [move['file']]
         moves += [(name if len(files) == 1 else f'{name} ({f})', move, path.parent / f) for f in files]
