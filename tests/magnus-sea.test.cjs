@@ -136,3 +136,13 @@ test('the lantern is in the cargo hold and the keel passage opens from inside', 
   use(3850, 1490, 'breach');
   assert.ok(sea.lantern);
 });
+
+test('all six Magnus environment atlases have the dimensions used by the renderer',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ for(const name of ['sunlit','twilight','midnight','deep','decks','props']){
+  const bytes=fs.readFileSync(path.join(__dirname,'../dist/assets/magnus-sea',name+'.png'));
+  assert.equal(bytes.toString('hex',0,8),'89504e470d0a1a0a');
+  assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],name==='props'?[1536,1024]:[1672,941]);
+  assert.equal(bytes.toString('ascii',bytes.length-8,bytes.length-4),'IEND');
+ }
+});
