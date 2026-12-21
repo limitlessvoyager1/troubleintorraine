@@ -59,8 +59,8 @@ function pose(name,i,n){
  if(['fall','down','rise','defeat'].includes(name)){
   const z=name==='down'?1:name==='rise'?1-smooth(t):smooth(t*1.45);
   const settle=name==='down'?8*b:sin(t*PI*3)*11*z*(1-t);
-  dy=78*z+settle;dx=-24*z;tilt=.09*z+.04*sin(a)*z;bow=.77*z+settle*.008;
-  nod=.49*z+.11*cos(a)*z;fold=z;kick=53*z+8*sin(a)*z;
+  dy=125*z+settle;dx=-24*z;tilt=.04*z+.04*sin(a)*z;bow=.42*z+settle*.009;
+  nod=.38*z+.11*cos(a)*z;fold=z;kick=53*z+8*sin(a)*z;
   if(name==='defeat'){nod+=.24*t;bow+=.03*t;dx-=t*19}
  }
  return {dx,dy,tilt,nod,bow,gait,stride,fold,lift,kick,paw}
@@ -85,9 +85,10 @@ function draw(parts,name,i,n){
   const hip=anchor((front?221:80)+(far?45:0),front?182:164);
   const fx=(front?(far?300:229):(far?119:23))+stride*reach+(front?p.kick:-.45*p.kick)+tuck*(front?17:64);
   const fy=356-swing*p.stride*39-(far?3:0)-p.lift-(front&&!far?p.paw:0)-Math.max(0,-p.tilt-.16)*(front?224:0);
-  const footAngle=swing*.34+tuck*.25;
+  const crouch=['fall','down','rise','defeat'].includes(name)?p.fold:0;
+  const footAngle=swing*.34+tuck*.25-crouch*(front?1.39:1.1);
   const ankle=[fx+44*sin(footAngle),fy-44*cos(footAngle)];
-  const knee=[mix(hip[0],ankle[0],.48)+(front?1:-1)*(8+tuck*44+swing*16),mix(hip[1],ankle[1],.53)-tuck*14];
+  const knee=[mix(hip[0],ankle[0],.48)+(front?1:-1)*(8+tuck*(44-32*crouch)+swing*16),mix(hip[1],ankle[1],.53)-tuck*14];
   c.save();if(far)c.filter='brightness(.69)';
   if(front){
    bone(parts.shoulder,219,172,225,248,hip,knee);
@@ -103,7 +104,7 @@ function draw(parts,name,i,n){
  leg(false,true);leg(true,true);
  place(parts.body,190,155,anchor(190,155),p.tilt);
  leg(false,false);leg(true,false);
- const neck=anchor(255+17*p.bow,106+63*p.bow);
+ const neck=anchor(255+17*p.bow,106+63*p.bow-15*Math.max(0,(p.dy-76)/49));
  place(parts.wool,209,103,anchor(212,98+13*p.bow),p.tilt+.22*p.bow,1.04,1.08);
  place(parts.wool,206,97,neck,p.tilt+.34*p.bow,1.04,1.08);
  place(parts.head,300,101,[neck[0]+44,neck[1]-4],p.nod+p.tilt);

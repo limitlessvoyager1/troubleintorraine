@@ -15,8 +15,80 @@ const RAM_PIN_CELL=[600,420],RAM_PIN_BASELINE=396,RAM_PIN_CENTER=170,RAM_PIN_SCA
 // Artist-reviewed horizontal Reina pivots are defined in the paired sheet manifest.
 let ramPinPivots={"normal":[303,303,288,267,258,258,259,268,271,291,310,323],"fire":[303,303,288,267,258,258,259,268,271,291,310,323],"ice":[303,303,288,267,258,258,259,268,271,291,310,323],"storm":[303,303,288,267,258,258,259,268,271,291,310,323],"magnetic":[303,303,288,267,258,258,259,268,271,291,310,323],"earth":[303,303,288,267,258,258,259,268,271,291,310,323]},
  ramPinGrounds={"normal":[393,393,391,383,385,389,384,385,381,376,372,382],"fire":[389,392,389,388,392,392,388,387,384,372,370,381],"ice":[392,391,392,390,394,393,392,389,390,374,368,374],"storm":[390,390,392,387,387,389,390,388,382,373,368,378],"magnetic":[394,394,392,391,391,395,395,392,384,384,384,386],"earth":[390,394,390,388,389,391,388,389,382,374,375,380]};
-async function loadMountainRamManifest(){
- try{if(location.protocol==='file:')return;const r=await fetch('assets/mountain-ram/manifest.json');if(!r.ok)return;const m=await r.json();ramPinPivots=m.moves.pin.reinaXByForm;ramPinGrounds=m.moves.pin.ramFootYByForm;}catch(error){console.warn('Mountain Ram pin manifest:',error.message);}
+const ramSolo={};
+function loadMountainRamManifest(){
+ if(ramSolo.images)return Promise.resolve();
+ if(ramSolo.pending)return ramSolo.pending;
+ return ramSolo.pending=readMountainRamSheets().finally(()=>{ramSolo.pending=null});
+}
+async function readMountainRamSheets(){
+ if(typeof fetch==='undefined'||typeof location==='undefined'||location.protocol==='file:')return;
+ try{
+  const base='assets/mountain-ram/',r=await fetch(base+'manifest.json');
+  if(!r.ok)return;
+  const m=await r.json();
+  ramPinPivots=m.moves.pin.reinaXByForm;ramPinGrounds=m.moves.pin.ramFootYByForm;
+  if(!m.moves.walk||typeof loadImage!=='function')return;
+  const entries=Object.entries(m.moves).filter(([,move])=>!move.paired);
+  const images=await Promise.all(entries.map(async ([name,move])=>{
+   const image=await loadImage(base+move.file),[w,h]=move.cell;
+   if(image.width!==w*move.cols||image.height!==h*Math.ceil(move.frames/move.cols))throw Error(move.file);
+   return [name,image];
+  }));
+  Object.assign(ramSolo,{moves:m.moves,images:Object.fromEntries(images)});
+ }catch(error){console.warn('Mountain Ram fallback:',error.message)}
+}
+function ramDrawing(t,f,moves=ramSolo.moves){
+ const ai=t.ram,m=ai.move;
+ function span(name,age,duration,[lo,hi]=[0,moves[name].frames-1]){
+  return {name,index:lo+clamp(Math.floor(age*(hi-lo+1)/Math.max(1,duration)),0,hi-lo)};
+ }
+ if(!t.hp)return span('defeat',f-(t.defeatAt??f),38);
+ if(t.down>f){
+  const age=f-(t.fallAt??t.down-49);
+  if(t.y>(t.floorY??0)+3)return span('air',age,26);
+  if(t.down-f<=14)return span('rise',14-(t.down-f),14);
+  if(age<12)return span('fall',age,12);
+  return span('down',(age-12)%36,36);
+ }
+ if(t.stagger>f||t.reel>f){
+  const age=f-(ai.hitAt??t.hurtAt??f);
+  return age<12?span('hurt',age,12):span('stagger',(age-12)%24,24);
+ }
+ if(m){
+  const name=m.id==='pin'?'approach':m.id,v=moves[name],spec=MOUNTAIN_RAM[m.id];
+  const age=f-m.start,u=age-spec.tell,d=spec.active??spec.flight;
+  if(u<0)return span(name,age,spec.tell,v.tell);
+  if(m.id==='charge'&&m.blocked){
+   const start=m.brakeAt??f;
+   return span('brake',f-start,Math.min(24,m.start+spec.tell+d+spec.recover-start));
+  }
+  if(u<d)return span(name,u,d,v.active);
+  return span(name,u-d,spec.recover,v.recover);
+ }
+ if(t.y>(t.floorY??0)+3)return span('air',f%26,26);
+ // One step spans 94 original art pixels. Lock the stance phase to travel.
+ if(ai.walkAt===f)return span('walk',ai.distance%(188/3),188/3);
+ return span('idle',f%60,60);
+}
+function drawRamSolo(c,g,t,x,y,deadAge){
+ if(!ramSolo.images)return false;
+ const {name,index}=ramDrawing(t,g.frame),m=ramSolo.moves[name],image=ramSolo.images[name];
+ const [w,h]=m.cell,s=RAM_PIN_SCALE;
+ c.save();c.translate(x,y);
+ if(g.ruins?.frost&&Math.abs(t.y-t.floorY)<1){
+  const floor=ramSupport(g,t),u=ruinsLocal(t.x);
+  if(floor){
+   const a=Math.max(floor.left,u-40),b=Math.min(floor.right,u+40);
+   c.rotate(-Math.atan2(g.ruins.ledgeTop(floor,b)-g.ruins.ledgeTop(floor,a),b-a));
+  }
+ }
+ c.scale(t.face*s,s);
+ if(!t.hp)c.globalAlpha*=clamp((38-deadAge)/14,0,1);
+ if(t.flash>g.frame)c.filter='brightness(1.3)';
+ const draw=i=>c.drawImage(image,i%m.cols*w,Math.floor(i/m.cols)*h,w,h,-m.centerX,-m.baseline,w,h);
+ if(name==='idle'&&g.frame%5===0){c.save();c.globalAlpha*=.15;draw((index+11)%12);c.restore()}
+ draw(index);c.restore();return true;
 }
 const MOUNTAIN_RAM_ART={
  idle:{src:'./mountain-ram-idle.webp'},lower:{src:'./mountain-ram-lower.webp'},
@@ -26,6 +98,7 @@ const MOUNTAIN_RAM_ART={
 };
 
 function makeMountainRam(g,x){
+ if(!ramSolo.images&&typeof Image!=='undefined')void loadMountainRamManifest();
  return {...freshActor(x,MOUNTAIN_RAM.hp,-1),kind:'dwarf',hasAxe:false,metalArmor:false,
   elementRules:true,weaknesses:['fire'],resistances:['earth'],
   ram:{ready:g.frame+30,waves:[],afterLauncher:false}};
@@ -157,6 +230,8 @@ function updateMountainRam(g,t){
   [ruinsWorld(ground.left+9),ruinsWorld(ground.right-9)]:[t.x,t.x];
  t.speed=0;
  if(!t.hp||t.stagger>f||t.reel>f||t.down>f){
+  if((t.stagger>f||t.reel>f)&&ai.lastHurt!==f-1)ai.hitAt=f;
+  ai.lastHurt=f;
   ai.move=null;ai.afterLauncher=false;
   g.physics(t,low,high);
   if(t.down>f){g.finishTornadoSlam(t);g.finishTenkuLanding(t);}
@@ -186,7 +261,9 @@ function updateMountainRam(g,t){
  }
  if(!close&&gap>95){
   const speed=dir*c.speed*(t.slow>f?.6:1);
+  const before=t.x;
   moveMountainRam(g,t,speed,low,high);
+  if(before!==t.x){ai.distance=(ai.distance??0)+Math.abs(t.x-before);ai.walkAt=f;}
  }
 }
 
@@ -224,6 +301,7 @@ function tickRamMove(g,t,low,high){
    m.contact.hit=true;
    if(ramHit(g,t,'Ram charge',c.damage,c.force,m.dir))m.blocked=true;
   }
+  if(m.blocked)m.brakeAt=g.frame;
   return;
  }
  if(m.id==='launcher'){
@@ -287,10 +365,11 @@ function paintMountainRam(c,g,t,offset,shadow){
   m?.id==='stomp'?(active&&age<q.tell+q.flight?'jump':active?'lower':'idle'):
   m?.id==='pin'?'lower':m?.id==='launcher'?(active?'horn':'lower'):t.speed&&Math.floor(f/7)%2?'charge':'idle';
  const image=(art.mountainRam?.[pose]??art.mountainRam?.idle)?.image;
- if(!image)return;
+ if(!image&&!ramSolo.images)return;
  const x=t.x-offset,y=FLOOR-t.y,deadAge=t.hp?0:f-(t.defeatAt??f);
  if(deadAge>38)return;
  if(shadow&&ramGround(g,t.x,t.floorY??0))ellipse(c,x,FLOOR-(t.floorY??0)+2,49,5,'#25242066');
+ if(drawRamSolo(c,g,t,x,y,deadAge))return;
  const scale=1/3;
  const width=image.width*scale,height=image.height*scale;
  c.save();
