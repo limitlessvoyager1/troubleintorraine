@@ -221,6 +221,7 @@ class UnderwaterPool{
  if(!pressed)return;if(kind==='dodge'){const [dx,dy]=this.direction(false);if(this.begin(dx||dy?'dart':'sway'))this.holds={};}if(kind==='special')this.begin(this.g.input.x===this.face?'twister':'spin');}
  // A shark is too long for the point collider used by the smaller fish.
  strikeShark(kind,damage,reach,face,y=this.y,half=Infinity,hit=null){
+  this.strikeBloom?.(kind,damage,reach,face,y,half,hit);
   const e=this.riptide;if(!e||hit?.has(e))return;
   const p=Shark.sharkContact(e,this.x,y,face,half);
   if(!p||(half===Infinity?p.r:Math.abs(p.x-this.x))>reach||this.spinBlocked(this.x,y,p.x,p.y))return;
@@ -423,11 +424,13 @@ class UnderwaterPool{
    if(along+half<0)continue;
    const contact=Math.max(0,along-half);if(contact<=travel&&(!blocked||contact<travel))candidates.push({e,contact});
   }
+  this.bloomArrows?.(q,start,dir,travel,blocked,candidates);
   candidates.sort((a,b)=>a.contact-b.contact);
-  for(const {e,contact,point} of candidates){
+  for(const {e,contact,point,impact} of candidates){
    q.hit.add(e);
    const damage=q.power?u.moves.power.damage:u.moves.shot.damage;
-   if(point)Shark.hitRiptideShark(e,this,damage,point);
+   if(impact)impact(damage);
+   else if(point)Shark.hitRiptideShark(e,this,damage,point);
    else this.hit(e,damage,'arrow');
    const x=start+dir*contact;
    this.fx.push({x,y:q.y,t:0,type:'arrow-hit',power:q.power,face:dir});
@@ -558,7 +561,7 @@ function paintUnderwater(c,g,art){const a=g.underwaterTest,z=a.zone,t=a.frame;co
   else if(atlas.tread){entry=atlas.tread;overrideFrame=Math.floor(pose.age/UNDERWATER.idleFrameTicks)%entry.d.frames;
    provisionalKO=(kind==='ko-back'?-Math.PI/2:Math.PI/2)*clamp(pose.age/UNDERWATER.koRollTicks,0,1);}
  }else if(!entry&&pose.name.endsWith('-sheathed'))entry=atlas[pose.name.replace(/-sheathed$/,'')];if(!entry&&pose.name.endsWith('-drawn'))entry=atlas[pose.name.replace(/-drawn$/,'')];if(!entry&&a.wet&&atlas.tread){entry=atlas.tread;overrideFrame=Math.floor(t/UNDERWATER.idleFrameTicks)%entry.d.frames;}c.save();const visual=a.swimRenderTransform(pose);c.translate(a.x,a.y);c.scale(visual.face,1);const dartTilt=dartRotation(pose),tilt=dartTilt||visual.tilt;if(tilt||provisionalKO){const cx=!dartTilt&&!provisionalKO?visual.pivotX:0,cy=!dartTilt&&!provisionalKO?visual.pivotY:0;if(cx||cy)c.translate(cx,cy);c.rotate(tilt||provisionalKO);if(cx||cy)c.translate(-cx,-cy);}
- if(a.sharkCarried||a.riptide&&Shark.sharkPaired(a.riptide)){/* paired sheet owns Reina */}
+ if(a.crownPair||a.sharkCarried||a.riptide&&Shark.sharkPaired(a.riptide)){/* paired sheet owns Reina */}
  else if((a.wet||pose.name==='exit')&&entry){const {d,cell,image,fx,fxPages}=entry,i=overrideFrame??underwaterAtlasFrame(pose,d),cols=d.cols||6,scale=SPRITE_SCALE;const draw=(img,w,h,index=i,columns=cols,pivot=[w/2,h/2])=>c.drawImage(g.p.darkReina&&typeof darkReinaImage==='function'?darkReinaImage(img,'underwater'):img,index%columns*w,Math.floor(index/columns)*h,w,h,-pivot[0]*scale,-pivot[1]*scale,w*scale,h*scale);draw(image,...cell);if(overrideFrame===null||entry===atlas.idle){if(fx)draw(fx,...(d.fxCell||cell),i,cols,d.fxPivot);else if(fxPages){let local=i;for(const page of fxPages){if(local<page.frames){draw(page.image,...(d.fxCell||cell),local,page.cols,d.fxPivot);break;}local-=page.frames;}}}if(transitioning&&!atlas[pose.name]){const phase=1-Math.abs(pose.age-2.5)/3;c.strokeStyle='rgba(194,248,255,'+phase+')';c.lineWidth=2;c.beginPath();c.moveTo(-25,3);c.lineTo(14,-34);c.stroke();}}
  else {const form=a.wet?'normal':g.currentGem(),sprite=art?.[form]?.stage1_idle_0??art?.normal?.stage1_idle_0;if(sprite?.image){const im=sprite.image,w=im.width,h=im.height,sc=sprite.scale;c.save();if(a.wet&&swimVisual(pose.name))c.rotate(Math.PI/2);c.drawImage(g.p.darkReina&&typeof darkReinaImage==='function'?darkReinaImage(im,'underwater'):im,-sprite.px*sc,-sprite.py*sc+83,w*sc,h*sc);c.restore();}}
  c.restore();const m=a.move;if(m&&m.age>=0&&!(['combo','rising','palm','spin','twister'].includes(m.name)&&(entry?.fx||entry?.fxPages)&&(pose.name===m.name||pose.name==='palm-drawn'))){const d=UNDERWATER.moves[m.name],active=m.age>=d.windup&&m.age<d.windup+d.active;c.save();c.translate(a.x,a.y);c.strokeStyle=active?'#aafaff':'#65d8e899';c.lineWidth=active?5:2;const p=clamp(m.age/d.windup,0,1);if(m.name==='spin'){for(let i=0;i<4;i++){c.beginPath();c.ellipse(0,0,(35+i*28)*p,(18+i*19)*p,t*.07+i,0,Math.PI*2);c.stroke();}}else if(m.name==='twister'&&active){const len=twisterExtent(Math.max(0,(pose.age||0)-d.windup));for(let x=32;x<=len;x+=41){c.beginPath();c.ellipse(a.face*x,d.centerY,12,30+10*Math.sin(x/41+t*.13),0,0,Math.PI*2);c.stroke();}}else if(m.name==='palm'){c.beginPath();c.arc(a.face*(active?80:38),0,active?60:12+15*p,0,Math.PI*2);c.stroke();}else if(d.sword){c.beginPath();c.ellipse(a.face*46,0,83,60,0,-1.7,-1.7+Math.PI*(active?1.7:p*.55));c.stroke();}c.restore();}

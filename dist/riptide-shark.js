@@ -31,7 +31,7 @@ const deep=(a,x)=>bottom(a,x)-waterTop(a,x)>=K.minDepth;
 const screen=a=>a.cameraX||0;
 const allowed=a=>a.g.options.ai!=='idle'&&!a.d?.boss&&!a.g.ruins?.areaInfo?.boss&&!a.g.bossRoom&&
  a.d?.mode!=='airlock'&&!a.boss&&!a.ko&&!a.lionfishReview;
-const message=(a,s)=>{if(a.message)a.message(s);else a.g.log?.(s);};
+const message=(a,s)=>{if(a.isMagnus)a.notice(s);else if(a.message)a.message(s);else a.g.log?.(s);};
 const atlas={images:{}};
 let loading;
 function loadRiptideSharkArt(){
@@ -123,12 +123,12 @@ function moss(a){
  if(!a.sharkMoss)a.sharkMoss=[];
  if(!a.wet&&!a.isAqualis)return;
  const zone=a.zone;
- if(a.mossSurface!==zone.surface||a.mossFloor!==zone.floor||!a.sharkMoss.length){
+ if(!a.isMagnus&&(a.mossSurface!==zone.surface||a.mossFloor!==zone.floor||!a.sharkMoss.length)){
   a.mossSurface=zone.surface;a.mossFloor=zone.floor;
   placeMoss(a,zone);
  }
  for(const m of a.sharkMoss){
-  m.y=bottom(a,m.x)-51;
+  if(!a.isMagnus)m.y=bottom(a,m.x)-51;
   if(!a.wet||m.x<left-30||m.x>left+1150||!deep(a,m.x)||a.frame<m.ready||!a.g.p.isBleeding)continue;
   if(dist(a,m)<45){bleed.stopReinaBleed(a.g,'moss');m.ready=a.frame+K.mossRespawn;message(a,'Bandage moss stopped the bleeding');}
  }
@@ -220,13 +220,23 @@ function edge(e,a){
  const reach=K.ambush.active*K.ambush.speed;
  const side=Math.abs(left+which*1120-a.x)<=reach?which:1-which;
  const x=horizontal?left+side*1120:a.x;
- const y=horizontal?a.y:which===2?waterTop(a,x):bottom(a,x);
+ const top=a.isMagnus?Math.max(waterTop(a,x),a.cameraY):waterTop(a,x);
+ const floor=a.isMagnus?Math.min(bottom(a,x),a.cameraY+630):bottom(a,x);
+ const y=horizontal?a.y:which===2?top:floor;
  e.edge={x,y};e.x=x;e.y=y;aim(e,a.x,a.y);
  const back=local(e,-K.length/2);e.x=back.x;e.y=back.y;
  state(e,a,'ambush');a.g.sound?.('riptideSting');
 }
 function stun(e,a,ticks){
  state(e,a,'stunned');e.stun=a.frame+ticks;
+}
+// Tentacles deal fixed damage even during frenzy. Never interrupt a paired bite.
+function shockRiptideShark(e,a,damage,ticks,point){
+ if(!e.hp||paired(e)||e.stun>a.frame)return;
+ e.hp=Math.max(0,e.hp-damage);e.flash=a.frame+5;
+ a.fx.push({x:point.x,y:point.y,t:0,type:'hit'});
+ if(!e.hp){e.diedAt=a.g.frame;state(e,a,'defeat');}
+ else stun(e,a,ticks);
 }
 function hitRiptideShark(e,a,damage,point){
  if(!e.hp||paired(e)||['warning','lost','lurk','depart','leave'].includes(e.state))return;
@@ -521,7 +531,7 @@ function paintRiptideHUD(c,a){
  if(e?.state==='ambush'&&a.frame-e.started<K.ambush.tell){
   c.save();const left=screen(a),f=a.frame;
   const {x,y}=e.edge;
-  c.translate(clamp(x-left,32,1088),clamp(y,110,548));c.scale(e.face,1);c.rotate(e.angle);
+  c.translate(clamp(x-left,32,1088),clamp(y-(a.isMagnus?a.cameraY:0),110,548));c.scale(e.face,1);c.rotate(e.angle);
   for(let i=0;i<19;i++)bubble(c,(i*11+f*2)%120,Math.sin(i*33+f*.07)*17,1+i%4,'#d6ffffa0');
   c.fillStyle='#ffb74a';c.strokeStyle='#522637';c.lineWidth=3;c.beginPath();c.moveTo(33,0);c.lineTo(-12,-18);c.lineTo(-6,0);c.lineTo(-12,18);c.closePath();c.fill();c.stroke();c.restore();
  }
@@ -539,7 +549,7 @@ function paintRiptideHUD(c,a){
  }
  c.restore();
 }
-const api={RIPTIDE_SHARK,loadRiptideSharkArt,makeRiptideShark,updateRiptideShark,hitRiptideShark,
+const api={RIPTIDE_SHARK,shockRiptideShark,loadRiptideSharkArt,makeRiptideShark,updateRiptideShark,hitRiptideShark,
  enterSharkRoom,tickRiptide,sharkInput,sharkContact,sharkPaired:paired,paintRiptideShark,paintRiptideHUD,
  sharkDrawing:drawing};
 if(typeof module!=='undefined')module.exports=api;else Object.assign(root,api);

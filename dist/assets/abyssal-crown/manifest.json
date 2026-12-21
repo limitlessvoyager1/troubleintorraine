@@ -1,0 +1,279 @@
+{
+  "creature": "abyssal-crown",
+  "cell": [
+    640,
+    640
+  ],
+  "centerX": 320,
+  "centerY": 320,
+  "pivot": "center",
+  "grounded": false,
+  "idleHeight": 312,
+  "motionCheck": true,
+  "moves": {
+    "drift": {
+      "file": "drift.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "reveal": {
+      "file": "reveal.png",
+      "frames": 12,
+      "cols": 6
+    },
+    "pulse": {
+      "file": "pulse.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "exposed": [
+        5,
+        7
+      ]
+    },
+    "lash": {
+      "file": "lash.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "hit": 6,
+      "recover": [
+        8,
+        11
+      ]
+    },
+    "grab": {
+      "file": "grab.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        8
+      ],
+      "hit": 7,
+      "pull": [
+        9,
+        11
+      ]
+    },
+    "arms": {
+      "file": "arms.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "hit": 6,
+      "recover": [
+        8,
+        11
+      ]
+    },
+    "discharge": {
+      "file": "discharge.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "hit": 6,
+      "recover": [
+        8,
+        11
+      ]
+    },
+    "curtain": {
+      "file": "curtain.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        11
+      ],
+      "hit": 6,
+      "hold": [
+        8,
+        11
+      ]
+    },
+    "flash": {
+      "file": "flash.png",
+      "frames": 12,
+      "cols": 6,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "hit": 6,
+      "recover": [
+        8,
+        11
+      ]
+    },
+    "hide": {
+      "file": "hide.png",
+      "frames": 12,
+      "cols": 6
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 6,
+      "cols": 6,
+      "short": true
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 6
+    },
+    "grab-hold": {
+      "file": "grab-hold.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "paired": true,
+      "reinaForm": "water",
+      "reinaX": 467,
+      "reinaY": 398,
+      "reinaCenters": [
+        [
+          468,
+          399
+        ],
+        [
+          469,
+          398
+        ],
+        [
+          470,
+          397
+        ],
+        [
+          470,
+          395
+        ],
+        [
+          470,
+          393
+        ],
+        [
+          469,
+          392
+        ],
+        [
+          468,
+          391
+        ],
+        [
+          467,
+          392
+        ],
+        [
+          466,
+          393
+        ],
+        [
+          466,
+          395
+        ],
+        [
+          466,
+          397
+        ],
+        [
+          467,
+          398
+        ]
+      ]
+    },
+    "grab-release": {
+      "file": "grab-release.png",
+      "frames": 12,
+      "cols": 6,
+      "paired": true,
+      "reinaForm": "water",
+      "reinaX": 499,
+      "reinaY": 424,
+      "reinaCenters": [
+        [
+          468,
+          399
+        ],
+        [
+          469,
+          400
+        ],
+        [
+          471,
+          401
+        ],
+        [
+          474,
+          404
+        ],
+        [
+          477,
+          407
+        ],
+        [
+          481,
+          410
+        ],
+        [
+          486,
+          413
+        ],
+        [
+          490,
+          416
+        ],
+        [
+          493,
+          419
+        ],
+        [
+          496,
+          422
+        ],
+        [
+          498,
+          423
+        ],
+        [
+          499,
+          424
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "creature": "sting-jelly",
+  "cell": [
+    192,
+    192
+  ],
+  "centerX": 96,
+  "centerY": 68,
+  "pivot": "center",
+  "grounded": false,
+  "idleHeight": 94,
+  "motionCheck": true,
+  "moves": {
+    "drift": {
+      "file": "drift.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "tint": "lilac"
+    },
+    "pop": {
+      "file": "pop.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tint": "lilac"
+    },
+    "drift-cyan": {
+      "file": "drift-cyan.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "tint": "cyan"
+    },
+    "pop-cyan": {
+      "file": "pop-cyan.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tint": "cyan"
+    },
+    "drift-rose": {
+      "file": "drift-rose.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "tint": "rose"
+    },
+    "pop-rose": {
+      "file": "pop-rose.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tint": "rose"
+    }
+  },
+  "tints": {
+    "lilac": {
+      "drift": "drift",
+      "pop": "pop"
+    },
+    "cyan": {
+      "drift": "drift-cyan",
+      "pop": "pop-cyan"
+    },
+    "rose": {
+      "drift": "drift-rose",
+      "pop": "pop-rose"
+    }
+  }
+}
