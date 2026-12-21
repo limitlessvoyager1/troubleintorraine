@@ -1,6 +1,7 @@
 /* Underwater test pool. All timing values use the game's 60 Hz simulation. */
 (function(root){
 'use strict';
+const Shark=typeof module!=='undefined'?require('./riptide-shark.js'):root;
 const UNDERWATER=Object.freeze({walkSpeed:2.1,swimSpeed:2,accel:.18,drag:.91,swimCycleDistance:100,swimDrawings:12,swimMinHold:4,swimPostureFrames:12,swimStopSpeed:.30,swimAngleEase:.15,swimMaxTilt:60*Math.PI/180,swimResidualTilt:15*Math.PI/180,swimBendTicks:12,swimTurnTicks:24,swimTurnDrag:.78,swimBearingEnter:30*Math.PI/180,swimBearingExit:20*Math.PI/180,
  // Distance-weighted harmonic normalization keeps the average over a 100px loop at the configured cruise speed.
  swimPulse:[.83,.83,1.13,1.15,1.14,1.14,1.10,.83,.83,1.23,1.23,.83],stroke:7,strokeFrames:12,strokePullTick:3,strokeKickTick:9,strokeImpulse:[.20,.35,.45],surge:19.8,surgeCharge:20,surgeChargePreview:3,surgeChargeFrameTicks:3,surgeRelease:6,surgeGlide:40,transitionFrames:24,drawFrames:6,sheatheFrames:6,sheatheCommitFrame:4,readyFrames:180,idleFrameTicks:8,readyFrameTicks:8,bodyHalf:68,hurtFrames:6,knockbackFrames:12,hurtImpulseX:6,hurtImpulseY:2,koFade:90,koRollTicks:28,koDrift:.96,doubleTap:18,
@@ -195,7 +196,7 @@ class UnderwaterPool{
  invulnerable(){const m=this.move,d=m&&UNDERWATER.moves[m.name];return !!d?.iframes&&m.age>=d.iframes[0]&&m.age<=d.iframes[1];}
  begin(name,charged=0,index=0){const def=UNDERWATER.moves[name];if(!this.wet||this.ko||this.hurtUntil>this.frame||this.glide||!def)return false;if(this.move){const prev=UNDERWATER.moves[this.move.name];if(!prev||!isDodge(name)||isDodge(this.move.name)||prev.sword&&this.move.age<prev.windup+prev.active)return false;}
  if(def.cost&&this.energy<def.cost)return false;if(def.cost)this.energy-=def.cost;this.settleSwordTransition();this.clearSwimAction();this.transition=null;this.moveRenderPose=null;delete this.holds.jump;delete this.holds.attack;delete this.holds.charge;for(const k of SHOOT_INPUTS)delete this.holds[k];const [dx,dy]=this.direction();if(dx)this.face=Math.sign(dx);this.move={name,age:def.sword&&!this.swordOut?-UNDERWATER.drawFrames:Math.min(charged,def.windup),index,queued:0,dx,dy,hit:new Set()};if(name==='dart'){this.vx=this.vy=0;}else if(name==='sway'){this.vx*=.18;this.vy*=.18;}this.readySince=null;this.g.log?.('Underwater · '+name);return true;}
- action(kind,pressed){if(this.ko||this.hurtUntil>this.frame)return;const u=UNDERWATER;
+ action(kind,pressed){if(this.riptide&&Shark.sharkInput(this,kind,pressed))return;if(this.ko||this.hurtUntil>this.frame)return;const u=UNDERWATER;
  if(!this.wet){if(pressed&&kind==='jump'&&this.x>=this.zone.x0){if(this.g.input.y<0&&this.x<=this.zone.x0+80){this.x=this.zone.x0-25;this.y=this.zone.surface-78;this.vy=0;}else this.vy=5;}return;}
  if(kind==='jump'){
   if(pressed){
@@ -218,6 +219,13 @@ class UnderwaterPool{
   }return;
  }
  if(!pressed)return;if(kind==='dodge'){const [dx,dy]=this.direction(false);if(this.begin(dx||dy?'dart':'sway'))this.holds={};}if(kind==='special')this.begin(this.g.input.x===this.face?'twister':'spin');}
+ // A shark is too long for the point collider used by the smaller fish.
+ strikeShark(kind,damage,reach,face,y=this.y,half=Infinity,hit=null){
+  const e=this.riptide;if(!e||hit?.has(e))return;
+  const p=Shark.sharkContact(e,this.x,y,face,half);
+  if(!p||(half===Infinity?p.r:Math.abs(p.x-this.x))>reach||this.spinBlocked(this.x,y,p.x,p.y))return;
+  hit?.add(e);Shark.hitRiptideShark(e,this,damage,p);
+ }
  hit(e,damage,kind){
   const u=UNDERWATER;e.hp=Math.max(0,e.hp-damage);e.stun=kind==='twister'?Math.max(e.stun||0,this.frame+u.moves.twister.stun):this.frame+(kind==='spin'?u.moves.spin.stun:u.stun);e.phase=0;
   if(kind!=='arrow')this.fx.push({x:e.x,y:e.y,t:0,type:'hit'});
@@ -269,7 +277,8 @@ class UnderwaterPool{
  updateSpin(n){
   const d=UNDERWATER.moves.spin,beat=n%d.hitEvery===0;
   let finalHit=false;
-  for(const e of this.enemies){
+  if(beat)this.strikeShark('spin',d.damage,d.contactReach,0);
+  for(const e of this.enemies){if(e===this.riptide)continue;
    if(e.hp<=0)continue;
    const dx=e.x-this.x,dy=e.y-this.y,r=Math.hypot(dx,dy);
    if(r>d.reach||this.spinBlocked(this.x,this.y,e.x,e.y))continue;
@@ -302,7 +311,8 @@ class UnderwaterPool{
    this.impactFrame=this.frame;
   }
   const beat=n>=d.firstHit&&(n-d.firstHit)%d.hitEvery===0;
-  for(const e of this.enemies){
+  if(beat)this.strikeShark('twister',d.damage,len,face,cy,d.halfHeight);
+  for(const e of this.enemies){if(e===this.riptide)continue;
    if(e.hp<=0)continue;
    const dx=(e.x-this.x)*face;
    if(dx<0||dx>len||Math.abs(e.y-cy)>d.halfHeight)continue;
@@ -328,12 +338,17 @@ class UnderwaterPool{
  else if(m.name==='spin'){this.updateSpin(n);}
  else if(m.name==='twister'){this.updateTwister(n);}
  else if(['combo','rising','palm'].includes(m.name)&&n>=(d.contactTick||0)){
- for(const e of this.enemies){if(e.hp<=0||m.hit.has(e))continue;const dx=(e.x-this.x)*this.face,dy=e.y-this.y,dist=Math.hypot(dx,dy);if(dx<-12||dist>d.reach)continue;m.hit.add(e);this.hit(e,Array.isArray(d.damage)?d.damage[m.index]:d.damage,m.name);}if(m.name==='combo'&&m.index===2)this.vx+=this.face*.36;if(m.name==='rising')this.vx+=this.face*.12;}}
+ this.strikeShark(m.name,Array.isArray(d.damage)?d.damage[m.index]:d.damage,d.reach,this.face,this.y,Infinity,m.hit);
+ for(const e of this.enemies){if(e===this.riptide)continue;if(e.hp<=0||m.hit.has(e))continue;const dx=(e.x-this.x)*this.face,dy=e.y-this.y,dist=Math.hypot(dx,dy);if(dx<-12||dist>d.reach)continue;m.hit.add(e);this.hit(e,Array.isArray(d.damage)?d.damage[m.index]:d.damage,m.name);}if(m.name==='combo'&&m.index===2)this.vx+=this.face*.36;if(m.name==='rising')this.vx+=this.face*.12;}}
  if(d.sword&&m.age>=d.windup+d.active)this.vx-=this.face*.045;m.age++;if(m.age>=total(d)){this.move=null;if(this.swordOut)this.readySince=this.frame;if(m.name==='combo'&&m.queued&&m.index<2){const last=this.moveRenderPose;this.begin('combo',0,m.index+1);this.move.queued=m.queued-1;this.moveRenderPose=last;}}}
  updateEnemies(){const u=UNDERWATER;
- for(const e of this.enemies){if(e.hp<=0)continue;if(this.updateWaterKnock(e)||e.stun>this.frame)continue;const [ex,ey]=norm(this.x-e.x,this.y-e.y),distance=Math.hypot(this.x-e.x,this.y-e.y);if(e.phase>0){e.phase++;if(e.phase===26&&distance<95)this.takeHit(e);if(e.phase>52)e.phase=0;else if(e.phase>16&&e.phase<30){e.x+=ex*u.enemySpeed*2;e.y+=ey*u.enemySpeed*2;}else if(e.phase>=30){e.x-=ex*u.enemySpeed;e.y-=ey*u.enemySpeed;}}else if(distance<130)e.phase=1;else{e.x+=ex*u.enemySpeed*.66;e.y+=ey*u.enemySpeed*.66;}e.x=clamp(e.x,this.zone.x0+40,this.wall.broken?this.zone.x1-20:this.wall.x-25);e.y=clamp(e.y,this.zone.surface+35,this.zone.floor-25);}
+ for(const e of this.enemies){if(e===this.riptide)continue;if(e.hp<=0)continue;if(this.updateWaterKnock(e)||e.stun>this.frame)continue;const [ex,ey]=norm(this.x-e.x,this.y-e.y),distance=Math.hypot(this.x-e.x,this.y-e.y);if(e.phase>0){e.phase++;if(e.phase===26&&distance<95)this.takeHit(e);if(e.phase>52)e.phase=0;else if(e.phase>16&&e.phase<30){e.x+=ex*u.enemySpeed*2;e.y+=ey*u.enemySpeed*2;}else if(e.phase>=30){e.x-=ex*u.enemySpeed;e.y-=ey*u.enemySpeed;}}else if(distance<130)e.phase=1;else{e.x+=ex*u.enemySpeed*.66;e.y+=ey*u.enemySpeed*.66;}e.x=clamp(e.x,this.zone.x0+40,this.wall.broken?this.zone.x1-20:this.wall.x-25);e.y=clamp(e.y,this.zone.surface+35,this.zone.floor-25);}
  }
- tick(){const u=UNDERWATER;this.frame++;this.moveRenderPose=null;if(this.wet&&Number.isFinite(this.g.gem?.limit))this.g.gem.begun++;if(this.ko){
+ tick(){const u=UNDERWATER;this.frame++;this.moveRenderPose=null;if(this.wet&&Number.isFinite(this.g.gem?.limit))this.g.gem.begun++;
+ if(this.riptide&&Shark.sharkPaired(this.riptide)&&!this.ko){
+  Shark.tickRiptide(this);return;
+ }
+ if(this.ko){
   // The defeat animation drifts with momentum but respects the pool and
   // cracked wall. Age bubbles during the fade rather than freezing them.
   const prevX=this.x,nextY=clamp(this.y+(this.vy*=u.koDrift),this.zone.surface+20,this.zone.floor-38);
@@ -378,6 +393,7 @@ class UnderwaterPool{
  if(!dodge&&this.y-u.bodyHalf<this.zone.surface&&dy<0){this.y=this.zone.surface+u.bodyHalf-8;this.exit();}
  this.updateMove();if(this.stroke)this.stroke--;this.energy=Math.min(100,this.energy+.055);
  this.updateEnemies();
+ if(!this.isAqualis&&(this.isSunmirror||this.isMoonveil||this.isMine)&&Shark.tickRiptide)Shark.tickRiptide(this);
  if(this.wall.broken&&this.x>this.wall.x+25&&Math.abs(this.y-this.wall.y)<95)this.treasure=true;}
  for(const q of this.shots)this.updateArrow(q);
  this.shots=this.shots.filter(q=>!q.dead&&q.dist<u.arrowRange&&Math.abs(q.vx)>1);this.fx=this.fx.filter(f=>++f.t<(f.type==='arrow-hit'?u.arrowHitFrames+1:f.type==='evade'?13:30));this.g.p.x=this.x;this.g.p.y=0;}
@@ -392,7 +408,15 @@ class UnderwaterPool{
   // Horizontal swept hit circles, sorted nearest-first, so a piercing shot may
   // never hit a farther enemy before one it crosses earlier in the same tick.
   const candidates=[];
-  for(const e of this.enemies){
+  const shark=this.riptide;
+  if(shark&&!q.hit.has(shark)){
+   const point=Shark.sharkContact(shark,start,q.y,dir,u.arrowContactRadius);
+   if(point){
+    const contact=Math.max(0,(point.x-start)*dir-Math.sqrt(Math.max(0,u.arrowContactRadius**2-(point.y-q.y)**2)));
+    if(contact<=travel&&(!blocked||contact<travel))candidates.push({e:shark,contact,point});
+   }
+  }
+  for(const e of this.enemies){if(e===this.riptide)continue;
    if(e.hp<=0||q.hit.has(e))continue;
    const dy=Math.abs(e.y-q.y);if(dy>u.arrowContactRadius)continue;
    const half=Math.sqrt(u.arrowContactRadius**2-dy**2),along=(e.x-start)*dir;
@@ -400,8 +424,11 @@ class UnderwaterPool{
    const contact=Math.max(0,along-half);if(contact<=travel&&(!blocked||contact<travel))candidates.push({e,contact});
   }
   candidates.sort((a,b)=>a.contact-b.contact);
-  for(const {e,contact} of candidates){
-   q.hit.add(e);this.hit(e,q.power?u.moves.power.damage:u.moves.shot.damage,'arrow');
+  for(const {e,contact,point} of candidates){
+   q.hit.add(e);
+   const damage=q.power?u.moves.power.damage:u.moves.shot.damage;
+   if(point)Shark.hitRiptideShark(e,this,damage,point);
+   else this.hit(e,damage,'arrow');
    const x=start+dir*contact;
    this.fx.push({x,y:q.y,t:0,type:'arrow-hit',power:q.power,face:dir});
    if(q.pierce--<=0){q.dead=true;travel=contact;break;}
@@ -522,6 +549,7 @@ function paintUnderwater(c,g,art){const a=g.underwaterTest,z=a.zone,t=a.frame;co
  // Test-pool cracked wall and treasure.
  if(!a.wall.broken){c.fillStyle='#536d73';c.fillRect(a.wall.x-15,a.wall.y-110,30,220);c.strokeStyle='#142d39';c.lineWidth=4;c.beginPath();c.moveTo(a.wall.x+12,a.wall.y-95);c.lineTo(a.wall.x-6,a.wall.y-38);c.lineTo(a.wall.x+10,a.wall.y+20);c.lineTo(a.wall.x-10,a.wall.y+85);c.stroke();}if(!a.treasure){c.fillStyle='#caaa5a';c.fillRect(a.wall.x+55,a.wall.y-18,38,26);c.fillStyle='#f9de8a';c.fillRect(a.wall.x+52,a.wall.y-21,44,8);}
  for(const e of a.enemies){if(e.hp<=0)continue;const dir=e.x>a.x?-1:1;c.save();c.translate(e.x,e.y);c.scale(dir,1);c.fillStyle=e.phase>7&&e.phase<26?'#f7b990':'#659caa';c.beginPath();c.ellipse(0,0,32,14,0,0,Math.PI*2);c.fill();c.beginPath();c.moveTo(-26,0);c.lineTo(-45,Math.sin(t*.15)*8-15);c.lineTo(-45,Math.sin(t*.15)*8+15);c.closePath();c.fill();c.fillStyle='#f6e5cb';c.beginPath();c.arc(21,-3,3,0,Math.PI*2);c.fill();c.restore();c.fillStyle='#193e4d';c.fillRect(e.x-22,e.y-25,44,4);c.fillStyle='#efaa78';c.fillRect(e.x-22,e.y-25,44*e.hp/60,4);}}
+ if(a.wet&&Shark.paintRiptideShark)Shark.paintRiptideShark(c,a);
  const pose=a.pose;let entry=atlas[pose.name],overrideFrame=null;const transitioning=['draw','sheathe'].includes(pose.name);if(!entry&&(pose.name==='ready'||transitioning)){const drawn=pose.name==='ready'||(pose.name==='draw'?pose.age>=3:pose.age<3);if(drawn&&atlas.combo){entry=atlas.combo;overrideFrame=pose.name==='draw'?0:atlas.combo.d.frames-1;}else if(atlas.idle){entry=atlas.idle;overrideFrame=Math.floor(t/UNDERWATER.idleFrameTicks)%entry.d.frames;}}let provisionalKO=0;
  if(!entry&&/^(hurt|knockback|ko-back|ko-front)-sheathed$/.test(pose.name)){
   const kind=pose.name.replace(/-sheathed$/,'');
@@ -530,7 +558,8 @@ function paintUnderwater(c,g,art){const a=g.underwaterTest,z=a.zone,t=a.frame;co
   else if(atlas.tread){entry=atlas.tread;overrideFrame=Math.floor(pose.age/UNDERWATER.idleFrameTicks)%entry.d.frames;
    provisionalKO=(kind==='ko-back'?-Math.PI/2:Math.PI/2)*clamp(pose.age/UNDERWATER.koRollTicks,0,1);}
  }else if(!entry&&pose.name.endsWith('-sheathed'))entry=atlas[pose.name.replace(/-sheathed$/,'')];if(!entry&&pose.name.endsWith('-drawn'))entry=atlas[pose.name.replace(/-drawn$/,'')];if(!entry&&a.wet&&atlas.tread){entry=atlas.tread;overrideFrame=Math.floor(t/UNDERWATER.idleFrameTicks)%entry.d.frames;}c.save();const visual=a.swimRenderTransform(pose);c.translate(a.x,a.y);c.scale(visual.face,1);const dartTilt=dartRotation(pose),tilt=dartTilt||visual.tilt;if(tilt||provisionalKO){const cx=!dartTilt&&!provisionalKO?visual.pivotX:0,cy=!dartTilt&&!provisionalKO?visual.pivotY:0;if(cx||cy)c.translate(cx,cy);c.rotate(tilt||provisionalKO);if(cx||cy)c.translate(-cx,-cy);}
- if((a.wet||pose.name==='exit')&&entry){const {d,cell,image,fx,fxPages}=entry,i=overrideFrame??underwaterAtlasFrame(pose,d),cols=d.cols||6,scale=SPRITE_SCALE;const draw=(img,w,h,index=i,columns=cols,pivot=[w/2,h/2])=>c.drawImage(g.p.darkReina&&typeof darkReinaImage==='function'?darkReinaImage(img,'underwater'):img,index%columns*w,Math.floor(index/columns)*h,w,h,-pivot[0]*scale,-pivot[1]*scale,w*scale,h*scale);draw(image,...cell);if(overrideFrame===null||entry===atlas.idle){if(fx)draw(fx,...(d.fxCell||cell),i,cols,d.fxPivot);else if(fxPages){let local=i;for(const page of fxPages){if(local<page.frames){draw(page.image,...(d.fxCell||cell),local,page.cols,d.fxPivot);break;}local-=page.frames;}}}if(transitioning&&!atlas[pose.name]){const phase=1-Math.abs(pose.age-2.5)/3;c.strokeStyle='rgba(194,248,255,'+phase+')';c.lineWidth=2;c.beginPath();c.moveTo(-25,3);c.lineTo(14,-34);c.stroke();}}
+ if(a.sharkCarried||a.riptide&&Shark.sharkPaired(a.riptide)){/* paired sheet owns Reina */}
+ else if((a.wet||pose.name==='exit')&&entry){const {d,cell,image,fx,fxPages}=entry,i=overrideFrame??underwaterAtlasFrame(pose,d),cols=d.cols||6,scale=SPRITE_SCALE;const draw=(img,w,h,index=i,columns=cols,pivot=[w/2,h/2])=>c.drawImage(g.p.darkReina&&typeof darkReinaImage==='function'?darkReinaImage(img,'underwater'):img,index%columns*w,Math.floor(index/columns)*h,w,h,-pivot[0]*scale,-pivot[1]*scale,w*scale,h*scale);draw(image,...cell);if(overrideFrame===null||entry===atlas.idle){if(fx)draw(fx,...(d.fxCell||cell),i,cols,d.fxPivot);else if(fxPages){let local=i;for(const page of fxPages){if(local<page.frames){draw(page.image,...(d.fxCell||cell),local,page.cols,d.fxPivot);break;}local-=page.frames;}}}if(transitioning&&!atlas[pose.name]){const phase=1-Math.abs(pose.age-2.5)/3;c.strokeStyle='rgba(194,248,255,'+phase+')';c.lineWidth=2;c.beginPath();c.moveTo(-25,3);c.lineTo(14,-34);c.stroke();}}
  else {const form=a.wet?'normal':g.currentGem(),sprite=art?.[form]?.stage1_idle_0??art?.normal?.stage1_idle_0;if(sprite?.image){const im=sprite.image,w=im.width,h=im.height,sc=sprite.scale;c.save();if(a.wet&&swimVisual(pose.name))c.rotate(Math.PI/2);c.drawImage(g.p.darkReina&&typeof darkReinaImage==='function'?darkReinaImage(im,'underwater'):im,-sprite.px*sc,-sprite.py*sc+83,w*sc,h*sc);c.restore();}}
  c.restore();const m=a.move;if(m&&m.age>=0&&!(['combo','rising','palm','spin','twister'].includes(m.name)&&(entry?.fx||entry?.fxPages)&&(pose.name===m.name||pose.name==='palm-drawn'))){const d=UNDERWATER.moves[m.name],active=m.age>=d.windup&&m.age<d.windup+d.active;c.save();c.translate(a.x,a.y);c.strokeStyle=active?'#aafaff':'#65d8e899';c.lineWidth=active?5:2;const p=clamp(m.age/d.windup,0,1);if(m.name==='spin'){for(let i=0;i<4;i++){c.beginPath();c.ellipse(0,0,(35+i*28)*p,(18+i*19)*p,t*.07+i,0,Math.PI*2);c.stroke();}}else if(m.name==='twister'&&active){const len=twisterExtent(Math.max(0,(pose.age||0)-d.windup));for(let x=32;x<=len;x+=41){c.beginPath();c.ellipse(a.face*x,d.centerY,12,30+10*Math.sin(x/41+t*.13),0,0,Math.PI*2);c.stroke();}}else if(m.name==='palm'){c.beginPath();c.arc(a.face*(active?80:38),0,active?60:12+15*p,0,Math.PI*2);c.stroke();}else if(d.sword){c.beginPath();c.ellipse(a.face*46,0,83,60,0,-1.7,-1.7+Math.PI*(active?1.7:p*.55));c.stroke();}c.restore();}
  for(const q of a.shots){
@@ -571,6 +600,6 @@ function paintUnderwater(c,g,art){const a=g.underwaterTest,z=a.zone,t=a.frame;co
   }
   if(f.type==='drag'){c.strokeStyle='rgba(186,244,255,'+Math.max(0,.8-f.t/38)+')';c.lineWidth=1.5;for(let i=0;i<5;i++){c.beginPath();c.arc(f.x+(i-2)*7+Math.sin(f.t*.3+i)*4,f.y-f.t*.8+(i%2)*10,2+i%3,0,Math.PI*2);c.stroke();}continue;}c.strokeStyle='rgba(194,248,255,'+(1-f.t/30)+')';for(let i=0;i<8;i++){const theta=i*2.4;c.beginPath();c.arc(f.x+Math.cos(theta)*f.t*2,f.y+Math.sin(theta)*f.t*2-f.t,3+i%4,0,Math.PI*2);c.stroke();}}
  if(a.paintLakeForeground)a.paintLakeForeground(c);
- c.restore();if(impact>0){c.fillStyle='rgba(213,249,255,'+(impact*.13)+')';c.fillRect(0,0,1120,630);}if(a.paintLakeHUD)a.paintLakeHUD(c);else{c.fillStyle='#102b43dd';c.fillRect(16,12,390,82);c.fillStyle='#e2f8ff';c.font='bold 18px system-ui';c.fillText('Underwater combat test pool',28,34);c.font='14px system-ui';c.fillText('HP '+Math.ceil(g.p.hp)+'   Special '+Math.floor(a.energy)+'   '+(a.wet?'Gem paused':'Gem active'),28,55);c.fillText(a.treasure?'Treasure recovered!':'Dive, fight and break the cracked wall with Aqua Twister.',28,77);c.fillStyle='#d9faff';c.font='13px system-ui';c.fillText('Arrows/D-pad swim · Space/Circle stroke or surge · J combo/palm · X/Cross + direction dart; X/Cross alone sway · Q special · F/R1 tap or hold shoot',22,620);}if(a.ko){c.fillStyle='rgba(0,0,0,'+Math.pow(clamp((t-a.ko.start)/UNDERWATER.koFade,0,1),1.65)+')';c.fillRect(0,0,1120,630);}}
+ c.restore();if(impact>0){c.fillStyle='rgba(213,249,255,'+(impact*.13)+')';c.fillRect(0,0,1120,630);}if(a.paintLakeHUD)a.paintLakeHUD(c);else{c.fillStyle='#102b43dd';c.fillRect(16,12,390,82);c.fillStyle='#e2f8ff';c.font='bold 18px system-ui';c.fillText('Underwater combat test pool',28,34);c.font='14px system-ui';c.fillText('HP '+Math.ceil(g.p.hp)+'   Special '+Math.floor(a.energy)+'   '+(a.wet?'Gem paused':'Gem active'),28,55);c.fillText(a.treasure?'Treasure recovered!':'Dive, fight and break the cracked wall with Aqua Twister.',28,77);c.fillStyle='#d9faff';c.font='13px system-ui';c.fillText('Arrows/D-pad swim · Space/Circle stroke or surge · J combo/palm · X/Cross + direction dart; X/Cross alone sway · Q special · F/R1 tap or hold shoot',22,620);}if(Shark.paintRiptideHUD)Shark.paintRiptideHUD(c,a);if(a.ko){c.fillStyle='rgba(0,0,0,'+Math.pow(clamp((t-a.ko.start)/UNDERWATER.koFade,0,1),1.65)+')';c.fillRect(0,0,1120,630);}}
 const api={UNDERWATER,UNDERWATER_ATLAS_FALLBACK,ARROW_MUZZLE,DART_SPEED,dartRotation,twisterExtent,UnderwaterPool,loadUnderwaterArt,paintUnderwater,underwaterAtlasFrame};if(typeof module!=='undefined')module.exports=api;else Object.assign(root,api);
 })(typeof globalThis==='undefined'?this:globalThis);

@@ -161,6 +161,7 @@ function paintPlant(c,p,t){
 class SunmirrorDive extends UnderwaterPool{
  constructor(game,{left=0,right=3000,far=false,checkpoint=0}={}){
   super(game,{x0:140,x1:SPAN-125,surface:230,floor:610});
+  this.sharkSurface=surfaceAt;this.sharkFloor=floorAt;
   this.isSunmirror=true;this.landLeft=left;this.landRight=right;this.fromFar=far;this.checkpoint=clamp(Math.floor(checkpoint),0,2);
   this.x=far?SPAN-175:this.checkpoint?this.checkpoint*STEP+320:270;
   this.zone.surface=surfaceAt(this.x);this.y=this.zone.surface+94;this.face=far?-1:1;this.vx=far?-1:.75;

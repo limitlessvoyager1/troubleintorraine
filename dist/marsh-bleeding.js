@@ -115,3 +115,5 @@ function paintReinaBleedHUD(c,g){
  c.fillStyle='#e28278';c.fill();
  text(c,'BLEED',x+30,111,12,'#f7c0b6','left',true);
 }
+
+if(typeof module!=='undefined')module.exports={onReinaBleed,startReinaBleed,stopReinaBleed,tickReinaBleed};

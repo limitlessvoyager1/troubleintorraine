@@ -5,6 +5,7 @@
 const U=typeof module!=='undefined'?require('./reina-underwater.js'):root;
 const P=typeof module!=='undefined'?require('./crimson-piranha.js'):root;
 const L=typeof module!=='undefined'?require('./lionfish.js'):root;
+const S=typeof module!=='undefined'?require('./riptide-shark.js'):root;
 const {UnderwaterPool,UNDERWATER}=U;
 const W=1120,H=630,FLOOR=477,END=1040,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t,rand=n=>Math.sin(n*43.385+2.12)*.5+.5;
@@ -38,10 +39,10 @@ const CITY=Object.freeze([
  {name:'Cavern Approach',file:'approach',mode:'swim',floor:586,water:14,enemy:'piranha',hint:'Follow the glowing coral. Watch for sea predators.',act:2},
  {name:'Cavern Shore',file:'shore',mode:'land',floor:535,platforms:[[280,455,459],[620,770,464]],hint:'R2 / E by the glowing trench marker for an optional dive.',act:2},
  {name:'Glasswalk Tunnel',file:'glasswalk',mode:'land',floor:530,hint:'Cross the observation tunnel before the cracks spread.',act:3},
- {name:'Flooded District',file:'district',mode:'mixed',floor:555,water:350,platforms:[[50,245,391],[300,485,424],[565,745,394],[870,1080,418]],valves:[180,810],hint:'Raise or lower the flood level with R2 / E; cross the rooftops.',act:3},
+ {name:'Flooded District',file:'district',riptideShark:true,mode:'mixed',floor:555,water:350,platforms:[[50,245,391],[300,485,424],[565,745,394],[870,1080,418]],valves:[180,810],hint:'Raise or lower the flood level with R2 / E; cross the rooftops.',act:3},
  {name:'Coral Palace',file:'palace',mode:'land',floor:535,mirrors:[340,700],hint:'R2 / E rotate the two shell mirrors. Fire or Storm energizes the beam.',act:3},
  {name:'Dome Crown',file:'crown',mode:'land',floor:515,platforms:[[300,480,452],[630,810,450]],hint:'Climb the catwalk and witness the giant eel. The boss comes later.',act:3},
- {name:'Trench Below',file:'trench',mode:'swim',floor:588,water:5,enemy:'lionfish',optional:true,hint:'Follow your light into the abyss. Recover the treasure and return to Cavern Shore.',act:2}
+ {name:'Trench Below',file:'trench',riptideShark:true,mode:'swim',floor:588,water:5,enemy:'lionfish',optional:true,hint:'Follow your light into the abyss. Recover the treasure and return to Cavern Shore.',act:2}
 ]);
 // Each named section now has two independent, full-width gameplay screens.
 // Theme/file is retained for existing mechanics; plate references a unique backdrop.
@@ -72,7 +73,7 @@ function loadAqualisArt(){return loading??=(async()=>{
  for(const name of ['eel','minnow','perch','carp','turtle']){
   try{const path='assets/lake-'+name+'/',m=await fetch(path+'manifest.json').then(r=>r.json()),d=Object.values(m.moves)[0];art.animals[name]={m,d,image:await img(path+d.file)};}catch(e){console.warn('Aqualis fauna',e.message);}
  }
- await Promise.all([P.loadPiranhaArt(),L.loadLionfishArt()]);art.ready=true;return art;
+ await Promise.all([P.loadPiranhaArt(),L.loadLionfishArt(),S.loadRiptideSharkArt()]);art.ready=true;return art;
  })();}
 function onPlatform(d,x,feet,vy,t){
  let top=d.floor;
@@ -97,7 +98,7 @@ function wetRoom(d){return ['airlock','swim'].includes(d.mode);}
 class AqualisRun extends UnderwaterPool{
  constructor(g,{checkpoint=0,part=0}={}){
   super(g,{x0:24,x1:1096,surface:0,floor:580});
-  this.isAqualis=true;this.g=g;this.energy=100;this.cameraX=0;this.wall={x:Infinity,y:0,broken:true};this.treasure=true;this.collected=false;this.completed=false;this.visited=new Set();this.visitedScreens=new Set();this.branchReturn=false;this.trenchReturn=null;this.routeLog=[];this.enterSection(checkpoint,false,part);
+  this.isAqualis=true;this.domeShattered=!!(g.domeShattered||g.options.domeShattered);this.g=g;this.energy=100;this.cameraX=0;this.wall={x:Infinity,y:0,broken:true};this.treasure=true;this.collected=false;this.completed=false;this.visited=new Set();this.visitedScreens=new Set();this.branchReturn=false;this.trenchReturn=null;this.routeLog=[];this.enterSection(checkpoint,false,part);
  }
  get d(){return this.part===1?EXTENSIONS[this.area]:CITY[this.area];}
  get poolX(){return this.d.pool??500;}
@@ -111,12 +112,21 @@ class AqualisRun extends UnderwaterPool{
   this.zone={x0:24,x1:1096,surface:d.water??84,floor:d.floor};this.water=this.zone.surface;this.waterTarget=this.water;
   this.airlockStart=null;this.airlockDone=d.mode!=='airlock';this.valveCount=0;this.valveCooldown=0;this.mirrorSet=[false,false];this.archiveRead=false;this.kelpHeld=null;this.kelpCooldown=0;this.craft=null;this.craftRecovery=0;this.dockX=115;this.nextDock=d.dock??530;this.routeChoice=null;this.shorePool=false;this.gateOpen=false;this.damageUntil=0;this.exitHold=0;this.solved=!d.valves&&!d.mirrors&&d.file!=='archive';this.trenchFound=this.collected;
   const p=this.g.p;p.move=null;p.leap=null;p.recoil=p.speed=p.vy=0;p.down=p.stagger=p.flash=0;p.face=1;p.coverFloor=null;p.reinaStride=null;this.g.chargeGesture=null;this.g.projectiles=[];this.g.effects=[];
-  if(wetRoom(d)){this.y=continuation&&oldWet?clamp(oldY,this.zone.surface+45,this.zone.floor-42):d.file==='trench'?260:d.file==='pipeline'?304:d.file==='airlock'?295:300;this.enter();this.transition=null;}
+  // A shattered dome floods the city on return. Keep the first visit's
+  // platforms, valves, airlock and shallow water unchanged.
+  this.submerged=this.domeShattered&&d.mode!=='airlock'&&!d.optional&&!d.boss;
+  if(this.submerged){
+   this.zone.surface=this.water=this.waterTarget=18;
+   this.solved=true;
+  }
+  if(wetRoom(d)||this.submerged){this.y=continuation&&oldWet?clamp(oldY,this.zone.surface+45,this.zone.floor-42):d.file==='trench'?260:d.file==='pipeline'?304:d.file==='airlock'?295:300;this.enter();this.transition=null;}
   else this.standLand(this.x,d.mode==='mixed'?onPlatform(d,this.x,d.floor-200,0,this.frame):d.mode==='sled'?d.floor-65:d.floor);
   if(this.g.options.ai!=='idle'){
    if(d.enemy==='piranha')this.enemies=(d.enemyPositions??[[650,315],[890,465]]).map(([x,y],i)=>P.makePiranha(x,y,i));
    if(d.enemy==='lionfish')this.enemies=(d.enemyPositions??[[735,340]]).map(([x,y])=>L.makeLionfish(x,y));
   }
+  this.sharkCarried=false;
+  S.enterSharkRoom(this);
   this.message(returning?'Returned from Trench Below':d.name+' · '+(this.part?d.subname:'checkpoint')+' · '+(this.part+1)+'/2');
  }
  standLand(x,y){const p=this.g.p;this.x=x;this.y=y-83;p.x=x;p.y=p.floorY=FLOOR-y;p.vy=0;p.face=this.face;p.leap=null;p.recoil=0;p.move=null;this.wet=false;this.transition=null;}
@@ -125,7 +135,7 @@ class AqualisRun extends UnderwaterPool{
   if(this.shorePool&&(this.x<this.poolX-65||this.x>this.poolX+70)){
    const x=this.x>this.poolX+70?this.poolX+110:this.poolX-95;super.exit();this.shorePool=false;this.zone={x0:24,x1:1096,surface:84,floor:this.d.floor};this.standLand(x,this.d.floor);this.message('Pool shortcut · shore');return;
   }
-  if(this.d.mode==='mixed'&&!this.craftRecovery){
+  if(!this.submerged&&this.d.mode==='mixed'&&!this.craftRecovery){
    const t=Math.min(this.d.floor,...(this.d.platforms??[]).filter(([l,r])=>this.x>=l&&this.x<=r).map(q=>q[2]));
    if(t<=this.water+10){super.exit();this.standLand(this.x,t);return;}
   }
@@ -142,7 +152,7 @@ class AqualisRun extends UnderwaterPool{
  }
  withLand(fn){const g=this.g,old=g.ruins;g.ruins=this.landShim();g.cityLand=true;try{return fn();}finally{g.ruins=old;g.cityLand=false;}}
  landAction(kind,pressed){const g=this.g,old=g.underwaterTest;this.withLand(()=>{g.underwaterTest=null;try{g.actionInput(kind,pressed,'city');}finally{g.underwaterTest=old;}});}
- groundAt(x){return Math.min(this.d.floor,...(this.d.platforms??[]).filter(([l,r])=>x>=l&&x<=r).map(q=>q[2]));}
+ groundAt(x){if(this.submerged)return this.d.floor;return Math.min(this.d.floor,...(this.d.platforms??[]).filter(([l,r])=>x>=l&&x<=r).map(q=>q[2]));}
  depthAt(x){return this.groundAt(x)-this.water;}
  tickLand(){
   const g=this.g,p=g.p;this.withLand(()=>{p.speed=0;g.updatePlayer();});this.x=p.x;this.y=FLOOR-p.y-83;this.face=p.face;
@@ -174,8 +184,9 @@ class AqualisRun extends UnderwaterPool{
  }
  nearest(list,range=105){return list?.findIndex(x=>Math.abs(this.x-x)<=range)??-1;}
  action(kind,pressed){
+  if(S.sharkInput(this,kind,pressed))return;
   const d=this.d,g=this.g;
-  if(kind==='unique'&&pressed){
+  if(!this.submerged&&kind==='unique'&&pressed){
    if(d.mode==='sled'&&!this.craft&&!this.craftRecovery&&(this.x<250||Math.abs(this.x-(d.dock??530))<90)){this.board();return;}
    if(d.mode==='sled'&&this.craft&&Math.abs(this.x-(d.dock??530))<65){this.dockX=d.dock??530;this.craft=null;this.standLand(this.dockX,d.floor-65);this.message('Mid-canal dock · R2 / E reboard');return;}
    if(this.area===9&&!this.shorePool&&Math.abs(this.x-this.poolX)<95){this.shorePool=true;this.zone={x0:this.poolX-95,x1:this.poolX+115,surface:440,floor:586};this.water=this.waterTarget=440;this.enterWater(this.poolX-50,530);this.message('Pool shortcut · swim up at either bank');return;}
@@ -199,8 +210,24 @@ class AqualisRun extends UnderwaterPool{
   this.landAction(kind,pressed);
  }
  releaseKelp(){this.kelpHeld=null;this.kelpCooldown=this.frame+160;this.message('Freed from the kelp');}
- updateEnemies(){if(!this.wet)return;L.tickLionfishPoison(this);const top=()=>this.zone.surface,bottom=()=>this.zone.floor;for(const e of this.enemies){if(e.kind==='lionfish')L.updateLionfish(e,this,top,bottom);else P.updatePiranha(e,this,top,bottom,this.enemies);}separateFish(this.enemies);}
- hit(e,damage,kind){super.hit(e,damage,kind);if(e.kind==='lionfish')L.lionfishHit(e,this.frame);else P.piranhaHit(e,this.frame);}
+ updateEnemies(){
+  if(!this.wet)return;
+  L.tickLionfishPoison(this);
+  const top=()=>this.zone.surface,bottom=()=>this.zone.floor;
+  const fish=this.enemies.filter(e=>e!==this.riptide);
+  for(const e of fish){
+   if(e.kind==='lionfish')L.updateLionfish(e,this,top,bottom);
+   else P.updatePiranha(e,this,top,bottom,fish);
+  }
+  separateFish(fish);
+  S.tickRiptide(this);
+ }
+ hit(e,damage,kind,point){
+  if(e.kind==='riptideShark')return S.hitRiptideShark(e,this,damage,point??S.sharkContact(e,this.x,this.y)??e);
+  super.hit(e,damage,kind);
+  if(e.kind==='lionfish')L.lionfishHit(e,this.frame);
+  else P.piranhaHit(e,this.frame);
+ }
  advanceSection(){if(this.part===0){this.enterSection(this.area,false,1,true);return;}
   if(this.area===14){if(!this.collected){this.message('Recover the abyssal pearl first');return;}this.branchReturn=true;const back=this.trenchReturn??{area:9,part:0};this.enterSection(back.area,true,back.part);return;}
   if(this.area===13){if(!this.completed){this.completed=true;this.message('Aqualis · first visit complete. The eel awaits a later return.');}return;}
@@ -220,6 +247,7 @@ class AqualisRun extends UnderwaterPool{
    if(d.file==='pipeline'){this.vx+=.115;const v=(Math.sin(this.frame*.027+this.x*.01)*.085);this.vy+=v;}
    if(d.file==='pipeline')for(const [x] of d.hazards??[]){if(Math.abs(this.x-x)<48&&this.frame%150>=45&&this.frame%150<75&&Math.abs(this.y-300)<135){this.vy-=.44;this.damage(4,'Steam vent current');}}
    super.tick();
+   if(S.sharkPaired(this.riptide)||this.ko)return;
    if(d.mode==='mixed'&&this.wet&&this.depthAt(this.x)<AQUALIS_WADE.exitDepth){
     super.exit();this.standLand(this.x,this.groundAt(this.x));this.transition={name:'exit',start:this.frame};
    }
@@ -228,10 +256,11 @@ class AqualisRun extends UnderwaterPool{
    if(d.mode==='airlock'&&this.airlockStart!==null&&!this.airlockDone){this.y=Math.min(d.floor-38,Math.max(this.y,this.zone.surface+45));}
    if(this.craftRecovery&&this.frame>=this.craftRecovery){this.x=this.recoveryX;this.board();}
    if(this.pearl&&Math.hypot(this.x-this.pearl[0],this.y-this.pearl[1])<95&&!this.trenchFound){this.collected=this.trenchFound=true;this.message('Abyssal pearl recovered');}
-  }else{this.frame++;this.tickLand();}
-  if(d.file==='kelp'&&this.frame>=this.kelpCooldown&&!this.kelpHeld&&g.currentGem()!=='fire'&&g.currentGem()!=='ice'&&p.y<=FLOOR-d.floor+54&&(d.hazards??[]).some(([x])=>Math.abs(this.x-x)<24)){this.kelpHeld={start:this.frame,hits:0};this.damage(3,'Kelp caught Reina · press attack 3×');}
+  }else{this.frame++;this.tickLand();if(this.riptide)S.tickRiptide(this);}
+  if(!this.submerged&&d.file==='kelp'&&this.frame>=this.kelpCooldown&&!this.kelpHeld&&g.currentGem()!=='fire'&&g.currentGem()!=='ice'&&p.y<=FLOOR-d.floor+54&&(d.hazards??[]).some(([x])=>Math.abs(this.x-x)<24)){this.kelpHeld={start:this.frame,hits:0};this.damage(3,'Kelp caught Reina · press attack 3×');}
   if(d.mode==='airlock'&&!this.airlockDone)return;
-  if(d.mode==='sled'&&!this.craft&&!this.craftRecovery&&this.x>215&&this.x<290){this.x=215;p.x=215;return;}
+  if(!this.submerged&&d.mode==='sled'&&!this.craft&&!this.craftRecovery&&this.x>215&&this.x<290){this.x=215;p.x=215;return;}
+  if(this.ko||S.sharkPaired(this.riptide))return;
   if(this.x>=END&&!this.craftRecovery&&!this.craft){
    if(!this.solved){this.x=END-2;p.x=this.x;if(this.frame%90===0)this.message('Complete the room mechanism to open the exit');}
    else if(this.area===14&&this.part===1&&!this.collected){this.x=END-2;p.x=this.x;}
@@ -384,13 +413,13 @@ function paintScene(c,a){
   if(['glasswalk','crown','market'].includes(d.file))animal(c,'carp',((t*.43+550)%1500)-170,75,260,1,t,.24,true);
  }
  eel(c,a);
- if(art.residents&&['market','canal','palace','archive','glasswalk'].includes(d.file)){
+ if(!a.submerged&&art.residents&&['market','canal','palace','archive','glasswalk'].includes(d.file)){
   residents(c,a);
  }
  paths(c,a);
- if(d.water!==undefined||d.mode==='airlock'){water(c,a,a.water,H,!wet);}
+ if(a.submerged||d.water!==undefined||d.mode==='airlock'){water(c,a,a.water,H,!wet);}
  // Moving currents, warning flashes and markers occupy the real gameplay lanes.
- if(d.mode==='sled'){
+ if(!a.submerged&&d.mode==='sled'){
   for(let lane=0;lane<3;lane++){const y=a.water+lane*25+14;for(let k=0;k<10;k++){const x=((k*133+t*(lane===0?7:lane===1?4:2))%1200)-50;line(c,x,y,x+36,y,'#a6fff0a0',1.8);}}
   if(!a.craft&&!a.craftRecovery&&a.x<300)rune(c,160,d.floor-106,'BOARD · R2 / E');if(!a.craft&&a.x>400&&a.x<650)rune(c,d.dock??530,d.floor-106,'REBOARD · R2 / E');
   const cft=a.craft;const nextWarning=cft?Math.min(Infinity,...(d.hazards??[]).filter(([x,lane,type])=>!cft.hit.has(x)&&x-cft.x>=0&&x-cft.x<=300&&(type==='gate'||Math.abs(cft.targetLane-lane)<1)).map(([x])=>x)):Infinity;
@@ -409,14 +438,15 @@ function paintScene(c,a){
   if(cft){for(let j=0;j<9;j++){const px=x-85-j*8,py=y+16+Math.sin(t*.15+j)*4;line(c,px,py,px-35,py+2,'#dcfff0ad',1.8);}}
  }
  if(d.mode==='airlock'){const x=895;glow(c,x,272,65,a.airlockDone?'#79ffb8':'#73d7eb');rune(c,x,272,a.airlockDone?'GATE OPEN':'AIRLOCK');if(a.airlockStart!==null&&!a.airlockDone){for(let i=0;i<33;i++){const xx=(i*43+t*1.2)%W,yy=(i*31+t*4)%H;line(c,xx,yy,xx+2,yy+17,'#9cecf082',1.4);}}}
- if(d.file==='kelp'){for(const [x] of d.hazards){const y=d.floor+4,held=a.kelpHeld&&Math.abs(x-a.x)<70,near=Math.abs(x-a.x)<120,reach=150+(held?26:near?14:0);for(const k of [-2,2,-1,1,0]){const tip=kelpFrond(c,x+k*4,y,reach*(1.12+.2*Math.cos(k*1.7)),k,t,held);if(k===0)glow(c,tip[0],tip[1],12,'#9dfcb8');}const hf=c.createRadialGradient(x,y,0,x,y,26);hf.addColorStop(0,'#2b3a2a');hf.addColorStop(1,'#2b3a2a00');c.fillStyle=hf;c.beginPath();c.ellipse(x,y,26,9,0,0,Math.PI*2);c.fill();}}
- if(d.file==='archive'){rune(c,d.tablet??560,302,a.archiveRead?'TABLET READ':'SHELL TABLET · R2 / E');}
- if(d.valves){for(const x of d.valves){const y=327;glow(c,x,y,30,'#bfece4');c.save();c.translate(x,y);c.rotate(a.valveCount*Math.PI/3+(Math.abs(a.water-a.waterTarget)>6?t*.04:0));c.strokeStyle='#d8b76b';c.lineWidth=5;c.beginPath();c.arc(0,0,23,0,Math.PI*2);c.stroke();for(let i=0;i<6;i++)line(c,0,0,Math.cos(i*Math.PI/3)*20,Math.sin(i*Math.PI/3)*20,'#d8b76b',3);c.restore();rune(c,x,y-50,'PUMP · R2 / E');}}
+ if(!a.submerged&&d.file==='kelp'){for(const [x] of d.hazards){const y=d.floor+4,held=a.kelpHeld&&Math.abs(x-a.x)<70,near=Math.abs(x-a.x)<120,reach=150+(held?26:near?14:0);for(const k of [-2,2,-1,1,0]){const tip=kelpFrond(c,x+k*4,y,reach*(1.12+.2*Math.cos(k*1.7)),k,t,held);if(k===0)glow(c,tip[0],tip[1],12,'#9dfcb8');}const hf=c.createRadialGradient(x,y,0,x,y,26);hf.addColorStop(0,'#2b3a2a');hf.addColorStop(1,'#2b3a2a00');c.fillStyle=hf;c.beginPath();c.ellipse(x,y,26,9,0,0,Math.PI*2);c.fill();}}
+ if(!a.submerged&&d.file==='archive'){rune(c,d.tablet??560,302,a.archiveRead?'TABLET READ':'SHELL TABLET · R2 / E');}
+ if(!a.submerged&&d.valves){for(const x of d.valves){const y=327;glow(c,x,y,30,'#bfece4');c.save();c.translate(x,y);c.rotate(a.valveCount*Math.PI/3+(Math.abs(a.water-a.waterTarget)>6?t*.04:0));c.strokeStyle='#d8b76b';c.lineWidth=5;c.beginPath();c.arc(0,0,23,0,Math.PI*2);c.stroke();for(let i=0;i<6;i++)line(c,0,0,Math.cos(i*Math.PI/3)*20,Math.sin(i*Math.PI/3)*20,'#d8b76b',3);c.restore();rune(c,x,y-50,'PUMP · R2 / E');}}
  if(d.file==='pipeline'){for(let i=0;i<34;i++){const x=(i*101+t*5.4)%W,y=120+rand(i+4)*365;line(c,x,y,x+43,y+Math.sin(t*.07+i)*3,'#a6f4f880',1.5);}for(const [x] of d.hazards)steamPlume(c,x,t%150,t);}
- if(d.file==='shore'){c.save();c.beginPath();c.rect(a.poolX-90,440,200,155);c.clip();water(c,a,440,595,true);c.restore();rune(c,a.poolX,478,'POOL · R2 / E');if(a.trenchMarker!==null)rune(c,a.trenchMarker,d.floor-99,a.branchReturn?'TRENCH EXPLORED':'OPTIONAL TRENCH · R2 / E');for(let j=0;j<2;j++){for(let i=0;i<20;i++){let x=(a.part?171+j*690:248+j*665)+rand(i+1)*22,y=((t*3.8+i*35)%360)+90;line(c,x,y,x+Math.sin(t*.07+i)*3,y+29,'#c2ffff52',2);}}}
+ if(!a.submerged&&d.file==='shore'){c.save();c.beginPath();c.rect(a.poolX-90,440,200,155);c.clip();water(c,a,440,595,true);c.restore();rune(c,a.poolX,478,'POOL · R2 / E');if(a.trenchMarker!==null)rune(c,a.trenchMarker,d.floor-99,a.branchReturn?'TRENCH EXPLORED':'OPTIONAL TRENCH · R2 / E');for(let j=0;j<2;j++){for(let i=0;i<20;i++){let x=(a.part?171+j*690:248+j*665)+rand(i+1)*22,y=((t*3.8+i*35)%360)+90;line(c,x,y,x+Math.sin(t*.07+i)*3,y+29,'#c2ffff52',2);}}}
  if(a.pearl){const [x,y]=a.pearl;glow(c,x,y,a.collected?12:45,'#fce19a');if(!a.collected){c.fillStyle='#ffd992';c.beginPath();c.ellipse(x,y,12,8,0,0,Math.PI*2);c.fill();rune(c,x,y-40,'ABYSSAL PEARL');}}
- if(d.mirrors){const lit=g=>a.mirrorSet[g];for(let i=0;i<2;i++){let x=d.mirrors[i],y=325;glow(c,x,y,40,lit(i)?'#ffedb6':'#89dfe5');c.save();c.translate(x,y);c.rotate(lit(i)?-.62:.42);if(art.mirror){const h=112,w=h*art.mirror.width/art.mirror.height;c.drawImage(art.mirror,-w/2,-h/2,w,h);}else{c.strokeStyle='#e0bb87';c.lineWidth=5;c.beginPath();c.ellipse(0,0,28,45,0,0,Math.PI*2);c.stroke();c.fillStyle='#8ce3df8c';c.fill();}c.restore();rune(c,x,y-62,'MIRROR · R2 / E',lit(i));if(lit(i)){line(c,x,y,i===0?d.mirrors[1]:1025,i===0?y:230,'#fff1bc60',8);line(c,x,y,i===0?d.mirrors[1]:1025,i===0?y:230,'#fff1bcee',2);}}if(a.solved)rune(c,1025,230,'DOOR OPEN');}
- for(const e of a.enemies){if(e.kind==='lionfish')L.paintLionfish(c,e,a.frame);else P.paintPiranha(c,e,a.frame);}
+ if(!a.submerged&&d.mirrors){const lit=g=>a.mirrorSet[g];for(let i=0;i<2;i++){let x=d.mirrors[i],y=325;glow(c,x,y,40,lit(i)?'#ffedb6':'#89dfe5');c.save();c.translate(x,y);c.rotate(lit(i)?-.62:.42);if(art.mirror){const h=112,w=h*art.mirror.width/art.mirror.height;c.drawImage(art.mirror,-w/2,-h/2,w,h);}else{c.strokeStyle='#e0bb87';c.lineWidth=5;c.beginPath();c.ellipse(0,0,28,45,0,0,Math.PI*2);c.stroke();c.fillStyle='#8ce3df8c';c.fill();}c.restore();rune(c,x,y-62,'MIRROR · R2 / E',lit(i));if(lit(i)){line(c,x,y,i===0?d.mirrors[1]:1025,i===0?y:230,'#fff1bc60',8);line(c,x,y,i===0?d.mirrors[1]:1025,i===0?y:230,'#fff1bcee',2);}}if(a.solved)rune(c,1025,230,'DOOR OPEN');}
+ for(const e of a.enemies){if(e===a.riptide)continue;if(e.kind==='lionfish')L.paintLionfish(c,e,a.frame);else P.paintPiranha(c,e,a.frame);}
+ if(!a.wet)S.paintRiptideShark(c,a);
  c.restore();
 }
 function paintForeground(c,a){
@@ -428,7 +458,7 @@ function paintForeground(c,a){
   for(const [x,y] of origins){const n=Math.ceil(progress*7);for(let j=0;j<n;j++){const dir=j%2?1:-1,l=25+j*18;line(c,x+dir*j*7,y+j*11,x+dir*l,y+j*34,'#d6faffb0',1.5);line(c,x+dir*l,y+j*34,x+dir*(l+13),y+j*35+17,'#b5e9e888',1);}}
   if(file==='crown'&&Math.abs(t%240-150)<8&&t>100){c.fillStyle='#c9f5fa12';c.fillRect(0,0,W,H);}
  }
- if(file==='trench'){const q=c.createRadialGradient(a.x,a.y,58,a.x,a.y,360);q.addColorStop(0,'#00000000');q.addColorStop(.45,'#010a2150');q.addColorStop(1,'#000811f4');c.fillStyle=q;c.fillRect(0,0,W,H);}
+ if(file==='trench'){const q=c.createRadialGradient(a.x,a.y,58,a.x,a.y,360);q.addColorStop(0,'#00000000');q.addColorStop(.45,'#010a2150');q.addColorStop(1,a.riptide?'#00081191':'#000811f4');c.fillStyle=q;c.fillRect(0,0,W,H);}
  // Cave jellyfish (small dynamic light blooms) and free-moving bubbles.
  if(['approach','trench','pipeline','kelp'].includes(file)){for(let i=0;i<17;i++){const x=(i*97+Math.sin(t*.02+i)*23)%W,y=H-((i*47+t*(.55+i%3*.22))%H);c.strokeStyle='#97e9e072';c.lineWidth=1;c.beginPath();c.arc(x,y,2+i%4,0,Math.PI*2);c.stroke();if(i%5===0&&file!=='pipeline')glow(c,x,y,20,'#6cf0e7');}}
  // Wading: the water's surface passes in front of her legs.
@@ -440,7 +470,7 @@ function paintHUD(c,a){
  c.save();c.fillStyle='#081c29df';c.fillRect(14,13,272,70);c.fillRect(W-376,13,362,70);c.fillStyle='#edf7e9';c.font='bold 15px system-ui';c.fillText('REINA  ·  '+(a.wet?'Water form':g.currentGem().toUpperCase()),27,35);
  c.fillStyle='#1d5157';c.fillRect(27,48,240,7);c.fillStyle='#85ead3';c.fillRect(27,48,240*p.hp/p.max,7);c.fillStyle='#c7e1dc';c.font='13px system-ui';c.fillText(Math.ceil(p.hp)+' / '+p.max+' HP'+(a.wet?'   ·   Gem paused':''),27,72);
  c.textAlign='right';c.fillStyle='#7febd8';c.font='bold 12px system-ui';c.fillText('AQUALIS   ·   '+idx+'   ·   SCREEN '+(a.part+1)+'/2',W-26,33);c.fillStyle='#f5f3e8';c.font='bold 23px Georgia';c.fillText(a.part?d.subname:d.name,W-26,59);c.textAlign='left';
- c.fillStyle='#061721dc';c.fillRect(12,H-51,W-24,38);c.font='14px system-ui';c.fillStyle='#e3f5ed';c.textAlign='center';c.fillText(a.bannerUntil>a.frame?a.banner:d.hint,W/2,H-27);c.textAlign='left';
+ c.fillStyle='#061721dc';c.fillRect(12,H-51,W-24,38);c.font='14px system-ui';c.fillStyle='#e3f5ed';c.textAlign='center';c.fillText(a.bannerUntil>a.frame?a.banner:a.submerged?'Swim to the far passage. Watch for the shark’s approach.':d.hint,W/2,H-27);c.textAlign='left';
  if(a.completed){c.fillStyle='#08232bdc';c.fillRect(325,215,470,130);c.fillStyle='#dffcef';c.textAlign='center';c.font='bold 28px Georgia';c.fillText('Aqualis · First visit complete',W/2,270);c.font='16px system-ui';c.fillText('The giant eel awaits the city’s later return.',W/2,306);}
  c.restore();
 }
