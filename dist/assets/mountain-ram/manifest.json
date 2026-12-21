@@ -204,6 +204,244 @@
           380
         ]
       }
+    },
+    "idle": {
+      "file": "idle.png",
+      "cell": [
+        352,
+        260
+      ],
+      "centerX": 176,
+      "baseline": 238,
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "walk": {
+      "file": "walk.png",
+      "cell": [
+        352,
+        260
+      ],
+      "centerX": 176,
+      "baseline": 238,
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "charge": {
+      "file": "charge.png",
+      "cell": [
+        352,
+        260
+      ],
+      "centerX": 176,
+      "baseline": 238,
+      "frames": 30,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        17
+      ],
+      "recover": [
+        18,
+        29
+      ],
+      "hit": 6
+    },
+    "brake": {
+      "file": "brake.png",
+      "cell": [
+        352,
+        260
+      ],
+      "centerX": 176,
+      "baseline": 238,
+      "frames": 12,
+      "cols": 6
+    },
+    "stomp": {
+      "file": "stomp.png",
+      "cell": [
+        352,
+        260
+      ],
+      "centerX": 176,
+      "baseline": 238,
+      "frames": 24,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        17
+      ],
+      "recover": [
+        18,
+        23
+      ],
+      "hit": 18,
+      "airborne": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    "launcher": {
+      "file": "launcher.png",
+      "cell": [
+        352,
+        260
+      ],
+      "centerX": 176,
+      "baseline": 238,
+      "frames": 18,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        10
+      ],
+      "recover": [
+        11,
+        17
+      ],
+      "hit": 6
+    },
+    "approach": {
+      "file": "approach.png",
+      "cell": [
+        352,
+        260
+      ],
+      "centerX": 176,
+      "baseline": 238,
+      "frames": 18,
+      "cols": 6,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        10
+      ],
+      "recover": [
+        11,
+        17
+      ],
+      "hit": 6
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "cell": [
+        352,
+        260
+      ],
+      "centerX": 176,
+      "baseline": 238,
+      "frames": 12,
+      "cols": 6
+    },
+    "stagger": {
+      "file": "stagger.png",
+      "cell": [
+        352,
+        260
+      ],
+      "centerX": 176,
+      "baseline": 238,
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "air": {
+      "file": "air.png",
+      "cell": [
+        352,
+        260
+      ],
+      "centerX": 176,
+      "baseline": 238,
+      "frames": 12,
+      "cols": 6,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "fall": {
+      "file": "fall.png",
+      "cell": [
+        352,
+        260
+      ],
+      "centerX": 176,
+      "baseline": 238,
+      "frames": 12,
+      "cols": 6
+    },
+    "down": {
+      "file": "down.png",
+      "cell": [
+        352,
+        260
+      ],
+      "centerX": 176,
+      "baseline": 238,
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "rise": {
+      "file": "rise.png",
+      "cell": [
+        352,
+        260
+      ],
+      "centerX": 176,
+      "baseline": 238,
+      "frames": 12,
+      "cols": 6
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "cell": [
+        352,
+        260
+      ],
+      "centerX": 176,
+      "baseline": 238,
+      "frames": 18,
+      "cols": 6
     }
   }
 }

@@ -71,4 +71,7 @@ if __name__=='__main__':
        'moves':{'pin':{'file':'pin-{form}.png','frames':12,'cols':6,'paired':True,'shifts':True,
                        'tell':[0,3],'active':[4,9],'recover':[10,11],'loop':[4,9],'reinaX':pivots['normal'][4],
                        'reinaXByForm':pivots,'ramFootYByForm':grounds}}}
+    if (OUT/'manifest.json').exists():
+        prior=json.loads((OUT/'manifest.json').read_text())
+        m['moves']={**prior['moves'],**m['moves']}
     (OUT/'manifest.json').write_text(json.dumps(m,indent=2)+'\n')
