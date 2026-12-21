@@ -14,7 +14,7 @@ const RIPTIDE_SHARK=Object.freeze({
   threshold:.5,chance:.4,cooldown:720,lurk:[240,480]},
  deathbite:{tell:48,active:60,speed:6,range:260,chance:.15,vulnerableChance:.35,
   threshold:.25,cooldown:1200,presses:8,window:90,minimum:12,escapeDamage:10,
-  escapeStun:40,carry:70},
+  escapeStun:40,carry:70,strikeTicks:2},
  scent:{delay:180,interval:60,chance:.02,guarantee:720,warning:120,cooldown:1800},
  bleed:{duration:480,rate:.01,interval:60,floor:.1},mossRespawn:900,shallowWait:300,
  thrash:40,fade:120,swimCycle:48,flinch:18,scale:420/546
@@ -264,7 +264,9 @@ function sharkInput(a,key,pressed){
  const e=a.riptide;if(!paired(e))return false;
  if(e.state==='hold'&&key==='attack'){
   if(pressed&&!e.down){
-   e.strike=a.frame;e.presses++;a.impactFrame=a.frame;
+   // Count every edge, but finish the current eye strike before replaying it.
+   if(a.frame-e.strike>=9*D.strikeTicks)e.strike=a.frame;
+   e.presses++;
    if(e.presses>=D.presses){
     state(e,a,'escape');e.stun=a.frame+D.escapeStun;
     a.takeHit(e,D.escapeDamage,{unavoidable:true,recoil:false});
@@ -278,7 +280,8 @@ function sharkInput(a,key,pressed){
 }
 function syncPair(e,a){
  const {name,index}=drawing(e,a.frame);
- const center=atlas.manifest?.moves[name]?.reinaCenters?.[index]??[670,246];
+ // The paired sheet animates her limbs. Keep the gameplay anchor at the bite.
+ const center=e.state==='hold'?[670,256]:atlas.manifest?.moves[name]?.reinaCenters?.[index]??[670,246];
  const p=local(e,(center[0]-448)*K.scale,(center[1]-224)*K.scale);
  a.x=p.x;a.y=p.y;a.g.p.x=p.x;
 }
@@ -304,6 +307,34 @@ function tickPair(e,a){
   }
  }
  syncPair(e,a);
+}
+// Bank across the attack line into the deeper, less obstructed lane.
+// Steer the shark, never the player. A missed pass keeps its original glide.
+function recoverBite(e,a,id,contact){
+ e.bite=id;e.recovery=K[id].recovery;state(e,a,'recover');
+ e.bank=null;
+ if(!contact)return;
+ const [u,v]=axis(e);
+ const room=side=>{
+  const x=e.x-v*side*220,y=e.y+u*side*220;
+  return Math.min(x-a.zone.x0,a.zone.x1-x,y-waterTop(a,x),bottom(a,x)-y);
+ };
+ const side=room(1)>room(-1)?1:-1;
+ e.bank={u,v,x:-v*side,y:u*side,angle:e.angle,side:side*e.face};
+}
+function glideClear(e,a,t){
+ const b=e.bank;
+ if(!b){swim(e,a,Math.min(9,K[e.bite].speed)*(1-t/e.recovery));return;}
+ const progress=t/e.recovery,bank=Math.min(1,t/14);
+ const speed=9*(1-progress*.65);
+ // Turn the nose first, then ease parallel to the original course.
+ e.angle=b.angle+b.side*1.16*Math.sin(Math.PI*.5*bank)*(1-progress**3);
+ const along=progress*speed,across=speed*(.6+.4*bank);
+ let dx=b.u*along+b.x*across,dy=b.v*along+b.y*across;
+ const gap=dist(e,a)||1,nx=(e.x-a.x)/gap,ny=(e.y-a.y)/gap;
+ const avoid=clamp(300-gap,0,6)-Math.min(0,nx*dx+ny*dy);
+ if(gap<300){dx+=nx*avoid;dy+=ny*avoid;}
+ step(e,a,dx,dy);
 }
 function updateRiptideShark(e,a){
  const f=a.frame,t=f-e.started,left=screen(a);
@@ -368,7 +399,7 @@ function updateRiptideShark(e,a){
   if(f>=e.stun){state(e,a,'circle');e.next=f+random(e.frenzy?K.frenzyGap:K.gap);}
   break;
  case 'recover':
-  swim(e,a,Math.min(9,K[e.bite].speed)*(1-t/e.recovery));
+  glideClear(e,a,t);
   if(t>=e.recovery)turn(e,a);
   break;
  default:{
@@ -379,7 +410,7 @@ function updateRiptideShark(e,a){
   }
   if(t>=d.tell+d.active){
    if(id==='deathbite')turn(e,a);
-   else{e.bite=id;e.recovery=d.recovery;state(e,a,'recover');}
+   else recoverBite(e,a,id,false);
    break;
   }
   const speed=d.speed*(e.frenzy?K.speedBoost:1);
@@ -393,7 +424,7 @@ function updateRiptideShark(e,a){
    }
    const damage=Math.round(d.damage*(e.frenzy?K.damageBoost:1));
    if(a.takeHit(e,damage)&&Math.random()<d.bleed)bleed.startReinaBleed(a.g,id==='charge'?'Bite':'Ambush Lunge');
-   e.recovery=d.recovery;e.bite=id;state(e,a,'recover');
+   recoverBite(e,a,id,true);
   }else if(e.x<left-225||e.x>left+1345||e.y<waterTop(a,e.x)-225||e.y>bottom(a,e.x)+225)turn(e,a);
  }
  }
@@ -405,7 +436,11 @@ function drawing(e,f){
   return frame(name,start+Math.min(end-start,t*(end-start+1)/duration));
  };
  switch(e.state){
- case 'hold':return frame('deathbite-hold',f-e.strike<5?7+(f-e.strike):age%6);
+ case 'hold':{
+  const strike=Math.floor((f-e.strike)/D.strikeTicks);
+  const idle=Math.floor(age/5)%6;
+  return frame('deathbite-hold',strike<9?3+strike:Math.min(idle,6-idle));
+ }
  case 'kill':return frame('deathbite-kill',age<12?age*.5:6+(age-12)*6/(D.carry-12));
  case 'escape':return frame('deathbite-escape',age);
  case 'stunned':return frame('stunned',age/4%12);
@@ -464,7 +499,7 @@ function paintRiptideShark(c,a){
  else if(e.state==='defeat')c.globalAlpha=clamp(1-(age-K.thrash)/K.fade,0,1);
  else if(e.flash>f)c.filter='brightness(1.7)';
  if(e.frenzy&&!dim&&e.hp>0){
-  c.translate(Math.sin(f*2)*1.5,Math.cos(f*2.3)*1.5);
+  if(!paired(e))c.translate(Math.sin(f*2)*1.5,Math.cos(f*2.3)*1.5);
   for(let i=0;i<16;i++)bubble(c,-140-(i*11+f*3)%182,Math.sin(i*3+f*.08)*22,15+i%7,'#c7354525');
  }
  if(d&&im){

@@ -360,3 +360,43 @@ test('Blood-drawn shark death starts the cooldown at zero HP, including the thra
   assert.ok(a.riptide?.drawn);
   assert.equal(a.enemies.length,1);
 });
+
+test('Rapid eye strikes count independently without camera shake or restarting the paired swing',()=>{
+ const {g,a,e}=caught(100);
+ const anchor=[a.x,a.y],impact=a.impactFrame;
+ for(let i=0;i<7;i++){
+  press(g);
+  assert.equal(e.presses,i+1);
+  assert.equal(a.impactFrame,impact);
+  const pose=ctx.sharkDrawing(e,a.frame);
+  assert.equal(pose.name,'deathbite-hold');
+  assert.equal(pose.index,3+i);
+  tick(g,2);
+  assert.deepEqual([a.x,a.y],anchor);
+ }
+ press(g);
+ assert.equal(e.state,'escape');
+});
+
+test('Landed bites clear Reina in recovery and stay clear through the turn from all four directions',()=>{
+ for(const [id,face,angle] of [['charge',1,0],['charge',-1,0],['ambush',1,0],['ambush',-1,0],
+  ['ambush',1,Math.PI/2],['ambush',-1,-Math.PI/2]])for(const frenzy of [false,true]){
+  const r=room(),{g,a,e}=r;
+  attack(r,id);
+  const ux=face*Math.cos(angle),uy=Math.sin(angle);
+  Object.assign(e,{face,angle,x:a.x-ux*220,y:a.y-uy*220});
+  if(frenzy)startReinaBleed(g,'Bite');
+  tick(g);
+  assert.equal(e.state,'recover');
+  const hp=g.p.hp;
+  for(let t=1;t<=e.recovery+40;t++){
+   tick(g);
+   const dx=e.face*Math.cos(e.angle),dy=Math.sin(e.angle);
+   const along=Math.max(-210,Math.min(210,(a.x-e.x)*dx+(a.y-e.y)*dy));
+   const clearance=Math.hypot(a.x-e.x-dx*along,a.y-e.y-dy*along);
+   if(t>=10)assert.ok(clearance>=90,JSON.stringify({id,face,angle,t,clearance}));
+  }
+  assert.equal(e.state,'circle');
+  assert.ok(hp-g.p.hp<=2);
+ }
+});
