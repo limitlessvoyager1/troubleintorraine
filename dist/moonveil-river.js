@@ -514,6 +514,7 @@ class MoonveilRun extends RuinsRun{
   if(a.id==='shrine')for(let i=0;i<this.metal;i++)if(this.time-this.metalAt[i]===MOON_METAL_RISE)this.notice(g,i===1?'SUNKEN GATE RAISED':'BRONZE BELL RAISED');
   this.updateAmbush(g);moonSpaceSpirits(g);
   const exit=MOON_GROUND_CONTACT[a.id]?moonContour(MOON_GROUND_CONTACT[a.id],1052):a.id==='falls'?212:a.id==='bridge'?180:a.floor??0;
+  if(this.forest){this.resolveForestExit(g,x,exit);return;}
   if(a.arena){
    if(!this.done&&this.pending.every(q=>q.fired)&&!this.spirits.some(e=>e.hp>0)){
     this.done=true;this.cleared.add(this.area);this.notice(g,'MOONVEIL RIVER CLEARED');

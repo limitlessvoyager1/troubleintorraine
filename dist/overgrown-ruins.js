@@ -107,7 +107,7 @@ const ruinsStanding=(a,x,y,radius=24)=>Math.abs(ruinsLocal(a.x)-x)<=radius&&Math
 const ruinsElement={fire:['fire'],ice:['ice'],storm:['storm','wind','lightning'],magnetic:['magnetic'],earth:['earth']};
 
 class RuinsRun {
- constructor(g,test){Object.assign(this,ruinsStage(test));this.enter(g,test?clamp(Number(g.options[this.mines?'minesArea':this.moonveil?'moonveilArea':this.frost?'frostArea':this.factory?'factoryArea':this.volcano?'volcanoArea':this.treetops?'treetopsArea':this.jungle?'jungleArea':this.marsh?'marshArea':'ruinsArea'])||0,0,this.areas.length-1):0);}
+ constructor(g,test){Object.assign(this,ruinsStage(test));this.enter(g,test?clamp(Number(g.options[this.forest?'forestArea':this.mines?'minesArea':this.moonveil?'moonveilArea':this.frost?'frostArea':this.factory?'factoryArea':this.volcano?'volcanoArea':this.treetops?'treetopsArea':this.jungle?'jungleArea':this.marsh?'marshArea':'ruinsArea'])||0,0,this.areas.length-1):0);}
  get areas(){return RUINS_AREAS;}
  get areaInfo(){return this.areas[this.area];}
  enter(g,index,entryX=72){
