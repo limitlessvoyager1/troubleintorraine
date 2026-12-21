@@ -385,6 +385,8 @@ checker result.
 
 Slope poses (uphill and downhill idle, walk and run) are a follow-on stage, groups 8a–8f, in `art-briefs/reina-slopes.md`. Do each form's slope group after its Stage 1 group.
 
+Block, parry and guard-break poses (plus Fire's cauterize) are Stage 9, groups 9a–9f, in `art-briefs/bleeding-and-blocking.md` (Art needed).
+
 - **After group 1a,** check the Normal sheets before going on: Normal is the model for every other form, so problems are cheapest to fix there.
 - **After each stage,** the new sheets can be wired into the game and checked in play before the next stage starts. That's a separate code step, not part of the art groups.
 - **Skipping ahead:** groups within a stage don't depend on each other, but Stage 1's Normal group (1a) and Stage 4's Normal group (4a) should come before the other forms in their stage.
