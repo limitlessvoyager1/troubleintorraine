@@ -1,0 +1,640 @@
+{
+  "cell": [
+    360,
+    256
+  ],
+  "centerX": 180,
+  "baseline": 242,
+  "idleHeight": 180,
+  "motionCheck": true,
+  "moves": {
+    "flight": {
+      "file": "flight.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        420,
+        392
+      ],
+      "baseline": 378,
+      "centerX": 210,
+      "pivotY": 250,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "loop": true
+    },
+    "airArrow": {
+      "file": "airArrow.png",
+      "frames": 18,
+      "cols": 6,
+      "cell": [
+        420,
+        392
+      ],
+      "baseline": 378,
+      "centerX": 210,
+      "pivotY": 250,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "tell": [
+        0,
+        6
+      ],
+      "active": [
+        7,
+        7
+      ],
+      "recover": [
+        8,
+        17
+      ],
+      "hit": 7
+    },
+    "sweep": {
+      "file": "sweep.png",
+      "frames": 18,
+      "cols": 6,
+      "cell": [
+        420,
+        392
+      ],
+      "baseline": 378,
+      "centerX": 210,
+      "pivotY": 250,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        11
+      ],
+      "recover": [
+        12,
+        17
+      ],
+      "hit": 6
+    },
+    "dive": {
+      "file": "dive.png",
+      "frames": 18,
+      "cols": 6,
+      "cell": [
+        420,
+        392
+      ],
+      "baseline": 378,
+      "centerX": 210,
+      "pivotY": 250,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        11
+      ],
+      "recover": [
+        12,
+        17
+      ],
+      "hit": 6
+    },
+    "flinch": {
+      "file": "flinch.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        420,
+        392
+      ],
+      "baseline": 378,
+      "centerX": 210,
+      "pivotY": 250,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "fall": {
+      "file": "fall.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        420,
+        392
+      ],
+      "baseline": 378,
+      "centerX": 210,
+      "pivotY": 250,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "fallen": {
+      "file": "fallen.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        420,
+        392
+      ],
+      "baseline": 378,
+      "centerX": 210,
+      "pivotY": 378
+    },
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 242,
+      "loop": true
+    },
+    "walk": {
+      "file": "walk.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 242,
+      "loop": true
+    },
+    "guard": {
+      "file": "guard.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 242
+    },
+    "rush": {
+      "file": "rush.png",
+      "frames": 18,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 242,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        11
+      ],
+      "recover": [
+        12,
+        17
+      ],
+      "hit": 10
+    },
+    "slash": {
+      "file": "slash.png",
+      "frames": 18,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 242,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        13
+      ],
+      "recover": [
+        14,
+        17
+      ],
+      "hit": 6
+    },
+    "bowStrikeBare": {
+      "file": "bowStrikeBare.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 242,
+      "tell": [
+        0,
+        3
+      ],
+      "active": [
+        4,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 4
+    },
+    "readyBare": {
+      "file": "readyBare.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 242,
+      "loop": true
+    },
+    "arrow": {
+      "file": "arrow.png",
+      "frames": 15,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 242,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        6
+      ],
+      "recover": [
+        7,
+        14
+      ],
+      "hit": 6
+    },
+    "arrowBare": {
+      "file": "arrowBare.png",
+      "frames": 15,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 242,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        6
+      ],
+      "recover": [
+        7,
+        14
+      ],
+      "hit": 6
+    },
+    "airShot": {
+      "file": "airShot.png",
+      "frames": 15,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 242,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        6
+      ],
+      "recover": [
+        7,
+        14
+      ],
+      "hit": 6
+    },
+    "airShotBare": {
+      "file": "airShotBare.png",
+      "frames": 15,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 242,
+      "tell": [
+        0,
+        5
+      ],
+      "active": [
+        6,
+        6
+      ],
+      "recover": [
+        7,
+        14
+      ],
+      "hit": 6
+    },
+    "dismount": {
+      "file": "dismount.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 188,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "dismountBare": {
+      "file": "dismountBare.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 188,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 242
+    },
+    "hurtBare": {
+      "file": "hurtBare.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 242
+    },
+    "tumble": {
+      "file": "tumble.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 188,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "tumbleBare": {
+      "file": "tumbleBare.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 188,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "down": {
+      "file": "down.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 242
+    },
+    "downBare": {
+      "file": "downBare.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 242
+    },
+    "rise": {
+      "file": "rise.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 242
+    },
+    "riseBare": {
+      "file": "riseBare.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        360,
+        256
+      ],
+      "baseline": 242,
+      "centerX": 180,
+      "pivotY": 242
+    }
+  }
+}
