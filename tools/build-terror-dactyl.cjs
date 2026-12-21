@@ -20,8 +20,8 @@ function gradient(x,y,u,v,...colors){
 // Membrane tension changes as the wrist folds. The rear wing leads the front.
 function wing(phase,fold,far){
  const beat=cos(phase),reach=far?-1:1;
- c.save();c.scale(reach*(far?.77:1),1);
- const x=51+fold*32,y=-27+beat*52+fold*20;
+ c.save();c.scale(reach*(far?.77:1),1-.66*fold);
+ const x=51+fold*32,y=-27+beat*48-fold*17;
  const tip=136+fold*15-22*beat*beat,ty=y+56*cos(phase-.58)-20+fold*6;
  const mx=x+47,my=y+36+26*cos(phase-.45),nx=x+13,ny=y+48+12*beat;
  const shape='M0 0 Q25 '+(y*.25-8)+' '+x+' '+y+' Q'+(x+32)+' '+(ty-9)+' '+tip+' '+ty+
@@ -67,8 +67,8 @@ function mount(k,i,t){
   dive:[132,116,'M0 138L81 81L100 0H160L148 70L147 123L200 110V165L61 194H0Z'],
   mountHit:[143,121,'M0 0H195L171 104L155 125L200 155V188H110L89 131L73 96L0 60Z']
  }[key];
- const angle=attack?(k==='dive'?-.38:-.08)*s(2*pi*t):k==='flinch'?.35*s(pi*t):.045*s(p);
- layer(0,-54+18*fold+4*cos(p),angle,()=>{
+ const angle=attack?(k==='dive'?-.18:-.06)*s(2*pi*t):k==='flinch'?.35*s(pi*t):.045*s(p);
+ layer(0,-59+5*fold+4*cos(p),angle,()=>{
   layer(-14,2,0,()=>wing(p+.42,fold,true));
   const size=aim?.82:1;
   layer(0,0,0,()=>{c.scale(size,size);cut(key,ax,ay,mask)});

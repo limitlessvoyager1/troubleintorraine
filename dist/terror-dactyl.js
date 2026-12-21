@@ -119,6 +119,7 @@ function terrorLanding(r,x,nearY){
 }
 
 function makeTerrorDactyl(g,r){
+ void loadTerrorArt();
  const home=terrorLanding(r,ruinsWorld(705),0);
  const e={...freshActor(home.x,146,-1),kind:'Terror-dactyl',floorY:home.y,y:home.y+84,elementRules:true,
   hasAxe:true,weaknesses:['ice','lightning','storm'],resistances:[]};
@@ -192,7 +193,7 @@ function terrorReaction(g,e,dir){
   const spot=terrorLanding(g.ruins,g.p.x+dir*96,g.p.floorY);
   const rider={...freshActor(e.x,108,-dir),kind:'Elven Warrior',floorY:spot.y,y:e.y+83,vy:290,elementRules:true,
    hasAxe:e.hasAxe,weaknesses:[],resistances:[]};
-  rider.terror={mounted:false,next:f+55,action:null,cycle:0,arrival:spot,dismount:true};
+  rider.terror={mounted:false,spawnAt:f,next:f+55,action:null,cycle:0,arrival:spot,dismount:true};
   g.ruins.terrorEnemies.push(rider);
   g.log('The rider leaps clear');
  }
@@ -217,6 +218,7 @@ function moveRider(g,e,speed){
  const x=clamp(e.x+speed*DT,W+45,ARENA_END-45);
  const floor=terrorFloor(g,x,e.y+6);
  if(floor===null||floor<e.floorY-19)return;
+ if(x!==e.x){e.terror.walkAt=g.frame;e.terror.distance=(e.terror.distance??0)+Math.abs(x-e.x);}
  e.x=x;e.speed=speed;
  if(!e.vy&&e.y<=e.floorY+.7)e.y=e.floorY=floor;
 }
@@ -228,7 +230,7 @@ function tickTerrorMount(g,e){
   if(!a.grounded){
    e.x+=(a.home.x-e.x)*.095;
    e.y+=e.vy*DT;e.vy-=GRAVITY*DT;
-   if(e.y<=a.home.y){e.x=a.home.x;e.y=e.floorY=a.home.y;e.vy=0;a.grounded=true;g.fx('dust',e.x,e.y,{life:24});}
+   if(e.y<=a.home.y){e.x=a.home.x;e.y=e.floorY=a.home.y;e.vy=0;a.grounded=true;a.landedAt=f;g.fx('dust',e.x,e.y,{life:24});}
   }
   return;
  }
@@ -292,7 +294,7 @@ function tickTerrorRider(g,e){
   const landing=a.arrival;
   e.x+=(landing.x-e.x)*.15;
   e.y+=e.vy*DT;e.vy-=GRAVITY*DT;
-  if(e.y<=landing.y&&e.vy<0){e.x=landing.x;e.y=e.floorY=landing.y;e.vy=0;a.arrival=null;a.next=f+17;}
+  if(e.y<=landing.y&&e.vy<0){e.x=landing.x;e.y=e.floorY=landing.y;e.vy=0;a.arrival=null;a.landingAt=f;a.next=f+17;}
   return;
  }
  terrorGroundPhysics(g,e);
@@ -364,28 +366,80 @@ function terrorCel(g,e){
  return (phase<-18?'riderRaise':phase<0?'riderDraw':phase<12?'riderRelease':'riderRaise')+bare;
 }
 
+const terrorAtlas={};
+async function loadTerrorArt(){
+ if(typeof Image==='undefined'||typeof fetch!=='function'||typeof location==="undefined"||location.protocol==='file:')return;
+ if(terrorAtlas.loading)return terrorAtlas.loading;
+ const root='assets/terror-dactyl/';
+ terrorAtlas.loading=(async()=>{
+  const response=await fetch(root+'manifest.json');
+  if(!response.ok)throw Error('Missing Terror-dactyl manifest');
+  const {moves}=await response.json();
+  await Promise.all(Object.values(moves).map(async m=>{m.image=await loadImage(root+m.file);}));
+  terrorAtlas.moves=moves;
+ })().catch(()=>{terrorAtlas.loading=null;});
+ return terrorAtlas.loading;
+}
+
+// Sample each phase separately so arrows and both slashes land on simulation ticks.
+function terrorDrawing(g,e){
+ const a=e.terror,f=g.frame,move=a.action,up=e.y>e.floorY+5;
+ const cel=(name,i,bare=false)=>({name:name+(bare&&e.hasAxe===false?'Bare':''),i:Math.max(0,Math.floor(i))});
+ const span=(age,duration,start,end)=>start+Math.floor(Math.max(0,Math.min(1,age/duration))*(end-start));
+ if(a.mounted){
+  if(!e.hp)return a.grounded?cel('fallen',Math.min(11,f-a.landedAt)):cel('fall',Math.min(11,(f-a.breakAt)/2));
+  if(e.down>f||e.stagger>f||e.frozenUntil>f)return cel('flinch',Math.min(11,f-(a.hitAt??f)));
+  if(!move)return cel('flight',f/3%12);
+ }else{
+  if(a.arrival)return cel('dismount',Math.min(11,(f-a.spawnAt)/3),true);
+  if(!e.hp||e.down>f)return cel(up?'tumble':'down',Math.min(11,(f-(a.hitAt??f))/2),true);
+  if(e.stagger>f||e.frozenUntil>f)return cel(up?'tumble':'hurt',Math.min(11,f-(a.hitAt??f)),true);
+  if(a.getupUntil>f)return cel('rise',12+f-a.getupUntil,true);
+  if(!move){
+   if(f-a.landingAt<12)return cel('rise',f-a.landingAt,true);
+   if(e.hasAxe===false)return cel('readyBare',f/5%12);
+   return a.walkAt===f?cel('walk',a.distance/7%12):cel('idle',f/5%12);
+  }
+ }
+ const id=move.id,m=TERROR_MOVES[id],age=f-move.at,u=age-m.tell;
+ if(id==='guard')return cel(id,f-a.guardHit<8?4+(f-a.guardHit):span(age,39,0,11));
+ if(id==='slash')return cel(id,u<0?span(age,13,0,5):u<16?span(u,15,6,11):u<24?span(u-16,7,12,13):span(u-24,20,14,17));
+ if(id==='rush')return cel(id,u<0?span(age,19,0,5):u<11?span(u,10,6,9):u<22?span(u-11,10,10,11):span(u-22,31,12,17));
+ const name=id==='bowStrike'?'bowStrikeBare':id;
+ const [first,last,end]=id==='airArrow'?[7,7,17]:id==='bowStrike'?[4,7,11]:['arrow','airShot'].includes(id)?[6,6,14]:[6,11,17];
+ return cel(name,u<0?span(age,m.tell-1,0,first-1):u<m.active?span(u,m.active-1||1,first,last):span(u-m.active,m.recovery-1,last+1,end),['arrow','airShot'].includes(id));
+}
+
 function paintTerror(c,g,offset,e){
  const a=e.terror,key=terrorCel(g,e),sprite=art.terror?.[key]?.image;
- if(!sprite)return;
+ const draw=terrorAtlas.moves&&terrorDrawing(g,e),sheet=terrorAtlas.moves?.[draw?.name];
+ if(!sprite&&!sheet)return;
  const mounted=a.mounted,living=e.hp>0;
- const heights={flight:184,mountedRaise:148,mountedRelease:159,mountedAim:151,sweep:103,dive:171,mountHit:173,
-  fallingMount:154,fallenMount:66,dismount:122,riderHit:145,riderAirHit:116,riderDown:52,riderRush:126,
-  riderSlash:128,riderSlashUp:146,riderSlashDown:140,riderAirRaise:132,riderAirDraw:132,riderAirRelease:132};
- const scale=Math.min((heights[key.replace('Bare','')]??157)/sprite.height,(mounted?330:245)/sprite.width);
- const height=sprite.height*scale,width=sprite.width*scale;
- const foot={flight:.71,mountHit:.82,fallingMount:.92}[key]??1;
  const x=e.x-offset,y=FLOOR-e.y;
  c.save();c.translate(x,y);
- if(mounted&&a.action?.id==='airArrow')c.rotate(-e.face*clamp((e.y-g.p.y)*.002,0,.21));
- if(a.action?.id==='bowStrike'){
-  const t=g.frame-a.action.at-TERROR_MOVES.bowStrike.tell;
-  c.rotate(-e.face*(t<0?-.08*clamp((t+12)/12,0,1):.22*Math.max(0,1-t/14)));
- }
- if(key==='mountHit')c.rotate(e.face*.14*Math.sin(Math.PI*clamp((e.stagger-g.frame)/11,0,1)));
- if(e.face>0)c.scale(-1,1);
  if(e.frozenUntil>g.frame)c.filter='brightness(1.24) saturate(.55) hue-rotate(18deg)';
  else if(e.flash>g.frame)c.filter='brightness(1.30)';
- c.drawImage(sprite,-width/2,-height*foot,width,height);c.restore();
+ if(sheet){
+  const [w,h]=sheet.cell,i=draw.i,scale=mounted?1:.88;
+  c.scale(e.face*scale,scale);
+  c.drawImage(sheet.image,i%sheet.cols*w,Math.floor(i/sheet.cols)*h,w,h,-sheet.centerX,-sheet.pivotY,w,h);
+ }else{
+  const heights={flight:184,mountedRaise:148,mountedRelease:159,mountedAim:151,sweep:103,dive:171,mountHit:173,
+   fallingMount:154,fallenMount:66,dismount:122,riderHit:145,riderAirHit:116,riderDown:52,riderRush:126,
+   riderSlash:128,riderSlashUp:146,riderSlashDown:140,riderAirRaise:132,riderAirDraw:132,riderAirRelease:132};
+  const scale=Math.min((heights[key.replace('Bare','')]??157)/sprite.height,(mounted?330:245)/sprite.width);
+  const height=sprite.height*scale,width=sprite.width*scale;
+  const foot={flight:.71,mountHit:.82,fallingMount:.92}[key]??1;
+  if(mounted&&a.action?.id==='airArrow')c.rotate(-e.face*clamp((e.y-g.p.y)*.002,0,.21));
+  if(a.action?.id==='bowStrike'){
+   const t=g.frame-a.action.at-TERROR_MOVES.bowStrike.tell;
+   c.rotate(-e.face*(t<0?-.08*clamp((t+12)/12,0,1):.22*Math.max(0,1-t/14)));
+  }
+  if(key==='mountHit')c.rotate(e.face*.14*Math.sin(Math.PI*clamp((e.stagger-g.frame)/11,0,1)));
+  if(e.face>0)c.scale(-1,1);
+  c.drawImage(sprite,-width/2,-height*foot,width,height);
+ }
+ c.restore();
  if(living)paintElementHits(c,e,g.frame,x,y,undefined,g.ragingFlames);
  if(living&&a.action?.id==='guard'){
   const flash=g.frame-(a.guardHit??-99)<8?.9:.45;
