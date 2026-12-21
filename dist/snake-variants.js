@@ -148,7 +148,7 @@ function tickSnakeVariantMove(g,e){
  if(a.id==='grab'){
   if(g.currentGem()==='ice'||g.ruins.snakeHold||p.vy!==0||!onFloor(p))return;
   const hurt=p.hurtAt;
-  if(!g.applyDamage('hero',m.damage,0,a.dir,m.name,0,'normal',0,{owner:e,grab:true,snakeGrip:true})||p.hurtAt===hurt||p.hp<=0)return;
+  if(!g.applyDamage('hero',m.damage,0,a.dir,m.name,0,'normal',0,{owner:e,grab:true,snakeGrip:true,unblockable:true})||p.hurtAt===hurt||p.hp<=0)return;
   g.ruins.snakeHold={e,x:p.x,y:p.y,at:f,next:f+32,until:f+136};
   Object.assign(p,{move:null,leap:null,vx:0,vy:0,recoil:0,speed:0});
   g.cancelManipulation();g.chargeGesture=null;g.comboLink=null;
@@ -182,7 +182,7 @@ function tickSnakeHold(g){
  if(f<h.next)return;
  h.next=f+32;
  const hp=p.hp;
- g.applyDamage('hero',9,0,Math.sign(p.x-e.x)||1,'Constrictor Squeeze',0,'normal',0,{owner:e,grab:true,snakeGrip:true});
+ g.applyDamage('hero',9,0,Math.sign(p.x-e.x)||1,'Constrictor Squeeze',0,'normal',0,{owner:e,grab:true,snakeGrip:true,unblockable:true});
  if(p.hp<hp)g.sound?.('snakeRattle',.12);
  if(!p.hp)releaseSnakeHold(g);
 }
@@ -197,7 +197,7 @@ function tickSnakeShots(g){
   if(hit!==null){
    const old=p.hurtAt;
    const landed=g.applyDamage('hero',6,55,q.dir,'Poison Spit',0,'normal',0,q.owner);
-   if(landed&&p.hurtAt===g.frame&&old!==p.hurtAt&&!(g.input.guard&&p.face===-q.dir))applySnakeVenom(g,q.dir);
+   if(landed&&p.hurtAt===g.frame&&old!==p.hurtAt&&p.guardState?.blockAt!==g.frame)applySnakeVenom(g,q.dir);
    g.fx('dust',q.x+dx*hit,q.y+dy*hit,{life:18,dir:q.dir});return false;
   }
   q.x+=dx;q.y+=dy;

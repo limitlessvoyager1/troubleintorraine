@@ -119,7 +119,7 @@ function startSnakeAttack(g,e,id){
  const snaps=rules.chain[0]+Math.floor(Math.random()*(rules.chain[1]-rules.chain[0]+1));
  const dir=id==='tail'?-e.face:e.face=Math.sign(p.x-e.x)||e.face;
  snakeState(g,e,'attack');
- s.attack={id,dir,start:f,origin:e.x,tell:id==='venom'?rules.tell:m.tell,count:id==='snap'?snaps:1,struck:s.variant?0:-1,aimY:p.y+68};
+ s.attack={id,unblockable:id==='grab'||id==='slam',dir,start:f,origin:e.x,tell:id==='venom'?rules.tell:m.tell,count:id==='snap'?snaps:1,struck:s.variant?0:-1,aimY:p.y+68};
  s.last=id;
  s.ready[id]=f+(m.cooldown??0);
  g.sound?.({snap:'snakeHiss',venom:'snakeCharge',ankle:'snakeRattle',tail:'snakeRattle',bite:'snakeHiss',spit:'snakeCharge',whip:'snakeRattle',slam:'marshRumble',grab:'snakeHiss'}[id],dir*.35);
@@ -156,7 +156,7 @@ function tickSnakeAttack(g,e){
   p.hurtAt!==f||hurt===f)return;
  if(a.id==='venom')applySnakeVenom(g,a.dir);
  if(a.id==='snap'&&time.step+1<a.count)p.stagger=Math.min(p.stagger,f+8);
- if(a.id==='ankle'&&p.hp>0&&g.currentGem()!=='earth'&&!(g.input.guard&&p.face===-a.dir)){
+ if(a.id==='ankle'&&p.hp>0&&g.currentGem()!=='earth'&&p.guardState?.blockAt!==f){
   s.tripAt=f;
   Object.assign(p,{down:f+32,fallAt:f,fallDir:a.dir,downStart:f,downDir:a.dir,downLanded:false,
    snakeTripAt:f,vy:Math.sqrt(2*g.jumpGravity()*9),move:null,leap:null});
@@ -342,7 +342,7 @@ function snakeTookHit(g,e,dir,element){
 function applySnakeVenom(g,dir){
  if(g.currentGem()==='fire'||!g.p.hp)return;
  const p=g.p,f=g.frame,stacks=Math.min(2,(p.snakeVenom?.stacks??0)+1);
- p.snakeVenom={stacks,at:p.snakeVenom?.at??f};p.snakeBite={f,dir};
+ p.snakeVenom={unblockable:true,stacks,at:p.snakeVenom?.at??f};p.snakeBite={f,dir};
  g.log(stacks===2?'Venom intensified':'Reina poisoned');
 }
 function cureSnakeVenom(g,source){

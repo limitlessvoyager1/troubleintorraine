@@ -163,7 +163,7 @@ function startGuardianAttack(g,e,id,counter=false){
   const start=at+Math.ceil(base*(s.chill>f?c.thermal.slow:1)),end=start+attack.active;
   const part={start,end,index,spent:false};at=end;return part;
  });
- s.walk=false;s.move={id,start:f,end:at+attack.recover,dir,windows,counter,x:e.x};
+ s.walk=false;s.move={id,unblockable:id==='ground'||id==='stomp',start:f,end:at+attack.recover,dir,windows,counter,x:e.x};
  if(id==='ground'){s.dodges=[];s.groundReady=f+d.groundCD;}
  g.sound?.(id==='ground'||id==='thrust'?'statueRumble':'statueWind');
  return true;
@@ -210,7 +210,7 @@ function tickGuardianAttack(g,e){
    const knock=m.id==='slash'?part.index>0:m.id!=='shield';
    if(m.id==='shield'){
     g.applyDamage('hero',p.max*attack.damage[part.index]*s.config.damage,0,hitDir,'Shield Bash',0,'normal',0,e);
-    if(p.hurtAt===f)p.recoil=hitDir*1590;
+    if(p.hurtAt===f)p.recoil=hitDir*1590*(p.guardState?.blockAt===f?REINA_GUARD.push:1);
    }else g.applyDamage('hero',p.max*attack.damage[part.index]*s.config.damage,knock?555:126,
     hitDir,GUARDIAN_ATTACK_NAMES[m.id],knock?124:0,'normal',part.index,e);
    if(p.move?.hanpatsu?.target===e&&m.id!=='ground')interruptGuardian(g,e,f+30);

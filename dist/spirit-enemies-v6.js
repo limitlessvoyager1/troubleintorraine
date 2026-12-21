@@ -109,7 +109,7 @@ function startSpiritMove(g,e,id,position='behind'){
  if(id==='fade'&&(s.last==='fade'||s.noFade>f||e.otatsuPull?.until>f||e.tatsumakiPulled?.until>f||e.tatsumakiCarry))return false;
  const cost=id==='fade'?0:id==='possess'?2:1,slots=g.guardCombatSlots();
  if(cost&&slots.active+cost>slots.limit)return false;
- const m=s.move={id,start:f,x:e.x,y:e.y,target:{x:p.x,y:p.y+70},hit:false,dir:Math.sign(p.x-e.x)||1};
+ const m=s.move={id,unblockable:id==='drain'||id==='possess',start:f,x:e.x,y:e.y,target:{x:p.x,y:p.y+70},hit:false,dir:Math.sign(p.x-e.x)||1};
  s.first=false;s.last=id;e.face=m.dir;
  if(id==='fade'){
   const vanish=SPIRIT.hidden[0]+Math.floor(Math.random()*(SPIRIT.hidden[1]-SPIRIT.hidden[0]+1));

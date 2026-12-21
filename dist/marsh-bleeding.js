@@ -1,4 +1,7 @@
-const REINA_BLEED=Object.freeze({duration:480,interval:60,rate:.01,floor:.10});
+const REINA_BLEED=Object.freeze({
+ unblockable:true,duration:480,interval:60,rate:.01,floor:.10,
+ cauterizeFrames:30,cauterizeCooldown:120,cauterizeCost:.05,flash:6,smoke:24
+});
 const REINA_BLEED_EVENTS=Object.freeze({start:'OnReinaBleedStart',end:'OnReinaBleedEnd'});
 const COLOSSUS_BLEED_HITS=new Set(['Bite','Ambush Lunge','Maul Bite','Death Roll Escape']);
 
@@ -20,10 +23,10 @@ function startReinaBleed(g,source){
  const p=g.p,f=g.frame,b=p.marshBleed;
  if(!p.hp)return false;
  if(b){
-  b.until=f+REINA_BLEED.duration;
+  b.level='heavy';b.until=f+REINA_BLEED.duration;
   return true;
  }
- p.marshBleed={until:f+REINA_BLEED.duration,next:f+REINA_BLEED.interval};
+ p.marshBleed={since:f,level:'light',until:f+REINA_BLEED.duration,next:f+REINA_BLEED.interval};
  p.isBleeding=true;
  g.log('Reina is bleeding');emitReinaBleed(g,REINA_BLEED_EVENTS.start,source);
  return true;
@@ -31,7 +34,8 @@ function startReinaBleed(g,source){
 function stopReinaBleed(g,source){
  if(!g.p?.isBleeding)return false;
  const p=g.p;
- p.marshBleed=null;p.isBleeding=false;
+ p.marshBleed.ended=g.frame;
+ p.marshBleed=null;p.isBleeding=false;p.cauterizePose=null;
  if(source==='ice'||source==='moss'){
   p.bleedCure={at:g.frame,source};
   g.sound?.('snakeCure');
@@ -39,6 +43,47 @@ function stopReinaBleed(g,source){
  }
  emitReinaBleed(g,REINA_BLEED_EVENTS.end,source);
  return true;
+}
+function canPoseCauterize(g){
+ const p=g.p;
+ return p.isBleeding&&g.currentGem()==='fire'&&g.frame>=(p.cauterizeReady??0)&&
+  g.input.y>.5&&!g.input.x&&!g.chargeGesture&&!guarding(g)&&guardAllowed(g)&&
+  !(g.ruins?.marsh&&marshPlayerRules(g).zone==='deep');
+}
+function tickCauterize(g){
+ const p=g.p,hold=p.cauterizePose,k=REINA_BLEED;
+ if(!hold)return;
+ if(!canPoseCauterize(g)){p.cauterizePose=null;return;}
+ if(g.frame-hold.at<k.cauterizeFrames)return;
+ p.cauterizePose=null;
+ p.cauterizeReady=g.frame+k.cauterizeCooldown;
+ if(!g.options.heroHP)p.hp=Math.max(0,Math.round((p.hp-p.max*k.cauterizeCost)*100)/100);
+ p.cauterizeBurst={at:g.frame,x:p.x+p.face*12,y:p.y+92};
+ g.sound?.('snakeSizzle');
+ // Keep the same wound and scent history until the last level is gone.
+ if(p.marshBleed.level==='heavy')p.marshBleed.level='light';
+ else stopReinaBleed(g,'fire');
+}
+function paintCauterize(c,g,offset){
+ const burst=g.p.cauterizeBurst,k=REINA_BLEED;
+ if(!burst)return;
+ const age=g.frame-burst.at;
+ if(age<0||age>=k.smoke)return;
+ const x=burst.x-offset,y=FLOOR-burst.y,u=age/k.smoke;
+ c.save();
+ for(let i=0;i<6;i++){
+  const dx=x+Math.sin(i*2.4+u*4)*(5+16*u),dy=y-u*(44+i*6),r=6+u*15;
+  const haze=c.createRadialGradient(dx,dy,0,dx,dy,r);
+  haze.addColorStop(0,rgb('241,233,216',.52*(1-u)));haze.addColorStop(1,'#756e6500');
+  ellipse(c,dx,dy,r,r,haze);
+ }
+ if(age<k.flash){
+  c.globalAlpha=1-age/k.flash;
+  const glow=c.createRadialGradient(x,y,0,x,y,46);
+  glow.addColorStop(0,'#fffdec');glow.addColorStop(.35,'#ffb144ed');glow.addColorStop(1,'#ff4f0000');
+  ellipse(c,x,y,46,46,glow);
+ }
+ c.restore();
 }
 function tickReinaBleed(g){
  const p=g.p,r=g.ruins,b=p.marshBleed,f=g.frame;

@@ -34,9 +34,9 @@ test('pin has a tell, holds all six forms in both directions, animates all cels,
   assert(t.ram.pinReady>g.frame);assert(p.down<=g.frame);
  }
 });
-test('pin chip when guarded never captures Reina; cartwheel and stepping out of reach evade',()=>{
+test('pin captures a guarding Reina; cartwheel and stepping out of reach evade',()=>{
  for(const dir of [-1,1]){
-  const g=setup('normal',dir,true);assert(!contact(g));assert(!g.d.ram.pin);
+  const g=setup('normal',dir,true);assert(contact(g));assert(g.d.ram.pin);assert.equal(g.p.guardEnergy,100);assert.equal(g.p.max-g.p.hp,12);
   const d=setup('normal',dir);const m=begin(d);
   d.frame=m.start+MOUNTAIN_RAM.pin.tell-1;assert(d.playerMove('dodge'));
   d.frame++;updateMountainRam(d,d.d);assert(!d.p.ramPin);

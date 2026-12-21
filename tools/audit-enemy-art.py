@@ -22,6 +22,18 @@ done, todo = [], []
 for enemy in roster:
     if only and enemy['id'] not in only:
         continue
+    if enemy.get('procedural') and not enemy.get('paired'):
+        # Game-drawn swarms have no atlas. Verify the declared renderer and its use.
+        code = root / enemy['code']
+        call = enemy['procedural'] + '('
+        game = (root / 'dist/index.html').read_text()
+        problems = []
+        if not code.is_file() or 'function ' + call not in code.read_text():
+            problems.append(f'missing procedural renderer in {code.name}')
+        if f'src="{code.name}"' not in game or call not in game:
+            problems.append('renderer missing from game entry point')
+        (todo if problems else done).append((enemy, problems))
+        continue
     manifest = root / enemy['manifest'] if enemy.get('manifest') else root / 'dist' / 'assets' / enemy['id'] / 'manifest.json'
     if not manifest.exists():
         todo.append((enemy, [f'no dist/assets/{enemy["id"]}/manifest.json yet (still on legacy art: {enemy.get("legacy", "no atlas")})']))

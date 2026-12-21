@@ -265,7 +265,7 @@ class FactoryRun extends RuinsRun {
  }
  hazardDamage(g,key,x,damage,force,element='normal'){
   if((this.hazardReady.get(key)??0)>g.frame)return;
-  if(g.applyDamage('hero',damage,force,Math.sign(ruinsLocal(g.p.x)-x)||1,key,0,element,0,{ruinsTrap:true})){
+  if(g.applyDamage('hero',damage,force,Math.sign(ruinsLocal(g.p.x)-x)||1,key,0,element,0,{unblockable:true,ruinsTrap:true})){
    this.hazardReady.set(key,g.frame+42);
    g.sound?.(element==='lightning'?'spiritImpact':'ruinsSlab');
   }

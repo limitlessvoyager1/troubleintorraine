@@ -8,9 +8,8 @@ const TERROR_ART=Object.fromEntries([
 
 function terrorHeroDamage(g,damage,force,dir,name,launch,source,type){
  const p=g.p,previous=p.hurtAt;
- const guard=g.input.guard&&p.face===-dir;
  const hit=g.applyDamage('hero',damage,force,dir,name,launch,'normal',0,source);
- if(hit&&!guard&&p.hp>0&&!p.move&&p.hurtAt===g.frame&&p.hurtAt!==previous){
+ if(hit&&p.guardState?.blockAt!==g.frame&&p.hp>0&&!p.move&&p.hurtAt===g.frame&&p.hurtAt!==previous){
   p.terrorHurt={type,at:g.frame,dir};
  }
  return hit;

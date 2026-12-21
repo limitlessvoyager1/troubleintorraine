@@ -90,7 +90,7 @@ class MineRun extends RuinsRun{
    let n=0;for(const l of this.lights)if(!l.lit&&Math.abs(l.x-x)<420){l.lit=true;l.ignited=f;n++;}
    for(const w of this.webs)if(Math.abs(w.x-x)<290)w.burnAt=this.time;
    if(this.areaInfo.id==='fungal')for(const q of this.clouds)if(Math.abs(q.x-x)<275)q.clearUntil=f+480;
-   if(this.areaInfo.id==='gas')for(const q of this.clouds)if(Math.abs(q.x-x)<230&&q.clearUntil<f){q.blast=f+42;this.notice(g,'GAS IGNITED · GET CLEAR');}
+   if(this.areaInfo.id==='gas')for(const q of this.clouds)if(Math.abs(q.x-x)<230&&q.clearUntil<f){guardHazard(g,ruinsWorld(q.x),mineTop(this.areaInfo,q.x));q.blast=f+42;this.notice(g,'GAS IGNITED · GET CLEAR');}
    for(const q of this.barrels)if(Math.abs(q.x-x)<300&&q.frozenUntil<f&&!q.spent)q.fuse=Math.min(q.fuse,f+55);
    if(!this.flash||this.flash.until<f)this.notice(g,n?'FIRE · LANTERNS IGNITED':'FIRE · SILK AND HAZARDS IGNITED');
   }else if(form==='magnetic'){
@@ -115,7 +115,7 @@ class MineRun extends RuinsRun{
  }
  damageArea(g,x,width,damage,name,element='normal'){
   for(const e of this.mineEnemies)if(e.hp>0&&Math.abs(ruinsLocal(e.x)-x)<width&&Math.abs(e.y-mineTop(this.areaInfo,x))<140)g.applyDamage(e,damage,260,Math.sign(e.x-ruinsWorld(x))||1,name,0,element);
-  if(Math.abs(ruinsLocal(g.p.x)-x)<width&&g.p.y-mineTop(this.areaInfo,x)<125)g.applyDamage('hero',damage,160,Math.sign(ruinsLocal(g.p.x)-x)||1,name,0,element);
+  if(Math.abs(ruinsLocal(g.p.x)-x)<width&&g.p.y-mineTop(this.areaInfo,x)<125)g.applyDamage('hero',damage,160,Math.sign(ruinsLocal(g.p.x)-x)||1,name,0,element,0,{unblockable:true});
  }
  tickProps(g){
   const f=g.frame,a=this.areaInfo;
@@ -178,12 +178,14 @@ class MineRun extends RuinsRun{
   this.tickProps(g);this.tickEnemies(g);silkTickProjectiles(g,this);silkTickRestraint(g,this);spiderTickPoison(g);hollowTickPoison(g);hollowTickShots(g,this);
   for(const q of this.clouds){
    if(f===q.blast){q.clearUntil=f+500;this.bursts.push({x:q.x,at:f,kind:'gas'});this.damageArea(g,q.x,125,18,'Gas flash','fire');}
-   if(q.clearUntil<f&&q.blast>f&&Math.abs(x-q.x)<77&&p.y-mineTop(a,x)<85&&f-q.last>100&&f>this.protected&&Math.sin(this.time*.024+q.x)>.2){q.last=f;g.applyDamage('hero',4,0,1,'Irritant cloud',0,'normal');}
+   if(q.clearUntil<f&&q.blast>f&&Math.abs(x-q.x)<77&&p.y-mineTop(a,x)<85&&f-q.last>100&&f>this.protected&&Math.sin(this.time*.024+q.x)>.2){q.last=f;g.applyDamage('hero',4,0,1,'Irritant cloud',0,'normal',0,{unblockable:true});}
   }
+  for(const q of this.rocks)if(f===q.at)guardHazard(g,ruinsWorld(q.x),mineTop(a,q.x)+180);
+  for(const q of this.barrels)if(!q.spent&&q.fuse===f+55)guardHazard(g,ruinsWorld(q.x),mineTop(a,q.x));
   for(const q of this.barrels)if(!q.spent&&f>=q.fuse){q.spent=true;this.bursts.push({x:q.x,at:f,kind:'vault'});this.damageArea(g,q.x,105,24,'Alchemical detonation','fire');for(const other of this.barrels)if(!other.spent&&other.frozenUntil<f&&Math.abs(other.x-q.x)<205)other.fuse=Math.min(other.fuse,f+24);}
   for(const q of this.rocks)if(!q.hit&&f>=q.land){q.hit=true;this.bursts.push({x:q.x,at:f,kind:'rock'});this.damageArea(g,q.x,q.size+24,22,'Falling ceiling rock');}
   this.rocks=this.rocks.filter(q=>f-q.land<40);this.bursts=this.bursts.filter(q=>f-q.at<42);
-  if(a.water&&this.iceUntil<f&&this.powerUntil<f&&this.time%180>125&&this.time%180<151&&x>520&&x<665&&onFloor(p)&&f%24===0)g.applyDamage('hero',5,105,1,'Sluice spray',0,'normal');
+  if(a.water&&this.iceUntil<f&&this.powerUntil<f&&this.time%180>125&&this.time%180<151&&x>520&&x<665&&onFloor(p)&&f%24===0)g.applyDamage('hero',5,105,1,'Sluice spray',0,'normal',0,{unblockable:true});
   const alive=this.mineEnemies.some(e=>e.hp>0);
   if(x>=1054&&!this.hang&&!spiderPaired(g)&&!p.mineWeb&&p.down<=f&&p.y>=mineTop(a,x)-32){
    if((a.boss||a.final)&&alive&&g.options.ai!=='idle'){if(!this.flash||this.flash.until<f)this.notice(g,'DEFEAT THE REMAINING GUARDIANS');}

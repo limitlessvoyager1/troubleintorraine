@@ -36,7 +36,7 @@ function hunterStart(g,r,e,id){
  const f=g.frame,m=e.mine,s=e.hunter,d=VENOM_HUNTER.moves[id],p=g.p,dir=Math.sign(p.x-e.x)||e.face;
  if(!d||m.attack||s.pair||spiderPaired(g)||e.hp<=0||f<m.next||e.stagger>f||e.frozenUntil>f)return false;
  const target=['bite','leap','pounce'].includes(id)?clamp(p.x-dir*d.gap,W+70,2*W-70):e.x;
- m.attack={id,dir,origin:e.x,target,start:f,attempted:false,hit:false};e.face=dir;e.speed=0;s.phase='tell';
+ m.attack={id,unblockable:id==='leap',dir,origin:e.x,target,start:f,attempted:false,hit:false};e.face=dir;e.speed=0;s.phase='tell';
  s.ready[id]=f+(id==='threat'?900:id==='bite'||id==='leap'?140:id==='pounce'?112:85);
  hunterNote(g,e,'tell '+id);r.notice(g,id==='threat'?'VENOM HUNTER · THREAT DISPLAY':d.name.toUpperCase()+' · WATCH THE WIND-UP');
  return true;
@@ -64,10 +64,10 @@ function hunterTickPair(g,r,e){
 function hunterBite(g,r,e,a,d){
  const p=g.p,f=g.frame,gap=(p.x-e.x)*a.dir;
  if(a.attempted||p.mineWeb||spiderPaired(g)||p.down>f||gap<74||gap>d.reach||Math.abs(p.y-mineTop(r.areaInfo,ruinsLocal(p.x)))>18||Math.abs(p.y-e.floorY)>40)return false;
- a.attempted=true;const guarded=g.input.guard&&p.face===-a.dir,old=p.hurtAt;
+ a.attempted=true;const old=p.hurtAt;
  if(!g.applyDamage('hero',d.damage,120,a.dir,d.name,0,'normal',0,e)||p.hurtAt!==f||old===f)return false;
  a.hit=true;
- if(guarded){hunterNote(g,e,'bite guarded');r.notice(g,'VENOM BITE BLOCKED');return true;}
+ if(p.guardState?.blockAt===f){hunterNote(g,e,'bite guarded');r.notice(g,'VENOM BITE BLOCKED');return true;}
  if(!p.hp)return true;
  const gapArt=((HUNTER_MANIFEST?.moves['bite-impact']?.reinaX??478)-(HUNTER_MANIFEST?.centerX??288))*hunterScale(),anchor=clamp(p.x-a.dir*gapArt,W+55,2*W-55),px=clamp(anchor+a.dir*gapArt,W+36,2*W-29);
  const q={mode:'bite',start:f,dir:a.dir,form:g.currentGem(),anchor,reinaX:px,anchorY:mineTop(r.areaInfo,ruinsLocal(px))};
@@ -180,10 +180,10 @@ const HUNTER_LEAP_LIFTS=[20,15,10,5,0,0,0,0,0,0,0,0,...Array(12).fill(0),0,0,0,0
 function hunterLeapContact(g,r,e,a,d){
  const p=g.p,f=g.frame,gap=(p.x-e.x)*a.dir;
  if(a.attempted||p.mineWeb||spiderPaired(g)||p.down>f||gap<74||gap>d.reach||Math.abs(p.y-mineTop(r.areaInfo,ruinsLocal(p.x)))>18||Math.abs(p.y-e.floorY)>40||e.y-e.floorY>35)return false;
- a.attempted=true;const guarded=g.input.guard&&p.face===-a.dir,old=p.hurtAt;
+ a.attempted=true;const old=p.hurtAt;
  if(!g.applyDamage('hero',6,190,a.dir,'Spider Tackle',0,'normal',0,e)||p.hurtAt!==f||old===f)return false;
- a.hit=true;hunterNote(g,e,'hit tackle',{hp:p.hp,blocked:guarded});
- if(guarded||p.hp<=0)return true;
+ a.hit=true;hunterNote(g,e,'hit tackle',{hp:p.hp,blocked:false});
+ if(p.hp<=0)return true;
  const gapArt=((HUNTER_MANIFEST?.moves['leap-impact']?.reinaX??478)-(HUNTER_MANIFEST?.centerX??288))*hunterScale(),anchor=clamp(p.x-a.dir*gapArt,W+55,2*W-55),px=clamp(anchor+a.dir*gapArt,W+36,2*W-29);
  const q={mode:'leap',start:f,dir:a.dir,form:g.currentGem(),anchor,reinaX:px,anchorY:mineTop(r.areaInfo,ruinsLocal(px)),bitten:false};
  e.hunter.pair=q;e.mine.attack=null;e.x=anchor;e.floorY=e.y=mineTop(r.areaInfo,ruinsLocal(e.x));p.x=px;p.y=p.floorY=q.anchorY;

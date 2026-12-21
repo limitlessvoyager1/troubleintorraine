@@ -18,7 +18,7 @@ const JACK_TAYLOR=Object.freeze({
   rush:{tell:22,active:14,recover:44,damage:12,sheet:'baton-rush'},
   taser:{tell:30,active:180,recover:30,color:'#ffdf52',damage:8,sheet:'taser',release:5,arm:15,halfWidth:110},
   counter:{tell:8,active:6,recover:34,color:'#ff514d',damage:8,sheet:'wrist-laser',shot:1,range:360,beamRadius:3,heroHalfWidth:24,heroHeight:164},
-  emp:{tell:40,active:12,recover:40,color:'#ffffff',damage:4,range:400,height:62},
+  emp:{unblockable:true,tell:40,active:12,recover:40,color:'#ffffff',damage:4,range:400,height:62},
   overdrive:{tell:50,active:234,recover:42,color:'#69faff',damage:16,drone:true},
   reinforce:{tell:40,active:1,recover:30,color:'#609dff'}
  }
@@ -173,7 +173,7 @@ function jackBegin(g,e,id){
  if(id==='overdrive'&&(s.phase!==3||s.overdrive))return null;
  if(['taser','counter','emp','reinforce'].includes(id)&&s.phase<2)return null;
  if(id==='reinforce'&&s.guardCalled)return null;
- const m={id,stage:'tell',at:g.frame,started:g.frame,dir:e.face,spent:new Set(),damage:0};
+ const m={id,unblockable:!!c.unblockable,stage:'tell',at:g.frame,started:g.frame,dir:e.face,spent:new Set(),damage:0};
  if(id==='flame'){const side=Math.sign(e.x-g.p.x)||-e.face;m.flameX=jackDroneClamp(g.p.x+side*200);m.flameY=g.p.y+82;m.flameDir=-side;}
  s.attacks.push(m);
  if(c.drone){s.droneHistory.push(id);s.droneHistory=s.droneHistory.slice(-2);}

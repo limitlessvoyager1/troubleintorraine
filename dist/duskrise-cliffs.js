@@ -40,6 +40,10 @@ class DuskriseCliffs {
     const [spawnX,spawnY]=this.room.start;
     this.hero={x:x??spawnX,y:y??spawnY,vx:0,vy:0,face:index===1?-1:1,hp:100,ground:null,jumps:0,guard:0,swing:0,dodge:0,hurt:0,ramDown:0,ramAge:0,ledge:null,climb:0};
     this.hero.ground=this.room.shelves.find(s=>s.y===this.hero.y&&this.hero.x>=s.left&&this.hero.x<=s.right)??null;
+    if(typeof resetReinaGuard==='function'){
+      resetReinaGuard(this.hero);
+      this.defense={cliff:this,p:this.hero,input:{},frame:0,currentGem:()=>this.storm?'storm':'normal',sound:cue=>this.sound?.(cue)};
+    }
     this.floorState=new Map();
     this.time=0;
     this.rock=null;
@@ -70,9 +74,18 @@ class DuskriseCliffs {
   }
   tick(dt,input) {
     const p=this.hero;
+    const d=this.defense;
+    if(d?.hitstopFrames>0){d.hitstopFrames--;return;}
     this.time+=dt;
     const birds=[this.kestrel,...this.pack].filter(v=>v?.actor.kestrel&&v.actor.hp>0);
     const hold=birds.find(v=>v.actor.kestrel.phase==='latched');
+    if(d){
+      d.frame++;d.input=input;d.latched=!!hold;tickReinaGuard(d);
+      if(d.guardWarnings)d.guardWarnings=d.guardWarnings.filter(w=>d.frame-w.at<REINA_GUARD.warning);
+      if(p.guardState.brokenUntil>d.frame)input={};
+      else if(input.dodge&&guarding(d))lowerGuard(d,true);
+      else if(guarding(d))input={...input,move:(input.move??0)*REINA_GUARD.walk,attack:false,jump:false,wind:false};
+    }
     if(hold){
       const ai=hold.actor.kestrel.move;
       if(input.attack&&!p.kestrelAttackDown)kestrelPesterInput(hold.engine,'attack',true);
@@ -185,6 +198,7 @@ class DuskriseCliffs {
     const p=this.hero;
     this.rockDelay=Math.max(0,this.rockDelay-dt);
     if(!this.rock&&!this.rockDelay&&p.x>285&&p.x<670){
+      if(this.defense)guardHazard(this.defense,p.x,FLOOR-55);
       this.rock={x:p.x,time:0};this.rockDelay=2.5;
     }
     if(!this.rock)return;
@@ -227,7 +241,7 @@ function makeDuskriseRamEncounter(game,kind='ram',spawn){
   const effects=[];
   let hitAt=-Infinity;
   const engine={
-    frame:0,room:1,p:{x:worldX(hero.x),y:localY(hero.y),max:100},input:{},options:{ai:'live'},
+    cliffDefense:game.defense,cliffBase:base,frame:0,room:1,p:{x:worldX(hero.x),y:localY(hero.y),max:100},input:{},options:{ai:'live'},
     ruins:{solids:()=>ground.filter(s=>(game.floorState.get(s.shelf)??1)>0),
       ledgeTop:s=>s.top},
     earthBarrier:()=>null,
@@ -244,11 +258,14 @@ function makeDuskriseRamEncounter(game,kind='ram',spawn){
     fx(kind,x,y){if(kind==='dust')effects.push({x:x-W,y:base-y,at:this.frame});},
     applyDamage(who,amount,force,dir,move,launch){
       if(hero.dodge||hero.ledge||hero.ramDown||oreman&&hero.hurt)return false;
-      const knocked=RAM_KNOCKDOWN_MOVES.has(move)||move==='Kestrel · Talon Dive';
-      if(this.input.guard&&hero.face===-dir){amount*=.35;force*=.47;}
+      const result=game.defense&&defendReina(game.defense,amount,dir,move,actor);
+      if(result==='parry')return false;
+      const blocked=result==='block';
+      const knocked=!blocked&&(RAM_KNOCKDOWN_MOVES.has(move)||move==='Kestrel · Talon Dive');
+      if(blocked){amount*=REINA_GUARD.damage;force*=REINA_GUARD.push;launch=0;hero.guardState.blockAt=this.frame;}
       hero.hp=Math.max(0,hero.hp-amount);
       hero.ramDown=knocked?RAM_DOWN.frames/60:0;
-      hero.hurt=knocked?hero.ramDown:.49;
+      hero.hurt=blocked?0:knocked?hero.ramDown:.49;
       hero.ramDir=dir;hero.ramAge=0;
       hero.vx=force*dir;
       if(!hero.ground||launch>0){
@@ -266,6 +283,8 @@ function makeDuskriseRamEncounter(game,kind='ram',spawn){
   let damage=0;
   return {actor,engine,base,
     hit(amount,dir,wind=false){
+      const counter=hero.guardState?.counter;
+      if(counter?.target===actor&&counter.until>game.defense.frame){amount*=REINA_PARRY.boost;hero.guardState.counter=null;}
       if(oreman&&wind)oremanHurt(engine,actor,amount,"wind","Gale Slash");
       if(flying&&wind)amount*=.5;
       if(windcutter&&windcutterGrounded(engine,actor))amount*=1.5;
@@ -293,6 +312,7 @@ function makeDuskriseRamEncounter(game,kind='ram',spawn){
          ahead>=0&&ahead<(oreman?OREMAN:windcutter?WINDCUTTER:flying?KESTREL:MOUNTAIN_RAM).radius+65&&Math.abs(engine.p.y-actor.y)<85){
         hero.ramSwingHit=true;this.hit(18,hero.face);
       }
+      if(actor.parriedUntil>engine.frame)return;
       if(oreman)updateOreman(engine,actor);else if(windcutter){
         updateWindcutter(engine,actor);
         if(engine.p.windMotion){windcutterTickMotion(engine);hero.x=engine.p.x-W;hero.vx=0;if(engine.p.windMotion?.kind==='ride'){hero.hurt=0;hero.swing=0;}}
@@ -300,6 +320,7 @@ function makeDuskriseRamEncounter(game,kind='ram',spawn){
         updateKestrel(engine,actor);
         if(['latched','release'].includes(actor.kestrel.phase)){hero.x=engine.p.x-W;hero.swing=0;hero.hurt=0;}
       }else updateMountainRam(engine,actor);
+      if(game.defense){const m=guardAttack(actor);if(m){m.unblockable=true;warnGuard(engine,actor,m);}}
       while(effects.length&&engine.frame-effects[0].at>=21)effects.shift();
     },
     paint(c){
@@ -328,8 +349,9 @@ function cliffReinaAtlasPose(game){
  if(game.kestrelInput?.down)return 'stage23_crouch_4';
  return 'stage1_idle_'+Math.floor(time*12)%12;
 }
-function startDuskrise(canvas,assets,renderSprite,index=0,{isPaused=()=>false,menuInput=()=>{},roomChanged=()=>{},images}={}) {
+function startDuskrise(canvas,assets,renderSprite,index=0,{isPaused=()=>false,menuInput=()=>{},roomChanged=()=>{},sound,images}={}) {
   const game=new DuskriseCliffs(makeDuskriseRamEncounter,index), c=canvas.getContext('2d');
+  game.sound=sound;
   const backgrounds=images??CLIFF_ROOMS.map((room,index)=>{
     const image=new Image();
     image.src=room.art??'duskrise-'+(room.oreman?4:index+1)+'.png';
@@ -488,7 +510,8 @@ function startDuskrise(canvas,assets,renderSprite,index=0,{isPaused=()=>false,me
         !p.ground?(p.jumps===2?'spin1':p.vy<0?'jump1':'jump3'):
         Math.abs(p.vx)>5?'run'+Math.floor(game.time*12)%4:'idle';
       const action=game.cast?(game.cast<60?'charge1':'combo'+[1,2,3,1][Math.floor((game.cast-60)/9)]):pose;
-      const form=game.storm?'storm':'normal',modern=cliffReinaAtlasPose(game);
+      const form=game.storm?'storm':'normal';
+      const modern=game.defense&&!p.ramDown&&reinaGuardFrame(game.defense,form,assets[form])||cliffReinaAtlasPose(game);
       const sprite=assets[form]?.[modern]??assets[form]?.stage1_idle_0??(game.storm&&assets.storm?.[action]||assets.normal[pose])??assets.normal.idle;
       c.save();c.translate(p.x,p.y);c.scale(.58,.58);
       renderSprite(c,sprite,0,0,supine?p.ramDir>0:p.face<0,p.ramDown&&!supine?p.ramDir*.38:0);c.restore();
@@ -496,6 +519,13 @@ function startDuskrise(canvas,assets,renderSprite,index=0,{isPaused=()=>false,me
     if(p.swing>.1&&p.swing<.24){
       c.strokeStyle='#ffcf9799';c.lineWidth=4;c.beginPath();
       c.ellipse(p.x+p.face*25,p.y-42,58,34,p.face*-.35,p.face>0?-1:2,p.face>0?1:4);c.stroke();
+    }
+    if(game.defense){
+      paintGuardSignals(c,game.defense,0);
+      if(guarding(game.defense)&&!reinaGuardFrame(game.defense,game.defense.currentGem(),assets[game.defense.currentGem()])){
+        c.save();c.translate(p.x,p.y-49);c.scale(p.face,1);c.strokeStyle='#9ae8ff';c.lineWidth=4;
+        c.beginPath();c.arc(0,0,56,-1.1,1.1);c.stroke();c.restore();
+      }
     }
     drawGusts(c,game);
     c.restore();
@@ -509,6 +539,7 @@ function startDuskrise(canvas,assets,renderSprite,index=0,{isPaused=()=>false,me
     c.font='bold 20px system-ui';c.fillStyle='#ffdfbb';c.fillText(room.name,38,47);
     c.font='14px system-ui';c.fillStyle='#f5decf';c.fillText(game.cleared?'Summit cleared':('Duskrise Cliffs · '+(game.index+1)+' of '+CLIFF_ROOMS.length),38,69);
     c.fillStyle='#713f63';c.fillRect(38,77,170,5);c.fillStyle='#ebb084';c.fillRect(38,77,1.7*p.hp,5);
+    if(game.defense)paintGuardBar(c,game.defense,38,108,170);
     if(game.boss&&!game.cleared){
       c.fillStyle='#211829e8';c.fillRect(800,18,296,60);
       c.font='bold 17px system-ui';c.fillStyle='#ffdfbb';c.fillText('Summit Guardian',816,44);
@@ -549,7 +580,7 @@ function startDuskrise(canvas,assets,renderSprite,index=0,{isPaused=()=>false,me
         move:move||(Math.abs(stick)>.27?stick:0),
         jump:pressed.has('Space')||tapped(1), up:keys.has('ArrowUp')||keys.has('KeyW')||down(12),
         down:keys.has('ArrowDown')||keys.has('KeyS')||menu.y>0, attack:pressed.has('KeyJ')||tapped(2),
-        wind:pressed.has('KeyE')||tapped(7),dodge:pressed.has('KeyX')||tapped(0),guard:keys.has('KeyC')||down(5),restart:pressed.has('KeyR')
+        wind:pressed.has('KeyE')||tapped(7),dodge:pressed.has('KeyX')||tapped(0),guard:keys.has('KeyC')||down(4),restart:pressed.has('KeyR')
       });
       pressed.clear();padButtons=Array.from(pad?.buttons??[],button=>button.pressed);
       accumulator-=1/60;

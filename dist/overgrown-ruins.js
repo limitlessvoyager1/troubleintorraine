@@ -269,7 +269,7 @@ class RuinsRun {
   const hero=actor===g.p;
   const label={spear:'Spear plate',arrow:t.statue?'Archer statue':'Wall arrows',flame:'Flame statue',slab:'Falling slab',jet:'Flame jet'}[t.kind];
   const dir=Math.sign(ruinsLocal(actor.x)-(t.from??t.x))||1;
-  const source={ruinsTrap:true,projectileType:t.kind==='arrow'?'physical':undefined};
+  const source={unblockable:true,ruinsTrap:true,projectileType:t.kind==='arrow'?'physical':undefined};
   const hp=actor.hp,hit=g.applyDamage(hero?'hero':actor,actor.max*damage,force,dir,label,launch,element,0,source);
   if(hit&&hero&&t.kind==='arrow'&&(actor.hp<hp||actor.hurtAt===g.frame)){
    actor.ruinsFlinch={start:g.frame,dir,type:'arrow'};
@@ -314,7 +314,7 @@ class RuinsRun {
    const pressed=t.statue&&standing&&!t.pressed;
    if(t.statue)t.pressed=Boolean(standing);
    if(f>=t.ready&&(t.kind==='jet'?jet:t.statue?pressed:standing)){
-    t.start=f;t.delay=t.kind==='weak'&&standing===p&&g.currentGem()==='earth'?spec.earth:t.warning??spec.warning;
+    guardHazard(g,ruinsWorld(t.x??t.left),t.y);t.start=f;t.delay=t.kind==='weak'&&standing===p&&g.currentGem()==='earth'?spec.earth:t.warning??spec.warning;
     t.ready=f+Math.max(spec.cooldown,t.delay+spec.active);
     t.hit=new Set();t.exposure.clear();
     g.sound?.(({spear:'ruinsClick',arrow:'ruinsClick',flame:'ruinsBreath',slab:'ruinsGrind',weak:'ruinsGrind',jet:'ruinsBreath'})[t.kind]);

@@ -54,8 +54,8 @@ function eliminatorPhase(g,e,phase,duration){const s=e.eliminator;s.phase=phase;
 function eliminatorStart(g,e,id){const s=e.eliminator,f=g.frame,p=g.p;if(e.hp<=0)return false;e.face=Math.sign(p.x-e.x)||e.face;s.dir=e.face;
  switch(id){
  case 'sword':s.combo=0;s.count=s.final?6:s.number===1?eliminatorRandom(2,3):eliminatorRandom(2,4);eliminatorPhase(g,e,'draw',8);break;
- case 'grenade':s.ready.grenade=f+720;s.throws=s.number>=4&&!s.final?2:1;eliminatorPhase(g,e,'chest-open',20);break;
- case 'wave':g.sound?.('spiritCharge');s.ready.wave=f+1200;s.wavesUsed++;eliminatorPhase(g,e,'charge',30);break;
+ case 'grenade':warnGuard(g,e,{unblockable:true});s.ready.grenade=f+720;s.throws=s.number>=4&&!s.final?2:1;eliminatorPhase(g,e,'chest-open',20);break;
+ case 'wave':warnGuard(g,e,{unblockable:true});g.sound?.('spiritCharge');s.ready.wave=f+1200;s.wavesUsed++;eliminatorPhase(g,e,'charge',30);break;
  case 'sweep':eliminatorPhase(g,e,'sweep-tell',12);break;
  case 'jet':s.ready.jet=f+360;eliminatorPhase(g,e,'jet-tell',12);break;
  case 'repair':s.repairUsed=true;eliminatorPhase(g,e,'repair',180);break;
@@ -66,12 +66,12 @@ function eliminatorSlash(g,e){const s=e.eliminator;eliminatorPhase(g,e,['slash-h
 function eliminatorDodge(g){return g.p.move?.id==='dodge'&&g.frame-g.p.move.start<29;}
 function eliminatorRoll(g,e,dir){const p=g.p,s=e.eliminator;if(s.phase!=='chop'&&s.phase!=='sweep-hit')return false;
  p.x=clamp(p.x+dir*114,W+35,2*W-35);p.y=p.floorY=eliminatorGround(g,p.x);p.down=g.frame+22;p.stagger=0;p.recoil=p.vy=0;s.form=g.currentGem();eliminatorPhase(g,e,'roll',24);return true;}
-function eliminatorHeroHit(g,e,damage,range,down=false,guardChip=false){const p=g.p,s=e.eliminator,dir=s.scrambled>g.frame?-e.face:e.face;
+function eliminatorHeroHit(g,e,damage,range,down=false){const p=g.p,s=e.eliminator,dir=s.scrambled>g.frame?-e.face:e.face;
  if(p.hp<=0||Math.abs(p.y-e.y)>90||(p.x-e.x)*dir< -25||Math.abs(p.x-e.x)>range||eliminatorDodge(g))return false;
  if(!down&&g.eliminator.otherHits.size&&p.down>g.frame)return false;
- const guard=g.input.guard&&p.face===-dir&&!(p.eliminatorDisorient>g.frame)&&guardChip;
- if(guard&&s.combo===s.count-1&&g.frame-(p.eliminatorGuardAt??-Infinity)<=9){s.fullHit=true;eliminatorPhase(g,e,'guard-stagger',40);return false;}
- const hp=p.hp;g.applyDamage('hero',guard?damage/5/.35:damage,guard?0:down?0:100,dir,'Eliminator '+s.phase,0,'normal',0,e);
+ const hp=p.hp;
+ if(!g.applyDamage('hero',damage,down?0:100,dir,'Eliminator '+s.phase,0,'normal',0,e))return false;
+ if(p.guardState?.blockAt===g.frame)return true;
  if(down&&(p.hp<hp||g.options.heroHP)){p.move=null;p.x=clamp(e.x+e.face*86,W+35,2*W-35);p.floorY=eliminatorGround(g,p.x);p.recoil=p.vy=0;p.y=p.floorY;p.down=g.frame+80;p.stagger=0;p.eliminatorSweep=true;p.eliminatorRollNeutral=!g.input.x;s.form=g.currentGem();}
  return p.hp<hp||g.options.heroHP;
 }
@@ -116,7 +116,7 @@ function eliminatorDamage(g,e,raw,force,dir,move,launch,element,source){const s=
  return true;
 }
 function eliminatorInput(g,kind,pressed){const h=g.eliminator,p=g.p,e=h?.actor;if(!h)return false;
- if(kind==='guard'&&pressed){if(p.eliminatorDisorient>g.frame)return true;p.eliminatorGuardAt=g.frame;}
+ if(kind==='guard'&&pressed&&p.eliminatorDisorient>g.frame)return true;
  if(!pressed||kind!=='unique'||!e?.hp)return false;
  if(g.currentGem()==='magnetic'&&p.eliminatorCancelled<=g.frame||g.currentGem()==='magnetic'&&!p.eliminatorCancelled){
   const q=h.grenades.find(o=>!o.returned&&Math.abs(o.x-p.x)<350);if(q){q.fromX=q.x=p.x+p.face*40;q.fromY=q.y=p.y+105;q.toX=e.x;q.born=g.frame;q.land=g.frame+20;q.burst=g.frame+35;q.returned=true;p.eliminatorCatch=g.frame+35;eliminatorNote(g,e,'magnetic-grenade-return');return true;}}
@@ -126,6 +126,7 @@ function eliminatorInput(g,kind,pressed){const h=g.eliminator,p=g.p,e=h?.actor;i
 function eliminatorSeparate(g,e){const p=g.p,s=e.eliminator;if(e.hp<=0||eliminatorPair(g)===e||p.down>g.frame&&p.eliminatorSweep||Math.abs(p.y-e.y)>90)return;const d=p.x-e.x,gap=ELIMINATOR_LOOK.gap;if(Math.abs(d)>=gap)return;const side=Math.sign(d)||-e.face,target=clamp(e.x+side*gap,W+35,2*W-35);
  if(Math.abs(target-e.x)>=gap-1)p.x+=(target-p.x)*.5;else eliminatorMove(g,e,-side*Math.min(6,gap-Math.abs(d)));}
 function eliminatorUpdate(g,e){eliminatorSeparate(g,e);const s=e.eliminator,h=g.eliminator,p=g.p,f=g.frame,age=f-s.at,done=f>=s.until,dist=Math.abs(p.x-e.x);
+ if(e.parriedUntil>f)return;
  if(s.overload>0&&s.phase!=='overload'&&f-s.stormAt>240&&f%180===0)s.overload=Math.max(0,s.overload-1);
  if(e.hp<=0){
   if(s.phase==='kneel'&&done)eliminatorPhase(g,e,'fizz',144);
@@ -141,7 +142,7 @@ function eliminatorUpdate(g,e){eliminatorSeparate(g,e);const s=e.eliminator,h=g.
  case 'draw':if(done)eliminatorSlash(g,e);break;
  case 'slash-high':case 'slash-low':case 'slash-return':case 'thrust':
   if(age<8&&dist>ELIMINATOR_LOOK.slashStop)eliminatorMove(g,e,e.face*Math.min(3.5,dist-ELIMINATOR_LOOK.slashStop));
-  if(age===8){eliminatorHeroHit(g,e,5,s.final?154:130,false,true);eliminatorOtherSlash(g,e,130);}
+  if(age===8){eliminatorHeroHit(g,e,5,s.final?154:130,false);eliminatorOtherSlash(g,e,130);}
   if(done&&s.phase!=='guard-stagger'){s.combo++;if(s.combo<s.count)eliminatorSlash(g,e);else eliminatorPhase(g,e,'vent',30);}break;
  case 'chest-open':if(done){eliminatorGrenade(g,e);eliminatorPhase(g,e,'throw',12);}break;
  case 'throw':if(done)eliminatorPhase(g,e,'chest-close',16);break;
@@ -163,7 +164,6 @@ function eliminatorUpdate(g,e){eliminatorSeparate(g,e);const s=e.eliminator,h=g.
  }
 }
 function eliminatorTick(g){const h=g.eliminator,p=g.p,f=g.frame;if(!h)return;
- if(g.input.guard&&!p.eliminatorGuardHeld){p.eliminatorGuardAt=f;p.eliminatorGuardHeld=true;}else if(!g.input.guard)p.eliminatorGuardHeld=false;
  if(p.eliminatorDisorient>f)g.input.guard=false;
  if(g.ruins?.respawn||p.hp<=0){h.respawnAt=f;if(h.actor?.hp>0){h.actor=null;h.resume=null;h.waves=[];h.grenades=[];eliminatorSchedule(h,true);eliminatorSave(g);}return;}
  if(h.actor&&h.location!==eliminatorLocation(g)){if(h.actor.hp<=0){const defeated=h.actor;defeated.eliminator.phase=defeated.eliminator.final?'explode':'grapple';defeated.eliminator.until=f;eliminatorUpdate(g,defeated);}else{h.resume=eliminatorPack(h.actor);h.actor=null;h.grenades=[];h.waves=[];h.due=h.played;eliminatorSave(g);}}

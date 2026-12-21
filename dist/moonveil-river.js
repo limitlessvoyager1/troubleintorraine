@@ -445,7 +445,7 @@ class MoonveilRun extends RuinsRun{
    q.x-=this.areaInfo.dark?7.5:10.5;
    const gap=Math.abs(q.x-ruinsLocal(p.x)),height=p.y-moonRaftDeck(r,ruinsLocal(p.x));
    const collision=q.type==='rock'?height<74:height<150&&!(onFloor(p)&&g.input.y>.5);
-   if(!q.hit&&gap<60&&collision){q.hit=true;g.applyDamage('hero',10,180,-1,'Raft debris',100,'normal');}
+   if(!q.hit&&gap<60&&collision){q.hit=true;g.applyDamage('hero',10,180,-1,'Raft debris',100,'normal',0,{unblockable:true});}
   }
   r.hazards=r.hazards.filter(q=>q.x>-120);
   if(this.time>=duration){this.cleared.add(this.area);this.enter(g,this.area+1);}

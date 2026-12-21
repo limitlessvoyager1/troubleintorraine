@@ -270,7 +270,7 @@ class StormwildRun extends MirkmireRun {
    const near=a.targets.filter(([tx])=>Math.abs(tx-x)<295);
    const pool=near.length?near:a.targets;
    const [tx,ty]=rod??pool[Math.floor(ruinsNumber(f,this.area+8)*pool.length)];
-   s.strike={x:tx,y:ty,at:f+45};g.sound?.('spiritCharge');
+   guardHazard(g,ruinsWorld(tx),ty);s.strike={x:tx,y:ty,at:f+45};g.sound?.('spiritCharge');
   }
   if(s.strike&&f===s.strike.at){
    const q=s.strike,pool=jungleDepth(this,q.x);
@@ -298,7 +298,7 @@ class StormwildRun extends MirkmireRun {
    this.hurt(g,'Burning branch',9,effect.x,168,'fire');
  }
  hurt(g,name,damage,x,force=0,element='normal',zone='torso'){
-  return g.applyDamage('hero',damage,force,Math.sign(ruinsLocal(g.p.x)-x)||1,name,0,element,0,{ruinsTrap:true,hurtZone:zone});
+  return g.applyDamage('hero',damage,force,Math.sign(ruinsLocal(g.p.x)-x)||1,name,0,element,0,{unblockable:true,ruinsTrap:true,hurtZone:zone});
  }
  recoverAt(g,to,kind,damage=0,death=false){
   if(this.respawn)return;
@@ -360,7 +360,7 @@ class StormwildRun extends MirkmireRun {
    if(log.holdAt){log.at+=f-log.holdAt;log.holdAt=null;}
    const trigger=this.mud?.active?this.mud.x>=log.plate-198:ground&&p.y<7&&Math.abs(x-log.plate)<24;
    if(trigger&&f-log.last>240&&log.at===Infinity){
-    log.at=f+30;log.last=f;log.used=false;g.sound?.('ruinsGrind');
+    guardHazard(g,ruinsWorld(log.plate),0);log.at=f+30;log.last=f;log.used=false;g.sound?.('ruinsGrind');
    }
    if(f>=log.at+68){log.at=Infinity;continue;}
    if(f<log.at)continue;
@@ -409,7 +409,7 @@ class StormwildRun extends MirkmireRun {
  }
  armFungus(g,cap){
   if(cap.at===Infinity&&g.frame>=cap.ice&&g.frame>=cap.ready){
-   cap.at=g.frame+30;g.sound?.('snakeRustle');
+   guardHazard(g,ruinsWorld(cap.x),cap.y??0);cap.at=g.frame+30;g.sound?.('snakeRustle');
   }
  }
  tickFungi(g,x,ground){
@@ -522,7 +522,7 @@ class StormwildRun extends MirkmireRun {
   this.tickStormActions(g,x);if(this.respawn)return;
   for(const branch of this.areaInfo.upper){
    if(branch.kind==='rotten'&&ground&&jungleInside(x,branch.left,branch.right)&&p.y===branch.top&&!this.branch.has(branch)){
-    this.branch.set(branch,f+30);g.sound?.('ruinsGrind');
+    guardHazard(g,ruinsWorld(x),branch.top);this.branch.set(branch,f+30);g.sound?.('ruinsGrind');
    }
   }
   if(this.hang&&!this.solids(g).some(s=>s===this.hang.s||s.kind===this.hang.s.kind&&s.top===this.hang.s.top&&Math.abs(s.left-this.hang.s.left)<6))this.release(g);

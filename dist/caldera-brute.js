@@ -124,7 +124,7 @@ function startCalderaMove(g,e,id){
  let dir=Math.sign(g.p.x-e.x)||e.face;
  if(id==='roll'&&(e.x<W+130||e.x>ARENA_END-130))dir=e.x<W*1.5?1:-1;
  e.face=dir;
- s.move={id,dir,at:g.frame,aim:g.p.x,hits:new Set(),facing:dir,distance:0};
+ s.move={id,unblockable:id==='bound'||id==='pools',dir,at:g.frame,aim:g.p.x,hits:new Set(),facing:dir,distance:0};
  s.last=id;s.ready[id]=g.frame+def.cooldown;
  g.sound?.(id==='slap'?'ruinsGrind':id==='beam'?'ruinsBreath':'statueRumble');
  return s.move;

@@ -853,6 +853,44 @@
         "idle:4"
       ],
       "shifts": true
+    },
+    "block-start": {
+      "file": "block-start.png",
+      "fx": "block-start-fx.png",
+      "frames": 6,
+      "cols": 6,
+      "ticks": 1,
+      "short": true
+    },
+    "block": {
+      "file": "block.png",
+      "fx": "block-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "ticks": 5,
+      "loop": true
+    },
+    "block-hit": {
+      "file": "block-hit.png",
+      "fx": "block-hit-fx.png",
+      "frames": 6,
+      "cols": 6,
+      "ticks": 2,
+      "short": true
+    },
+    "parry": {
+      "file": "parry.png",
+      "fx": "parry-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "ticks": 2
+    },
+    "guard-break": {
+      "file": "guard-break.png",
+      "fx": "guard-break-fx.png",
+      "frames": 12,
+      "cols": 6,
+      "ticks": 5
     }
   },
   "wristLauncher": true

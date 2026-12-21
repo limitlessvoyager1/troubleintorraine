@@ -253,7 +253,7 @@ function updateMountainRam(g,t){
  if(choice&&f>=ai.ready){
   const barrier=g.earthBarrier(t.x,p.x,t.y+30);
   const landing=clamp(barrier?barrier.x-dir*50:p.x,low,high);
-  ai.move={id:choice,dir,start:f,x:t.x,y:t.y,contact:{hit:false},landing,
+  ai.move={id:choice,unblockable:choice==='pin'||choice==='stomp',dir,start:f,x:t.x,y:t.y,contact:{hit:false},landing,
    landY:ground?g.ruins.ledgeTop(ground,ruinsLocal(landing)):t.y};
   ai.afterLauncher=false;ai.last=choice;
   g.sound?.(choice==='stomp'?'ruinsSlab':'ringoWind');
@@ -283,7 +283,7 @@ function tickRamMove(g,t,low,high){
   const ahead=(p.x-t.x)*m.dir;
   if(ahead<72||ahead>108||!ramPinEligible(g,t,m.dir))return;
   m.contact.hit=true;ai.pinReady=g.frame+c.cooldown;
-  const guard=g.input.guard&&p.face===-m.dir||g.currentGem()==='earth'&&isEarthGuard(p.move)&&!p.move.slide&&g.frame-p.move.start>=EARTH.skinStart&&g.frame-p.move.start<EARTH.skinEnd;
+  const guard=g.currentGem()==='earth'&&isEarthGuard(p.move)&&!p.move.slide&&g.frame-p.move.start>=EARTH.skinStart&&g.frame-p.move.start<EARTH.skinEnd;
   const hit=ramHit(g,t,'Ram pin',c.damage,150,m.dir);
   if(hit&&!guard&&p.hp&&!(p.shield))startRamPin(g,t,m.dir);
   return;

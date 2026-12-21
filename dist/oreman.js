@@ -96,7 +96,7 @@ function oremanHit(g,e,damage,force,dir,move,launch=0){
  return g.applyDamage('hero',damage,force,dir,'Oreman · '+move,launch,'normal',0,e);
 }
 function startOremanMove(g,e,id){
- const m={id,at:g.frame,dir:Math.sign(g.p.x-e.x)||e.face,hit:false};
+ const m={id,unblockable:id==='stomp'||id==='bash',at:g.frame,dir:Math.sign(g.p.x-e.x)||e.face,hit:false};
  e.face=m.dir;e.oreman.move=m;e.oreman.last=id;
  g.sound?.(id==='ore'?'statueClang':'ruinsGrind');
  return m;
@@ -123,6 +123,7 @@ function updateOremanHazards(g,e){
  });
 }
 function updateOreman(g,e){
+ if(e.parriedUntil>g.frame)return;
  updateOremanHazards(g,e);
  if(!e.hp){e.oreman.deadAt??=g.frame;e.y=Math.max(e.floorY??0,e.y-12);return;}
  const p=g.p,s=e.oreman,f=g.frame,[left,right]=oremanBounds(g);

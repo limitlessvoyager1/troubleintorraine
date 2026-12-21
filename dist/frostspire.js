@@ -281,7 +281,7 @@ function tickIceGolem(g,e){
  b.still=Math.abs(p.x-b.prev)<1?b.still+1:0;b.prev=p.x;
  function hit(n,name,ice=false,freeze=false){
   if(ice&&g.currentGem()==='ice'){b.note='IMMUNE';b.notice=f+42;return;}
-  const landed=g.applyDamage('hero',n*(hot?1.32:1),ice?110:430,dir,name,ice?0:160,ice?'ice':'normal');
+  const landed=g.applyDamage('hero',n*(hot?1.32:1),ice?110:430,dir,name,ice?0:160,ice?'ice':'normal',0,{owner:e,unblockable:name==='Body crash',projectile:ice});
   if(landed&&freeze&&Math.random()<.85){
    p.stagger=Math.max(p.stagger||0,f+84);b.frozen=f+84;
   }
@@ -303,7 +303,7 @@ function tickIceGolem(g,e){
   if(d>205&&!(f-b.crushed<216))e.x+=dir*(hot?1.75:1.04);
   if(t>43){
    const next=chooseConstruct(b,f,d,p.y>65,g.currentGem()==='ice');
-   if(next){b.rise=null;stance(b,next);b.rest[next]=f+({beam:235,bomb:270,crash:230,slide:195})[next];b.target=p.x;}
+   if(next){if(next==='crash')warnGuard(g,e,{unblockable:true});b.rise=null;stance(b,next);b.rest[next]=f+({beam:235,bomb:270,crash:230,slide:195})[next];b.target=p.x;}
   }
  }else if(m==='beam'){
   b.open=t<91;

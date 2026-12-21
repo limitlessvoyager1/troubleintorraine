@@ -1231,8 +1231,9 @@ test('Confirmed Fire impact slows simulation briefly and manual stepping stays e
 test('Standard and raw DualSense inputs map to the advertised controls',()=>{
  const pad=(mapping,buttons,axes=[0,0])=>({id:'Sony DualSense 054c',mapping,axes,
   buttons:Array.from({length:18},(_,i)=>({pressed:buttons.includes(i)}))});
- const standard=readPad(pad('standard',[0,1,2,6,9,15]));
- const raw=readPad(pad('',[0,1,2,6,9,17]));
+ const standard=readPad(pad('standard',[0,1,2,4,9,15]));
+ const raw=readPad(pad('',[0,1,2,4,9,17]));
+ assert.equal(readPad(pad('standard',[6])).guard,false);assert.deepEqual(Array.from(readPad(pad('standard',[4])).actions),[]);
  for(const input of [standard,raw]){
   assert.deepEqual(Array.from(input.actions),['dodge','jump','attack']);
   assert.equal(input.x,1);assert.equal(input.guard,true);assert.equal(input.options,true);
@@ -3666,7 +3667,7 @@ test('Hyōheki shatters and staggers on break, crumbles quietly at ten seconds, 
  ticks(timed,1);assert.equal(timed.p.shield,null);assert.equal(timed.p.shieldReadyAt-timed.frame,600);
  assert(timed.effects.some(f=>f.kind==='hyohekiCrumble'));assert(!timed.effects.some(f=>f.kind==='hyohekiShatter'));
 });
-test('Shield jump is lower and a DualSense held special releases only once both bindings are up',()=>{
+test('Shield jump is lower and a DualSense held special releases when Triangle rises even with guard held',()=>{
  const bare=practice('ice'),shielded=practice('ice');summonHyoheki(shielded);
  bare.command('jump');shielded.command('jump');
  assert(Math.abs(shielded.p.vy/bare.p.vy-Math.sqrt(.86))<.001);
@@ -3674,8 +3675,8 @@ test('Shield jump is lower and a DualSense held special releases only once both 
  const pad={id:'DualSense Wireless Controller',buttons,mapping:'standard',axes:[0,0]};
  let old=readPad(pad);assert.deepEqual(Array.from(old.actions),['special']);
  buttons[3]=0;old=readPad(pad,old.buttons);
- assert.deepEqual(Array.from(old.releases),[]);
- buttons[4]=0;assert.deepEqual(Array.from(readPad(pad,old.buttons).releases),['special']);
+ assert.deepEqual(Array.from(old.releases),['special']);assert(old.guard);
+ buttons[4]=0;assert.deepEqual(Array.from(readPad(pad,old.buttons).releases),[]);
 });
 
 test('Icicle Burst faces front during its active windows and tracks spike hits per target',()=>{
@@ -6536,7 +6537,7 @@ test('Mountain Ram downed poses settle flat in both directions without launching
   const guarded=new Glade({start:'arena',practiceEnemy:'mountainRam',ai:'idle'});
   guarded.input.guard=true;guarded.p.face=-1;
   guarded.applyDamage('hero',7,215,1,'Stomp shockwave',0,'normal',0,guarded.d);
-  assert.equal(guarded.p.down,0);assert.equal(guarded.p.ramFall,undefined);
+  assert(guarded.p.down>guarded.frame);assert(guarded.p.ramFall);assert.equal(guarded.p.guardEnergy,100);
  }finally{
   for(const key of ['normal','earth','ice'])if(key in original)art[key]=original[key];else delete art[key];
  }
@@ -8131,6 +8132,7 @@ test('Wolverine latch misses and interrupted holds never hide or trap Reina',()=
   if(kind==='dodge')g.playerMove('dodge');
   beginFrostMove(e,'latch',g.frame,1);
   for(let t=0;t<16;t++)g.tick();
+  if(kind==='guard'){assert(g.ruins.wolverineHold);assert(wolverineCel(g,e).paired);continue;}
   if(kind==='freeze'||kind==='defeat'){
    assert(g.ruins.wolverineHold,kind);if(kind==='freeze')e.frozenUntil=g.frame+30;else e.hp=0;g.tick();
   }

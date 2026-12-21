@@ -30,6 +30,8 @@ class MirkmireRun extends RuinsRun {
  get areas(){return MARSH_AREAS;}
  get marsh(){return true;}
  enter(g,index,entryX=72){
+  if(this.mosquitoes)scatterMosquitoes(g);
+  this.mosquitoes=this.mosquitoBurst=this.scentPath=null;
   stopReinaBleed(g,'checkpoint');
   super.enter(g,index,entryX);
   this.marshFX=[];this.marshDrops=[];this.frozenWater=[];this.colossi=[];
@@ -751,10 +753,10 @@ function tickMarshVents(g){
  const r=g.ruins,p=g.p;
  for(const [x,offset] of r.areaInfo.vents){
   const age=marshVentPhase(g,offset);
-  if(age<45){r.ventHits.delete(x);if(age===1)g.sound?.('snakeHiss');continue;}
+  if(age<45){r.ventHits.delete(x);if(age===1){guardHazard(g,ruinsWorld(x),0);g.sound?.('snakeHiss');}continue;}
   if(age>=117||r.ventHits.has(x)||Math.abs(ruinsLocal(p.x)-x)>40||p.y>68||p.hp<=0)continue;
   const dir=ruinsLocal(p.x)<x?-1:1;
-  if(g.applyDamage('hero',6,65,dir,'Sulfur gas',0,'normal',0,{x:ruinsWorld(x),y:0})&&p.hurtAt===g.frame){
+  if(g.applyDamage('hero',6,65,dir,'Sulfur gas',0,'normal',0,{unblockable:true,x:ruinsWorld(x),y:0})&&p.hurtAt===g.frame){
    r.ventHits.add(x);
    applySnakeVenom(g,dir);
   }

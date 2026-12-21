@@ -93,7 +93,7 @@ function startColossusAttack(g,e,id){
  const dir=id==='tail'?-e.face:Math.sign(g.p.x-e.x)||e.face;
  if(id!=='tail')e.face=dir;
  colossusState(g,e,'attack');
- q.attack={id,dir,tell,at:f,origin:e.x,bellyDamage:0,emerged:false,contacts:new Set()};
+ q.attack={id,unblockable:id==='maul'||id==='roll',dir,tell,at:f,origin:e.x,bellyDamage:0,emerged:false,contacts:new Set()};
  q.ready[id]=f+(m.cd??0);
  g.sound?.({ambush:'marshRumble',bite:'marshHiss',tail:'marshScrape',maul:'marshRoar',roll:'marshRollTell',charge:'marshScrape'}[id],e.face*.24);
  g.log(COLOSSUS_LABEL[id]+' windup');
@@ -286,6 +286,7 @@ function tickColossusAttack(g,e){
  }
 }
 function tickColossus(g,e){
+ if(e.parriedUntil>g.frame)return;
  const q=e.croc,p=g.p,f=g.frame,r=g.ruins,age=f-q.at;
  const wet=marshWaterAt(g,e.x,e.y),pool=r.areaInfo.water.find(s=>s.trench||s.depth==='deep');
  e.y=e.vy=e.recoil=0;

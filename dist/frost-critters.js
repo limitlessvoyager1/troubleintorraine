@@ -83,7 +83,7 @@ function frostHitHero(g,e,damage,force,dir,name,range,launch=0,element='normal',
 function beginFrostMove(e,id,frame,dir){
  const ai=e.frostWolverine||e.frostBear;
  const cfg=(e.frostWolverine?FROST_WOLVERINE:FROST_BEAR)[id];
- ai.move={id,start:frame,dir,hit:false,hits:0,origin:e.x,tell:cfg?.tell??cfg?.shake??12};ai.state='attack';e.face=dir;
+ ai.move={id,unblockable:['latch','grab','slam'].includes(id),start:frame,dir,hit:false,hits:0,origin:e.x,tell:cfg?.tell??cfg?.shake??12};ai.state='attack';e.face=dir;
  if(e.frostBear)ai.move.scaledTell=Math.ceil(ai.move.tell*(ai.rageUntil>frame?FROST_BEAR.rage.tell:1));
 }
 // A latch owns both actors, not just an animation flag. Only the wolverine
@@ -97,8 +97,7 @@ function wolverinePin(g,e){
 }
 function beginWolverineHold(g,e){
  const p=g.p,c=FROST_WOLVERINE.latch,dir=e.face;
- if(g.ruins.wolverineHold||g.ruins.bearHold||!p.hp||!onFloor(p)||Math.abs(p.y-e.y)>30||
-    (g.input.guard&&p.face===-dir))return false;
+ if(g.ruins.wolverineHold||g.ruins.bearHold||!p.hp||!onFloor(p)||Math.abs(p.y-e.y)>30)return false;
  // The jaws are a physical attack; ice resistance still protects from icy claws.
  const hp=p.hp,old=p.hurtAt;
  if(!frostHitHero(g,e,c.damage,0,dir,'Leg latch bite',FROST_WOLVERINE.reach.latch)||
@@ -180,13 +179,13 @@ function tickFrostWolverine(g,e){
    const first=c.rake.tell;
    for(let i=0;i<3;i++)if(age===first+2+i*c.rake.gap&&!m.spent?.includes(i)){
     (m.spent??=[]).push(i);if(frostHitHero(g,e,c.rake.damage,70,dir,'Rake flurry',c.reach.rake,0,'ice')){
-     g.p.recoil=dir*155;g.fx('guardSpark',p.x,p.y+32,{life:13,dir});
+     if(p.guardState?.blockAt!==f)g.p.recoil=dir*155;g.fx('guardSpark',p.x,p.y+32,{life:13,dir});
     }
    }
    if(age>=first+2*c.rake.gap+4+c.rake.recover){a.move=null;a.state='hop';a.ready=f+34;a.hopUntil=f+14;}
   }else if(m.id==='hamstring'){
    if(age===c.hamstring.tell+2&&!m.hit){
-    m.hit=true;if(frostHitHero(g,e,c.hamstring.damage,115,dir,'Hamstring swipe',c.reach.hamstring,0,'ice'))p.down=Math.max(p.down,f+c.hamstring.trip);
+    m.hit=true;if(frostHitHero(g,e,c.hamstring.damage,115,dir,'Hamstring swipe',c.reach.hamstring,0,'ice')&&p.guardState?.blockAt!==f)p.down=Math.max(p.down,f+c.hamstring.trip);
    }
    if(age>=c.hamstring.tell+c.hamstring.active+c.hamstring.recover){a.move=null;a.state='hop';a.ready=f+30;a.hopUntil=f+14;}
   }else if(m.id==='rising'){

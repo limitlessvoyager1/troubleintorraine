@@ -29,7 +29,6 @@ function playerPolicy(g,state){
  const safeDir=dir=>p.x+dir*190<1180||p.x+dir*190>2180?-dir:dir;
  const dodge=dir=>{move(dir,false);tap('dodge');if(p.move?.id==='dodge')state.dodges++;};
  const jump=dir=>{move(dir,true);tap('jump');state.jumps++;};
- input.guard=true;
  if(busy)return;
  if(missile){
   if(onFloor(p)){dodge(safeDir(-dir));return;}
@@ -41,8 +40,8 @@ function playerPolicy(g,state){
  if(physical){
   const c=C.attacks[physical.id],age=f-physical.at;
   if(physical.id==='rush'&&dist<420){
-   if(physical.stage==='tell'&&age>=c.tell-10&&onFloor(p)){dodge(dir);return;}
-   if(physical.stage==='tell')return;
+   if(physical.stage==='tell'&&age>=c.tell-11&&onFloor(p)){dodge(dir);return;}
+   if(physical.stage==='tell'){input.guard=true;return;}
    if(onFloor(p)){dodge(safeDir(dir));return;}move(safeDir(-dir));return;
   }
   if(dist<200){if(physical.stage==='tell'&&age>=Math.max(0,c.tell-8)&&onFloor(p)){dodge(dir);return;}move(-dir);return;}

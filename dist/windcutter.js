@@ -174,7 +174,7 @@ function windcutterTickProjectiles(g,t){
   if(q.id==='blast'&&!q.hit){
    q.hit=1;if(dodge>=0&&dodge<=6){windcutterMotion(g,t,p.face||-q.dir,250,'ride');windcutterFx(g,t,'ride',p.x,p.y+65,p.face||-q.dir,22);return true;}
    if(dodge<25)return true;
-   if(windcutterStrike(g,t,8,q.dir,'Wingcutter · Wind Blast',0)){const amount=g.input?.guard&&p.face===-q.dir?90:p.y>(p.floorY??0)+8?325:260;windcutterMotion(g,t,q.dir,amount,'push');a.blastHit=f;}
+   if(windcutterStrike(g,t,8,q.dir,'Wingcutter · Wind Blast',0)){const amount=(g.cliffDefense?.p??p).guardState?.blockAt===g.frame?260*REINA_GUARD.push:p.y>(p.floorY??0)+8?325:260;windcutterMotion(g,t,q.dir,amount,'push');a.blastHit=f;}
    return true;
   }
   if(q.id==='whirlwind'){
@@ -213,8 +213,11 @@ function windcutterTickMove(g,t,m){
    const old=t.x,step=Math.min(22,m.distance-active*22);t.x=clamp(t.x+m.dir*step,W+35,2*W-35);
    if(m.grounded)t.y=windcutterFloor(g,t)+Math.sin(active/len*Math.PI)*50;
    if(!m.spent&&segmentBoxEntry(old,t.y+52,t.x-old,.001,p.x-112,p.x+112,p.y+8,p.y+137)!==null){
-    m.spent=true;if(g.input?.guard&&p.face===-m.dir){windcutterEvent(g,t,'guarded-slice');g.sound?.('statueClang');}
-    else if(windcutterDodgeAge(g)>=25&&windcutterStrike(g,t,10,m.dir,'Wingcutter · Wing Slice',180)){p.windSliceSpin=f+24;windcutterEvent(g,t,'slice-hit');}
+    m.spent=true;
+    if(windcutterDodgeAge(g)>=25&&windcutterStrike(g,t,10,m.dir,'Wingcutter · Wing Slice',180)){
+     if(p.guardState?.blockAt===f)windcutterEvent(g,t,'guarded-slice');
+     else{p.windSliceSpin=f+24;windcutterEvent(g,t,'slice-hit');}
+    }
    }
   }else{
    a.phase='recover';if(!m.grounded)t.y+=Math.min(3,Math.max(0,p.y+138-t.y));else t.y+=clamp(windcutterFloor(g,t)-t.y,-6,6);

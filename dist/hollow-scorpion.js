@@ -40,7 +40,7 @@ function hollowGrab(g,r,e){
 }
 function hollowPoison(g){
  const p=g.p,f=g.frame;if(p.hollowPoison?.until>f)return false;
- p.hollowPoison={until:f+HOLLOW_SCORPION.poison.duration,next:f+HOLLOW_SCORPION.poison.interval};g.log('Hollow Scorpion · poisoned');return true;
+ p.hollowPoison={unblockable:true,until:f+HOLLOW_SCORPION.poison.duration,next:f+HOLLOW_SCORPION.poison.interval};g.log('Hollow Scorpion · poisoned');return true;
 }
 function hollowTickPoison(g){
  const p=g.p,q=p.hollowPoison,f=g.frame;if(!q)return;
@@ -66,7 +66,7 @@ function hollowHoldStep(g,r,e){
 function hollowStart(g,r,e,id){
  const s=e.hollow,f=g.frame,p=g.p,d=HOLLOW_SCORPION;
  if(e.hp<=0||s.hold||s.phase!=='stalk'||f<s.ready)return false;
- if(id==='grab'){if(f<s.grabReady||p.down>f||spiderPaired(g))return false;s.grabReady=f+d.grab.cooldown;hollowPhase(g,e,'grab-warn',d.grab.tell);}
+ if(id==='grab'){if(f<s.grabReady||p.down>f||spiderPaired(g))return false;s.grabReady=f+d.grab.cooldown;hollowPhase(g,e,'grab-warn',d.grab.tell);warnGuard(g,e,{unblockable:true});}
  else if(id==='tail'){s.tailCount++;hollowPhase(g,e,'tail-warn',d.tail.tell);}
  else if(id==='spit'){hollowPhase(g,e,'spit',d.spit.tell+d.spit.recover);s.shot=false;}
  else if(id==='guard'){s.front=0;hollowPhase(g,e,'shell-up',d.guard);}

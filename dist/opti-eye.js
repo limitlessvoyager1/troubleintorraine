@@ -164,7 +164,7 @@ function optiEyeHit(g,e,m,qx,qy,dx,dy){
  m.hit=true;
  g.applyDamage('hero',def.damage,m.id==='sweep'?410:145,dir,'Opti-eye · '+def.label,m.id==='sweep'?118:0,'normal',0,
   {owner:e,projectileType:'energy'});
- if(m.id==='amnesia'&&(p.hp<hp||p.hurtAt!==hurt)&&p.hp&&!(g.input.guard&&p.face===-dir))applyOptiAmnesia(g);
+ if(m.id==='amnesia'&&(p.hp<hp||p.hurtAt!==hurt)&&p.hp&&p.guardState?.blockAt!==g.frame)applyOptiAmnesia(g);
 }
 function tickOptiEyeMove(g,e,m){
  const a=e.optiEye,p=g.p,f=g.frame,def=OPTI_ATTACKS[m.id],age=f-m.at,active=age-def.tell;

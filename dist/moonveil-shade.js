@@ -1,9 +1,9 @@
 // Shade is a Moonveil spirit. Timing uses the 60 Hz simulation clock.
 const SHADE_MOVES={
  claw:{tell:24,active:5,recover:24,cool:48,sheet:'slash',label:'Soul Rending Claws'},
- wave:{tell:58,active:32,recover:32,cool:880,sheet:'cast',label:'Shadow Blight'},
+ wave:{unblockable:true,tell:58,active:32,recover:32,cool:880,sheet:'cast',label:'Shadow Blight'},
  shot:{tell:32,active:6,recover:30,cool:130,sheet:'cast',label:'Dark Energy Shot'},
- grab:{tell:35,active:9,recover:38,cool:420,sheet:'reach',label:'Soul Leech'},
+ grab:{unblockable:true,tell:35,active:9,recover:38,cool:420,sheet:'reach',label:'Soul Leech'},
  shift:{tell:18,active:28,recover:22,cool:230,sheet:'shift',label:'Shadow Shift'}
 };
 const shadeActive=g=>g.p.blight?.until>g.frame;
@@ -104,13 +104,14 @@ function shadeHoldTick(g,h){
  p.x=e.x+e.face*94;p.face=-e.face;p.y=e.y+24*(1-release);p.vy=p.speed=p.recoil=0;
  if(h.breakAt==null&&age>=15+30*h.pulses&&h.pulses<6){
   h.pulses++;
-  if(shadeHit(g,e,5,0,'Soul Leech',e.face,{shadeDrain:true,grab:true,spiritNoFlinch:true,spiritDrain:true})){
+  if(shadeHit(g,e,5,0,'Soul Leech',e.face,{shadeDrain:true,unblockable:true,grab:true,spiritNoFlinch:true,spiritDrain:true})){
    e.hp=Math.min(e.max,e.hp+4);shadeDrain(g,h);h.pulse=f;
   }
   if(!p.hp)shadeFree(g);
  }
 }
 function shadeUpdate(g,e){
+ if(e.parriedUntil>g.frame)return;
  const a=e.shade,p=g.p,r=g.ruins,f=g.frame;
  if(!e.hp){a.clouds=[];if(r.shadeHold?.e===e)shadeFree(g);return;}
  if(r.shadeHold?.e===e){shadeHoldTick(g,r.shadeHold);return;}
@@ -139,8 +140,8 @@ function shadeUpdate(g,e){
  }else if(t>=0&&t<m.active&&!m.hit){
   const close=(p.x-e.x)*e.face>0&&Math.abs(p.y-e.y)<108;
   if(m.id==='claw'&&close&&d<=144){
-   m.hit=true;const guarded=g.input.guard&&p.face===-e.face;
-   if(shadeHit(g,e,12,m.remaining===1&&m.combo?545:70,m.label)&&!guarded){
+   m.hit=true;
+   if(shadeHit(g,e,12,m.remaining===1&&m.combo?545:70,m.label)&&p.guardState?.blockAt!==f){
     e.hp=Math.min(e.max,e.hp+4);a.feed=f;
    }
   }else if(m.id==='wave'&&d<=840*(t+1)/m.active&&Math.abs(p.y-e.y)<184){

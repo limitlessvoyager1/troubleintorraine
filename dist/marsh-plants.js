@@ -113,15 +113,15 @@ function startMarshPlantMove(g,e,id){
  if(!m||e.hp<=0||q.attack||q.hold||g.ruins?.plantHold||g.ruins?.crocHold||
   p.hp<=0||p.down>g.frame||g.frame<(q.ready[id]??0)||id==='spew'&&!spec.toxic)return false;
  const dir=Math.sign(p.x-e.x)||e.face;
- e.face=dir;q.attack={id,at:g.frame,dir,hits:new Set()};q.ready[id]=g.frame+m.cooldown;
+ e.face=dir;q.attack={id,unblockable:id==='snare'||id==='spew',at:g.frame,dir,hits:new Set()};q.ready[id]=g.frame+m.cooldown;
  g.sound?.(id==='spew'?'marshBubbles':'marshScrape',dir*.25);
  return true;
 }
 function marshPlantContact(g,e,a,damage,label,poison,force){
- const p=g.p,prior=p.hurtAt,shield=g.input.guard&&p.face===-a.dir;
+ const p=g.p,prior=p.hurtAt;
  const ok=g.applyDamage('hero',p.max*damage,force,a.dir,label,0,'normal',0,e);
  const hit=ok&&p.hurtAt===g.frame&&prior!==g.frame;
- if(hit&&poison&&!shield)applySnakeVenom(g,a.dir);
+ if(hit&&poison&&p.guardState?.blockAt!==g.frame)applySnakeVenom(g,a.dir);
  return hit;
 }
 function marshPlantHitbox(g,e){
@@ -171,6 +171,7 @@ function plantChoose(g,e){
  for(const id of order)if((id!=='spew'||spec.toxic)&&distance<=MARSH_PLANT_MOVES[id].reach&&startMarshPlantMove(g,e,id))break;
 }
 function tickMarshPlant(g,e){
+ if(e.parriedUntil>g.frame)return;
  const q=e.plant,p=g.p,f=g.frame;
  if(!e.hp)return;
  e.vy=e.recoil=0;e.y=e.floorY;
@@ -196,7 +197,7 @@ function tickMarshPlant(g,e){
  if(dodging)return;
  a.hits.add(box.pulse);
  if(a.id==='snare'){
-  if(!g.input.guard)beginMarshPlantHold(g,e,a);
+  beginMarshPlantHold(g,e,a);
   return;
  }
  const toxic=MARSH_PLANTS[q.variety].toxic;

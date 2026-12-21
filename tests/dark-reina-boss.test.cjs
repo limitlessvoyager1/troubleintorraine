@@ -24,12 +24,12 @@ test('Damage routes only to the other controller; native guard, contact and dodg
  assert.equal(g.near(g.p,b.p,g.p.move.def.windows[0]),false,'no long-distance melee contact');
  g.p.move=null;b.p.move=null;
  b.input.guard=true;b.p.face=-1;assert(g.applyDamage(b.p,20,40,1,'guard test',0,'normal',0,{}));
- const blocked=520-b.p.hp;assert(blocked>0&&blocked<10);assert.equal(g.p.hp,300);
+ const blocked=520-b.p.hp;assert.equal(blocked,10);assert.equal(g.p.hp,300);
  b.input.guard=false;assert(g.applyDamage(b.p,20,40,1,'normal hit',0,'normal',1,{}));
  assert.equal(Math.round(520-b.p.hp-blocked),20);
  g.p.move=null;g.p.stagger=0;g.p.face=1;g.input.guard=true;
  assert(b.applyDamage(g.p,20,40,-1,'guard test',0,'normal',0,{}));
- assert(g.p.hp>295);assert(b.p.hp<520);
+ assert.equal(g.p.hp,295.2);assert(b.p.hp<520);
  g.input.guard=false;g.p.move=null;g.p.stagger=0;g.p.down=0;
  assert(g.playerMove('dodge'));const hp=g.p.hp;
  b.applyDamage(g.p,20,40,-1,'evaded',0,'normal',0,{});

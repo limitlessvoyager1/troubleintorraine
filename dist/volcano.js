@@ -158,6 +158,7 @@ class VolcanoRun extends RuinsRun {
   for(const jet of this.areaInfo.jets){
    const [cx,y,height,offset,scenic]=jet,age=this.jetAge(g,offset),top=FLOOR-y;
    if(scenic)continue;
+   if(age===0)guardHazard(g,ruinsWorld(cx),top);
    if(age<VOLCANO_TELL){this.ventHits.delete(jet);continue;}
    if(age>=VOLCANO_TELL+VOLCANO_BURST)continue;
    if(age===VOLCANO_TELL)g.sound?.('ruinsBreath');
@@ -165,14 +166,15 @@ class VolcanoRun extends RuinsRun {
    if(this.ventHits.has(jet)||Math.abs(x-cx)>24||p.y>top+height*rise||p.y+107<top||
     this.solids(g).some(s=>s.kind!=='lava'&&cx>=s.left&&cx<=s.right&&s.top>top+5&&p.y>=s.top-2))continue;
    this.ventHits.add(jet);
-   g.applyDamage('hero',p.max*.16,420,Math.sign(x-cx)||1,'Lava burst',185,'fire',0,{ruinsTrap:true});
+   g.applyDamage('hero',p.max*.16,420,Math.sign(x-cx)||1,'Lava burst',185,'fire',0,{unblockable:true,ruinsTrap:true});
   }
   const rock=this.rock(g);
+  if(rock&&rock.age===0)guardHazard(g,ruinsWorld(rock.x),FLOOR-rock.end);
   if(rock&&rock.age===31)g.sound?.('ruinsGrind');
   if(rock&&rock.age>=36&&rock.y<=rock.end&&Math.abs(x-rock.x)<28&&
    rock.y>=FLOOR-p.y-116&&rock.y<=FLOOR-p.y+12&&this.rockHit!==rock.cycle){
    this.rockHit=rock.cycle;
-   g.applyDamage('hero',p.max*.13,290,Math.sign(x-rock.x)||1,'Falling basalt',0,'normal',0,{ruinsTrap:true});
+   g.applyDamage('hero',p.max*.13,290,Math.sign(x-rock.x)||1,'Falling basalt',0,'normal',0,{unblockable:true,ruinsTrap:true});
   }
   if(!this.orbFound&&this.area===3&&x>989&&x<1070&&onFloor(p)&&Math.abs(p.y-(FLOOR-164))<2){
    this.orbFound=true;p.hp=Math.min(p.max,p.hp+25);

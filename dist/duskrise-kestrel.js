@@ -60,7 +60,7 @@ function kestrelHit(g,t,damage,force,dir,move,knock=false){
  const p=g.p,f=g.frame;if(!p.hp||p.down>f||kestrelHeld(g,t)&&t.kestrel.phase!=='latched')return false;
  const before=p.hp;g.applyDamage('hero',damage,force,dir,move,knock?125:0,'normal',0,t);
  const landed=p.hp<before||g.options?.heroHP&&p.stagger>f;
- if(landed&&knock){p.down=Math.max(p.down??0,f+55);p.move=null;p.stagger=Math.max(p.stagger??0,f+50);p.knockAirborne=p.y>(p.floorY??0)+1;}
+ if(landed&&knock&&(g.cliffDefense?.p??p).guardState?.blockAt!==f){p.down=Math.max(p.down??0,f+55);p.move=null;p.stagger=Math.max(p.stagger??0,f+50);p.knockAirborne=p.y>(p.floorY??0)+1;}
  if(landed)kestrelEvent(g,t,'hit',{move,damage:before-p.hp});return landed;
 }
 function kestrelTarget(g,head=false){return{x:clamp(g.p.x,W+25,2*W-25),y:g.p.y+(head?139:80)};}
@@ -120,7 +120,6 @@ function kestrelSweep(g,t,m,plunge){
   if(!kestrelHeld(g,t)){
    const landed=kestrelHit(g,t,plunge?20:12,plunge?440:410,Math.sign(m.vx)||t.face,plunge?'Kestrel · Talon Dive':'Kestrel · Flyby',plunge);
    if(landed&&plunge){m.impact=true;m.impactFace=p.face;kestrelPhase(g,t,m,'impact');return;}
-   if(landed&&!plunge&&g.input?.guard&&p.face===-(Math.sign(m.vx)||t.face))p.recoil=(Math.sign(m.vx)||t.face)*135;
   }
  }
  if(plunge&&t.y<=kestrelFloor(g,t)+2){t.y=kestrelFloor(g,t);kestrelPhase(g,t,m,'stuck');return;}
@@ -136,19 +135,15 @@ function tickKestrelMove(g,t,m){
   const side=Math.sign(t.x-p.x)||-p.face;t.face=-side;
   if(kestrelMoveToward(t,clamp(p.x+side*112,W+45,2*W-45),p.y+20,7)||age>45){t.face=Math.sign(dx)||t.face;kestrelPhase(g,t,m,'wing-tell');}
   return;}
- case 'wing-tell':if(age>=14){m.attackAt=f;m.first=false;m.guarded=false;kestrelPhase(g,t,m,'wing-left');}return;
+ case 'wing-tell':if(age>=14){m.attackAt=f;m.first=false;kestrelPhase(g,t,m,'wing-left');}return;
  case 'wing-left':case 'wing-right':case 'wing-both':{
   const elapsed=f-m.attackAt,idx=elapsed<10?0:elapsed<20?1:2;
   a.phase=m.phase=['wing-left','wing-right','wing-both'][idx];
   if(idx===2&&!m.third||elapsed>=(m.third?25:15)){kestrelPhase(g,t,m,'recover');return;}
   if(elapsed%10<5&&!m['hit'+idx]&&Math.abs(dx)<=140&&Math.sign(dx)===t.face&&Math.abs(p.y-t.y)<115){
-   m['hit'+idx]=true;const dir=t.face,guarded=m.guarded||g.input?.guard&&p.face===-dir;
-   if(idx===0)m.guarded=guarded;
-   const prior=g.input?.guard;if(guarded&&g.input)g.input.guard=true;
-   const oldFace=p.face;if(guarded)p.face=-dir;
+   m['hit'+idx]=true;const dir=t.face;
    const hit=kestrelHit(g,t,idx===2?9:5,(idx===1&&m.first||idx===2)?270:35,dir,'Kestrel · Wing '+(idx+1));
-   if(idx===0)m.first=hit&&!guarded;
-   if(g.input)g.input.guard=prior;if(guarded)p.face=oldFace;
+   if(idx===0)m.first=hit&&(g.cliffDefense?.p??p).guardState?.blockAt!==f;
   }return;}
  case 'pester-approach':{
   if(kestrelHeld(g,t)){finishKestrel(g,t,m);return;}
