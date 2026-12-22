@@ -16,7 +16,9 @@ const MARSH_PLATFORMS=[
   {...marshPlatform('lily',434,570,500,7,9),artWidth:152},
   {...marshPlatform('lily',596,721,659,7,9),artWidth:143,sprite:'lily-plain'},
   {...marshPlatform('hummock',721,922,779,25,18),artWidth:222},marshPlatform('stump',850,901,853,103,23)
- ]
+ ],
+ [...[450,580,710].map(x=>marshPlatform("rune",x-40,x+40,x,22,22)),
+  ...[515,645].map(x=>({...marshPlatform("lily",x-55,x+55,x,0,13),sinkAfter:90}))]
 ];
 const MARSH_FLOATS=new Set(['boat','bench','log','lily']);
 function makeMarshPlatforms(g,index,area){

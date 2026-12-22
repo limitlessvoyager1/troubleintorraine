@@ -1,0 +1,153 @@
+{
+  "creature": "frantic-frog",
+  "cell": [
+    680,
+    330
+  ],
+  "centerX": 270,
+  "baseline": 319,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "hop": {
+      "file": "hop.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "lash": {
+      "file": "lash.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "crouch": {
+      "file": "crouch.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "airborne": {
+      "file": "airborne.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "landing": {
+      "file": "landing.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "spit": {
+      "file": "spit.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "drop": {
+      "file": "drop.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "slide": {
+      "file": "slide.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "stop": {
+      "file": "stop.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "sink": {
+      "file": "sink.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "burst": {
+      "file": "burst.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "inflate": {
+      "file": "inflate.png",
+      "frames": 14,
+      "cols": 6,
+      "loop": false
+    },
+    "croak": {
+      "file": "croak.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "snack": {
+      "file": "snack.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "frozen": {
+      "file": "frozen.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "hit": {
+      "file": "hit.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "stunned": {
+      "file": "stunned.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "change": {
+      "file": "change.png",
+      "frames": 16,
+      "cols": 6,
+      "loop": false
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 16,
+      "cols": 6,
+      "loop": false
+    },
+    "held": {
+      "file": "held-{form}.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "paired": true,
+      "reinaX": 526
+    },
+    "escape": {
+      "file": "escape-{form}.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "paired": true,
+      "reinaX": 526
+    },
+    "tongue": {
+      "file": "tongue.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    }
+  }
+}

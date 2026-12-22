@@ -24,6 +24,7 @@ function emitReinaBleed(g,type,source){
 }
 function bleedNotice(p,range){return p?.isBleeding?range*REINA_BLEED.notice:range;}
 function healReina(p,amount){
+ if(amount>0)p.frogPoison=null;
  const before=p.hp;
  p.hp=Math.min(p.max,Math.round((before+amount*(p.isBleeding?REINA_BLEED.healing:1))*100)/100);
  const restored=Math.round((p.hp-before)*100)/100;

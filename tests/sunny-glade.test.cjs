@@ -5916,14 +5916,15 @@ function marshFight({area=6,face=-1,x=400,enemy=620,hidden=false,difficulty='nor
  return [g,e];
 }
 function marshTicks(g,frames){for(let i=0;i<frames;i++)g.tick();}
-test('Mirkmire Marsh has seven playable screens with checkpoint progression and the Venom Snake',()=>{
+test('Mirkmire Marsh has eight playable screens with checkpoint progression and the Venom Snake',()=>{
  const [g]=marshFight({area:0,x:1060});
- assert.equal(MARSH_AREAS.length,7);
+ assert.equal(MARSH_AREAS.length,8);
  assert.ok(g.ruins.snakes[0].snake);
  g.tick();assert.equal(g.ruins.area,1);assert.equal(g.ruins.snakes.length,2);
  for(let next=2;next<7;next++){g.p.x=MARSH_W+1060;g.tick();assert.equal(g.ruins.area,next);}
  g.p.x=MARSH_W+1060;g.tick();assert.equal(g.ruins.done,false);
- g.ruins.colossi[0].hp=0;g.tick();assert.equal(g.ruins.done,true);
+ assert.equal(g.ruins.area,7);assert.equal(g.ruins.areaInfo.boss,'frantic-frog');
+ assert.equal(g.ruins.colossi.length,0);assert.equal(g.ruins.frog.state,'intro');
 });
 test('Grounded walk speed drops with depth and jumps clear the water surface',()=>{
  const [g]=marshFight({area:1,x:111});
@@ -6047,6 +6048,7 @@ test('Marsh multi-hit numbers aggregate by actor and separate distinct bursts',(
 });
 test('A verified Bite applies eight Bleed ticks and fires both Reina status events',()=>{
  const [g,e]=marshFight({x:405,enemy:610});const observed=[];
+ g.mosquitoReady=Infinity; // Isolate the eight bleed ticks from random swarm damage in the former boss room.
  onReinaBleed(g,'OnReinaBleedStart',event=>observed.push(event.isBleeding));
  onReinaBleed(g,'OnReinaBleedEnd',event=>observed.push(event.isBleeding));
  const listener=new MosquitoSpawner(g,{spawnWhileReinaBleeding:true});

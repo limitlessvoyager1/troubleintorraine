@@ -29,7 +29,7 @@ test('Only Marsh and Jungle admit a swarm, excluding boss rooms and underwater',
   assert.equal(g.enemies().filter(e=>e.swarm).length,1);
   g.bossRoom=true;tick(g);assert.ok(!g.ruins.mosquitoes);
  }
- for(const g of [room('marsh',6),room('glade'),room('aqualis')])assert.ok(!heavy(g));
+ for(const g of [room('marsh',7),room('glade'),room('aqualis')])assert.ok(!heavy(g));
 });
 test('Light scent first rolls at 180, then every 60 frames, guaranteed at 600 if sustained',()=>{
  for(const [roll,when] of [[.029,180],[.03,600]]){

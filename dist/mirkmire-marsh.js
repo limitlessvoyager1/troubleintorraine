@@ -23,8 +23,11 @@ const MARSH_AREAS=[
   water:[marshPool(175,401,'wading','roots'),marshPool(514,694,'waist','middle'),marshPool(775,950,'shallow','outlet')]},
  {name:'Driftwood Crossing',note:'The logs sink under your weight. Keep moving or wade to the far bank.',exit:0,
   water:[marshPool(175,238,'shallow','drift'),marshPool(238,884,'waist','drift'),marshPool(884,950,'shallow','drift')]},
- {name:'Colossus Basin',arena:true,note:'Press Up at the Ice Stone. Watch for bubbles near the bank.',exit:0,iceGem:137,
-  water:[marshPool(184,218,'shallow','basin'),marshPool(218,289,'wading','basin'),marshPool(289,412,'waist','basin'),marshPool(412,704,'deep','basin'),marshPool(704,755,'waist','basin'),marshPool(755,817,'wading','basin'),marshPool(817,860,'shallow','basin')]}
+ {name:'Colossus Basin',elite:true,note:'Press Up at the Ice Stone. Watch for bubbles near the bank.',exit:0,iceGem:137,
+  water:[marshPool(184,218,'shallow','basin'),marshPool(218,289,'wading','basin'),marshPool(289,412,'waist','basin'),marshPool(412,704,'deep','basin'),marshPool(704,755,'waist','basin'),marshPool(755,817,'wading','basin'),marshPool(817,860,'shallow','basin')]},
+ {name:'Toxic Hollow',arena:true,boss:'frantic-frog',exit:0,iceGem:137,icePatch:{width:260,life:480,max:2,crack:90},
+  note:'Jump the shockwave. Freeze the marsh from dry ground or the air.',
+  water:[marshPool(360,400,'shallow','hollow'),marshPool(400,760,'wading','hollow'),marshPool(760,800,'shallow','hollow')]}
 ].map((area,index)=>({...area,screen:index+1,stone:[ruinsStone(0,1120)]}));
 class MirkmireRun extends RuinsRun {
  get areas(){return MARSH_AREAS;}
@@ -33,6 +36,7 @@ class MirkmireRun extends RuinsRun {
   if(this.mosquitoes)scatterMosquitoes(g);
   this.mosquitoes=this.mosquitoBurst=this.scentPath=null;
   stopReinaBleed(g,'checkpoint');
+  this.frog=null;g.p.frogPoison=null;
   super.enter(g,index,entryX);
   this.marshFX=[];this.marshDrops=[];this.frozenWater=[];this.colossi=[];
   this.snakes=[];this.wadeAirborne=false;
@@ -40,7 +44,7 @@ class MirkmireRun extends RuinsRun {
   this.plants=this.jungle?[]:index===0?[makeMarshPlant(g,'carnivorous',ruinsWorld(898))]:
    index===1?[makeMarshPlant(g,'poisonous',ruinsWorld(960))]:[];
   this.mossTimers=new Map();
-  this.bandageMoss=this.jungle?[]:(this.areaInfo.arena?[157,928]:index===1?[1002]:[]);
+  this.bandageMoss=this.jungle?[]:(this.areaInfo.arena||this.areaInfo.elite?[157,928]:index===1?[1002]:[]);
   this.platforms=this.jungle?[]:makeMarshPlatforms(g,index,this.areaInfo);
   this.iceTakeoff=true;
   this.depthLabel={value:'dry',candidate:'dry',frames:0};
@@ -63,11 +67,13 @@ class MirkmireRun extends RuinsRun {
    this.plants=[makeMarshPlant(g,'carnivorous',ruinsWorld(972))];
    this.snakeDrops=[{x:ruinsWorld(830),y:0,herb:true}];
   }
-  if(this.areaInfo.arena){
+  if(this.areaInfo.icePatch){
+   this.wave=1;this.protected=0;this.snakeDrops=[];this.frog=new FranticFrog(g,this);
+  }
+  if(this.areaInfo.elite||index===1){
    this.wave=1;
    this.colossi=[makeMarshColossus(g,ruinsWorld(533),true)];
-   this.snakeDrops=[{x:ruinsWorld(112),y:0,herb:true}];
-   if(colossusRules(g)===COLOSSUS.difficulty.hard)this.colossi.push(makeMarshColossus(g,ruinsWorld(909),false));
+   if(this.areaInfo.elite)this.snakeDrops=[{x:ruinsWorld(112),y:0,herb:true}];
   }
  }
  catchLedge(g){
@@ -79,10 +85,22 @@ class MirkmireRun extends RuinsRun {
  tick(g,update){
   if(marshWaterLanding(g,g.p))this.iceTakeoff=false;
   else if(onFloor(g.p)&&g.p.vy<=0)this.iceTakeoff=marshIceFooting(g);
+  if(this.frog){
+   if(g.p.hp<=0){
+    if(!this.respawn)this.respawn={start:g.frame,kind:'defeat',death:true,to:this.entry};
+    if(g.frame-this.respawn.start>=90){g.p.hp=g.p.max;resetReinaGuard(g.p);this.enter(g,this.area);}
+    return;
+   }
+   if(this.frog.locked())return;
+   super.tick(g,update);
+   if(this.frog&&this.frog.state!=='clear')g.p.x=clamp(g.p.x,ruinsWorld(40),ruinsWorld(1080));
+   return;
+  }
   if(!this.respawn)tickMarshPlatforms(g);
   super.tick(g,update);
  }
  advance(g){
+  if(this.frog&&this.frog.state!=="clear")return;
   if(this.area===this.areas.length-1){
    this.done=true;this.cleared.add(this.area);
    g.log('Mirkmire Marsh cleared');g.sound?.('ruinsGate');
@@ -94,14 +112,15 @@ function marshWaterAt(g,x,y=0){
  const point=ruinsLocal(x);
  return g.ruins.areaInfo.water.find(pool=>point>=pool.left&&point<pool.right&&y<marshDepthSpec(g,pool).height)??null;
 }
-function marshFrozen(g,pool){
+function marshFrozen(g,pool,x=g.p.x){
+ if(g.ruins.frog)return !!pool&&g.ruins.frog.ice(x);
  return pool&&g.ruins.frozenWater.some(ice=>ice.channel===pool.channel&&ice.until>g.frame);
 }
 function marshDepthZone(g,actor){
  if(marshPlatformBelow(g,actor)||g.ruins?.jungle&&g.ruins.dryFooting(g,actor))return 'dry';
  const pool=marshWaterAt(g,actor.x,actor.y);
  if(!pool)return 'dry';
- return marshFrozen(g,pool)?'frozen':pool.depth;
+ return marshFrozen(g,pool,actor.x)?'frozen':pool.depth;
 }
 function marshWaterLanding(g,p){
  const pool=marshWaterAt(g,p.x,p.y);
@@ -127,7 +146,7 @@ function marshPlayerRules(g){
  if(zone==='dry'){
   const x=ruinsLocal(p.x);
   const wet=onFloor(p)&&!marshPlatformBelow(g,p)&&g.ruins.areaInfo.water.some(q=>Math.abs(x-q.left)<14||Math.abs(x-q.right)<14);
-  return {zone,speed:wet?MARSH_MOTION.mudSpeed:1,jump:1,dodge:1};
+  return {zone,speed:wet&&!g.ruins.frog?MARSH_MOTION.mudSpeed:1,jump:1,dodge:1};
  }
  if(zone==='frozen')return {zone,speed:1,jump:1,dodge:1};
  const spec=MARSH_DEPTH[zone];
@@ -206,12 +225,14 @@ function marshFX(g,kind,x,width=20,life=36){
 function marshIceFooting(g){
  const r=g.ruins,p=g.p;
  if(!r?.marsh)return true;
+ if(r.frog&&(g.p.y>0||g.p.vy>0))return true;
  if(marshPlatformBelow(g,p))return true;
  if(!onFloor(p)||p.vy>0)return r.iceTakeoff&&!marshWaterLanding(g,p);
  const pool=marshWaterAt(g,p.x,p.y);
  return !pool||Boolean(marshFrozen(g,pool));
 }
-function freezeMarshWater(g,water,cast=g.p.move){
+function freezeMarshWater(g,water,cast=g.p.move,x=g.p.x+(cast?.dir||g.p.face)*95){
+ if(water&&g.ruins.frog)return g.ruins.frog.freeze(x,cast);
  const r=g.ruins,f=g.frame;
  if(!water||marshFrozen(g,water))return;
  if((cast?.marshIceEligible??marshIceFooting(g))===false){
@@ -236,6 +257,7 @@ function tickMarsh(g){
  r.marshFX=r.marshFX.filter(effect=>f-effect.at<effect.life);
  const pool=marshWaterAt(g,p.x,p.y);
  tickMarshDepthLabel(g);
+ if(r.frog&&!r.respawn)r.frog.tick();
  if(pool&&!marshFrozen(g,pool)&&!marshPlatformBelow(g,p)&&p.move?.form==='fire'&&f%14===0)
   marshFX(g,'fireBubbles',p.x,24,24);
  if(pool&&!marshFrozen(g,pool)&&Math.abs(p.speed)>15&&f%9===0){
@@ -296,6 +318,7 @@ function marshGroveLayers(image,setting){
  marshGroveCache.set(image,layers);return layers;
 }
 function paintMarshBackground(c,g){
+ if(g.ruins.frog)return paintHollow(c,g);
  const index=g.ruins.area,img=art.marsh?.[index]?.image,setting=MARSH_BACKDROPS[index];
  const f=g.visualFrame;
  if(!img||!setting){c.fillStyle='#344b3e';c.fillRect(0,0,W,H);return;}
@@ -536,7 +559,7 @@ function clipMarshCombat(c,g){
  c.beginPath();c.moveTo(-W,-H);c.lineTo(W*2,-H);c.lineTo(W*2,H);
  for(let x=W;x>=0;x-=4){
   const pool=marshWaterAt(g,ruinsWorld(x));
-  c.lineTo(x,pool&&!marshFrozen(g,pool)?marshWaterline(g,x):H);
+  c.lineTo(x,pool&&!marshFrozen(g,pool,ruinsWorld(x))?marshWaterline(g,x):H);
  }
  c.lineTo(-W,H);c.closePath();c.clip();
 }
@@ -598,6 +621,7 @@ function paintMarshSnakeSwim(c,g,e,x,y){
  }
 }
 function paintMarshGround(c,g,offset,front=false){
+ if(g.ruins.frog)return paintHollowGround(c,g,front);
  const r=g.ruins,f=g.visualFrame;
  paintMarshBanks(c,g,front);
  if(!front){
@@ -735,6 +759,7 @@ function paintMarshHUD(c,g){
  text(c,Math.ceil(p.hp)+' / '+p.max+' HP',38,75,13,'#f5eccf','left',true);
  const status=depth==='dry'?'Dry':depth==='frozen'?'Frozen surface':MARSH_DEPTH[depth].name;
  text(c,status,266,75,12,'#bfe7da','right',true);
+ if(r.frog)return hollowHUD(c,g);
  round(c,325,17,470,82,8,'#172a24ed');
  text(c,'MIRKMIRE MARSH  /  '+(r.area+1)+' OF '+r.areas.length,560,40,13,'#ddc997','center',true);
  text(c,r.areaInfo.name,560,72,27,'#fff0d0','center',true);
