@@ -213,6 +213,8 @@ summary{cursor:pointer;color:var(--light)}
 <script src="hollow-scorpion.js"></script>
 <script src="hunter-machine.js"></script>
 <script>
+// In battle, an attack of Reina's current element does half damage instead of none.
+const HERO_ELEMENT_RESIST=.5;
 /* BEGIN TORRAINE ELEMENTAL EFFECTS */
 (function(root){
  'use strict';
@@ -3843,9 +3845,14 @@ class Glade{
    if(this.ruins.wolverineHold&&source!==this.ruins.wolverineHold.e||this.ruins.crocHold&&source!==this.ruins.crocHold.e||this.ruins.plantHold&&source!==this.ruins.plantHold.owner||this.ruins.snakeHold&&source?.owner!==this.ruins.snakeHold.e||this.ruins.bearHold&&source!==this.ruins.bearHold.e)return false;
    const spiderHold=spiderPaired(this);if(spiderHold&&source!==spiderHold)return false;
    if(this.ruins.respawn||this.ruins.possession||this.p.spiritFall||this.ruins.protected>this.frame)return false;
-   if(element!=='normal'&&this.ruins.immune(this,element)){
-    if(!source?.physicalDamage)return false;
-    raw=source.physicalDamage;element='normal';
+   // Reina's own element: immune to the environment, but an enemy's attack still does half.
+   const foe=!!source&&source!==p&&(source.boss||this.enemies().includes(source)||this.enemies().includes(source.owner));
+   if(element!=='normal'&&this.ruins.immune(this,element,foe?source.owner??source:undefined,foe)){
+    if(foe){raw*=HERO_ELEMENT_RESIST;element='normal';}
+    else{
+     if(!source?.physicalDamage)return false;
+     raw=source.physicalDamage;element='normal';
+    }
    }
   }
   if(which==='hero'&&this.enemies().includes(source)&&this.earthBarrier(source.x,p.x,p.y+80))return false;

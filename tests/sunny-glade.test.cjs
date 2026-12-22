@@ -5333,7 +5333,7 @@ test('Failed possession deals one burst and animates the fall without knockdown'
   assert.equal(g.p.hp,75);
  }
 });
-test('A distinct Ice Spirit volley freezes Reina briefly, and matching form remains immune',()=>{
+test('A distinct Ice Spirit volley freezes Reina briefly, and matching form takes half damage without freezing',()=>{
  const {g,spirit}=spiritFixture('ice'),first={cast:{}};
  assert(spiritPlayerHit(g,spirit,'Ice Shard Fan',.05,1,0,first));
  const landed=g.frame;assert.equal(g.p.spiritChill,landed+90);
@@ -5345,7 +5345,7 @@ test('A distinct Ice Spirit volley freezes Reina briefly, and matching form rema
  g.frame=g.p.spiritFrozen;tap(g);assert(g.p.move);
  const ice=spiritFixture('ice','ice');
  spiritPlayerHit(ice.g,ice.spirit,'Ice Shard Fan',.05,1,0,first);
- assert.equal(ice.g.p.hp,100);assert.equal(ice.g.p.spiritChill,0);assert.equal(ice.g.p.spiritFrozen,0);
+ assert.equal(ice.g.p.hp,97.5);assert.equal(ice.g.p.spiritChill,0);assert.equal(ice.g.p.spiritFrozen,0);
 });
 test('Ember Chasm has five varied, reachable stone landings between the two pit walls',()=>{
  const g=ruinsFixture(7,true),surfaces=g.ruins.solids(g);
@@ -5389,10 +5389,10 @@ test('Ice spirit fires three shards, Storm fires one locked bolt, and Hollow fir
   assert.equal(g.ruins.shots.length+g.ruins.bolts.length,projectiles,type);
  }
 });
-test('Fire Spirit projectiles pass harmlessly through Fire Reina and shards chill for 90 frames',()=>{
+test('Fire Spirit projectiles do half damage to Fire Reina and shards chill for 90 frames',()=>{
  const fire=spiritFixture('fire','fire');
  assert(spiritPlayerHit(fire.g,fire.spirit,'Fireball',.06,1,80));
- assert.equal(fire.g.p.hp,100);
+ assert.equal(fire.g.p.hp,97);
  const ice=spiritFixture('ice');
  assert(spiritPlayerHit(ice.g,ice.spirit,'Ice Shard Fan',.05,1,80));
  assert.equal(ice.g.p.hp,95);

@@ -298,7 +298,10 @@ class Chromashade{
    this.pull={until:f+14,x:e.x+dir*CHROMASHADE.body};
    if(this.mood!=='fearful')this.follow=true;
   }
-  if(m.id==='pounce'||this.element==='earth'&&['double','swipe'].includes(m.id)){p.down=f+62;p.downStart=f;p.downDir=dir;p.downLanded=false;p.move=null}
+  const resisted=!!this.element&&!!ruinsElement[g.currentGem()]?.includes(this.element);
+  if(m.id==='pounce'||this.element==='earth'&&!resisted&&['double','swipe'].includes(m.id)){p.down=f+62;p.downStart=f;p.downDir=dir;p.downLanded=false;p.move=null}
+  // Half damage still lands on Reina in his element's form, but not that element's side effects.
+  if(resisted)return;
   if(this.element==='fire'){if(!(this.burn>=f))this.burnTick=f+60;this.burn=f+180}
   if(this.element==='ice'){
    this.slow=f+90;

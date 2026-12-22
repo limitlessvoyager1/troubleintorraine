@@ -361,10 +361,12 @@ function spiritPlayerHit(g,e,name,damage,dir,force=0,shot={}){
  if(g.ruins.respawn||g.ruins.protected>f||g.ruins.possession||p.spiritFall||p.hp<=0)return false;
  const source={...shot,owner:e,projectileType:c.energy?'energy':'physical',spiritNoFlinch:s.type==='hollow'&&!shot.last};
  if(isHanpatsu(p.move)&&hanpatsuActive(p.move,f)&&g.blockHanpatsu(dir,name,c.element,source))return true;
- if(s.type!=='hollow'&&g.ruins.immune(g,c.element,e))return true;
+ // Reina's own element now does half damage in battle; applyDamage handles that.
  const hp=p.hp,previous=p.stagger;
  const hit=g.applyDamage('hero',p.max*damage,force,dir,name,0,c.element,0,source);
- if(hit&&(p.hp<hp||p.stagger>previous)){
+ // A matching form takes the half damage, but not the element's residue, chill, freeze or shock.
+ const resisted=s.type!=='hollow'&&typeof ruinsElement!=='undefined'&&!!g.currentGem&&!!ruinsElement[g.currentGem()]?.includes(c.element);
+ if(hit&&!resisted&&(p.hp<hp||p.stagger>previous)){
   (p.spiritResidue??={})[s.type]={start:f,end:f+SPIRIT_HIT_LIFE[s.type],dir,color:s.spec.color};
   p.ruinsFlinch={start:f,dir,type:s.type};
   if(s.type==='ice'){
@@ -442,8 +444,8 @@ function updateSpiritProjectiles(g){
   if(q.end<=f)return false;
   if(q.fire&&f>=q.next){
    q.next+=SPIRIT.patchTick;
-   if(Math.abs(p.x-q.x)<55&&Math.abs(p.y-q.y)<29&&!r.possession&&!r.respawn&&r.protected<=f&&!r.immune(g,'fire')&&!g.options.heroHP)
-    p.hp=Math.max(0,Math.round((p.hp-p.max*SPIRIT.patchDamage)*100)/100);
+   if(Math.abs(p.x-q.x)<55&&Math.abs(p.y-q.y)<29&&!r.possession&&!r.respawn&&r.protected<=f&&!g.options.heroHP)
+    p.hp=Math.max(0,Math.round((p.hp-p.max*SPIRIT.patchDamage*(r.immune(g,'fire',undefined,true)?HERO_ELEMENT_RESIST:1))*100)/100);
   }
   return true;
  });

@@ -288,11 +288,11 @@ class MoonveilRun extends RuinsRun{
   this.entry=this.safe={x:g.p.x,y:g.p.y};
   if(a.underwater){g.underwaterTest=new MoonveilDive(g,this);return;}
  }
- immune(g,element,owner){
+ immune(g,element,owner,resist=false){
   if(!ruinsElement[g.currentGem()]?.includes(element))return false;
   if((this.immuneUntil??0)<=g.frame){
-   const actor=owner??g.p;this.immuneUntil=g.frame+30;
-   g.fx('number',actor.x,actor.y+(actor===g.p?185:SPIRIT.height+19),{label:'IMMUNE',life:30,which:'immune'});
+   const actor=resist?g.p:owner??g.p;this.immuneUntil=g.frame+30;
+   g.fx('number',actor.x,actor.y+(actor===g.p?185:SPIRIT.height+19),{label:resist?'RESIST':'IMMUNE',life:30,which:'immune'});
   }
   return true;
  }

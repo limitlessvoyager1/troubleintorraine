@@ -260,9 +260,9 @@ class RuinsRun {
   }
   return true;
  }
- immune(g,element){
+ immune(g,element,owner,resist=false){
   if(!ruinsElement[g.currentGem()]?.includes(element))return false;
-  if(!this.flash||this.flash.until<=g.frame)this.flash={until:g.frame+34,color:GEM[g.currentGem()].color,text:'IMMUNE'};
+  if(!this.flash||this.flash.until<=g.frame)this.flash={until:g.frame+34,color:GEM[g.currentGem()].color,text:resist?'RESIST':'IMMUNE'};
   return true;
  }
  hit(g,actor,t,damage,force,launch=0,element='normal'){

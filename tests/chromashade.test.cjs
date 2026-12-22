@@ -193,3 +193,21 @@ test('Twinveil • a combo on the ground can send him scrambling up a tree, neve
  for(let i=0;i<3;i++){a.g.frame+=10;a.b.action=null;a.b.state='idle';a.b.hurt(1,'Sword')}
  assert.equal(a.b.queue.length,0);
 });
+test('Reina\'s own element: half damage from an enemy in battle, none from the environment',()=>{
+ const g=new Glade({start:'jungle',jungleArea:13,gem:'fire',ai:'live',chromashadeSeed:3});
+ const b=g.ruins.chroma,p=g.p;g.frame=300;g.ruins.protected=0;p.hp=p.max=100;
+ assert.ok(g.applyDamage('hero',10,0,1,'Fire Claw',0,'fire',0,b.e));assert.equal(p.hp,95);
+ assert.equal(g.ruins.flash.text,'RESIST');
+ g.frame+=60;p.stagger=0;p.hp=100;
+ g.applyDamage('hero',10,0,1,'Flame jet',0,'fire',0,undefined);assert.equal(p.hp,100);
+ assert.equal(g.ruins.flash.text,'IMMUNE');
+ // Another element is unaffected.
+ g.frame+=60;p.stagger=0;p.hp=100;g.applyDamage('hero',10,0,1,'Ice Claw',0,'ice',0,b.e);assert.equal(p.hp,90);
+});
+test('A copied element hitting a matching form does half damage but none of its side effects',()=>{
+ const g=new Glade({start:'jungle',jungleArea:13,gem:'fire',ai:'live',chromashadeSeed:3});
+ const b=g.ruins.chroma,e=b.e,p=g.p;g.frame=300;g.ruins.protected=0;p.hp=p.max=100;
+ b.element='fire';b.expires=g.frame+600;p.x=e.x-(context.api.CHROMASHADE.body+10);p.y=0;e.face=-1;
+ b.strike({id:'swipe',...context.api.CHROMASHADE.attacks.swipe,name:'Claw Swipe'});
+ assert.equal(p.hp,96);assert.ok(!(b.burn>g.frame));
+});
