@@ -35,8 +35,19 @@ Morwen hovers and keeps her distance. Reina has to close the gap, punish her cas
 - **Keeping distance:** her preferred range is 300 to 520 px from Reina. Inside 300 px she drifts away at 1.6 px per frame. If Reina lands 3 hits within 90 frames, she uses Phantom Passage.
 - **Facing:** she always faces Reina and turns within 8 frames.
 - **The grimoire tell:** before every spell the book’s eye glows the spell’s color for the spell’s wind-up. Fire orange, ice pale blue, storm yellow-white, earth amber, arcane violet, curse and siphon a sickly green-violet.
-- **The grimoire weak spot:** the book has its own small hitbox (about 60 × 70 px). Hitting it during a wind-up interrupts that spell and staggers her for 40 frames. Hitting it outside a wind-up does normal damage.
-- **Stagger:** a fully charged arrow pair, a form finisher or 6 hits within 120 frames make her flinch out of a cast. She can be staggered at most once every 240 frames.
+- **The grimoire weak spot:** the book has its own small hitbox (about 60 × 70 px). Damage to the book counts double toward breaking a spell (see Breaking her spells).
+- **Stagger:** a fully charged arrow pair or a form finisher makes her flinch while she isn’t casting. She can be staggered at most once every 240 frames.
+
+## Breaking her spells
+
+Dealing 6% of Morwen’s health during one grimoire spell cancels it and staggers her for 40 frames.
+
+- **Counts during:** the spell’s wind-up and its active part, so it also stops a barrage already firing, a summon chant or a siphon tether.
+- **Counting:** the damage count starts at 0 with each new spell. Damage to the book counts double, so 3% dealt to the book is enough.
+- **Feedback:** a ring around the book fills as damage builds; when it breaks, the book slams shut with a crack of violet light.
+- **Grimoire spells it cancels:** Elemental Barrage, Arcane Barrage, Spirit Summon, Binding Curse and Soul Siphon. Spheres, beams and chains already released stay; only what is left of the spell stops.
+- **Not cancelled:** Blinding Mist (a vial, not the grimoire) and Phantom Passage. Forbidden Chapter can’t be cancelled, only weakened.
+- **Blind:** missed hits do no damage, so they don’t count.
 
 ## Phases
 
@@ -74,7 +85,7 @@ She fires a fan of homing violet spheres that explode on contact.
 
 She calls a spirit that already exists in the game to fight beside her.
 
-- **Wind-up:** she sinks to the ground and chants for 60 frames, while a summoning circle glows where the spirit will appear. Hitting her or the book cancels the summon.
+- **Wind-up:** she sinks to the ground and chants for 60 frames, while a summoning circle glows where the spirit will appear. Breaking the spell (6% of her health) cancels the summon.
 - **Which spirit:** the element that beats Reina’s current form (an Ice Spirit against Fire form, an Earth Spirit against Storm form, and so on). Against Normal or Magnetic form, a Hollow Spirit. A Shade only in phase 3, and only one.
 - **Moonveil:** use the Moonveil variants through the level’s own `spawn`.
 - **Limits:** at most 2 of her spirits at once; 900 frames between summons. All her spirits vanish in a puff of mist when she is beaten.
@@ -96,7 +107,7 @@ A purple tether drains Reina’s health into Morwen.
 - **Wind-up:** 24 frames, then the tether lasts up to 180 frames.
 - **Drain:** 1.5% of Reina’s health every 20 frames (13.5% at most). Each drain heals Morwen 2% of her health, or 3% if Reina is Bleeding.
 - **Never knocks Reina out:** the siphon stops at 1 HP.
-- **Breaking it:** move more than 650 px away, dodge through the tether, or hit Morwen or the book. It can’t be blocked.
+- **Breaking it:** move more than 650 px away, dodge through the tether, or break the spell with 6% of her health in damage. It can’t be blocked.
 - **Cooldown:** 720 frames.
 
 ### Phantom Passage
@@ -285,7 +296,7 @@ Add `tests/morwen.test.cjs` covering:
 - [ ] Blind misses about half of 1,000 seeded hits; grabs and fusions always land; blocking the mist stops Blind; Storm form cures it.
 - [ ] Bound lasts at most 120 frames, struggling shortens it (more in Earth form), and gives 30 frames of curse immunity.
 - [ ] A parried sphere damages her, and two reflected spheres stagger her.
-- [ ] Hitting the book during a wind-up interrupts the spell.
+- [ ] 6% of her health in damage during a grimoire spell cancels it and staggers her; book damage counts double; Blinding Mist, Phantom Passage and Forbidden Chapter are never cancelled; missed hits don’t count.
 - [ ] Morwen never appears in an underwater room, and escapes with a health pickup at 0 health.
 
 ## Decisions
