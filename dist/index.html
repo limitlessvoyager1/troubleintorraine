@@ -18424,7 +18424,7 @@ function paint(c,g,settings={}){
  paintReinaBleedHUD(c,g);
  if(!g.underwaterTest?.wet&&!g.ruins?.mud){
   const w=g.ruins?.jungle?205:g.ruins?.marsh?228:g.ruins?224:262;
-  paintGuardBar(c,g,39,g.ruins?.forest?96:g.ruins?144:123,w);
+  paintGuardBar(c,g,39,g.ruins?.jungle&&g.ruins.areaInfo.trees?589:g.ruins?.forest?96:g.ruins?144:123,w);
   if(g.ruins?.morwen)morwenHUD(c,g);
  }
 }

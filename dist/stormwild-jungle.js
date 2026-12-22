@@ -1,5 +1,15 @@
 const jungleLedge=(left,right,top,kind='canopy')=>ruinsStone(left,right,top,kind,top-18);
 const junglePool=(left,right,depth,channel)=>({left,right,depth,channel});
+// Each trunk is a vertical path for Chromashade. Offsets run from the bark into cover.
+const CHROMASHADE_TREES=[{x:266,side:1},{x:854,side:-1}].map(({x,side})=>{
+ const heights=side===1?[78,158,234]:[81,154,231];
+ const branches=heights.map((top,i)=>{
+  const dir=i===1?-side:side,tip=x+dir*[186,191,204][i];
+  return {...jungleLedge(Math.min(x,tip),Math.max(x,tip),top,'bough'),dir,marshPlatform:true};
+ });
+ const hides=[{x,y:0},...branches.map(b=>({x:x+b.dir*52,y:b.top}))];
+ return {x,side,branches,hides};
+});
 const STORMWILD_AREAS=[
  {name:'Stormbreak Trail',storm:'drizzle',hint:'Double jump onto the bridge for Cloudroot Span or stay low for Snare Hollow.',
   cover:[[40,188],[672,815]],vines:[],fork:11,
@@ -49,11 +59,14 @@ const STORMWILD_AREAS=[
   upper:[],
   water:[junglePool(331,441,'shallow','crown-west'),junglePool(724,844,'shallow','crown-east')],
   gems:[[101,'storm'],[157,'ice']],enemies:[['spitter',397,0],['jacket',682,223],['constrictor',937,0]],
-  targets:[[356,0],[561,0],[784,0],[941,0]],final:true},
+  targets:[[356,0],[561,0],[784,0],[941,0]],next:13},
  {name:'Cloudroot Span',plate:15,ground:458,next:2,storm:'downpour',hint:'Cross the high bridge to Thunder Rapids. Watch the air above the deck.',
   cover:[[0,160],[1010,1120]],vines:[],upper:[],gems:[[134,'storm']],enemies:[['jacket',735,193],['jacket',971,241],['carnivorous',994,0]],targets:[[412,0],[837,0]]},
  {name:'Sunbird Shrine',plate:16,ground:407,next:7,deep:true,storm:'downpour',hint:'Pass the sun disc and dodge the swinging log to reach Gale Pass.',
-  cover:[[0,105],[1018,1120]],vines:[],upper:[],traps:[[489,607,false]],gems:[[202,'magnetic']],enemies:[['poisonous',905,0]],targets:[]}
+  cover:[[0,105],[1018,1120]],vines:[],upper:[],traps:[[489,607,false]],gems:[[202,'magnetic']],enemies:[['poisonous',905,0]],targets:[]},
+ {name:'Twinveil Hollow',plate:17,storm:'downpour',final:true,trees:CHROMASHADE_TREES,
+  hint:'Climb the alternating branches. Watch the leaves for signs of Chromashade.',
+  cover:[[125,383],[737,995]],vines:[],targets:[],upper:CHROMASHADE_TREES.flatMap(t=>t.branches)}
 ].map((a,i)=>{
  if(!a.plate)a.plate=i+1;
  const cuts=[...(a.pits??[]).map(p=>p.slice(0,2)),...(a.river?[[a.river.left,a.river.right]]:[]),
@@ -65,7 +78,7 @@ const STORMWILD_AREAS=[
 });
 const JUNGLE_ART=Object.fromEntries([...STORMWILD_AREAS.map((a,i)=>[i,{src:'assets/jungle-'+(a.plate??i+1)+'.webp'}]),
  ...[['ridge',10],['debris',14]].map(([key,n])=>[key,{src:'assets/jungle-'+n+'.webp'}]),
- ...['whitewater','crest','rock0','rock1','branch','trunk','spiked-log','bramble','bile','dream'].map(name=>[name,{src:'assets/jungle-'+name+'.webp'}])]);
+ ...['bough','whitewater','crest','rock0','rock1','branch','trunk','spiked-log','bramble','bile','dream'].map(name=>[name,{src:'assets/jungle-'+name+'.webp'}])]);
 const jungleDepth=(r,x)=>r.areaInfo.water.find(p=>x>=p.left&&x<p.right);
 const jungleInside=(x,left,right)=>x>=left&&x<=right;
 const jungleMid=range=>(range[0]+range[1])/2;
@@ -108,8 +121,24 @@ class StormwildRun extends MirkmireRun {
   return this.solids(g).some(s=>s.kind==='stepStone'&&
    jungleInside(x,s.left,s.right)&&Math.abs(actor.y-s.top)<1.6);
  }
+ // Local arena coordinates. Walk to the trunk, climb it, then slip into the leaves.
+ canopyPath(from,to){
+  const trees=this.areaInfo.trees;
+  const tree=trees?.find(t=>t.hides.includes(to));
+  if(!tree)return [];
+  const start=trees.find(t=>t.hides.includes(from));
+  const path=[];
+  if(start)path.push({x:start.x,y:from.y});
+  if(start!==tree){
+   if(start)path.push({x:start.x,y:0});
+   path.push({x:tree.x,y:0});
+  }
+  path.push({x:tree.x,y:to.y},to);
+  return path.filter((p,i)=>p.x!==(path[i-1]??from).x||p.y!==(path[i-1]??from).y);
+ }
  sheltered(x,y){
   const a=this.areaInfo;
+  if(a.trees)return a.trees.some(tree=>Math.abs(x-tree.x)<118&&y<=tree.branches.at(-1).top);
   return y<-45||y<84&&(a.cover.some(([left,right])=>jungleInside(x,left,right))||
    a.dark&&jungleInside(x,...a.dark)&&jungleFleck(a,x,y)>32);
  }
@@ -149,6 +178,7 @@ class StormwildRun extends MirkmireRun {
   return a.fork!==undefined&&p.floorY===0&&ruinsLocal(p.x)<a.upper[0].right?176:0;
  }
  catchLedge(g){
+  if(this.areaInfo.trees&&g.p.vy>0)return;
   if(this.areaInfo.fork!==undefined&&g.p.y<150)return;
   super.catchLedge(g);
  }
@@ -610,6 +640,23 @@ function paintJungleReina(c,g,draw){
  c.save();c.beginPath();c.rect(0,0,W,FLOOR+9);c.clip();c.translate(0,Math.min(115,depth*.5));
  draw();c.restore();
 }
+function paintHollowBough(c,s,g){
+ const img=art.jungle?.bough?.image;
+ if(!img)return paintJungleLedge(c,s);
+ const f=g.frame,r=g.ruins,w=s.right-s.left,y=FLOOR-s.top;
+ const root=s.dir>0?s.left:s.right;
+ const disturbed=Math.abs(ruinsLocal(g.p.x)-root-s.dir*52)<64&&Math.abs(g.p.y-s.top)<32&&Math.abs(g.p.speed)>5;
+ const wind=disturbed?6:r.storm.gustUntil>f?4:1.3;
+ const height=72+Math.round(14*ruinsNumber(root,s.top));
+ const sway=wind*Math.sin(f*(disturbed?.39:.055)+root+s.top);
+ // Sway the leaves independently so the moss stays glued to the collision plane.
+ c.save();c.translate(root,y);c.scale(s.dir,1);
+ const split=Math.round(img.height*.47);
+ c.drawImage(img,0,split,img.width,img.height-split,0,0,w,40);
+ c.transform(1,0,sway/height,1,0,0);
+ c.drawImage(img,0,0,img.width,split,0,-height,w,height);
+ c.restore();
+}
 function paintJungleLedge(c,s){
  const x=s.left,y=FLOOR-s.top,w=s.right-x,ice=s.kind==='iceBridge',rock=['rock','stepStone','cave','sandStone'].includes(s.kind);
  if(s.kind==='canopy'||s.kind==='rotten'){
@@ -938,7 +985,9 @@ function paintJungle(c,g){
  if(r.areaInfo.river)paintRapids(c,g,false);
  else for(const run of marshWaterRuns(r.areaInfo))paintMarshWater(c,g,run);
  for(const surface of r.solids(g))if(surface.kind!=='stepStone'&&surface.kind!=='stone'&&surface.kind!=='leafMat'&&surface.kind!=='sinkhole')
-  if(r.areaInfo.fork!==undefined&&surface.kind==='trunk')paintForkBridge(c,surface);else paintJungleLedge(c,surface);
+  if(surface.kind==='bough')paintHollowBough(c,surface,g);
+  else if(r.areaInfo.fork!==undefined&&surface.kind==='trunk')paintForkBridge(c,surface);
+  else paintJungleLedge(c,surface);
  paintJungleHazards(c,g);
  paintJungleRain(c,g,1);
  for(const e of r.colossi)if(colossusHidden(e))paintMarshColossus(c,g,0+W,e);
@@ -946,13 +995,15 @@ function paintJungle(c,g){
 }
 function paintJungleHUD(c,g){
  const r=g.ruins,p=g.p,f=g.frame,form=g.currentGem(),x=ruinsLocal(p.x);
+ c.save();
+ if(r.areaInfo.trees)c.translate(0,484);
  round(c,22,18,238,65,8,'#172820ed');
  text(c,'REINA',38,40,13,'#f6eed9','left',true);
  text(c,Math.ceil(p.hp)+' / '+p.max+' HP',38,65,15,'#f6eed9','left',true);
  bar(c,39,47,205,p.hp/p.max,'#b3ce8e');bleedBarEdge(c,p,39,47,205);
  text(c,GEM[form].name??form,244,65,12,GEM[form].color,'right',true);
  round(c,346,18,428,69,8,'#172820eb');
- text(c,'STORMWILD JUNGLE · '+(r.areaInfo.next!==undefined?'UPPER ROUTE':r.areaInfo.fork!==undefined?'FORK':r.areaInfo.final?'FINAL AREA':'TRAIL '+(r.area+1)),W/2,41,11,'#dfcb9d','center',true);
+ text(c,'STORMWILD JUNGLE · '+(r.areaInfo.trees?'BOSS ARENA':r.areaInfo.next<r.area?'UPPER ROUTE':r.areaInfo.fork!==undefined?'FORK':r.areaInfo.final?'FINAL AREA':'TRAIL '+(r.area+1)),W/2,41,11,'#dfcb9d','center',true);
  text(c,r.done?'Jungle cleared':r.areaInfo.name,W/2,66,24,'#f7edd6','center',true);
  round(c,881,18,217,52,8,'#172820eb');
  const weather=r.storm.state;
@@ -975,8 +1026,10 @@ function paintJungleHUD(c,g){
   bar(c,890,105,194,1-clamp((until-f)/max,0,1),form==='ice'?'#9adaed':'#e3e193');
   c.restore();
  }
+ c.restore();
  const hint=r.flash?.until>f?r.flash.text:r.mud?.active&&!r.slideSafe?'RUN · Stay ahead of the mudslide':r.areaInfo.hint;
- round(c,218,H-49,684,30,7,'#15261ee9');text(c,hint,W/2,H-29,13,'#eee5c8','center',true);
+ const inset=r.areaInfo.trees?268:218;
+ round(c,inset,H-49,W-2*inset,30,7,'#15261ee9');text(c,hint,W/2,H-29,13,'#eee5c8','center',true);
 }
 
 // A seeded discharge grows along a fixed channel, then fades without changing shape.
@@ -1021,6 +1074,7 @@ let jungleMist;
 // Sky openings traced in screen coordinates. The color key preserves small
 // branches and leaves inside the openings without cutting through dark clouds.
 const stormWindows={
+ 14:[[360,0],[405,108],[470,148],[536,210],[662,222],[748,139],[773,0]],
  0:[[525,0],[510,110],[620,46],[714,82],[886,11],[992,83],[1070,46],[1070,0]],
  1:[[450,0],[563,112],[659,47],[753,98],[982,20],[982,0]],
  2:[[535,0],[696,90],[807,118],[952,53],[1000,90],[1119,20],[1119,0]],
@@ -1061,9 +1115,69 @@ function distantStorm(c,g,draw){
  layer.globalCompositeOperation='destination-in';layer.drawImage(stormMask,0,0);layer.restore();
  c.drawImage(stormLayer,0,0);
 }
+// Crest x/y, width, drop, horizontal throw, slope of the lip, atmospheric opacity.
+// The upper ledges fall into mist behind the closer curtain.
+const HOLLOW_FALLS=[
+ [506,202,13,49,-2,1,.55],[686,227,6,29,-1,-1,.36],
+ [591,234,72,110,-25,-8,.94],
+ [417,335,17,45,4,3,.48],[477,348,13,65,6,3,.68],
+ [700,347,24,54,-6,-5,.63],[548,384,15,34,5,4,.38]
+];
+function hollowWater(c,f,light){
+ c.save();
+ c.lineCap='round';
+ for(const [x,y,w,h,dx,slope,depth] of HOLLOW_FALLS){
+  const t=f/60,travel=Math.sqrt(h/138),count=Math.ceil(w*.79);
+  c.globalAlpha=depth;
+  // Project narrow ribbons over the lip. The water accelerates vertically as
+  // the current fans out. Draw overlapping streaks at different speeds.
+  const wash=c.createLinearGradient(0,y-6,0,y+h);
+  wash.addColorStop(0,'#d9faffdf');wash.addColorStop(.28,'#79cee3cf');
+  wash.addColorStop(.78,'#54b2cb96');wash.addColorStop(1,'#b4f7ff00');
+  for(let j=0;j<count;j++){
+   const u=(j+.5)/count,seed=ruinsNumber(j,x),speed=.88+.27*seed;
+   const ax=x+w*u,ay=y+slope*u+1.1*Math.sin(t*5+u*12)+seed;
+   const throwX=dx+(u-.5)*w*.19,drop=h*(.94+.09*seed);
+   const px=v=>ax+throwX*v+v*1.6*Math.sin(t*3+seed*8-v*6);
+   const py=v=>ay+drop*v*v;
+   c.beginPath();c.moveTo(ax,ay);
+   c.quadraticCurveTo(ax+throwX*.5,ay,ax+throwX,ay+drop);
+   c.strokeStyle=wash;c.lineWidth=2.2+seed;c.stroke();
+   for(let k=0;k<3;k++){
+    const v=(t*speed/travel+seed*7+k/3)%1,b=Math.max(0,v-.06-.11*seed);
+    const alpha=(.38+.52*seed+light*.35)*(1-v*v);
+    stroke(c,px(b),py(b),px(v),py(v),rgb('224,252,255',alpha),.65+1.75*seed);
+   }
+  }
+  // Plumes billow at the foot of the drops. Spray arcs out of the mist.
+  for(let j=0;j<8;j++){
+   const v=(t*.72+ruinsNumber(j,x+1))%1;
+   const mx=x+dx+w*(j+.5)/8+v*7,my=y+h-4-v*12;
+   templeGlow(c,mx,my,6+w*.24+v*9,'194,240,255',(.29+light*.3)*Math.sin(v*Math.PI));
+  }
+  for(let j=0;j<count;j++){
+   const v=(t*1.7+ruinsNumber(j,y))%1,side=ruinsNumber(j,x)*2-1;
+   const fx=x+dx+w*(j+.5)/count+side*v*12,fy=y+h-5-v*(1-v)*(16+40*Math.abs(side));
+   ellipse(c,fx,fy,.8,1.2,rgb('221,250,255',.7*(1-v)));
+  }
+ }
+ c.restore();
+}
+function hollowLightning(c,g,age){
+ const seed=g.ruins.storm.skyAt;
+ if(age<0||age>=32)return 0;
+ const x=432+ruinsNumber(seed,23)*258,tx=489+ruinsNumber(seed,71)*177;
+ const strength=Math.exp(-Math.max(0,age-6)/7);
+ distantStorm(c,g,sky=>{
+  templeGlow(sky,x,44,202,'138,188,255',strength*.75);
+  jungleBolt(sky,x,-10,tx,194,seed,Math.min(1,(age+1)/5),strength);
+ });
+ templeGlow(c,tx,213,187,'159,213,255',strength*.53);
+ return strength;
+}
 function paintStormwildSky(c,g){
  const r=g.ruins,a=r.areaInfo,s=r.storm,f=g.frame,t=f/60,i=({7:5,8:6,9:7,6:8,11:11,12:12,16:16})[a.plate]??r.area;
- const open=a.ground!==undefined;
+ const open=a.ground!==undefined||a.trees;
  jungleMist??=[gladeCloud(208),gladeCloud(387)];
  c.save();
  if(open){
@@ -1074,6 +1188,7 @@ function paintStormwildSky(c,g){
   }
   c.restore();
  }
+ if(a.trees)hollowWater(c,f,hollowLightning(c,g,f-s.skyAt));
  const falls={2:[[1050,83,67,183]],3:[[657,175,11,282]],5:[[148,167,7,247]],
   6:[[332,224,64,398],[806,309,38,399],[487,356,13,393]],8:[[417,315,14,414]]};
  for(const stream of falls[i]??[])templeFlow(c,stream,f,false);
@@ -1090,7 +1205,7 @@ function paintStormwildSky(c,g){
   distantStorm(c,g,sky=>jungleBolt(sky,origin,-8,q.x,FLOOR-q.y,seed,1,1+(q.at-f)/14));
  }
  const age=f-s.skyAt;
- if(age>=0&&age<33){
+ if(!a.trees&&age>=0&&age<33){
   const seed=s.skyAt+i*79,reverse=ruinsNumber(seed,26)>.5;
   const progress=Math.min(1,(age+1)/13),power=age<13?.93:Math.exp(-(age-13)/7);
   const x=reverse?1020:92,tx=reverse?85:1036;

@@ -7102,12 +7102,12 @@ function jungleFixture(area=0,form='normal'){
 function junglePlace(g,x,y=0){
  Object.assign(g.p,{x:MARSH_W+x,y,floorY:y,vy:0,recoil:0,speed:0,move:null,stagger:0,down:0});
 }
-test('Stormwild loads all thirteen checkpoints and places the requested encounters',()=>{
+test('Stormwild loads all fourteen checkpoints and places the requested encounters',()=>{
  const kinds=new Set();
  for(let i=0;i<STORMWILD_AREAS.length;i++){
   const {g,r}=jungleFixture(i);
   assert.equal(r.area,i);assert(r.jungle);
-  assert.equal(r.areaInfo.upper.length,[0,5].includes(i)?3:0);
+  assert.equal(r.areaInfo.upper.length,i===13?6:[0,5].includes(i)?3:0);
   for(const e of g.encounterEnemies()){
    kinds.add(e.snake?.variant??(e.jacket?'jacket':e.croc?'croc':e.plant?.variety??e.kind));
   }
@@ -7123,7 +7123,7 @@ test("Thunder Rapids has only rocks in the channel and ordinary exits need no pl
   if(index===4)continue;
   const {g,r}=jungleFixture(index);
   junglePlace(g,1059);g.tick();
-  assert(index===10?r.done:r.area===index+1);
+  assert.equal(r.area,index===10?13:index+1);assert(!r.done);
  }
 });
 test('Stormwild leaf mats give way after eight frames and the shallow pit costs 25 HP',()=>{
@@ -7373,7 +7373,7 @@ test('Orchid Falls has an open gap and Lantern Village shelters grounded players
  assert.equal(g.p.x,x);
 });
 test('Stormwild sky channels advance independently from targeted strikes',()=>{
- assert.equal(STORMWILD_AREAS.length,13);
+ assert.equal(STORMWILD_AREAS.length,14);
  for(let i of [0,1,2,3,5,6,7,8,9,10,11,12]){
   const g=new Glade({start:'jungle',jungleArea:i,ai:'idle'});
   const s=g.ruins.storm;
@@ -8911,4 +8911,70 @@ test('A submerged Colossus follows the last blood sample after a cure, then lose
  const x=e.x;marshTicks(g,2);assert.ok(e.x<x);
  trail.until=g.frame+1;const prev=e.x;marshTicks(g,3);
  assert.ok(!g.ruins.scentPath);assert.ok(e.x>prev);
+});
+
+test('Storm Crown leads into Twinveil Hollow with connected trunk and cover routes',()=>{
+ const {g,r}=jungleFixture(10);
+ junglePlace(g,1059);g.tick();
+ assert.equal(r.area,13);assert(!r.done);
+ const [west,east]=r.areaInfo.trees;
+ assert.equal(r.areaInfo.name,'Twinveil Hollow');
+ for(const tree of [west,east]){
+  assert.equal(tree.hides.length,4);
+  for(const spot of tree.hides)assert(r.sheltered(spot.x,spot.y));
+  assert.equal(tree.branches[0].dir,-tree.branches[1].dir);
+  assert.equal(tree.branches[2].dir,-tree.branches[1].dir);
+ }
+ for(const a of [west,east])for(const b of [west,east]){
+  const from=a.hides[1],to=b.hides[3],path=r.canopyPath(from,to);
+  assert.equal(path.at(-1),to);
+  let prev=from;
+  for(const p of path){
+   if(p.y!==prev.y)assert(p.x===prev.x&&(p.x===west.x||p.x===east.x));
+   if(Math.abs(p.x-prev.x)>120)assert.equal(p.y,0);
+   prev=p;
+  }
+ }
+ junglePlace(g,1059);g.tick();assert(r.done);
+});
+test('Reina can ascend all six Twinveil branches in every form',()=>{
+ for(const form of ['normal','fire','ice','storm','magnetic','earth'])for(const side of [0,1]){
+  const {g,r}=jungleFixture(13,form),tree=r.areaInfo.trees[side];
+  junglePlace(g,tree.x+tree.side*24);
+  for(const b of tree.branches){
+   const target=tree.x+b.dir*24;
+   for(let i=0;i<80;i++){
+    g.input.x=Math.abs(g.p.x-MARSH_W-target)>3?Math.sign(target+MARSH_W-g.p.x):0;
+    if(i===0||form==='earth'&&i===17){g.actionInput('jump',true);g.actionInput('jump',false);}
+    g.advance();
+   }
+   assert.equal(g.p.y,b.top,form+' tree '+side+' x '+(g.p.x-MARSH_W)+' hang '+!!r.hang);
+  }
+ }
+});
+test('Twinveil flashes recur behind the ridge and water advances on the game clock',()=>{
+ const {stormWindows,hollowWater}=vm.runInNewContext('({stormWindows,hollowWater})',context);
+ const g=new Glade({start:'jungle',jungleArea:13,ai:'idle'});
+ const r=g.ruins,s=r.storm;
+ assert(stormWindows[r.area+1].length>=3);
+ for(let n=0;n<3;n++){
+  const next=s.nextFlash;
+  assert(next>g.frame&&next-g.frame<=335);
+  ticks(g,next-g.frame);
+  assert.equal(s.skyAt,next);assert.equal(s.flashAt,next);
+  assert.equal(s.strike,null);
+ }
+ const sample=f=>{
+  const strokes=[];
+  const gradient={addColorStop(){}};
+  const c=new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,
+   lineTo(x,y){if(x>570&&x<664&&y>235)strokes.push([x,y]);}},
+   {get:(obj,key)=>obj[key]??(()=>{})});
+  hollowWater(c,f,0);
+  return strokes;
+ };
+ const a=sample(90),b=sample(92);
+ assert(a.length>70);
+ assert.deepEqual(a,sample(90));
+ assert.notDeepEqual(a,b);
 });
