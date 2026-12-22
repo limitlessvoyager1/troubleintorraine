@@ -3,6 +3,9 @@ const CHROMASHADE=Object.freeze({
  hp:2550,crawl:3.1,climb:3,perch:480,gap:300,sight:500,rear:200,
  ripple:30,fade:20,ambush:360,panic:240,hide:1200,copyDelay:120,stored:1200,duration:720,
  disarm:180,immune:300,healDelay:1200,heals:3,copyScale:.8,ambushDamage:.22,
+ // His head reaches about 160 px in front of his centre and his tail as far behind:
+ // Reina stays outside that, and his whole body stays on screen.
+ body:160,edge:135,heroEdge:60,escape:600,
  weak:{fire:'ice',ice:'fire',earth:'storm',storm:'earth'},
  moods:{
   normal:{pace:100,out:1,in:1,climb:.15,line:'I see you.',cue:'ruinsGrip'},
@@ -13,8 +16,8 @@ const CHROMASHADE=Object.freeze({
   psychotic:{pace:45,out:1.3,in:1,climb:.25,line:'Again! Again!',cue:'raijinStrike'}
  },
  attacks:{
-  swipe:{name:'Claw Swipe',tell:20,damage:8,range:120,end:45},
-  double:{name:'Double Swipe',tell:20,damage:8,range:120,end:54},
+  swipe:{name:'Claw Swipe',tell:20,damage:8,range:190,end:45},
+  double:{name:'Double Swipe',tell:20,damage:8,range:190,end:54},
   lash:{name:'Tongue Lash',tell:24,damage:5,range:360,end:49},
   pounce:{name:'Drop Pounce',tell:28,damage:10,range:150,end:63},
   ambush:{name:'Ambush Strike',tell:12,damage:22,end:42}
@@ -174,11 +177,34 @@ class Chromashade{
   if(arrow&&Math.abs((source?.y??e.y+92)-e.y-88)<53){this.stun(90);return true}
   if(this.mood!=='angry'&&(source?.kugutsuFinish||chromaFinisher(source?.id?source:g.p.move))){this.stun(90,true);return true}
   if(this.action?.attack&&f-this.since>=this.action.tell)return true;
+  if(!this.action?.attack&&this.escape())return true;
   if(this.mood==='psychotic'&&this.action?.attack)this.stun(90);
   else if(e.y>0)this.stun(60,true);
   else if(f-this.lastHit>34||this.action?.attack){
    this.queue=[];this.start('hit',15);this.lastHit=f;this.next=Math.max(this.next,f+20);
   }
+  return true;
+ }
+ // Solid bodies: Reina can't stand inside his head or body, and neither of them is
+ // pushed off screen. Against a wall he gives way instead of her.
+ separate(){
+  const g=this.g,p=g.p,e=this.e,C=CHROMASHADE;
+  p.x=clamp(p.x,ruinsWorld(C.heroEdge),ruinsWorld(W-C.heroEdge));
+  if(this.hidden||e.y>0||p.y>40||e.hp<=0||p.move?.id==='dodge'||['pounce','ambush','ambushDown','leap','drop','fall','defeat','fade','climbUp','climbDown'].includes(this.state))return;
+  const dx=p.x-e.x;if(Math.abs(dx)>=C.body)return;
+  const dir=Math.sign(dx)||e.face;
+  p.x=clamp(e.x+dir*C.body,ruinsWorld(C.heroEdge),ruinsWorld(W-C.heroEdge));
+  const left=C.body-Math.abs(p.x-e.x);
+  if(left>0)e.x=clamp(e.x-dir*left,ruinsWorld(C.edge),ruinsWorld(W-C.edge));
+ }
+ // Combo'd on the ground, a non-angry Chromashade may scramble up the nearer tree.
+ escape(){
+  const e=this.e,f=this.f;
+  if(e.y>0||f<(this.escapeAt||0)||['angry','sad','psychotic'].includes(this.mood)||this.element==='earth')return false;
+  this.recent=(this.recent||[]).filter(t=>f-t<90);this.recent.push(f);
+  if(this.recent.length<3||this.rng()>=Math.min(1,this.stats.climb*2))return false;
+  this.recent=[];this.escapeAt=f+CHROMASHADE.escape;this.action=null;
+  const tree=this.r.areaInfo.trees[ruinsLocal(e.x)<560?0:1];this.route(tree.hides[1]);this.rustle=f+24;
   return true;
  }
  stun(frames,down=false){
@@ -269,7 +295,7 @@ class Chromashade{
   if(e.parriedUntil>f&&e.parriedUntil!==wasParried){this.stun(m.id==='lash'||m.id==='pounce'?60:40);return}
   if(p.guardState?.blockAt===f||(!g.options.heroHP&&p.hp>=before)||p.move?.id==='dodge')return;
   if(m.id==='lash'){
-   this.pull={until:f+14,x:e.x+dir*85};
+   this.pull={until:f+14,x:e.x+dir*CHROMASHADE.body};
    if(this.mood!=='fearful')this.follow=true;
   }
   if(m.id==='pounce'||this.element==='earth'&&['double','swipe'].includes(m.id)){p.down=f+62;p.downStart=f;p.downDir=dir;p.downLanded=false;p.move=null}
@@ -293,8 +319,8 @@ class Chromashade{
   const e=this.e,p=this.g.p;
   if(m.id==='pounce'||m.id==='ambush'){
    const sneak=m.id==='ambush',u=clamp((t-(sneak?0:28))/(sneak?12:18),0,1);
-   const tx=sneak?p.x-e.face*79:m.tx;
-   e.x=clamp(m.ox+(tx-m.ox)*u,ruinsWorld(54),ruinsWorld(1066));
+   const tx=sneak?p.x-e.face*CHROMASHADE.body:m.tx;
+   e.x=clamp(m.ox+(tx-m.ox)*u,ruinsWorld(CHROMASHADE.edge),ruinsWorld(W-CHROMASHADE.edge));
    e.y=m.oy*(1-u)+(sneak?p.y*u:0)+4*u*(1-u)*(sneak?105:44);
   }
   const hit=m.id==='pounce'?46:m.tell;
@@ -353,14 +379,14 @@ class Chromashade{
   }
   if(fear&&p.move&&d<185&&f>=(this.evadeAt||0)){
    this.evadeAt=f+120;
-   this.start('leap',26,{x:e.x,tx:clamp(e.x-e.face*158,ruinsWorld(80),ruinsWorld(1040)),y:0,ty:0});
+   this.start('leap',26,{x:e.x,tx:clamp(e.x-e.face*158,ruinsWorld(CHROMASHADE.edge),ruinsWorld(W-CHROMASHADE.edge)),y:0,ty:0});
    return;
   }
-  if(ready&&d<=120&&!fear){this.attack('swipe');return}
+  if(ready&&d<=CHROMASHADE.attacks.swipe.range-5&&!fear){this.attack('swipe');return}
   if(ready&&Math.hypot(d,p.y)<=(this.element==='magnetic'?540:360)&&(!fear||d>260)){this.attack('lash');return}
-  const move=fear?(d<300?-1:d>450?1:0):d>102?1:0;
+  const move=fear?(d<300?-1:d>450?1:0):d>CHROMASHADE.body+10?1:0;
   this.state=move<0?'retreat':move?'crawl':'idle';
-  e.x=clamp(e.x+move*e.face*(this.mood==='angry'?4.3:3.1),ruinsWorld(88),ruinsWorld(1032));
+  e.x=clamp(e.x+move*e.face*(this.mood==='angry'?4.3:3.1),ruinsWorld(CHROMASHADE.edge),ruinsWorld(W-CHROMASHADE.edge));
  }
  tickOnce(){if(this.ticked!==this.f){this.ticked=this.f;this.tick()}}
  tick(){
@@ -377,6 +403,7 @@ class Chromashade{
   if(this.burn>=f&&f>=this.burnTick){this.harm(p.max*.02);this.burnTick+=60}
   if(this.r.storm.flashAt===f)this.reveal=Math.max(this.reveal,f+30);
   this.watch();
+  this.separate();
   if(e.frozenUntil>f)return;
   if(this.hidden&&this.mood==='psychotic'&&f>=this.moodAt){
    this.mood='normal';this.moodAt=f+900;this.record('mood','normal');
@@ -477,11 +504,13 @@ function chromaMantle(c,b,tip,mouth,front){
   c.shadowColor=mag?'#c533ff':'#33ff67';c.shadowBlur=7;
   for(let j=0;j<4;j++){
    const a=f*.051+j*Math.PI/2;
-   c.save();c.translate(0,-72);c.rotate(-.21+j*.085);
-   c.beginPath();c.ellipse(0,0,182-j*9,70+j*3,0,a,a+1.82);
-   c.strokeStyle=j%2?color:mag?'#faeaff':'#40ff94';c.lineWidth=front?1.4:3.2;c.globalAlpha=front?.61:.9;c.stroke();
+   // Short arcs that hug his body, like the portrait's ribbons, not a wide oval halo.
+   const rx=128-j*8,ry=34+j*3;
+   c.save();c.translate(-8,-60);c.rotate(-.16+j*.07);
+   c.beginPath();c.ellipse(0,0,rx,ry,0,a,a+1.05);
+   c.strokeStyle=j%2?color:mag?'#faeaff':'#40ff94';c.lineWidth=front?1.2:2.2;c.globalAlpha=front?.5:.7;c.stroke();
    if(mag&&front){
-    c.translate((182-j*9)*Math.cos(a),(70+j*3)*Math.sin(a));c.rotate(a+1.5);
+    c.translate(rx*Math.cos(a+1.05),ry*Math.sin(a+1.05));c.rotate(a+2.6);
     poly(c,[[-20,0],[0,-6],[32,0],[0,6]],'#ecafff',1.5,'#49295e');
     poly(c,[[-20,0],[0,-6],[32,0]],'#fdf5ff',1,'#d9bdff');
    }

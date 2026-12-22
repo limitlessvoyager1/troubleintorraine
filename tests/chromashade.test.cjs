@@ -1,13 +1,14 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const dist=path.resolve(__dirname,'../dist'),html=fs.readFileSync(path.join(dist,'index.html'),'utf8'),context={Math:Object.create(Math)};
 const script=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>fs.readFileSync(path.join(dist,m[1]),'utf8')).join('\n')+'\n'+html.split('<script>')[1].split('</script>')[0];
-vm.runInNewContext(script.split("const $=q=>")[0]+'\nthis.api={Glade,CHROMASHADE,ChromaArt,chromaCopy,healReina,guarding};',context);
+vm.runInNewContext(script.split("const $=q=>")[0]+'\nthis.api={Glade,CHROMASHADE,ChromaArt,chromaCopy,healReina,guarding,ruinsWorld};',context);
 const {Glade,CHROMASHADE:C,ChromaArt:art,chromaCopy,healReina,guarding}=context.api;
 function arena(){
  const g=new Glade({start:'jungle',jungleArea:13,gem:'normal',ai:'live',chromashadeSeed:3});
  const b=g.ruins.chroma,e=b.e,p=g.p;g.frame=300;p.x=e.x-95;g.ruins.protected=0;
  return {g,b,e,p};
 }
+function ruinsWorldFor(g,x){return context.api.ruinsWorld(x)}
 function step(b,n){while(n-->0){b.g.frame++;b.tickOnce()}}
 test('Twinveil • every copy has an animation and five element layers',()=>{
  const dir=path.join(dist,'assets/chromashade'),m=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json')));
@@ -163,4 +164,32 @@ test('Twinveil • ground pounces and shielded hiding cannot bypass counterplay'
  const {b,g}=arena();b.attack('pounce');assert.equal(b.action,null);
  b.shield=g.frame+100;b.hidden=true;b.hurt(12,'Arrow','normal');
  assert.equal(b.hidden,false);assert.equal(b.state,'stun');
+});
+test('Twinveil • Reina can never stand inside his body, and neither is pushed off screen',()=>{
+ const {g,b,e,p}=arena(),C=context.api.CHROMASHADE;
+ for(const gap of [0,40,95,-60]){
+  p.x=e.x+gap;p.y=0;p.move=null;b.state='idle';b.action=null;b.separate();
+  assert.ok(Math.abs(p.x-e.x)>=C.body-.01,'gap '+gap);
+ }
+ // Cornered against the right edge, he gives way instead of pushing her out.
+ e.x=ruinsWorldFor(g,1120-C.edge);p.x=e.x+30;b.separate();
+ assert.ok(p.x<=ruinsWorldFor(g,1120-C.heroEdge)+.01);assert.ok(Math.abs(p.x-e.x)>=C.body-.01);
+ p.x=ruinsWorldFor(g,1300);b.separate();assert.ok(p.x<=ruinsWorldFor(g,1120-C.heroEdge)+.01);
+ // A dodge may pass through him.
+ p.x=e.x+20;p.move={id:'dodge'};b.separate();assert.equal(p.x,e.x+20);
+});
+test('Twinveil • his approach stops outside her and Claw Swipe still reaches',()=>{
+ const {g,b,e,p}=arena(),C=context.api.CHROMASHADE;
+ assert.ok(C.attacks.swipe.range>C.body+10);
+ p.x=e.x-400;b.next=g.frame+999;b.turn=g.frame+999;for(let n=0;n<200;n++){p.x=e.x-Math.max(C.body+2,Math.abs(p.x-e.x)-3);step(b,1)}
+ assert.ok(Math.abs(p.x-e.x)>=C.body);
+ b.next=g.frame;b.turn=g.frame+999;b.state='idle';b.action=null;p.x=e.x-(C.body+20);b.decide();assert.equal(b.state,'swipe');
+});
+test('Twinveil • a combo on the ground can send him scrambling up a tree, never while angry',()=>{
+ const {g,b,e}=arena();b.rng=()=>0;b.mood='normal';
+ for(let i=0;i<3;i++){g.frame+=10;b.action=null;b.state='idle';b.hurt(1,'Sword')}
+ assert.ok(b.queue.length>0,'route up the tree');assert.ok(b.escapeAt>g.frame);
+ const a=arena();a.b.mood='angry';a.b.rng=()=>0;
+ for(let i=0;i<3;i++){a.g.frame+=10;a.b.action=null;a.b.state='idle';a.b.hurt(1,'Sword')}
+ assert.equal(a.b.queue.length,0);
 });
