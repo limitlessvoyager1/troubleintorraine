@@ -6,7 +6,7 @@ Source: Claude Doc "Frantic Frog, the Toxic Maw — Mirkmire Marsh boss: AI and 
 
 The Frantic Frog, “the Toxic Maw”, is Mirkmire Marsh’s boss: an ordinary frog corrupted into a giant poison dart frog. It fights in an arena that is part slowing marsh, part solid ground. It is weak to ice and strong against earth, and turns frantic below 25% health.
 
-- **Origin:** the witch Noctrya corrupts an ordinary frog with her staff, it swells into the monster, and she vanishes. Noctrya hasn’t been designed yet, so the intro uses a placeholder: a hooded figure with a staff seen only in silhouette, and a burst of purple light.
+- **Origin:** the sorceress Noctrya corrupts an ordinary frog with her staff, it swells into the monster, and she vanishes. For now she is a hooded sorceress: a dark cloak and deep hood that hide her face, and a staff tipped with purple light. She casts the corruption in a burst of purple light, then fades away.
 - **Look:** the concept art is `art-briefs/frantic-frog/concept.png`. Glossy black skin with bright yellow bands on the head and back, cobalt-blue legs with black spots, a glowing yellow-green throat sac, amber eyes, and green toxic fumes rising from its back.
 - **Size:** about three times Reina’s height at the shoulder when crouched; its body fills about a third of the screen width.
 - **Health:** 2,400, tuned so a fight in Normal form lasts about 3 minutes.
@@ -14,7 +14,7 @@ The Frantic Frog, “the Toxic Maw”, is Mirkmire Marsh’s boss: an ordinary f
 ### Where it fights
 
 - **A new last area, Toxic Hollow,** after Colossus Basin. The concept art’s glowing rune stones and lily pads set the scene.
-- **The Marsh Colossus** stays in Colossus Basin as the marsh’s mid-level boss (see Still to decide).
+- **The Marsh Colossus** is an elite enemy, not a boss. It appears twice in the marsh: in Colossus Basin, and in one earlier area with water deep enough for its ambush.
 
 ## The arena: Toxic Hollow
 
@@ -33,7 +33,7 @@ The arena is split between solid ground and marsh. The marsh slows Reina but not
 
 ### Freezing the marsh (Ice form)
 
-- **How:** any Ice-form attack that hits the marsh water, and Ice form’s R2, freeze a patch of marsh 260 px wide.
+- **How:** any Ice-form attack that hits the marsh water, and Ice form’s R2, freeze a patch of marsh 260 px wide, but only while Reina is out of the marsh herself: on a bank, a stepping stone, a lily pad, an ice patch, or in the air. Ice attacks made while she stands in the marsh don’t freeze it, so they can’t trap the frog.
 - **The patch:** solid ice for 480 frames; Reina moves at full speed on it. It shows cracks for the last 90 frames, then breaks back into marsh.
 - **Limit:** at most two frozen patches at once; a third replaces the oldest.
 - **Trapping the frog:** if the frog is in the marsh where a patch freezes, its legs are frozen in. It can’t move or leap for 180 frames (120 in phase 2), and takes the normal ice weakness bonus. Its tongue and spit still work.
@@ -50,7 +50,7 @@ Damage is a share of Reina’s maximum health; timings are frames at 60 per seco
 | Crushing Leap | Deep crouch, legs tremble, 30 frames | Leaps high and comes down where Reina was. A glowing shadow follows her, then stops 24 frames before landing. Knocks her out of the air if she is airborne within 140 px. Breaks stones and lily pads near the landing | 18% at the landing; the shockwave 8% | Half at the landing; the shockwave can’t be blocked (jump it) | No |
 | Glob Spit | Cheeks puff, green drool, 20 frames | Three toxic globs in a spread arc, each leaving a puddle (1.5% every 30 frames while standing in it) | 6% each | Half damage | Sends the glob back at the frog (5% of its health) |
 | Belly Slide | Drops flat, rear legs kick, 16 frames | Its fastest move. Charges across the arena at 14 px per frame, breaking stones and obstacles; stops at a wall | 12% and a knockback | Breaks the guard (guard-break stun) | No; dodge through it or jump over it |
-| Lurk (suggestion) | Only from the marsh: sinks, then a line of bubbles moves toward Reina, 45 frames | Bursts up beneath Reina if she is in the marsh; leaves the marsh otherwise | 10% and a launch | Half damage | No |
+| Lurk | Only from the marsh: sinks, then a line of bubbles moves toward Reina, 45 frames | Bursts up beneath Reina if she is in the marsh; leaves the marsh otherwise | 10% and a launch | Half damage | No |
 
 - **The shockwave:** a ring of mud and water that runs along the ground 400 px each way from the landing. Jumping over it avoids it.
 - **Lurk** punishes standing in the marsh and makes the frozen patches and stepping stones worth using.
@@ -63,7 +63,7 @@ Below 25% health the frog goes frantic: faster, harder-hitting, poisonous, wrapp
 - **50% faster:** every attack’s warning and recovery are a third shorter. No warning drops below 14 frames, so each stays readable.
 - **More powerful:** all its damage ×1.3.
 - **Poison:** every hit has a 25% chance to poison Reina (see Poisoned).
-- **Toxic mist:** a cloud around its body, 200 px from its centre, does 1% every 30 frames while Reina is inside it. It doesn’t poison by itself.
+- **Toxic mist:** a cloud around its body, 200 px from its centre, does 1% every 30 frames while Reina is inside it. It doesn’t poison by itself. A fire hit on the frog burns the cloud away; it returns after 10 seconds.
 - **Unpredictable:** it chains 2 or 3 attacks with only 15 frames between them, picked at random from the combos in AI decision logic. After a chain it always pauses at least 40 frames.
 
 ### Screeching Croak (phase 2 only)
@@ -73,7 +73,7 @@ Below 25% health the frog goes frantic: faster, harder-hitting, poisonous, wrapp
 - **Counterplay:** be farther than 360 px away, or dodge through the ring. Blocking stops the stun but drains half the guard meter.
 - **Follow-up:** 70% of the time it follows with a Crushing Leap at her. The leap’s shadow stops 10 frames after the stun ends, so a quick dodge can still escape.
 
-### Fly Snack (suggestion, phase 2 only)
+### Fly Snack (phase 2 only)
 
 - **What:** it snaps a dragonfly out of the air with its tongue and heals 3% of its health.
 - **Limits:** at most 3 times per fight, and once every 15 seconds.
@@ -112,8 +112,8 @@ The frog is weak to ice and strong against earth. Every form has a role in the f
 | --- | --- | --- |
 | Ice | ×1.5 | Freezes the marsh into solid patches and traps the frog in them (see Freezing the marsh) |
 | Earth | ×0.5 | Its strength: the frog’s slime-slick hide shrugs off stone and impact. Belly Slide pushes Earth form only half as far |
-| Fire | ×1.0 | Fire attacks burn away toxic puddles they touch, and clear the phase 2 mist for 120 frames where they land (suggestion) |
-| Storm | ×1.0 | A storm hit while the frog stands in marsh water arcs through the water and makes it flinch for 30 frames (suggestion). Reina isn’t shocked |
+| Fire | ×1.0 | Fire attacks burn away toxic puddles they touch. In phase 2, a fire hit on the frog burns away its whole toxic cloud; the mist returns after 600 frames (10 seconds) |
+| Storm | ×1.0 | A storm hit while the frog stands in marsh water arcs through the water and makes it flinch for 30 frames. Reina isn’t shocked |
 | Magnetic | ×1.0 | The floating sword reaches the frog from the banks without stepping into the marsh |
 | Normal | ×1.0 | Fastest arrows, for popping dragonflies and parrying globs |
 
@@ -184,13 +184,13 @@ All art follows `ART-PIPELINE.md`: 12 or more drawings per move, one scale, its 
 | Legs frozen | 12, looping | Straining against the ice |
 | Hit, stunned | 12 each |  |
 | Frantic change | 16 | Rears up and screeches; bands flush orange |
-| Defeat | 16 | Suggestion: the corruption drains away and it shrinks back into an ordinary little frog, which hops off |
+| Defeat | 16 | The corruption drains away and it shrinks back into an ordinary little frog, which hops off |
 
 - **Frantic colours:** a mask for the yellow bands, so the game can flush them orange in phase 2 without a second set of drawings.
 - **Paired grab:** the tongue wrapped around Reina, 12 drawings held plus 12 escaping, for each of her six forms.
 - **Effects:** the shockwave ring, globs and puddles, the toxic mist, the croak ring, frozen marsh patches with cracks, and Reina’s poisoned tint.
 - **The arena:** a Toxic Hollow background, three rune stepping stones (whole and broken) and two lily pads.
-- **The intro:** a hooded silhouette with a staff, used until Noctrya is designed.
+- **The intro:** Noctrya as a hooded sorceress with a purple-lit staff, until her full design exists.
 
 ## Steps for the AI
 
@@ -210,19 +210,18 @@ Add `tests/frantic-frog.test.cjs` covering:
 
 - [ ] The marsh slows Reina to the knee-deep values; the banks, stones and frozen patches don’t.
 - [ ] Crushing Leap and Belly Slide break stepping stones, which grow back after 600 frames.
-- [ ] Ice form freezes a 260 px patch for 480 frames, at most two at once; a frog inside is trapped for 180 frames (120 in phase 2).
+- [ ] Ice form freezes a 260 px patch for 480 frames, at most two at once; a frog inside is trapped for 180 frames (120 in phase 2); nothing freezes while Reina stands in the marsh.
 - [ ] Ice does ×1.5 damage and earth ×0.5; frozen, it takes ×1.2 from other forms.
 - [ ] Crushing Leap knocks Reina out of the air within 140 px; its shockwave can be jumped.
 - [ ] Glob puddles do 1.5% every 30 frames, last 360 frames on the banks, and vanish on ice; a parried glob hurts the frog.
 - [ ] The grab lasts 90 frames, mashing shortens it, and it ends in a 10% chomp.
-- [ ] Phase 2 starts below 25%: attacks 50% faster with no warning under 14 frames, damage ×1.3, a 25% poison chance per hit, and mist damage within 200 px.
+- [ ] Phase 2 starts below 25%: attacks 50% faster with no warning under 14 frames, damage ×1.3, a 25% poison chance per hit, and mist damage within 200 px; a fire hit clears the mist for 600 frames, and fire burns away puddles.
 - [ ] Poisoned does 1.5% every 60 frames for 360 frames, never stacks, stops at 1 HP, and a healing pickup cures it.
 - [ ] Screeching Croak stuns for 90 frames within 360 px; blocking prevents the stun; the follow-up leap can still be dodged.
 - [ ] Fly Snack heals 3%, at most 3 times and once every 15 seconds.
 
 ## Still to decide
 
-- **Noctrya:** her design, which will replace the silhouette in the intro.
-- **The Marsh Colossus:** stays in Colossus Basin as a mid-level boss, or moves.
-- **Suggestions to keep or drop:** Lurk, Fly Snack, Fire burning away puddles and mist, Storm arcing through the water, and the defeat where it shrinks back into a little frog.
+- **Noctrya:** her full design, which will replace the hooded-sorceress placeholder.
+- **The Marsh Colossus’s second area:** an earlier marsh area with water deep enough for its ambush.
 - **The area’s name:** Toxic Hollow is a placeholder.
