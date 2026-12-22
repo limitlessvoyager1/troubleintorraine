@@ -14,7 +14,7 @@ The Frantic Frog, “the Toxic Maw”, is Mirkmire Marsh’s boss: an ordinary f
 ### Where it fights
 
 - **A new last area, Toxic Hollow,** after Colossus Basin. The concept art’s glowing rune stones and lily pads set the scene.
-- **The Marsh Colossus** is an elite enemy, not a boss. It appears twice in the marsh: in Colossus Basin, and in one earlier area with water deep enough for its ambush.
+- **The Marsh Colossus** is an elite enemy, not a boss. It appears twice, spaced well apart: in Drowned Cypress (the marsh’s 2nd area) and in Colossus Basin (the 7th). They are the only marsh areas with a deep trench for its ambush.
 
 ## The arena: Toxic Hollow
 
@@ -223,5 +223,5 @@ Add `tests/frantic-frog.test.cjs` covering:
 ## Still to decide
 
 - **Noctrya:** her full design, which will replace the hooded-sorceress placeholder.
-- **The Marsh Colossus’s second area:** an earlier marsh area with water deep enough for its ambush.
-- **The area’s name:** Toxic Hollow is a placeholder.
+
+Decided: the area keeps the name Toxic Hollow, and the Marsh Colossus appears in Drowned Cypress and Colossus Basin.
