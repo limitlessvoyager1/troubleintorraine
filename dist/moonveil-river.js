@@ -984,7 +984,7 @@ function moonHUDState(g,dive=null){
 }
 function moonPaintHUD(c,g,dive=null){
  const r=g.ruins,p=g.p,a=r.areaInfo,{form,hp,special,section,total}=moonHUDState(g,dive);
- round(c,19,16,246,89,7,'#0a1929ed');text(c,'REINA',34,37,13,'#e3edf4','left',true);bar(c,34,47,214,hp,'#b6d7a7');text(c,Math.ceil(p.hp)+' / '+p.max+' HP',34,71,12,'#e0edf1');text(c,GEM[form].name??form,247,71,12,GEM[form].color,'right');
+ round(c,19,16,246,89,7,'#0a1929ed');text(c,'REINA',34,37,13,'#e3edf4','left',true);bar(c,34,47,214,hp,'#b6d7a7');bleedBarEdge(c,p,34,47,214);text(c,Math.ceil(p.hp)+' / '+p.max+' HP',34,71,12,'#e0edf1');text(c,GEM[form].name??form,247,71,12,GEM[form].color,'right');
  text(c,'SPECIAL',34,92,11,'#b5dce7','left',true);bar(c,103,85,145,special,'#83cae4');
  shadeHUD(c,g);
  const tx=943,tw=326;

@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const bleed=typeof module!=='undefined'?require('./marsh-bleeding.js'):
- {onReinaBleed,startReinaBleed,stopReinaBleed};
+ {REINA_BLEED,onReinaBleed,startReinaBleed,stopReinaBleed};
 // Future underwater sections opt into a placed encounter with this spawn key.
 const RIPTIDE_SHARK=Object.freeze({
  spawnKey:'riptideShark',
@@ -16,7 +16,7 @@ const RIPTIDE_SHARK=Object.freeze({
   threshold:.25,cooldown:1200,presses:8,window:90,minimum:12,escapeDamage:10,
   escapeStun:40,carry:70,strikeTicks:2},
  scent:{delay:180,interval:60,chance:.02,guarantee:720,warning:120,cooldown:1800},
- bleed:{duration:480,rate:.01,interval:60,floor:.1},mossRespawn:900,shallowWait:300,
+ bleed:bleed.REINA_BLEED,mossRespawn:bleed.REINA_BLEED.mossRespawn,shallowWait:300,
  thrash:40,fade:120,swimCycle:48,flinch:18,scale:420/546
 });
 const K=RIPTIDE_SHARK,D=K.deathbite,B=K.scent,TAU=2*Math.PI;
@@ -70,12 +70,16 @@ function scent(a){
   s={player:g.p,pool:a,since:g.p.isBleeding?g.frame:null,next:0,off:[]};
   scents.set(g,s);
   s.off.push(bleed.onReinaBleed(g,'OnReinaBleedStart',()=>{
-   s.since=g.frame;s.roll=null;frenzy(s.pool.riptide,true,s.pool.frame);
+   const a=s.pool,e=a.riptide;
+   s.since=g.frame;s.roll=null;frenzy(e,true,a.frame);
+   if(e?.state==='lost'){state(e,a,'circle');e.next=a.frame+random(K.frenzyGap);}
   }),bleed.onReinaBleed(g,'OnReinaBleedEnd',()=>{
    s.since=null;s.roll=null;
    const p=s.pool,e=p.riptide;
    frenzy(e,false,p.frame);
-   if(e?.drawn&&!e.attacks&&['warning','circle'].includes(e.state))state(e,p,'lost');
+   if(e?.drawn&&!e.attacks&&['warning','circle'].includes(e.state)){
+    e.lostAt={x:p.x,y:p.y};state(e,p,'lost');
+   }
   }));
  }
  s.pool=a;return s;
@@ -92,7 +96,7 @@ function remove(a,e){
 }
 function enterSharkRoom(a){
  if(a.riptide)remove(a,a.riptide);
- a.sharkMoss=[];a.sharkCloud=null;a.sharkPlacement=false;
+ a.sharkMoss=[];a.scentPath=null;a.sharkCloud=null;a.sharkPlacement=false;
  const s=scent(a);
  if(a.g.p.isBleeding&&s.since===null)s.since=a.g.frame;
  if(!allowed(a))return;
@@ -130,7 +134,7 @@ function moss(a){
  for(const m of a.sharkMoss){
   if(!a.isMagnus)m.y=bottom(a,m.x)-51;
   if(!a.wet||m.x<left-30||m.x>left+1150||!deep(a,m.x)||a.frame<m.ready||!a.g.p.isBleeding)continue;
-  if(dist(a,m)<45){bleed.stopReinaBleed(a.g,'moss');m.ready=a.frame+K.mossRespawn;message(a,'Bandage moss stopped the bleeding');}
+  if(dist(a,m)<45){bleed.stopReinaBleed(a.g,'moss');m.ready=a.frame+K.mossRespawn;message(a,a.g.p.isBleeding?'Bleeding reduced to light':'Bandage moss stopped the bleeding');}
  }
 }
 function placeMoss(a,zone){
@@ -149,14 +153,18 @@ function placeMoss(a,zone){
  }
 }
 function tickRiptide(a){
- if(!allowed(a))return;
+ if(!allowed(a)){
+  if(a.wet&&a.g.p.isBleeding&&!a.ko&&!a.crownPair&&!paired(a.riptide))moss(a);
+  return;
+ }
  const s=scent(a),g=a.g;
  if(a.wet&&deep(a,a.x)&&!paired(a.riptide)){
   moss(a);
   if(a.sharkPlacement)spawn(a,false);
   if(!a.riptide&&g.p.isBleeding&&g.frame>=s.next){
    const age=g.frame-(s.since??g.frame);
-   if(age>=B.guarantee||age>B.delay&&age%B.interval===0&&s.roll!==g.frame){
+   if(g.p.marshBleed?.level==='heavy')spawn(a,true);
+   else if(age>=B.guarantee||age>B.delay&&age%B.interval===0&&s.roll!==g.frame){
     s.roll=g.frame;
     if(age>=B.guarantee||Math.random()<B.chance)spawn(a,true);
    }
@@ -188,7 +196,9 @@ function turn(e,a){
 }
 function circle(e,a,wide=false){
  if(a.frame>=e.reverse){e.orbit*=-1;e.reverse=a.frame+random(K.reverse);}
- const r=dist(e,a)||1,x=(e.x-a.x)/r,y=(e.y-a.y)/r;
+ // A shark that lost the scent circles the last sample, not the cured player.
+ const target=e.state==='lost'?(a.scentPath?.drops.at(-1)??e.lostAt??a):a;
+ const r=dist(e,target)||1,x=(e.x-target.x)/r,y=(e.y-target.y)/r;
  const radius=wide?430:(K.orbit[0]+K.orbit[1])/2;
  const radial=clamp((radius-r)/48,-2,2);
  const tangent=e.orbit+(e.frenzy?1.45*Math.sin(a.frame*.29):0);
@@ -537,7 +547,6 @@ function paintRiptideHUD(c,a){
  }
 
  c.save();c.textAlign='center';c.font='bold 16px sans-serif';
- if(a.g.p.isBleeding){c.fillStyle='#ff928b';c.fillText('BLEEDING',98,106);}
  if(e&&e.hp>0&&e.state!=='lurk'){
   const hold=e.state==='hold',warning=e.state==='warning';
   c.fillStyle='#051723e5';c.fillRect(387,16,346,59);

@@ -1,7 +1,7 @@
 // Single flying combat target. Individual insects are procedural, never solid actors.
 const BLOOD_MOSQUITO=Object.freeze({
  unblockable:true,grace:120,roll:60,chance:.03,guarantee:600,warning:90,cooldown:1200,
- scent:600,drop:20,walk:205/60,radius:60,height:96,torso:84,touch:68,aura:112,
+ walk:205/60,radius:60,height:96,torso:84,touch:68,aura:112,
  hp:30,hit:3,feed:20,damage:1,refresh:60,refreshChance:.25,iceSpeed:.5,iceTime:120,
  hitFlash:4,count:26,front:5,edge:18,approach:155,altitude:176,scatter:28,
  buzz:610,rise:320,vibrato:28,volume:.055,fade:.045
@@ -41,21 +41,11 @@ function tickBloodMosquitoes(g){
  }
  const age=f-(b?.since??f);
  if(b){
-  // Keep only local scent samples, never a live pointer to Reina after a cure.
-  if(!r.scentPath||r.scentPath.wound!==b)r.scentPath={wound:b,drops:[]};
-  const path=r.scentPath;
-  if(!path.drops.length||age%k.drop===0){
-   path.drops.push({x:p.x,y:p.y+k.torso});
-   if(path.drops.length>k.scent/k.drop)path.drops.shift();
-  }
-  path.until=Infinity;
   if(!r.mosquitoes&&f>=(g.mosquitoReady??0)&&
    (b.level==='heavy'||age>=k.guarantee||age>k.grace&&age%k.roll===0&&Math.random()<k.chance))
    spawnMosquitoes(g);
  }
  const s=r.mosquitoes,path=r.scentPath;
- if(path&&!b&&path.wound){path.until=(path.wound.ended??f)+k.scent;path.wound=null;}
- if(path&&f>=path.until)r.scentPath=null;
  if(!s)return;
  const lost=!b&&!s.reached;
  if(lost&&!r.scentPath){scatterMosquitoes(g);return;}
@@ -64,14 +54,23 @@ function tickBloodMosquitoes(g){
   s.x-=s.side*k.approach/k.warning*slow;
   return;
  }
- const target=lost?path.drops[0]:{x:p.x,y:p.y+k.torso};
- const dx=target.x-s.x,dy=target.y-enemyCenter(s),gap=Math.hypot(dx,dy);
+ const target=lost?path.drops[s.trailIndex??0]:p;
+ if(!target){scatterMosquitoes(g);return;}
+ const dx=target.x-s.x,dy=target.y+k.torso-enemyCenter(s),gap=Math.hypot(dx,dy);
  const aura=['fire','storm'].includes(g.currentGem());
  const speed=k.walk*slow;
+ // Fire can now cure before contact. Repel even a swarm following an old drop.
+ const distance=Math.hypot(s.x-p.x,enemyCenter(s)-p.y-k.torso);
+ if(aura&&lost&&distance<k.aura){
+  s.x+=distance?(s.x-p.x)*speed/distance:s.side*speed;
+  if(distance)s.y+=(enemyCenter(s)-p.y-k.torso)*speed/distance;
+  s.feeding=false;s.contact=0;return;
+ }
  const travel=clamp(gap-(aura&&!lost?k.aura:0),-speed,speed);
  if(gap<.001)s.x+=s.side*travel;
  else{s.x+=dx/gap*travel;s.y+=dy/gap*travel;}
- if(lost&&gap<=speed&&path.drops.length>1)path.drops.shift();
+ if(!lost)s.trailIndex=0;
+ else if(gap<=speed&&(s.trailIndex??0)+1<path.drops.length)s.trailIndex=(s.trailIndex??0)+1;
  s.feeding=!lost&&!aura&&gap<=k.touch;
  if(!s.feeding){s.contact=0;return;}
  s.reached=true;s.contact++;

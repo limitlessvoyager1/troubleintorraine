@@ -285,9 +285,9 @@ class MagnusSea extends UnderwaterPool{
  sharkSurface(){return this.deck?0:SEA;}
  sharkFloor(x){return this.deck?SHIP_H:x>=10400&&x<=11600?HEIGHT:HADAL;}
  tickSharks(){
-  if(this.g.options.ai==='idle')return;
+  if(this.g.options.ai==='idle'){Shark.tickRiptide(this);return;}
   if(!this.deck&&!this.riptide){
-   const site=this.patrols.find(s=>s.hp>0&&dist(s,this)<550);
+   const site=this.patrols.find(s=>s.hp>0&&dist(s,this)<bleedNotice(this.g.p,550));
    if(site){
     this.riptide=Shark.makeRiptideShark(site.x,site.y,this.frame);
     this.riptide.site=site;this.riptide.hp=site.hp;
@@ -360,6 +360,7 @@ class MagnusSea extends UnderwaterPool{
   c.save();c.translate(-this.cameraX,-this.cameraY);
   c.save();c.translate(this.platform.x-W/2,this.platform.y-477);
   hero(c,this.g,0);effects(c,this.g,0);c.restore();
+  if(this.scentPath)paintBloodTrail(c,this.g,0);
   foreground(c,this);c.restore();hud(c,this);
  }
  paintMap(c){map(c,this);}
@@ -637,7 +638,7 @@ function hud(c,a){
  c.save();
  rect(c,20,18,280,83,'#031729dc');
  label(c,160,44,a.area.name,20);label(c,160,68,(a.deck?'Sunken ship':bands[a.band][0])+'  ·  P  Map',15,'#83dada');
- rect(c,40,81,240,7,'#331d2f');rect(c,40,81,240*a.g.p.hp/a.g.p.max,7,'#6fffc4');
+ rect(c,40,81,240,7,'#331d2f');rect(c,40,81,240*a.g.p.hp/a.g.p.max,7,'#6fffc4');bleedBarEdge(c,a.g.p,40,81,240);
  const q=bearing(a);
  const angle=Math.atan2(q.y-a.y,q.x-a.x);
  rect(c,869,18,230,49,'#031729dc');

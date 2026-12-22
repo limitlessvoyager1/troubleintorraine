@@ -749,6 +749,22 @@
       "frames": 12,
       "cols": 6,
       "ticks": 5
+    },
+    "injured-idle": {
+      "file": "injured-idle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "motionCheck": true,
+      "ticks": 5
+    },
+    "injured-walk": {
+      "file": "injured-walk.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "motionCheck": true,
+      "ankleSpan": 72
     }
   },
   "wristLauncher": true

@@ -467,14 +467,14 @@ function paintForeground(c,a){
 }
 function paintHUD(c,a){
  const d=a.d,g=a.g,p=g.p;const idx=d.optional?'OPTIONAL':String(a.area+1).padStart(2,'0')+' / 14';
- c.save();c.fillStyle='#081c29df';c.fillRect(14,13,272,70);c.fillRect(W-376,13,362,70);c.fillStyle='#edf7e9';c.font='bold 15px system-ui';c.fillText('REINA  ·  '+(a.wet?'Water form':g.currentGem().toUpperCase()),27,35);
- c.fillStyle='#1d5157';c.fillRect(27,48,240,7);c.fillStyle='#85ead3';c.fillRect(27,48,240*p.hp/p.max,7);c.fillStyle='#c7e1dc';c.font='13px system-ui';c.fillText(Math.ceil(p.hp)+' / '+p.max+' HP'+(a.wet?'   ·   Gem paused':''),27,72);
+ c.save();c.textAlign='left';c.fillStyle='#081c29df';c.fillRect(14,13,272,70);c.fillRect(W-376,13,362,70);c.fillStyle='#edf7e9';c.font='bold 15px system-ui';c.fillText('REINA  ·  '+(a.wet?'Water form':g.currentGem().toUpperCase()),27,35);
+ c.fillStyle='#1d5157';c.fillRect(27,48,240,7);c.fillStyle='#85ead3';c.fillRect(27,48,240*p.hp/p.max,7);bleedBarEdge(c,p,27,48,240);c.fillStyle='#c7e1dc';c.font='13px system-ui';c.fillText(Math.ceil(p.hp)+' / '+p.max+' HP'+(a.wet?'   ·   Gem paused':''),27,72);
  c.textAlign='right';c.fillStyle='#7febd8';c.font='bold 12px system-ui';c.fillText('AQUALIS   ·   '+idx+'   ·   SCREEN '+(a.part+1)+'/2',W-26,33);c.fillStyle='#f5f3e8';c.font='bold 23px Georgia';c.fillText(a.part?d.subname:d.name,W-26,59);c.textAlign='left';
  c.fillStyle='#061721dc';c.fillRect(12,H-51,W-24,38);c.font='14px system-ui';c.fillStyle='#e3f5ed';c.textAlign='center';c.fillText(a.bannerUntil>a.frame?a.banner:a.submerged?'Swim to the far passage. Watch for the shark’s approach.':d.hint,W/2,H-27);c.textAlign='left';
  if(a.completed){c.fillStyle='#08232bdc';c.fillRect(325,215,470,130);c.fillStyle='#dffcef';c.textAlign='center';c.font='bold 28px Georgia';c.fillText('Aqualis · First visit complete',W/2,270);c.font='16px system-ui';c.fillText('The giant eel awaits the city’s later return.',W/2,306);}
  c.restore();
 }
-function paintAqualisDry(c,g,drawHero,drawEffects){const a=g.underwaterTest;c.save();paintScene(c,a);drawHero(c,g,0);if(drawEffects)drawEffects(c,g,0);paintForeground(c,a);paintHUD(c,a);c.restore();}
+function paintAqualisDry(c,g,drawHero,drawEffects){const a=g.underwaterTest;c.save();paintScene(c,a);drawHero(c,g,0);if(a.scentPath)paintBloodTrail(c,g,0);if(drawEffects)drawEffects(c,g,0);paintForeground(c,a);paintHUD(c,a);c.restore();}
 const api={AqualisRun,AQUALIS_SECTIONS:CITY,AQUALIS_EXTENSIONS:EXTENSIONS,loadAqualisArt,paintAqualisDry};
 if(typeof module!=='undefined')module.exports=api;else Object.assign(root,api);
 })(typeof globalThis==='undefined'?this:globalThis);

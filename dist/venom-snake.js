@@ -185,8 +185,8 @@ function tickVenomSnake(g,e){
  if(s.state==='hidden'){
   const gap=Math.abs(e.x-p.x);
   const busy=(p.move||p.hurtAt>f-14)&&g.enemies().some(a=>a!==e&&a.hp&&Math.abs(a.x-p.x)<350);
-  if(gap<265&&!s.hissed){s.hissed=true;g.sound?.('snakeHiss',Math.sign(e.x-p.x)*.65);}
-  if(s.fromRear?busy&&p.x>W+480:gap<260&&(busy||gap<82)){
+  if(gap<bleedNotice(p,265)&&!s.hissed){s.hissed=true;g.sound?.('snakeHiss',Math.sign(e.x-p.x)*.65);}
+  if(s.fromRear?busy&&p.x>W+480:gap<bleedNotice(p,260)&&(busy||gap<bleedNotice(p,82))){
    if(s.fromRear)e.x=ruinsWorld(clamp(ruinsLocal(p.x)-p.face*285,44,W-44));
    snakeState(g,e,'emerge');snakeWarning(g,e);
   }
@@ -400,7 +400,7 @@ function tickRuinsSnakes(g){
   if(Math.abs(p.x-drop.x)>27||Math.abs(p.y-drop.y)>23||p.hp<=0)return true;
   if(drop.herb)return !cureSnakeVenom(g,'herb');
   if(p.hp>=p.max)return true;
-  p.hp=Math.min(p.max,p.hp+8);g.sound?.('snakeCure');return false;
+  healReina(p,8);g.sound?.('snakeCure');return false;
  });
 }
 const SNAKE_SOUNDS={snakeRustle:.46,snakeHiss:.23,snakeCharge:.6,snakeRattle:.28,snakeSnap:.15,

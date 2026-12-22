@@ -46,7 +46,8 @@ test('Light scent first rolls at 180, then every 60 frames, guaranteed at 600 if
 });
 test('Early cure sends the swarm down the old trail for 600 ticks and starts a 1200-tick cooldown',()=>{
  const g=room(),s=heavy(g);
- tick(g,40);const x=g.p.x;stopReinaBleed(g,'moss');g.p.x+=430;
+ tick(g,40);const x=g.p.x;stopReinaBleed(g,'moss');assert.equal(g.p.marshBleed.level,'light');
+ stopReinaBleed(g,'moss');assert.ok(!g.p.isBleeding);g.p.x+=430;
  tick(g,599);assert.equal(g.ruins.mosquitoes,s);assert.ok(Math.abs(s.x-x)<2);assert.equal(s.feeding,false);
  tick(g);assert.ok(!g.ruins.mosquitoes);
  const end=g.frame+1200;
@@ -57,7 +58,8 @@ test('Early cure sends the swarm down the old trail for 600 ticks and starts a 1
 test('Contact drains exactly one HP per 20 ticks and rolls once per second to reopen a wound',()=>{
  for(const roll of [.249,.25]){
   const g=room(),s=heavy(g);
-  touch(g,s);tick(g);stopReinaBleed(g,'moss');
+  touch(g,s);tick(g);stopReinaBleed(g,'moss');assert.equal(g.p.marshBleed.level,'light');
+ stopReinaBleed(g,'moss');assert.ok(!g.p.isBleeding);
   const hp=g.p.hp;
   ctx.Math.random=()=>roll;
   tick(g,18);assert.equal(g.p.hp,hp);
@@ -89,10 +91,11 @@ test('Ice halves pursuit speed, and a sword and arrow each remove three swarm HP
  for(let i=0;i<8;i++)g.applyDamage(s,20,0,1,'Sword',0,i%2?'earth':'magnetic');
  assert.equal(s.hp,0);assert.ok(!g.ruins.mosquitoes);
 });
-test('A live sword swing damages one cloud once, with no damage during the warning',()=>{
+test('A live sword swing damages one cloud once, with no feeding damage during the warning',()=>{
  const g=room(),s=heavy(g);
  s.x=g.p.x;s.y+=g.p.y+84-enemyCenter(s);
- tick(g,30);assert.equal(g.p.hp,100);assert.equal(s.contact,0);
+ tick(g,28);assert.equal(g.p.hp,100);
+ tick(g);assert.equal(g.p.hp,99);assert.equal(s.contact,0); // heavy drain only
  touch(g,s);s.x+=72;
  assert.ok(g.playerMove('combo'));
  tick(g,26);assert.equal(s.hp,27);

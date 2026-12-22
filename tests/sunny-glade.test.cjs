@@ -6056,7 +6056,7 @@ test('A verified Bite applies eight Bleed ticks and fires both Reina status even
  assert.equal(g.p.hp,78);assert.equal(g.isBleeding,false);assert.equal(listener.active,false);
  assert.deepEqual(observed,[true,false]);listener.dispose();
 });
-test('Bleed refreshes without stacking, floors at 10 HP and Ice clears it independently of venom',()=>{
+test('Bleed refresh keeps an imminent tick, floors at 10 HP and Ice seals both levels',()=>{
  const [g]=marshFight();
  startReinaBleed(g,'Bite');const next=g.p.marshBleed.next;marshTicks(g,31);
  startReinaBleed(g,'Maul Bite');
@@ -8889,4 +8889,26 @@ test('Troll atlas has 168 cels with grounded registration and complete reaction 
  g.frame+=24;assert.equal(draw(g).name,'down');
  g.frame=t.down-2;assert.equal(draw(g).name,'rise');
  t.hp=0;t.defeatAt=g.frame;assert.equal(draw(g).name,'defeat');
+});
+
+test('Colossus bites still do impact damage but cannot open a wound on Fire or Ice',()=>{
+ for(const form of ['fire','ice']){
+  const [g,e]=marshFight({x:405,enemy:610});
+  g.activate(form);g.p.transform=null;
+  assert.ok(startColossusAttack(g,e,'bite'));marshTicks(g,20);
+  assert.equal(g.p.hp,86,form);assert.equal(g.p.isBleeding,false,form);
+  marshTicks(g,60);assert.equal(g.p.hp,86,form);
+ }
+});
+test('A submerged Colossus follows the last blood sample after a cure, then loses it at expiry',()=>{
+ const [g,e]=marshFight({x:465,enemy:635,hidden:true});
+ g.options.ai='live';
+ startReinaBleed(g,'Bite');marshTicks(g,1);
+ const trail=g.ruins.scentPath;
+ assert.ok(trail.drops[0].channel!=null);
+ g.activate('fire');assert.equal(g.p.isBleeding,false);
+ g.p.x=MARSH_W+940;
+ const x=e.x;marshTicks(g,2);assert.ok(e.x<x);
+ trail.until=g.frame+1;const prev=e.x;marshTicks(g,3);
+ assert.ok(!g.ruins.scentPath);assert.ok(e.x>prev);
 });

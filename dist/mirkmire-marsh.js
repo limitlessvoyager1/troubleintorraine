@@ -39,6 +39,7 @@ class MirkmireRun extends RuinsRun {
   this.plantHold=null;
   this.plants=this.jungle?[]:index===0?[makeMarshPlant(g,'carnivorous',ruinsWorld(898))]:
    index===1?[makeMarshPlant(g,'poisonous',ruinsWorld(960))]:[];
+  this.mossTimers=new Map();
   this.bandageMoss=this.jungle?[]:(this.areaInfo.arena?[157,928]:index===1?[1002]:[]);
   this.platforms=this.jungle?[]:makeMarshPlatforms(g,index,this.areaInfo);
   this.iceTakeoff=true;
@@ -256,8 +257,8 @@ function tickMarsh(g){
  for(const e of r.plants)tickMarshPlant(g,e);
  r.marshDrops=r.marshDrops.filter(item=>{
   if(Math.abs(item.x-p.x)>40||p.y>40||p.hp<=0)return true;
-  p.hp=Math.min(p.max,p.hp+30);g.marshTeeth=(g.marshTeeth??0)+1;
-  g.log('Marsh Colossus tooth recovered · +30 HP');g.sound?.('snakeCure');
+  const healed=healReina(p,30);g.marshTeeth=(g.marshTeeth??0)+1;
+  g.log('Marsh Colossus tooth recovered · +'+healed+' HP');g.sound?.('snakeCure');
   return false;
  });
 }
@@ -730,7 +731,7 @@ function paintMarshHUD(c,g){
  round(c,22,17,260,74,8,'#172a24ef');
  text(c,'REINA',38,42,15,'#fff0d0','left',true);
  text(c,form.toUpperCase(),266,42,12,'#f1d699','right',true);
- bar(c,38,51,228,p.hp/p.max,'#a4d278');
+ bar(c,38,51,228,p.hp/p.max,'#a4d278');bleedBarEdge(c,p,38,51,228);
  text(c,Math.ceil(p.hp)+' / '+p.max+' HP',38,75,13,'#f5eccf','left',true);
  const status=depth==='dry'?'Dry':depth==='frozen'?'Frozen surface':MARSH_DEPTH[depth].name;
  text(c,status,266,75,12,'#bfe7da','right',true);
@@ -739,7 +740,7 @@ function paintMarshHUD(c,g){
  text(c,r.areaInfo.name,560,72,27,'#fff0d0','center',true);
  round(c,170,H-63,780,37,7,'#172a24ee');
  text(c,r.done?'Marsh cleared.':r.areaInfo.note,560,H-39,15,'#f3e9cd','center');
- paintSnakeHUD(c,g);paintReinaBleedHUD(c,g);
+ paintSnakeHUD(c,g);
  if(r.respawn){
   c.fillStyle=rgb('4,12,8',clamp((g.frame-r.respawn.start)/13,0,.8));c.fillRect(0,0,W,H);
  }

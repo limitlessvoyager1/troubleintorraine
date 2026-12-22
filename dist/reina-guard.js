@@ -16,7 +16,7 @@ function resetReinaGuard(p){
 function guardAllowed(g){
  const p=g.p,r=g.ruins,f=g.frame;
  if(g.cliff)return p.ground&&!p.hurt&&!p.dodge&&!p.swing&&!p.ledge&&!g.cliff.cast&&!g.latched&&p.guardState.brokenUntil<=f;
- return !g.underwaterTest?.wet&&!g.underwaterTest?.craft&&p.hp>0&&onFloor(p)&&p.vy<=0&&!p.move&&!p.leap&&
+ return !(p.bleedRecoverUntil>f)&&!g.underwaterTest?.wet&&!g.underwaterTest?.craft&&p.hp>0&&onFloor(p)&&p.vy<=0&&!p.move&&!p.leap&&
   !p.shield&&!p.ringoStuck&&!p.ramPin&&!p.mineWeb&&!p.spiritFall&&!p.asleep&&!p.sinking&&
   !r?.snakeHold&&!r?.possession&&!r?.hang&&!r?.crocHold&&!r?.wolverineHold&&!r?.bearHold&&!r?.shadeHold&&!r?.plantHold&&
   !r?.respawn&&!r?.mud&&!g.manipulation&&!(p.eliminatorDisorient>f||p.stagger>f||p.down>f||p.guardState.brokenUntil>f)&&
@@ -39,7 +39,7 @@ function lowerGuard(g,cancel){
 function guardStopsAction(g,id){
  const s=g.p.guardState;
  if(!s||g.underwaterTest?.wet)return false;
- if(s.brokenUntil>g.frame)return true;
+ if(s.brokenUntil>g.frame||g.p.bleedRecoverUntil>g.frame)return true;
  if(!guarding(g))return false;
  if(id!=='dodge')return true;
  lowerGuard(g,true);return false;
@@ -91,7 +91,6 @@ function reinaGuardFrame(g,form,atlas){
  }
  if(s.brokenUntil>f&&fx?.kind==='guardBreak')return cel('guard-break',age);
  if(g.cliff?p.hurt||p.dodge||p.swing||!p.ground:p.stagger>f||!onFloor(p)||p.vy>0)return null;
- if(m.cauterize&&p.cauterizePose&&canPoseCauterize(g))return cel('cauterize',f-p.cauterizePose.at);
  if(fx?.form===form&&fx.kind==='guardParry'&&age<m.parry.frames*m.parry.ticks)return cel('parry',age);
  if(!guarding(g))return null;
  const elapsed=f-(s.raisedAt??f);

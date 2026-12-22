@@ -228,7 +228,7 @@ function tickGuardian(g,e){
   return;
  }
  if(s.state==='dormant'){
-  if(g.options.ai!=='idle'&&Math.abs(p.x-e.x)<c.notice)awakeGuardian(g,e);
+  if(g.options.ai!=='idle'&&Math.abs(p.x-e.x)<bleedNotice(p,c.notice))awakeGuardian(g,e);
   return;
  }
  if(s.awakeAt>f){
@@ -350,7 +350,7 @@ function tickGuardianExtras(g){
  });
  r.guardianDrops=r.guardianDrops.filter(q=>{
   if(Math.abs(p.x-q.x)>39||Math.abs(p.y-q.y)>75||p.hp>=p.max||p.hp<=0)return true;
-  p.hp=Math.min(p.max,p.hp+35);g.log('Restored 35 HP');g.sound?.('ruinsGate');return false;
+  const healed=healReina(p,35);g.log('Restored '+healed+' HP');g.sound?.('ruinsGate');return false;
  });
 }
 function setupRuinsGuardians(g,r,index){

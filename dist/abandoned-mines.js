@@ -364,7 +364,7 @@ function minePaintFront(c,g){
 }
 function minePaintHUD(c,g,dive=null){
  const r=g.ruins,a=r.areaInfo,p=g.p,form=g.currentGem();
- round(c,18,16,243,79,7,'#12171deb');text(c,'REINA',32,37,13,'#f3ead9','left',true);bar(c,32,49,212,p.hp/p.max,'#a7c7a0');text(c,Math.ceil(p.hp)+' / '+p.max+' HP',32,76,12,'#e5e0d8');text(c,GEM[form].name??form,246,76,12,GEM[form].color,'right');
+ round(c,18,16,243,79,7,'#12171deb');text(c,'REINA',32,37,13,'#f3ead9','left',true);bar(c,32,49,212,p.hp/p.max,'#a7c7a0');bleedBarEdge(c,p,32,49,212);text(c,Math.ceil(p.hp)+' / '+p.max+' HP',32,76,12,'#e5e0d8');text(c,GEM[form].name??form,246,76,12,GEM[form].color,'right');
  round(c,688,16,414,67,7,'#13151ee8');text(c,'ABANDONED MINES · '+(r.area+1)+' / 12',895,37,12,'#adbac5','center',true);text(c,a.name,895,63,a.name.length>26?17:23,'#f3ebdc','center',true);
  if(p.mineWeb){round(c,300,17,346,45,7,'#25272ce8');text(c,'MASH ATTACK '+p.mineWeb.presses+' / '+WEAVER.escapePresses+' · ↑ FIRE / ↓ ICE',473,35,12,'#edf5e6','center',true);bar(c,318,43,310,clamp(p.mineWeb.presses/WEAVER.escapePresses,0,1),'#d7e3d8');}
  hollowPaintHUD(c,g);

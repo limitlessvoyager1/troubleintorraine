@@ -1,0 +1,32 @@
+{
+  "creature": "reina-water-injury",
+  "cell": [
+    448,
+    448
+  ],
+  "centerX": 224,
+  "centerY": 224,
+  "pivot": "center",
+  "grounded": false,
+  "idleHeight": 216,
+  "moves": {
+    "injured-tread": {
+      "file": "injured-tread.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "frameTicks": 8,
+      "swordState": "sheathed",
+      "motionCheck": true
+    },
+    "injured-ready": {
+      "file": "injured-ready.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "frameTicks": 8,
+      "swordState": "drawn",
+      "motionCheck": true
+    }
+  }
+}

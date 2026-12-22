@@ -216,7 +216,7 @@ function tickFrostWolverine(g,e){
  }
  if(g.options.ai==='idle'||!p.hp||f<a.ready)return;
  e.face=dir;
- if(gap>c.notice)return;
+ if(gap>bleedNotice(p,c.notice))return;
  const canChoose=(g.extraFrostWolverines||[]).concat(g.d?.frostWolverine?[g.d]:[])
   .every(other=>other===e||!other.frostWolverine?.move||other.frostWolverine.state==='hop');
  if(!canChoose){a.state='stalk';return;}

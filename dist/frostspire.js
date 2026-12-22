@@ -152,7 +152,7 @@ class FrostRun extends RuinsRun{
   if(a.boss&&up&&!this.up&&x<108&&onFloor(p))g.activate("fire");
   else if(up&&!this.up&&this.station&&x<207&&onFloor(p))g.activate(this.station);
   if(this.melt>=0&&f-this.melt>=36&&Math.abs(x-this.ice)<83){
-   if(a.cache&&!this.collected){this.collected=true;p.hp=Math.min(p.max,p.hp+35);g.sound?.('ruinsGate');}
+   if(a.cache&&!this.collected){this.collected=true;this.cacheHeal=healReina(p,35);g.sound?.('ruinsGate');}
    if(a.gate&&up&&!p.move&&onFloor(p)){
     this.passage={start:f,from:p.x};p.face=Math.sign(a.gate-x)||p.face;
     p.speed=0;g.sound?.('ruinsGate');return;
@@ -718,7 +718,7 @@ function frostWeather(c,g){
   text(c,(g.d.golem.rage>f?'ICE GOLEM   •   ENRAGED':'ICE GOLEM'),831,40,15,'#ecfaff','left',true);
   c.fillStyle='#49627f';c.fillRect(831,52,250,7);c.fillStyle='#76e7ff';c.fillRect(831,52,250*g.d.hp/g.d.max,7);
  }
- let msg=r.passage?null:a.secret?'Exit right to '+FROST_ROOMS[a.to].name:r.done?'Temple secured   ·   ↑ at the doors to enter Snowpeak Shrine':a.boss&&f-g.d.golem.crushed>=108&&f-g.d.golem.crushed<220?'Icicles   ·   Move between the shadows':a.boss?({beam:'Core exposed   ·   Evade the ray',bomb:'Core exposed   ·   Ice bomb',slide:'Glacial charge   ·   Jump clear',crash:g.d.golem.age<SPLASH_IMPACT?'Body splash   ·   Clear the landing zone':g.d.golem.hit?'Crushing impact':'Missed splash   ·   Slow recovery',knee:'Staggered   ·   Strike now',roar:'Enraged   ·   Speed and damage increased'}[g.d.golem.mode]||(g.d.golem.bomb?'Fire R2   ·   Melt the bomb':'↑   Fire Stone at the left edge   ·   Ice restores the golem')):r.cast?.fire?'Melting ice':r.collected?'Frost cache recovered  ·  +35 HP':
+ let msg=r.passage?null:a.secret?'Exit right to '+FROST_ROOMS[a.to].name:r.done?'Temple secured   ·   ↑ at the doors to enter Snowpeak Shrine':a.boss&&f-g.d.golem.crushed>=108&&f-g.d.golem.crushed<220?'Icicles   ·   Move between the shadows':a.boss?({beam:'Core exposed   ·   Evade the ray',bomb:'Core exposed   ·   Ice bomb',slide:'Glacial charge   ·   Jump clear',crash:g.d.golem.age<SPLASH_IMPACT?'Body splash   ·   Clear the landing zone':g.d.golem.hit?'Crushing impact':'Missed splash   ·   Slow recovery',knee:'Staggered   ·   Strike now',roar:'Enraged   ·   Speed and damage increased'}[g.d.golem.mode]||(g.d.golem.bomb?'Fire R2   ·   Melt the bomb':'↑   Fire Stone at the left edge   ·   Ice restores the golem')):r.cast?.fire?'Melting ice':r.collected?'Frost cache recovered  ·  +'+r.cacheHeal+' HP':
   r.station&&x<207&&g.currentGem()!==r.station?'↑  Take the '+(r.station==='fire'?'Fire':'Ice')+' Stone':
   r.ice&&r.melt<0?'Fire R2  ·  Melt the ice around the '+(a.gate?'secret passage':'cache'):
   a.gate&&r.melt>=0?'↑  Enter '+FROST_ROOMS[a.to].name:

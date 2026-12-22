@@ -410,11 +410,11 @@ class RuinsRun {
   }
   if(area.door&&up&&!this.up&&Math.abs(x-area.door)<32&&onFloor(p)&&p.y>=0){this.enter(g,this.area+1);return;}
   if(area.chest&&up&&!this.up&&!this.bonusClaimed&&Math.abs(x-area.chest)<45&&onFloor(p)){
-   this.bonusClaimed=true;p.hp=Math.min(p.max,p.hp+35);g.sound?.('ruinsGate');
-   this.flash={until:g.frame+95,color:'#f7dc9e',text:'RELIQUARY OFFERING · UP TO 35 HP RESTORED'};
+   this.bonusClaimed=true;const healed=healReina(p,35);g.sound?.('ruinsGate');
+   this.flash={until:g.frame+95,color:'#f7dc9e',text:'RELIQUARY OFFERING · '+healed+' HP RESTORED'};
   }
   if(!this.alcove&&this.solids(g).some(s=>s.kind==='alcove'&&x>=s.left&&x<=s.right&&Math.abs(p.y-s.top)<2)){
-   this.alcove=true;p.hp=Math.min(p.max,p.hp+20);this.flash={until:g.frame+70,color:'#bdeea7',text:'HIDDEN ALCOVE · +20 HP'};
+   this.alcove=true;const healed=healReina(p,20);this.flash={until:g.frame+70,color:'#bdeea7',text:'HIDDEN ALCOVE · +'+healed+' HP'};
   }
   this.up=up;
   if(area.arena&&!ruinsAlive(g)&&this.wave===0&&!this.done&&(!this.test||(!g.options.spiritPractice||g.options.spiritPractice==='story')&&(!g.options.guardianPractice||g.options.guardianPractice==='story'))){

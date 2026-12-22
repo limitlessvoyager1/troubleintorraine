@@ -201,7 +201,7 @@ class MindDuel{
   // reposition the fighters, destroy shots, or force an elemental change.
   this.phase++;this.phaseAge=0;
   this.pressure=Math.max(0,this.pressure-12);
-  this.hero.p.hp=Math.min(this.hero.p.max,this.hero.p.hp+44);
+  healReina(this.hero.p,44);
   this.refreshPortraits();
   this.event('phase',{phase:this.phase+1,form:this.form,tier:MIND_TIERS[this.tier].name});
   this.hero.log('Dark Reina · '+MIND_TIERS[this.tier].name);

@@ -192,7 +192,7 @@ class ForestRun extends MoonveilRun{
   }
   if(k==='shore'&&g.input.y>.5&&x>300){this.next(g);return;}
   if(a.group===1&&Math.abs(x-560)<190&&t%20===0&&p.hp<p.max){
-   p.hp=Math.min(p.max,p.hp+3);g.sound?.('ruinsGrip');
+   healReina(p,3);g.sound?.('ruinsGrip');
   }
   if(a.group===0&&x>176&&x<325&&p.vy<=0&&p.y<=y+52&&t-this.sprung>35){
    p.vy=720;p.y=y+52;p.floorY=y+49;p.double=false;p.jumpStart=g.frame;this.sprung=t;
@@ -209,7 +209,7 @@ class ForestRun extends MoonveilRun{
   }
   if((k==='potion'||k==='library')&&!this.book&&x>320){
    this.book=true;
-   if(k==='potion')p.hp=Math.min(p.max,p.hp+20);
+   if(k==='potion')healReina(p,20);
    this.notice(g,k==='potion'?'The last brew restores 20 HP':'“We turned the stars. The roots opened below us.”');
   }
   if(a.group===8&&this.turned&&t%210===125)this.notice(g,'“The first tear opened beneath the oldest tree.”');
@@ -462,7 +462,7 @@ function forestHUD(c,g,dive=null){
  const r=g.ruins,a=r.areaInfo,k=a.key,p=g.p,{hp,special,form}=moonHUDState(g,dive);
  round(c,20,16,240,64,8,'#090e1ed9');
  text(c,'REINA    ·    '+(GEM[form].name??form),34,37,14,'#ebe5ff','left',true);
- bar(c,34,45,210,hp,'#99dfbe');bar(c,34,62,210,special,'#9faaff');
+ bar(c,34,45,210,hp,'#99dfbe');bleedBarEdge(c,p,34,45,210);bar(c,34,62,210,special,'#9faaff');
  round(c,753,16,348,64,8,'#090e1ed9');
  text(c,'ENCHANTED FOREST   /   '+(a.group+1)+' OF 13     ·     '+a.part+' / '+a.parts,927,37,12,'#c8baee','center',true);
  text(c,dive?'Moonfall Lake · Drowned Village':a.name,927,64,19,'#f5eeff','center',true);

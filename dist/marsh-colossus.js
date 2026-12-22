@@ -314,10 +314,12 @@ function tickColossus(g,e){
   return;
  }
  if(q.state==='submerged'){
-  const x=ruinsLocal(p.x),near=x>=pool.left-205&&x<=pool.right+205;
+  const x=ruinsLocal(p.x),range=bleedNotice(p,205),near=x>=pool.left-range&&x<=pool.right+range;
   const bloodInWater=p.isBleeding&&marshWaterAt(g,p.x,p.y)?.channel===pool.channel;
-  const distance=bloodInWater?155:225;
-  const goal=clamp(p.x-dir*distance,ruinsWorld(pool.left+20),ruinsWorld(pool.right-20));
+  const trail=r.scentPath,drop=trail?.until>f&&trail.drops.findLast(d=>d.channel===pool.channel);
+  const target=bloodInWater||p.marshBleed?.level==='heavy'?p:drop;
+  const distance=target?155:225,tx=target?target.x:p.x;
+  const goal=clamp(tx-(Math.sign(tx-e.x)||dir)*distance,ruinsWorld(pool.left+20),ruinsWorld(pool.right-20));
   e.face=dir;crocMove(g,e,clamp(goal-e.x,-COLOSSUS.swim*DT,COLOSSUS.swim*DT));
   if(f%48===0)g.sound?.('marshBubbles',Math.sign(e.x-p.x)*.35);
   if(near)q.awayAt=f;

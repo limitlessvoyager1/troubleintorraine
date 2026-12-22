@@ -120,7 +120,7 @@ function hunterStep(g,r,e){
  }
  e.y=e.floorY;e.face=Math.sign(dx)||e.face;s.phase='idle';
  if(g.options.ai==='idle'||r.protected>f||p.hp<=0||spiderPaired(g))return;
- if(abs<VENOM_HUNTER.notice&&!s.alerted){s.alerted=true;hunterNote(g,e,'alerted');}
+ if(abs<bleedNotice(p,VENOM_HUNTER.notice)&&!s.alerted){s.alerted=true;hunterNote(g,e,'alerted');}
  if(!s.alerted)return;
  if(f>=m.next){
   const ready=id=>f>=(s.ready[id]??0);

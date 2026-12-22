@@ -458,7 +458,7 @@ class StormwildRun extends MirkmireRun {
    g.sound?.('ruinsSlab');this.notice(g,'Hidden cave · climb the vine to return');
   }
   if(this.secretOpen&&!this.secretReward&&!this.secretBonus&&p.y<-98&&Math.abs(x-right)<51&&!p.poison){
-   p.max+=15;p.hp=Math.min(p.max,p.hp+15);this.secretReward=this.secretBonus=true;
+   p.max+=15;healReina(p,15);this.secretReward=this.secretBonus=true;
    g.sound?.('ruinsGate');this.notice(g,'Heartstone · +15 maximum HP');
   }
  }
@@ -949,7 +949,7 @@ function paintJungleHUD(c,g){
  round(c,22,18,238,65,8,'#172820ed');
  text(c,'REINA',38,40,13,'#f6eed9','left',true);
  text(c,Math.ceil(p.hp)+' / '+p.max+' HP',38,65,15,'#f6eed9','left',true);
- bar(c,39,47,205,p.hp/p.max,'#b3ce8e');
+ bar(c,39,47,205,p.hp/p.max,'#b3ce8e');bleedBarEdge(c,p,39,47,205);
  text(c,GEM[form].name??form,244,65,12,GEM[form].color,'right',true);
  round(c,346,18,428,69,8,'#172820eb');
  text(c,'STORMWILD JUNGLE · '+(r.areaInfo.next!==undefined?'UPPER ROUTE':r.areaInfo.fork!==undefined?'FORK':r.areaInfo.final?'FINAL AREA':'TRAIL '+(r.area+1)),W/2,41,11,'#dfcb9d','center',true);
@@ -959,7 +959,7 @@ function paintJungleHUD(c,g){
  const gust=f>=r.storm.gustAt-60&&f<r.storm.gustAt||r.storm.gustUntil>f;
  text(c,weather[0].toUpperCase()+weather.slice(1)+(gust?' · Gusts':''),895,39,13,'#e0f0d9','left',true);
  text(c,r.sheltered(x,p.y)?'Under cover':'Open to the storm',895,58,10,'#adcbc0','left',true);
- paintSnakeHUD(c,g);paintReinaBleedHUD(c,g);
+ paintSnakeHUD(c,g);
  const label=p.sinking?'SINKING · JUMP':p.asleep?'ASLEEP · TAP TO WAKE':p.poison?'SPORE POISON':null;
  if(label){
   round(c,22,128,172,25,6,'#32352cec');

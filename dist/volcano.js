@@ -177,8 +177,8 @@ class VolcanoRun extends RuinsRun {
    g.applyDamage('hero',p.max*.13,290,Math.sign(x-rock.x)||1,'Falling basalt',0,'normal',0,{unblockable:true,ruinsTrap:true});
   }
   if(!this.orbFound&&this.area===3&&x>989&&x<1070&&onFloor(p)&&Math.abs(p.y-(FLOOR-164))<2){
-   this.orbFound=true;p.hp=Math.min(p.max,p.hp+25);
-   this.flash={until:g.frame+125,text:'Hidden alcove · Restored up to 25 HP'};
+   this.orbFound=true;const healed=healReina(p,25);
+   this.flash={until:g.frame+125,text:'Hidden alcove · Restored '+healed+' HP'};
    g.sound?.('ruinsGate');
   }
  }

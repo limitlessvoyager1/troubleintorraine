@@ -134,13 +134,8 @@ for(const form of ['fire','ice','storm','magnetic','earth'])test(form+' uses its
   check(g,'guard-break_0');ticks(g,55);check(g,'guard-break_11');
   const a=arena();a.p.face=dir;a.input.guard=true;a.tick();hit(a,a.t,10,-dir);check(a,'parry_0');
   if(form!=='fire')continue;
-  const c=arena();c.p.face=dir;c.input.y=1;startReinaBleed(c,'Bite');c.actionInput('special',true);
-  for(let i=0;i<30;i++){check(c,'cauterize_'+Math.floor(i*12/30));c.tick();}
-  assert(!c.p.cauterizePose);assert(!c.p.isBleeding);c.actionInput('special',false);
-  ticks(c,120);startReinaBleed(c,'Bite');
-  c.actionInput('special',true);assert(c.p.cauterizePose);ticks(c,5);c.actionInput('special',false);assert(!c.p.cauterizePose);
-  c.actionInput('special',true);c.input.y=0;c.tick();assert(!c.p.cauterizePose);
-  c.input.y=1;c.actionInput('special',true);hit(c,c.t,10,-dir);c.tick();assert(!c.p.cauterizePose);
+  const c=arena();assert.equal(startReinaBleed(c,'Bite'),false);
+  assert.ok(!c.p.isBleeding);
  }
 });
 
@@ -164,48 +159,18 @@ test('Magnetic guard spins the free sword about a fixed point in front on either
  }
 });
 
-function woundedFire(){
- const g=new Glade({start:'arena',gem:'fire',gemTime:'unlimited',ai:'idle',heroHP:false});
- g.input.y=1;startReinaBleed(g,'Bite');
- return g;
-}
-test('Fire cures on tick 30, spending 5% of max HP once and stopping further drain',()=>{
- const g=woundedFire(),p=g.p,ends=[],sounds=[];
- p.hp=70;g.sound=cue=>sounds.push(cue);
- onReinaBleed(g,'OnReinaBleedEnd',event=>ends.push(event.source));
- g.actionInput('special',true);ticks(g,29);
- assert.equal(p.hp,70);assert(p.isBleeding);assert.equal(ends.length,0);
- g.tick();
- assert.equal(p.hp,65);assert.equal(p.marshBleed,null);assert(!p.isBleeding);
- assert.equal(p.cauterizeBurst.at,g.frame);assert(sounds.includes('snakeSizzle'));
- ticks(g,150);assert.equal(p.hp,65);assert.deepEqual(ends,['fire']);
-});
-test('Heavy bleeding needs two Fire holds with a 120-tick cooldown and a single end event',()=>{
- const g=woundedFire(),p=g.p,ends=[],wound=p.marshBleed;
- onReinaBleed(g,'OnReinaBleedEnd',e=>ends.push(e.frame));
- startReinaBleed(g,'Bite');assert.equal(wound.level,'heavy');
- g.actionInput('special',true,'pad');ticks(g,30);g.actionInput('special',false,'pad');
- assert.equal(p.hp,95);assert.equal(p.marshBleed,wound);assert.equal(wound.level,'light');
- assert(p.isBleeding);assert.equal(ends.length,0);
- ticks(g,119);g.actionInput('special',true);assert(!p.cauterizePose);g.actionInput('special',false);
- g.tick();g.actionInput('special',true);assert(p.cauterizePose);
- ticks(g,29);const hp=p.hp;g.tick();
- assert.equal(p.hp,hp-5);assert.deepEqual(ends,[180]);assert(!p.isBleeding);
-});
-test('Releasing either input, taking a hit, or leaving Fire cancels without a cost or cooldown',()=>{
- for(const cancel of [g=>g.actionInput('special',false,'touch'),g=>g.input.y=0,g=>hit(g),g=>g.activate('normal')]){
-  const g=woundedFire();
-  g.actionInput('special',true,'touch');ticks(g,29);assert(g.p.cauterizePose);
-  cancel(g);const hp=g.p.hp;g.tick();
-  assert(!g.p.cauterizePose);assert(g.p.isBleeding);assert.equal(g.p.hp,hp);
-  assert(!g.p.cauterizeReady);
+for(const form of ['fire','ice'])test(form+' seals both levels immediately and rejects new wounds until the form ends',()=>{
+ for(const severity of [1,2]){
+  const g=new Glade({start:'arena',ai:'idle',heroHP:false}),events=[];
+  for(const type of ['Start','End'])onReinaBleed(g,'OnReinaBleed'+type,e=>events.push([type,e.source]));
+  for(let n=0;n<severity;n++)startReinaBleed(g,'Bite');
+  ticks(g,12);g.p.hp=70;g.activate(form);
+  assert(!g.isBleeding);assert.equal(g.p.marshBleed,null);assert.equal(g.p.hp,70);
+  assert.equal(startReinaBleed(g,'Maul Bite'),false);
+  ticks(g,90);assert.equal(g.p.hp,70);
+  assert.deepEqual(events,[['Start','Bite'],['End',form]]);
+  if(form==='fire')assert.equal(g.p.cauterizeBurst.at,12);
+  g.activate('normal');assert.ok(startReinaBleed(g,'Bite'));
+  assert.equal(g.p.marshBleed.level,'light');
  }
- const g=woundedFire();hit(g);g.actionInput('special',true);assert(!g.p.cauterizePose);
-});
-test('A club swing connecting on the final hold tick interrupts Fire before payment',()=>{
- const g=woundedFire();
- g.t.x=g.p.x+150;g.t.face=-1;
- g.actionInput('special',true);ticks(g,8);assert(g.trollMove('swing'));
- ticks(g,21);assert(g.p.cauterizePose);g.tick();
- assert.equal(g.p.hp,79);assert(g.p.isBleeding);assert(!g.p.cauterizeReady);
 });

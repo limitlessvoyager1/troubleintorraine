@@ -293,7 +293,10 @@ test('Blood scent rolls only after the safe interval and guarantees a single fre
   for (const [roll,when] of [[.019,240],[.02,720]]) {
     const {g,a}=room(8);
     ctx.Math.random=()=>roll;
-    sustain(g,when-1);
+    // Extend one light wound in isolation. A second bite guarantees immediate arrival.
+    startReinaBleed(g,'Bite');
+    g.p.marshBleed.until=when+120+1;
+    tick(g,when-1);
     assert.ok(!a.riptide);
     tick(g);
     const e=a.riptide;

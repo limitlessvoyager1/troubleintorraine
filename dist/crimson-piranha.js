@@ -79,7 +79,7 @@ function updatePiranha(e,p,surfaceAt,floorAt,school){
   e.state='swim';e.started=frame;e.cooldown=frame+30+e.id*9;return;
  }
  e.clock++;
- const engaged=canEngage&&dist()<PIRANHA.aggro;
+ const engaged=canEngage&&dist()<(p.g?.p?.isBleeding?bleedNotice(p.g.p,PIRANHA.aggro):PIRANHA.aggro);
  const other=school.some(f=>f!==e&&f.hp>0&&(f.state==='snap'||f.state==='multi')&&Math.hypot(f.x-p.x,f.y-p.y)<400);
  if(engaged){
   aim(e,p);

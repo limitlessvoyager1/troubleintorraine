@@ -241,7 +241,7 @@ function updateMountainRam(g,t){
  g.physics(t,low,high);
  if(g.options.ai==='idle'||!p.hp||p.down>f||!onFloor(t))return;
  const gap=Math.abs(p.x-t.x);
- if(gap>c.notice)return;
+ if(gap>bleedNotice(p,c.notice))return;
  const dir=Math.sign(p.x-t.x)||t.face;
  t.face=dir;
  const close=Math.abs(p.y-t.y)<62&&gap<=c.launcher.range;

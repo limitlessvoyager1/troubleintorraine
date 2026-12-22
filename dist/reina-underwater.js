@@ -2,6 +2,12 @@
 (function(root){
 'use strict';
 const Shark=typeof module!=='undefined'?require('./riptide-shark.js'):root;
+const bleeding=typeof module!=='undefined'?require('./marsh-bleeding.js'):null;
+function dodgeDelay(p){
+ if(!p?.isBleeding)return 0;
+ const low=bleeding?bleeding.lightheaded:lightheaded;
+ return low(p)?(bleeding?bleeding.REINA_BLEED:REINA_BLEED).recovery:0;
+}
 const UNDERWATER=Object.freeze({walkSpeed:2.1,swimSpeed:2,accel:.18,drag:.91,swimCycleDistance:100,swimDrawings:12,swimMinHold:4,swimPostureFrames:12,swimStopSpeed:.30,swimAngleEase:.15,swimMaxTilt:60*Math.PI/180,swimResidualTilt:15*Math.PI/180,swimBendTicks:12,swimTurnTicks:24,swimTurnDrag:.78,swimBearingEnter:30*Math.PI/180,swimBearingExit:20*Math.PI/180,
  // Distance-weighted harmonic normalization keeps the average over a 100px loop at the configured cruise speed.
  swimPulse:[.83,.83,1.13,1.15,1.14,1.14,1.10,.83,.83,1.23,1.23,.83],stroke:7,strokeFrames:12,strokePullTick:3,strokeKickTick:9,strokeImpulse:[.20,.35,.45],surge:19.8,surgeCharge:20,surgeChargePreview:3,surgeChargeFrameTicks:3,surgeRelease:6,surgeGlide:40,transitionFrames:24,drawFrames:6,sheatheFrames:6,sheatheCommitFrame:4,readyFrames:180,idleFrameTicks:8,readyFrameTicks:8,bodyHalf:68,hurtFrames:6,knockbackFrames:12,hurtImpulseX:6,hurtImpulseY:2,koFade:90,koRollTicks:28,koDrift:.96,doubleTap:18,
@@ -341,7 +347,7 @@ class UnderwaterPool{
  else if(['combo','rising','palm'].includes(m.name)&&n>=(d.contactTick||0)){
  this.strikeShark(m.name,Array.isArray(d.damage)?d.damage[m.index]:d.damage,d.reach,this.face,this.y,Infinity,m.hit);
  for(const e of this.enemies){if(e===this.riptide)continue;if(e.hp<=0||m.hit.has(e))continue;const dx=(e.x-this.x)*this.face,dy=e.y-this.y,dist=Math.hypot(dx,dy);if(dx<-12||dist>d.reach)continue;m.hit.add(e);this.hit(e,Array.isArray(d.damage)?d.damage[m.index]:d.damage,m.name);}if(m.name==='combo'&&m.index===2)this.vx+=this.face*.36;if(m.name==='rising')this.vx+=this.face*.12;}}
- if(d.sword&&m.age>=d.windup+d.active)this.vx-=this.face*.045;m.age++;if(m.age>=total(d)){this.move=null;if(this.swordOut)this.readySince=this.frame;if(m.name==='combo'&&m.queued&&m.index<2){const last=this.moveRenderPose;this.begin('combo',0,m.index+1);this.move.queued=m.queued-1;this.moveRenderPose=last;}}}
+ if(d.sword&&m.age>=d.windup+d.active)this.vx-=this.face*.045;m.age++;if(m.age>=total(d)+(isDodge(m.name)?dodgeDelay(this.g.p):0)){this.move=null;if(this.swordOut)this.readySince=this.frame;if(m.name==='combo'&&m.queued&&m.index<2){const last=this.moveRenderPose;this.begin('combo',0,m.index+1);this.move.queued=m.queued-1;this.moveRenderPose=last;}}}
  updateEnemies(){const u=UNDERWATER;
  for(const e of this.enemies){if(e===this.riptide)continue;if(e.hp<=0)continue;if(this.updateWaterKnock(e)||e.stun>this.frame)continue;const [ex,ey]=norm(this.x-e.x,this.y-e.y),distance=Math.hypot(this.x-e.x,this.y-e.y);if(e.phase>0){e.phase++;if(e.phase===26&&distance<95)this.takeHit(e);if(e.phase>52)e.phase=0;else if(e.phase>16&&e.phase<30){e.x+=ex*u.enemySpeed*2;e.y+=ey*u.enemySpeed*2;}else if(e.phase>=30){e.x-=ex*u.enemySpeed;e.y-=ey*u.enemySpeed;}}else if(distance<130)e.phase=1;else{e.x+=ex*u.enemySpeed*.66;e.y+=ey*u.enemySpeed*.66;}e.x=clamp(e.x,this.zone.x0+40,this.wall.broken?this.zone.x1-20:this.wall.x-25);e.y=clamp(e.y,this.zone.surface+35,this.zone.floor-25);}
  }
@@ -537,7 +543,15 @@ async function loadUnderwaterArt(){
   let manifest=UNDERWATER_ATLAS_FALLBACK;
   if(typeof location!=='undefined'&&location.protocol!=='file:')try{const r=await fetch('assets/reina/underwater/manifest.json');if(r.ok)manifest=await r.json();}catch{}
   const load=src=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error(src));image.src='assets/reina/underwater/'+src;});
-  const queue=[...Object.entries(manifest.moves),...Object.entries(manifest.projectiles||{})];
+  // Keep the approved suit manifest separate from additional injury loops.
+  let injury={
+   'injured-tread':{file:'injured-tread.png',frames:12,cols:6,frameTicks:8,loop:true},
+   'injured-ready':{file:'injured-ready.png',frames:12,cols:6,frameTicks:8,loop:true}
+  };
+  if(typeof location!=='undefined'&&location.protocol!=='file:')try{
+   const r=await fetch('assets/reina/underwater/injury.json');if(r.ok)injury=(await r.json()).moves;
+  }catch{}
+  const queue=[...Object.entries(manifest.moves),...Object.entries(manifest.projectiles||{}),...Object.entries(injury)];
   await Promise.all(Array.from({length:4},async()=>{while(queue.length){const [name,d]=queue.shift();try{atlas[name]={d,cell:d.cell||manifest.cell,image:await load(d.file),fx:d.fx?await load(d.fx):null,fxPages:d.fxPages?await Promise.all(d.fxPages.map(async page=>({...page,image:await load(page.file)}))):null};}catch(e){console.warn('Underwater Reina atlas unavailable:',name,e.message);}}}));
  })();
  return underwaterArtPromise;
@@ -553,7 +567,10 @@ function paintUnderwater(c,g,art){const a=g.underwaterTest,z=a.zone,t=a.frame;co
  if(!a.wall.broken){c.fillStyle='#536d73';c.fillRect(a.wall.x-15,a.wall.y-110,30,220);c.strokeStyle='#142d39';c.lineWidth=4;c.beginPath();c.moveTo(a.wall.x+12,a.wall.y-95);c.lineTo(a.wall.x-6,a.wall.y-38);c.lineTo(a.wall.x+10,a.wall.y+20);c.lineTo(a.wall.x-10,a.wall.y+85);c.stroke();}if(!a.treasure){c.fillStyle='#caaa5a';c.fillRect(a.wall.x+55,a.wall.y-18,38,26);c.fillStyle='#f9de8a';c.fillRect(a.wall.x+52,a.wall.y-21,44,8);}
  for(const e of a.enemies){if(e.hp<=0)continue;const dir=e.x>a.x?-1:1;c.save();c.translate(e.x,e.y);c.scale(dir,1);c.fillStyle=e.phase>7&&e.phase<26?'#f7b990':'#659caa';c.beginPath();c.ellipse(0,0,32,14,0,0,Math.PI*2);c.fill();c.beginPath();c.moveTo(-26,0);c.lineTo(-45,Math.sin(t*.15)*8-15);c.lineTo(-45,Math.sin(t*.15)*8+15);c.closePath();c.fill();c.fillStyle='#f6e5cb';c.beginPath();c.arc(21,-3,3,0,Math.PI*2);c.fill();c.restore();c.fillStyle='#193e4d';c.fillRect(e.x-22,e.y-25,44,4);c.fillStyle='#efaa78';c.fillRect(e.x-22,e.y-25,44*e.hp/60,4);}}
  if(a.wet&&Shark.paintRiptideShark)Shark.paintRiptideShark(c,a);
- const pose=a.pose;let entry=atlas[pose.name],overrideFrame=null;const transitioning=['draw','sheathe'].includes(pose.name);if(!entry&&(pose.name==='ready'||transitioning)){const drawn=pose.name==='ready'||(pose.name==='draw'?pose.age>=3:pose.age<3);if(drawn&&atlas.combo){entry=atlas.combo;overrideFrame=pose.name==='draw'?0:atlas.combo.d.frames-1;}else if(atlas.idle){entry=atlas.idle;overrideFrame=Math.floor(t/UNDERWATER.idleFrameTicks)%entry.d.frames;}}let provisionalKO=0;
+ const pose=a.pose;
+ const wounded=a.wet&&g.p.isBleeding&&['tread','ready','idle'].includes(pose.name);
+ const injury=wounded&&atlas[pose.name==='ready'?'injured-ready':'injured-tread'];
+ let entry=injury||atlas[pose.name],overrideFrame=null;const transitioning=['draw','sheathe'].includes(pose.name);if(!entry&&(pose.name==='ready'||transitioning)){const drawn=pose.name==='ready'||(pose.name==='draw'?pose.age>=3:pose.age<3);if(drawn&&atlas.combo){entry=atlas.combo;overrideFrame=pose.name==='draw'?0:atlas.combo.d.frames-1;}else if(atlas.idle){entry=atlas.idle;overrideFrame=Math.floor(t/UNDERWATER.idleFrameTicks)%entry.d.frames;}}let provisionalKO=0;
  if(!entry&&/^(hurt|knockback|ko-back|ko-front)-sheathed$/.test(pose.name)){
   const kind=pose.name.replace(/-sheathed$/,'');
   if(kind==='hurt'&&atlas['sway-sheathed']){entry=atlas['sway-sheathed'];overrideFrame=frameInRange([0,entry.d.frames-1],pose.age,UNDERWATER.hurtFrames);}
@@ -563,8 +580,15 @@ function paintUnderwater(c,g,art){const a=g.underwaterTest,z=a.zone,t=a.frame;co
  }else if(!entry&&pose.name.endsWith('-sheathed'))entry=atlas[pose.name.replace(/-sheathed$/,'')];if(!entry&&pose.name.endsWith('-drawn'))entry=atlas[pose.name.replace(/-drawn$/,'')];if(!entry&&a.wet&&atlas.tread){entry=atlas.tread;overrideFrame=Math.floor(t/UNDERWATER.idleFrameTicks)%entry.d.frames;}c.save();const visual=a.swimRenderTransform(pose);c.translate(a.x,a.y);c.scale(visual.face,1);const dartTilt=dartRotation(pose),tilt=dartTilt||visual.tilt;if(tilt||provisionalKO){const cx=!dartTilt&&!provisionalKO?visual.pivotX:0,cy=!dartTilt&&!provisionalKO?visual.pivotY:0;if(cx||cy)c.translate(cx,cy);c.rotate(tilt||provisionalKO);if(cx||cy)c.translate(-cx,-cy);}
  if(a.crownPair||a.sharkCarried||a.riptide&&Shark.sharkPaired(a.riptide)){/* paired sheet owns Reina */}
  else if((a.wet||pose.name==='exit')&&entry){const {d,cell,image,fx,fxPages}=entry,i=overrideFrame??underwaterAtlasFrame(pose,d),cols=d.cols||6,scale=SPRITE_SCALE;const draw=(img,w,h,index=i,columns=cols,pivot=[w/2,h/2])=>c.drawImage(g.p.darkReina&&typeof darkReinaImage==='function'?darkReinaImage(img,'underwater'):img,index%columns*w,Math.floor(index/columns)*h,w,h,-pivot[0]*scale,-pivot[1]*scale,w*scale,h*scale);draw(image,...cell);if(overrideFrame===null||entry===atlas.idle){if(fx)draw(fx,...(d.fxCell||cell),i,cols,d.fxPivot);else if(fxPages){let local=i;for(const page of fxPages){if(local<page.frames){draw(page.image,...(d.fxCell||cell),local,page.cols,d.fxPivot);break;}local-=page.frames;}}}if(transitioning&&!atlas[pose.name]){const phase=1-Math.abs(pose.age-2.5)/3;c.strokeStyle='rgba(194,248,255,'+phase+')';c.lineWidth=2;c.beginPath();c.moveTo(-25,3);c.lineTo(14,-34);c.stroke();}}
- else {const form=a.wet?'normal':g.currentGem(),sprite=art?.[form]?.stage1_idle_0??art?.normal?.stage1_idle_0;if(sprite?.image){const im=sprite.image,w=im.width,h=im.height,sc=sprite.scale;c.save();if(a.wet&&swimVisual(pose.name))c.rotate(Math.PI/2);c.drawImage(g.p.darkReina&&typeof darkReinaImage==='function'?darkReinaImage(im,'underwater'):im,-sprite.px*sc,-sprite.py*sc+83,w*sc,h*sc);c.restore();}}
- c.restore();const m=a.move;if(m&&m.age>=0&&!(['combo','rising','palm','spin','twister'].includes(m.name)&&(entry?.fx||entry?.fxPages)&&(pose.name===m.name||pose.name==='palm-drawn'))){const d=UNDERWATER.moves[m.name],active=m.age>=d.windup&&m.age<d.windup+d.active;c.save();c.translate(a.x,a.y);c.strokeStyle=active?'#aafaff':'#65d8e899';c.lineWidth=active?5:2;const p=clamp(m.age/d.windup,0,1);if(m.name==='spin'){for(let i=0;i<4;i++){c.beginPath();c.ellipse(0,0,(35+i*28)*p,(18+i*19)*p,t*.07+i,0,Math.PI*2);c.stroke();}}else if(m.name==='twister'&&active){const len=twisterExtent(Math.max(0,(pose.age||0)-d.windup));for(let x=32;x<=len;x+=41){c.beginPath();c.ellipse(a.face*x,d.centerY,12,30+10*Math.sin(x/41+t*.13),0,0,Math.PI*2);c.stroke();}}else if(m.name==='palm'){c.beginPath();c.arc(a.face*(active?80:38),0,active?60:12+15*p,0,Math.PI*2);c.stroke();}else if(d.sword){c.beginPath();c.ellipse(a.face*46,0,83,60,0,-1.7,-1.7+Math.PI*(active?1.7:p*.55));c.stroke();}c.restore();}
+ else {
+  const form=a.wet?'normal':g.currentGem(),land=art?.[form];
+  const motion=g.input?.x?'injured-walk':'injured-idle',def=land?.stage23Moves?.[motion];
+  const phase=g.input?.x?Math.abs(a.x)*216/166*6/def?.ankleSpan:t/def?.ticks;
+  const bank=!a.wet&&g.p.isBleeding&&def&&land['stage23_'+motion+'_'+(Math.floor(phase)%def.frames)];
+  const sprite=(bank||land?.stage1_idle_0)??art?.normal?.stage1_idle_0;if(sprite?.image){const im=sprite.image,w=im.width,h=im.height,sc=sprite.scale;c.save();if(a.wet&&swimVisual(pose.name))c.rotate(Math.PI/2);c.drawImage(g.p.darkReina&&typeof darkReinaImage==='function'?darkReinaImage(im,'underwater'):im,-sprite.px*sc,-sprite.py*sc+83,w*sc,h*sc);c.restore();}}
+ c.restore();
+ if(a.scentPath)paintBloodTrail(c,g,0);
+ const m=a.move;if(m&&m.age>=0&&!(['combo','rising','palm','spin','twister'].includes(m.name)&&(entry?.fx||entry?.fxPages)&&(pose.name===m.name||pose.name==='palm-drawn'))){const d=UNDERWATER.moves[m.name],active=m.age>=d.windup&&m.age<d.windup+d.active;c.save();c.translate(a.x,a.y);c.strokeStyle=active?'#aafaff':'#65d8e899';c.lineWidth=active?5:2;const p=clamp(m.age/d.windup,0,1);if(m.name==='spin'){for(let i=0;i<4;i++){c.beginPath();c.ellipse(0,0,(35+i*28)*p,(18+i*19)*p,t*.07+i,0,Math.PI*2);c.stroke();}}else if(m.name==='twister'&&active){const len=twisterExtent(Math.max(0,(pose.age||0)-d.windup));for(let x=32;x<=len;x+=41){c.beginPath();c.ellipse(a.face*x,d.centerY,12,30+10*Math.sin(x/41+t*.13),0,0,Math.PI*2);c.stroke();}}else if(m.name==='palm'){c.beginPath();c.arc(a.face*(active?80:38),0,active?60:12+15*p,0,Math.PI*2);c.stroke();}else if(d.sword){c.beginPath();c.ellipse(a.face*46,0,83,60,0,-1.7,-1.7+Math.PI*(active?1.7:p*.55));c.stroke();}c.restore();}
  for(const q of a.shots){
   const name=q.power?'arrow-power':'arrow',age=Math.max(0,t-q.start);
   if(!drawProjectile(c,name,q.x,q.y,Math.sign(q.vx),age,1,g.p.darkReina)){
