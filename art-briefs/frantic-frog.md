@@ -1,6 +1,6 @@
 # Frantic Frog, the Toxic Maw — Mirkmire Marsh boss: AI and arena
 
-Source: Claude Doc "Frantic Frog, the Toxic Maw — Mirkmire Marsh boss: AI and arena" (https://claude.ai/artifact/LTGjirkHkVce66dNik8Mwd), 22 December 2026. Concept art: `art-briefs/frantic-frog/concept.png`.
+Source: Claude Doc "Frantic Frog, the Toxic Maw — Mirkmire Marsh boss: AI and arena" (https://claude.ai/artifact/LTGjirkHkVce66dNik8Mwd), 22 December 2026. Concept art: `art-briefs/frantic-frog/concept.png`. Arena build: `art-briefs/toxic-hollow.md`.
 
 ## Overview
 
@@ -23,7 +23,7 @@ The arena is split between solid ground and marsh. The marsh slows Reina but not
 | Zone | Position (of 1,120 px) | For Reina | For the frog |
 | --- | --- | --- | --- |
 | West bank | x 0 to 360 | Solid ground, full speed | Normal |
-| The marsh | x 360 to 800 | Knee-deep: 65% speed, 85% jump, 75% dodge (the existing `wading` depth) | Full speed; can dive (see Lurk) |
+| The marsh | x 360 to 800 | Knee-deep: 55% speed, with ankle-deep (75%) edges (the existing `wading` depth) | Full speed; can dive (see Lurk) |
 | East bank | x 800 to 1,120 | Solid ground, full speed | Normal |
 
 - **Stepping stones:** three mossy rune stones stand in the marsh at x 450, 580 and 710, low enough to jump onto. Standing on one is solid ground. Crushing Leap and Belly Slide break them; each grows back after 600 frames.
@@ -208,7 +208,7 @@ Build in this order, one step per session. Run `node --test tests/*.test.cjs` be
 
 Add `tests/frantic-frog.test.cjs` covering:
 
-- [ ] The marsh slows Reina to the knee-deep values; the banks, stones and frozen patches don’t.
+- [ ] The marsh slows Reina to the existing knee-deep footing (55%); the banks, stones and frozen patches don’t. The arena’s full build is in art-briefs/toxic-hollow.md.
 - [ ] Crushing Leap and Belly Slide break stepping stones, which grow back after 600 frames.
 - [ ] Ice form freezes a 260 px patch for 480 frames, at most two at once; a frog inside is trapped for 180 frames (120 in phase 2); nothing freezes while Reina stands in the marsh.
 - [ ] Ice does ×1.5 damage and earth ×0.5; frozen, it takes ×1.2 from other forms.
