@@ -1,0 +1,20 @@
+{
+  "creature": "king-multromnus",
+  "cell": [
+    680,
+    470
+  ],
+  "centerX": 340,
+  "centerY": 235,
+  "pivot": "center",
+  "grounded": false,
+  "idleHeight": 280,
+  "moves": {
+    "defeat": {
+      "file": "defeat.png",
+      "cols": 6,
+      "frames": 24,
+      "loop": false
+    }
+  }
+}

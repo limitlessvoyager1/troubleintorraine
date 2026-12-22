@@ -1,6 +1,7 @@
 {
   "_about": "Every enemy in the game, with the art it uses today. tools/audit-enemy-art.py checks each one against ART-PIPELINE.md. Add new enemies here when they are created. Enemies marked \"faction\": true belong to the Factions category: groups with their own story role, kept for later and not tied to one level yet. In the game, faction enemies are held out of their old levels; ?factions=1 brings them back for testing.",
   "enemies": [
+    {"id":"king-multromnus","name":"King Multromnus","where":"Magnus Sea · Heart Vault","code":"dist/king-multromnus.js","manifest":"dist/assets/king-multromnus/manifest.json","paired":[]},
     {"id":"morwen","name":"Morwen, the Grimoire Witch","where":"Enchanted Forest and Moonveil River","code":"dist/morwen.js","manifest":"dist/assets/morwen/manifest.json","brief":"art-briefs/morwen.md","paired":[]},
     {"id": "dark-reina", "name": "Dark Reina", "where": "Inside Reina’s Mind (standalone six-form boss duel)", "code": "dist/dark-reina-boss.js", "brief": "art-briefs/dark-reina.md", "manifest": "dist/assets/dark-reina/manifest.json", "paired": []},
     {"id": "jack-taylor", "name": "Jack Taylor", "where": "Factory — Rear Loading Yard (final boss)", "code": "dist/jack-taylor.js", "brief": "art-briefs/jack-taylor.md", "manifest": "dist/assets/jack-taylor/manifest.json", "paired": []},
@@ -46,12 +47,12 @@
     {"id": "ice-golem", "name": "Ice Golem", "where": "Frostspire", "code": "dist/frostspire.js", "manifest": "dist/assets/ice-golem/manifest.json", "brief": "art-briefs/ice-golem.md", "paired": []},
     {"id": "frost-wolverine", "name": "Wolverine", "where": "Frostspire", "code": "dist/frost-critters.js", "manifest": "dist/assets/frost-wolverine/manifest.json", "paired": ["latch"], "brief": "art-briefs/frost-critters.md"},
     {"id": "frost-bear", "name": "Polar Bear", "where": "Frostspire", "code": "dist/frost-critters.js", "manifest": "dist/assets/frost-bear/manifest.json", "paired": ["maul"], "brief": "art-briefs/frost-critters.md"},
-    {"id": "crimson-piranha", "name": "Crimson Piranha", "where": "Sunny Glade — Sunmirror Lake", "code": "dist/crimson-piranha.js", "paired": [], "brief": "art-briefs/crimson-piranha.md"},
+    {"id": "crimson-piranha", "name": "Crimson Piranha", "where": "Sunmirror Lake and King Multromnus", "code": "dist/crimson-piranha.js", "paired": [], "brief": "art-briefs/crimson-piranha.md"},
     {"id": "blood-mosquitoes", "name": "Blood Mosquitoes", "where": "Mirkmire Marsh; Stormwild Jungle", "code": "dist/blood-mosquitoes.js", "brief": "art-briefs/bleeding-and-blocking.md", "procedural": "paintBloodMosquitoes", "paired": []},
     {"id": "abyssal-crown", "name": "Abyssal Crown", "where": "Magnus Sea", "code": "dist/abyssal-crown.js", "manifest": "dist/assets/abyssal-crown/manifest.json", "brief": "art-briefs/magnus-sea.md", "paired": ["grab-hold", "grab-release"]},
     {"id": "sting-jelly", "name": "Stinging jellyfish", "where": "Magnus Sea", "code": "dist/abyssal-crown.js", "manifest": "dist/assets/sting-jelly/manifest.json", "brief": "art-briefs/magnus-sea.md", "paired": []},
     {"id": "riptide-shark", "name": "Riptide Shark", "where": "Flooded Aqualis, Trench Below, Magnus Sea and deep water by scent", "code": "dist/riptide-shark.js", "manifest": "dist/assets/riptide-shark/manifest.json", "brief": "art-briefs/riptide-shark.md", "paired": ["deathbite-hold", "deathbite-escape", "deathbite-kill"]},
-    {"id": "lionfish", "name": "Lionfish", "where": "Sunny Glade — Sunken Ruins", "code": "dist/lionfish.js", "manifest": "dist/assets/lionfish/manifest.json", "brief": "art-briefs/lionfish.md", "paired": []},
+    {"id": "lionfish", "name": "Lionfish", "where": "Sunken Ruins and King Multromnus", "code": "dist/lionfish.js", "manifest": "dist/assets/lionfish/manifest.json", "brief": "art-briefs/lionfish.md", "paired": []},
     {"id":"hollow-scorpion","name":"Hollow Scorpion","where":"Abandoned Mines (Mine Entrance); Arachnid Hollow (planned)","code":"dist/hollow-scorpion.js","manifest":"dist/assets/enemies/hollow-scorpion/manifest.json","paired":["hold-lift","hold-squeeze","hold-sting","hold-throw","hold-escape"]},
     {"id": "cave-spider", "name": "Silk Weaver", "where": "Abandoned Mines", "code": "dist/silk-weaver.js", "manifest": "dist/assets/cave-spider/manifest.json", "paired": ["web-bite"], "brief": "art-briefs/silk-weaver.md"},
     {"id": "silk-queen", "name": "Silk Queen", "where": "Abandoned Mines", "code": "dist/abandoned-mines.js", "manifest": "dist/assets/silk-queen/manifest.json", "paired": []},
