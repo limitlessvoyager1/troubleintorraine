@@ -17,7 +17,7 @@ const MORWEN=Object.freeze({
  opposite:{ice:'fire',fire:'ice',storm:'earth',earth:'storm'},
  weights:{beam:35,arcane:30,bind:20,mist:15},
  combos:{bind:['drain',10],mist:['arcane',20],shift:['beam',12]},
- places:['square','tombs','cavern','willow','undercroft'],
+ places:['square','tombs','willow','undercroft'],
  elements:['fire','ice','storm','earth'],
  beam:{aim:14,fast:8,active:10,gap:12,damage:.05,burn:.02,slow:120},
  orb:{turn:Math.PI/72,speed:3.2,interval:8,life:240,damage:.06,reflect:.04},

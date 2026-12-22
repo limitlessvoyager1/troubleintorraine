@@ -10,10 +10,10 @@ function arena(form='normal',gap=360,key='square'){
  p.x=e.x-gap;p.face=1;w.next=Infinity;
  return {g,e,w,r,p};
 }
-test('elite placement, no duplicates, no underwater witch',()=>{
- const expected=['square','tombs','cavern','willow','undercroft'];
+test('one Morwen at each of four encounters, none in Arcane Caverns or underwater',()=>{
+ const expected=['square','tombs','willow','undercroft'];
  const river={willow:3,bamboo:4,depths:7,undercroft:9};
- for(const k of [...expected,'drowned','library','crypt','bamboo','depths']){
+ for(const k of [...expected,'cavern','crown','drowned','library','crypt','bamboo','depths']){
   const g=new Glade({start:k in river?'moonveil':'enchanted-forest',forestArea:FOREST_ROOMS.findIndex(a=>a.key===k),moonveilArea:river[k],gem:'normal',ai:'live',heroHP:true});
   tick(g,180);
   assert.equal(g.ruins.areaInfo.key||g.ruins.areaInfo.id,k);
@@ -94,7 +94,7 @@ test('arrow into the eye interrupts wind-up, but mist travel rejects damage',()=
  for(const key of ['bind','drain','chapter'])assert(guardUnblockable({},MORWEN.spells[key].name));
 });
 test('normal charged pairs can reach the actual book above the hat and halve the explosion',()=>{
- const {g,e,w,p}=arena('normal',366,'cavern');e.hp=88;morwenCast(g,e,'chapter');
+ const {g,e,w,p}=arena('normal',366,'square');e.hp=88;morwenCast(g,e,'chapter');
  for(let i=0;i<180;i++){if(i%44===0&&i<176)g.command('power');g.tick();}
  assert.equal(e.hp,32);assert.equal(p.hp,82.5);assert(w.weakened);
 });

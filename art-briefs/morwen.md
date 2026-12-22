@@ -20,11 +20,10 @@ At most one Morwen per area. She never appears underwater, because her mist and 
 | --- | --- | --- |
 | Enchanted Forest | Forsaken Witches’ Village | Her home and first appearance. The cobbled square matches the concept art. |
 | Enchanted Forest | Whispering Graveyard | Spirit Summon is used more here. |
-| Enchanted Forest | Arcane Caverns | Last forest appearance, at full strength. |
 | Moonveil River | Weeping Willow Bend | Uses the Moonveil spirit variants. |
 | Moonveil River | Glowcap Undercroft | Uses the Moonveil spirit variants. |
 
-Keep her out of the underwater rooms (The Silent Depths and Moonfall Lake’s drowned tunnel).
+Keep her out of Arcane Caverns and the underwater rooms (The Silent Depths and Moonfall Lake’s drowned tunnel).
 
 ## Movement and behaviour
 
@@ -267,7 +266,7 @@ Build in this order, one step per session, and run `node --test tests/*.test.cjs
 
 1. **Art:** draw the sheets in Art needed, write `dist/assets/morwen/manifest.json`, and pass `python3 tools/check-sprite-sheet.py dist/assets/morwen/manifest.json`. Add `morwen` to `tools/enemy-roster.json` and check it with `python3 tools/audit-enemy-art.py morwen`.
 2. **Module:** create `dist/morwen.js` with a frozen `MORWEN` table holding every number in this brief, a state machine for the actions, and frame picking from the manifest’s `tell`, `active` and `recover` ranges. Add its script tag to `dist/index.html` with a targeted replacement.
-3. **Placement:** add Morwen to the five areas in Where she appears. Summons go through the level’s own `spawn(g,{type})`, so Moonveil gets its own spirit variants and the forest gets the shared spirit AI.
+3. **Placement:** add Morwen to the four areas in Where she appears. Summons go through the level’s own `spawn(g,{type})`, so Moonveil gets its own spirit variants and the forest gets the shared spirit AI.
 4. **Statuses:** add Bound and Blind for Reina: input lock and struggle for Bound; the 50% miss roll, “MISS” text and screen edges for Blind. Both need icons beside the health bar.
 5. **Guard:** mark Binding Curse, Soul Siphon and Forbidden Chapter unblockable in `guardUnblockable`, warn with `warnGuard`, and reflect Arcane spheres through `parryReina`.
 6. **Reina’s bound art:** draw the `bound` move for all six forms and wire it to the Bound status.
