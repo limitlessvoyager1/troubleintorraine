@@ -1,14 +1,14 @@
 # Chromashade — Stormwild Jungle boss: AI and balance
 
-Source: Claude Doc "Chromashade — Stormwild Jungle boss: AI and balance" (https://claude.ai/artifact/QcXQLvU2PxgkyoANhXJVDa), 22 December 2026. Mood portraits: `art-briefs/chromashade/`.
+Source: Claude Doc "Chromashade — Stormwild Jungle boss: AI and balance" (https://claude.ai/artifact/QcXQLvU2PxgkyoANhXJVDa), 22 December 2026. Portraits: `art-briefs/chromashade/`. Arena: Twinveil Hollow in `dist/stormwild-jungle.js`.
 
 ## Overview
 
 Chromashade is the Stormwild Jungle’s boss: an armoured chameleon whose mood changes how he fights, who hides in the foliage, and who copies Reina’s moves and turns them on her. He is a late-game boss: challenging, but always beatable by reading him.
 
-- **Where:** the Storm Crown, the jungle’s last area. The arena is a wide clearing of bushes and low branches under open sky, with lightning every 8 to 12 seconds.
-- **Look:** a long, low chameleon with a crested head, a spiral tail, leather straps and bracers, and a ragged purple scarf. The six mood portraits are in `art-briefs/chromashade/` (normal, happy, sad, angry, fearful, psychotic).
-- **Colour is his mood:** his skin and stripes take the colours of the matching portrait, so players can read his mood at a glance.
+- **Where:** Twinveil Hollow, the jungle’s last area, after the Storm Crown. Two giant trees (x 266 and 854) each have three climbable branches that alternate sides, two bands of bushes sit along the ground (x 125–383 and 737–995), waterfalls rush behind, and a downpour brings lightning every 8 to 12 seconds. The area is `Twinveil Hollow` in `dist/stormwild-jungle.js`, with its trees in `CHROMASHADE_TREES`.
+- **Look:** a long, low chameleon with a crested head, a spiral tail, leather straps and bracers, and a ragged purple scarf. The six mood portraits (normal, happy, sad, angry, fearful, psychotic) and five element portraits (fire, ice, storm, earth, magnetic) are in `art-briefs/chromashade/`.
+- **Colour is his mood:** his skin and stripes take the colours of the matching portrait, so players can read his mood at a glance. A copied element changes his look to that element’s portrait.
 
 ### The three ideas that make the fight
 
@@ -28,6 +28,8 @@ Chromashade starts the fight Normal. His mood sets how often he attacks, how har
 | Fearful | Pale mint and white | 150 frames | ×0.6 | ×0.5 | Backs away, dodges, and goes invisible twice as often |
 | Angry | Red and orange | 70 frames | ×1.3 | ×0.75 | His attacks can’t be interrupted |
 | Psychotic | Magenta and purple | 45 frames | ×1.3 | ×1.0 | Frantic; attacks can be interrupted; shorter ambush timer |
+
+**Mood sets his stats.** Time between attacks, damage dealt and damage taken always come from his mood. A copied element changes what his attacks do and his elemental matchups, never these numbers.
 
 ### How moods change
 
@@ -51,7 +53,8 @@ Damage is a share of Reina’s maximum health before his mood multiplier.
 | Attack | Warning | Damage | Range | Block (L1) | Parry |
 | --- | --- | --- | --- | --- | --- |
 | Claw Swipe | Rears back, claws glint, 20 frames | 8% | Close, up to 120 px | Half damage | Staggers him for 40 frames |
-| Tongue Lash (suggested) | Throat puffs, eyes lock on, 24 frames | 5%, then pulls Reina into claw range | Up to 360 px | Half damage, no pull | Snaps the tongue back and stuns him for 60 frames |
+| Tongue Lash | Throat puffs, eyes lock on, 24 frames | 5%, then pulls Reina into claw range | Up to 360 px, any angle (also down from a branch) | Half damage, no pull | Snaps the tongue back and stuns him for 60 frames |
+| Drop Pounce | From a branch: crouches and wiggles, 28 frames; a shadow marks where he will land | 10% and a knockdown | Straight down or diagonally, from a branch above Reina | Half damage, no knockdown | Throws him off and stuns him for 60 frames on landing |
 | Copied move | That move’s own warning, tinted his mood colour | 80% of Reina’s damage for that move | As Reina’s | As Reina’s move normally allows | As Reina’s move normally allows |
 | Ambush Strike | See Invisibility | 22% | Tracks her anywhere | Can’t block | Can’t parry |
 
@@ -63,11 +66,12 @@ Damage is a share of Reina’s maximum health before his mood multiplier.
 
 Chromashade hides among the bushes and branches. Reina has a few seconds to find him and hit him; if she doesn’t, he ambushes her.
 
-- **Going invisible:** he fades over 20 frames and slips into a bush or onto a branch. He goes invisible about every 20 seconds, twice as often while Fearful, and never while Sad or Angry.
-- **Moving while hidden:** he creeps between hiding spots. The bush or branch he passes rustles and sheds leaves.
+- **Going invisible:** he fades over 20 frames and slips into a bush, a trunk’s base or the leaves at a branch. He goes invisible about every 20 seconds, twice as often while Fearful, and never while Sad or Angry.
+- **Hiding spots:** the two ground bushes, the base of each tree, and the leafy spot near the trunk on each of the six branches (the `hides` list of `CHROMASHADE_TREES`).
+- **Moving while hidden:** he creeps between hiding spots on the ground and up and down the trunks. Every spot he passes rustles and sheds leaves; on a trunk, bark flakes fall.
 - **Lightning:** each lightning flash shows his outline for 30 frames.
 - **Storm form:** Reina’s lightning attacks show him for 120 frames.
-- **Finding him:** any hit on him while he is hidden knocks him out of hiding, staggered for 60 frames, and cancels the ambush. Arrows count.
+- **Finding him:** any hit on him while he is hidden knocks him out of hiding, staggered for 60 frames, and cancels the ambush. Arrows count. If he was on a branch, he falls to the ground.
 - **While hidden:** he can’t copy moves (see Mimic).
 
 ### Ambush Strike
@@ -77,6 +81,19 @@ Chromashade hides among the bushes and branches. Reina has a few seconds to find
 - **The strike:** he leaps out of his hiding spot with a double slash that tracks Reina and always connects. It can’t be dodged, blocked or parried.
 - **Damage:** 22% of Reina’s maximum health, not changed by his mood. It is the fight’s only guaranteed hit, and finding him always prevents it.
 - **Afterwards:** he lands visible, keeps his current mood, and can’t go invisible again for 600 frames.
+
+* **From a branch:** a hidden Chromashade on a branch ambushes by leaping down at Reina, with the same double slash.
+
+## Climbing
+
+Chromashade climbs the two trees and fights from the branches, both visible and invisible.
+
+- **Climbing:** he climbs a trunk at 3 px per frame and runs along a branch at his crawl speed. He can drop from any branch to the ground, or leap from a branch tip across to the other tree’s matching branch only when the gap is under 300 px.
+- **Why he climbs:** to get above Reina for a Drop Pounce, to Tongue Lash down at her, to escape while Fearful, or to reach a branch hiding spot.
+- **Staying up:** visible, he stays on the branches at most 8 seconds, then pounces, drops or goes invisible. Invisible, the normal ambush timer applies.
+- **Reaching him:** jumping attacks, arrows, Storm form’s lightning, and climbing the branches herself. Any hit that staggers or stuns him on a branch knocks him to the ground, where he is knocked down for 60 frames.
+- **Moods:** Fearful climbs most (half his free time up the trees). Happy and Psychotic climb sometimes. Angry stays on the ground and charges. Sad sulks at the base of a tree.
+- **Never above Reina’s head while she’s down:** he doesn’t Drop Pounce while she is knocked down or getting up.
 
 ## Mimic
 
@@ -106,18 +123,29 @@ Mimic is always on during the fight. Chromashade copies one move, item or elemen
 
 ### Copying an elemental form
 
-If he sees Reina in an elemental form, he can take that element for 12 seconds. His stripes turn the element’s colour, his attacks gain its properties, and he takes on its strengths and weaknesses. The element fills his copy slot until it ends.
+If he sees Reina in an elemental form, he can take that element for 12 seconds. He takes on that element’s portrait look, his attacks gain its properties, and he takes on its elemental matchups. The element fills his copy slot until it ends. **His mood still sets his stats:** the element never changes his attack speed, damage or defence.
 
-| Element | His attacks gain | He gains | Weak to (×1.25 damage) |
-| --- | --- | --- | --- |
-| Fire | A 3-second burn of 2% per second; +20% damage | — | Ice |
-| Ice | Slow Reina by 40% for 90 frames; Claw Swipe freezes her for 45 frames on a 20% chance | — | Fire |
-| Storm | Attacks 25% faster; each hit sends a small shock 120 px onward | 20% less damage | Earth |
-| Earth | Claw Swipe knocks Reina down; +20% damage | Takes 20% less damage; moves 20% slower; can’t go invisible | Storm |
-| Magnetic | Tongue Lash reaches 50% farther; his hits drag Reina 60 px toward him | — | None |
+| Element | His attacks gain | Weak to (×1.25 damage) |
+| --- | --- | --- |
+| Fire | Hits leave a 3-second burn of 2% per second | Ice |
+| Ice | Hits slow Reina by 40% for 90 frames; Claw Swipe freezes her for 45 frames on a 20% chance | Fire |
+| Storm | Each hit sends a small shock 120 px onward to anything else nearby | Earth |
+| Earth | Claw Swipe and Drop Pounce knock Reina down; he can’t go invisible (too heavy) | Storm |
+| Magnetic | Tongue Lash reaches 50% farther; hits drag Reina 60 px toward him; hits can Disarm her (see Disarmed) | None |
 
 - **His own element:** he takes half damage from attacks of the element he has copied.
 - **Reina’s answer:** switching to the opposed element punishes him for as long as the copy lasts.
+
+### Disarmed (magnetic hits)
+
+While Chromashade has the magnetic element, his hits can magnetise Reina’s sword into its scabbard, so she can’t attack for a while.
+
+- **When:** a Claw Swipe, Tongue Lash, Drop Pounce or copied move from magnetic Chromashade that hits her. Not if she is in Magnetic form herself.
+- **Chance:** 50% per hit.
+- **Length:** 180 frames. It can’t be applied again until 300 frames after it ends.
+- **While Disarmed:** she can only move and evade: walk, jump, dodge and climb. Every attack is disabled, including arrows, specials, R2 abilities and fusions. Blocking is disabled too.
+- **Ending it early:** switching to Magnetic form frees her sword at once.
+- **The cue:** the sword snaps into its scabbard with a violet spark and stays wrapped in crackling violet lines. A crossed-sword icon sits beside the health bar.
 
 ### Healing Mimic
 
@@ -132,15 +160,19 @@ If he sees Reina in an elemental form, he can take that element for 12 seconds. 
 Whenever he is free (not attacking, stunned, knocked down or rippling), and his mood’s time between attacks has passed, he takes the first of these that applies.
 
 1. **Mood change due:** play the ripple and change mood.
-2. **Sad:** sulk in place, drifting slowly away from Reina. Nothing else.
-3. **Hidden and the ambush timer has run out:** Ambush Strike.
-4. **Hidden:** creep toward a hiding spot near Reina.
+2. **Sad:** sulk at the base of the nearer tree, drifting slowly away from Reina. Nothing else.
+3. **Hidden and the ambush timer has run out:** Ambush Strike (leaping down if he is on a branch).
+4. **Hidden:** creep toward a hiding spot near Reina, on the ground or up a tree.
 5. **A copied element is stored:** take it on, unless Reina is in the form that beats it; in that case wait, up to the 20-second limit.
 6. **A copied move is stored and suits the distance:** use it.
-7. **Invisibility is ready:** go invisible on a 30% chance (60% while Fearful). Never while Sad or Angry.
-8. **Reina within 120 px:** Claw Swipe.
-9. **Reina 120 to 360 px away:** Tongue Lash.
-10. **Otherwise:** close in (Fearful: keep 300 to 450 px away instead).
+7. **On a branch above Reina, within 150 px sideways:** Drop Pounce.
+8. **On a branch, Reina 120 to 360 px away:** Tongue Lash down at her.
+9. **On a branch for 8 seconds:** drop down, or go invisible if ready.
+10. **Invisibility is ready:** go invisible on a 30% chance (60% while Fearful). Never while Sad or Angry, or with the earth element.
+11. **Climb:** head up the nearer tree on his mood’s chance (Fearful 50%, Happy and Psychotic 25%, Normal 15%, Angry never).
+12. **Reina within 120 px:** Claw Swipe.
+13. **Reina 120 to 360 px away:** Tongue Lash.
+14. **Otherwise:** close in (Fearful: keep 300 to 450 px away, preferably up a tree).
 
 ### Stuns and knockdowns
 
@@ -168,7 +200,8 @@ These are Reina’s windows: while he is stunned or knocked down he can’t copy
 All art follows `ART-PIPELINE.md`: 12 or more drawings per move, one scale, one baseline (his feet), and a `manifest.json` in `dist/assets/chromashade/`. Check with `python3 tools/check-sprite-sheet.py dist/assets/chromashade/manifest.json`. Add him to `tools/enemy-roster.json` (Stormwild Jungle, boss).
 
 - **Scale:** nose to tail tip about twice Reina’s standing height; his back about at her waist.
-- **Colours without six times the drawings:** draw the body in his Normal colours, with a separate mask for his stripes and one for his skin. The game recolours them to each mood’s and element’s colours, matching the portraits.
+- **Mood colours without six times the drawings:** draw the body in his Normal colours, with a separate mask for his stripes and one for his skin. The game recolours them to each mood’s colours, matching the portraits.
+- **Element looks:** the element portraits are more than a colour change (flames, ice crystals, crackling storm light, rock plates, metal scales with floating blades). Draw one overlay sheet per element that matches each body move, plus the game’s element glow.
 - **Faces:** draw his head as its own layer, with one sheet of expressions per mood (normal, happy, sad, fearful, angry, psychotic), placed on the body’s head anchor.
 - **The tail spiral:** its own layer, so it can glow in a copied move’s colour with the move’s icon at its centre.
 
@@ -176,46 +209,57 @@ All art follows `ART-PIPELINE.md`: 12 or more drawings per move, one scale, one 
 | --- | --- | --- |
 | Idle | 12, looping | Eyes swivel independently; tail coils and uncoils |
 | Crawl | 12, looping | Low, swaying chameleon walk |
+| Climb trunk, up and down | 12 + 12, looping | Body vertical, claws gripping bark, tail wrapped round the trunk |
+| Branch crawl and perch | 12 + 12, looping | Along the top of a branch; perched with tail hooked under it |
+| Leap between trees, drop to the ground | 12 + 12 | Lands in a crouch |
 | Claw Swipe | 12 | Tell 1–4, hit 5–7 |
 | Double swipe | 16 | Angry and Psychotic only |
-| Tongue Lash | 12 | Plus a separate sheet for the tongue, so it can stretch to any length |
+| Tongue Lash | 12 | Plus a separate sheet for the tongue, so it can stretch to any length and angle |
+| Drop Pounce | 14 | Crouch and wiggle on the branch, then a claws-first dive |
 | Copied move | 12 | A general throwing or casting pose; Reina’s effect art goes on top, tinted |
-| Fade out and in | 12 + 12 | Blends into the leaves from the tail forward |
-| Ambush Strike | 16 | Leaps from hiding into a double slash |
+| Fade out and in | 12 + 12 | Blends into the leaves or bark from the tail forward |
+| Ambush Strike | 16 | Leaps from hiding into a double slash; a second version leaping down from a branch |
 | Sad sulk | 12, looping | Slumped, head low, tail limp |
 | Fearful back-away | 12, looping | Crouched, eyes wide |
 | Happy taunt | 12 | Tail flick and grin |
 | Hit, stunned, knocked down and getting up | 12 each | Stars or sparks drawn by the game |
+| Knocked off a branch | 12 | Tumbles and lands on his back |
 | Defeat | 14 | Colours drain to grey from head to tail |
 
-- **Effects drawn by the game:** the mood ripple, element tints, rustling and falling leaves, the lightning outline and the red eye glint.
+- **Reina:** a Disarmed overlay for her scabbard (violet lines). No new poses.
+
+* **Effects drawn by the game:** the mood ripple, element tints, rustling and falling leaves, the lightning outline and the red eye glint.
 
 ## Steps for the AI
 
-Build in this order, one step per session. Run `node --test tests/*.test.cjs` before every commit, and check each step in the game at the Storm Crown (`dist/index.html?level=jungle`).
+Build in this order, one step per session. Run `node --test tests/*.test.cjs` before every commit, and check each step in the game at Twinveil Hollow (`dist/index.html?level=jungle`, the last area).
 
-1. **Art:** the sheets, masks, mood heads and tail layer in Art needed, with the manifest and roster entry.
-2. **Module and moods:** create `dist/chromashade.js` with a frozen `CHROMASHADE` table holding every number in this brief, the mood system, recolouring, Claw Swipe and Tongue Lash. Add its script tag to `dist/index.html` with a targeted replacement, and make him the Storm Crown’s boss.
-3. **Invisibility and Ambush Strike:** hiding spots, rustling, lightning and Storm form reveals, the timer and the strike.
-4. **Mimic:** the seeing rules, the copy slot and the list of what can be copied (`CHROMASHADE.copyable`, so new items can be added later), the tail cue, elemental forms with their properties, and Healing Mimic hooked into `healReina`.
-5. **Balance pass:** play the fight in every form and tune his health toward 3 minutes for a skilled player.
+1. **Art:** the sheets, masks, mood heads, element overlays and tail layer in Art needed, with the manifest and roster entry (Stormwild Jungle, Twinveil Hollow, boss).
+2. **Module and moods:** create `dist/chromashade.js` with a frozen `CHROMASHADE` table holding every number in this brief, the mood system, recolouring, Claw Swipe and Tongue Lash. Add its script tag to `dist/index.html` with a targeted replacement, and place him in Twinveil Hollow as its boss.
+3. **Climbing:** climbing the two trees in `CHROMASHADE_TREES`, branch movement, leaps, drops, Drop Pounce, Tongue Lash from a branch, and being knocked off.
+4. **Invisibility and Ambush Strike:** the hiding spots (ground, trunk bases and branches), rustling, lightning and Storm form reveals, the timer and the strike.
+5. **Mimic:** the seeing rules, the copy slot and the list of what can be copied (`CHROMASHADE.copyable`, so new items can be added later), the tail cue, elemental forms with their properties and looks, Disarmed, and Healing Mimic hooked into `healReina`.
+6. **Balance pass:** play the fight in every form and tune his health toward 3 minutes for a skilled player.
 
 ## Tests
 
 Add `tests/chromashade.test.cjs` covering:
 
-- [ ] Each mood’s time between attacks, damage dealt and damage taken match the Moods table.
+- [ ] Each mood’s time between attacks, damage dealt and damage taken match the Moods table, with and without each copied element.
 - [ ] Hitting him while Sad turns him Angry or Psychotic; 4 seconds untouched turns him Happy or Fearful.
 - [ ] Angry and Psychotic end within 10 seconds; Psychotic is twice as likely below half health.
 - [ ] Angry attacks can’t be interrupted; other moods’ attacks can.
+- [ ] He climbs both trees, stays visible on a branch at most 8 seconds, and a stagger or stun on a branch knocks him to the ground.
+- [ ] Drop Pounce only starts from a branch above Reina, and never while she is knocked down or getting up.
 - [ ] A hit while he is hidden cancels the ambush; otherwise Ambush Strike lands after 360 frames (240 while Psychotic) for 22% and can’t be dodged, blocked or parried.
 - [ ] He never copies while invisible, stunned, knocked down or rippling, or while a copy is stored.
 - [ ] Basic combo hits, jumps, dodges, single arrows, fusions and Normal form are never copied.
 - [ ] A copied move does 80% of Reina’s damage and is used within 20 seconds.
 - [ ] A copied element lasts 12 seconds, gives its properties, and makes him take ×1.25 from the opposed element and half from his own.
+- [ ] Magnetic hits Disarm Reina for 180 frames on a 50% chance, never while she is in Magnetic form; switching to Magnetic ends it; it can’t reapply for 300 frames.
+- [ ] While Disarmed, every attack, arrows and blocking are disabled, but moving, jumping and dodging work.
 - [ ] Healing Mimic heals the same share as Reina, at most every 20 seconds and 3 times per fight, and never while he can’t see her.
 
 ## Still to decide
 
 - Which items he can copy, as items are added to the game.
-- Whether Tongue Lash (a suggestion) stays.
