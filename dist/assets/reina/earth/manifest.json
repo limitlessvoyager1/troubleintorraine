@@ -903,6 +903,21 @@
       "loop": true,
       "motionCheck": true,
       "ankleSpan": 72
+    },
+    "bound": {
+      "file": "bound.png",
+      "frames": 24,
+      "cols": 6,
+      "loop": false,
+      "ticks": 3,
+      "struggle": [
+        0,
+        11
+      ],
+      "release": [
+        12,
+        23
+      ]
     }
   },
   "wristLauncher": true

@@ -249,6 +249,7 @@ class MoonveilRun extends RuinsRun{
  get areas(){return MOONVEIL_AREAS;}
  enter(g,index,entryX=72){
   if(this.shadeHold)shadeFree(g);shadeRestore(g.p);
+  this.morwen=null;this.bound=null;this.blind=0;this.immuneChain=0;this.chainFree=this.missAt=-Infinity;this.witchIce=0;
   super.enter(g,index,entryX);
   // Reset the actual existing spirit/projectile systems, not a parallel combat simulation.
   setupRuinsSpirits(g,this,-1);this.spirits=[];this.lanterns=[];
@@ -320,7 +321,7 @@ class MoonveilRun extends RuinsRun{
  travel(g,p,next){
   if(p!==g.p)return next;
   if(this.swing)return p.x;
-  let delta=(next-p.x)*(shadeActive(g)?.8:1),x=ruinsLocal(p.x);
+  let delta=(next-p.x)*(shadeActive(g)?.8:1)*(this.witchIce>g.frame?.6:1),x=ruinsLocal(p.x);
   if(this.areaInfo.id==='reeds'&&onFloor(p)&&x>130&&x<1010){
    const reed=moonReedPatches.find(q=>Math.abs(q.x-x)<q.w/2&&!moonReedCleared(this,q));
    delta*=reed?.57:.80;
@@ -1029,7 +1030,7 @@ function moonSpaceSpirits(g){
  const r=g.ruins,p=g.p,raft=r.raft;
  const left=ruinsWorld(raft?raft.x-235:45),right=ruinsWorld(raft?raft.x+235:W-45);
  for(const e of r.spirits){
-  if(!e.hp||e.shade?.hidden||r.shadeHold?.e===e||e.spirit.inside||e.moonBoard||e.y>p.y+150||e.y+SPIRIT.height<p.y+10)continue;
+  if(!e.hp||e.morwen?.hidden||e.shade?.hidden||r.shadeHold?.e===e||e.spirit.inside||e.moonBoard||e.y>p.y+150||e.y+SPIRIT.height<p.y+10)continue;
   const minGap=72;
   if(Math.abs(e.x-p.x)>=minGap)continue;
   let side=Math.sign(e.x-p.x)||-e.face||1;

@@ -40,7 +40,7 @@ const spiritAbsorbs=(s,element)=>s.type!=='hollow'&&(element===s.spec.element||
  s.type==='storm'&&['storm','wind','lightning'].includes(element));
 const spiritUntouchable=(e,f)=>{
  const s=e.spirit,m=s?.move;
- return Boolean(e.shade?.hidden||e.moonBoard||s&&(s.born+SPIRIT.spawn>f||s.inside||m?.id==='fade'&&f<m.end-6));
+ return Boolean(e.morwen?.hidden||e.shade?.hidden||e.moonBoard||s&&(s.born+SPIRIT.spawn>f||s.inside||m?.id==='fade'&&f<m.end-6));
 };
 const spiritProfile=g=>SPIRIT_DIFFICULTY[g.options.spiritDifficulty]??SPIRIT_DIFFICULTY.normal;
 const spiritBound=x=>clamp(x,W+45,ARENA_END-49);
@@ -61,6 +61,7 @@ function spiritEffect(g,kind,x,y,s,extras={}){
  g.fx('spirit-'+kind,x,y,{color:s?.spec.color??'222,235,236',life:28,...extras});
 }
 function spiritDamage(g,e,raw,force,dir,name,launch,element,source){
+ if(e.morwen)return morwenHit(g,e,raw,name,element,source);
  if(e.moonBoard||e.shade?.hidden)return false;
  const s=e.spirit,f=g.frame;
  if(e.hp<=0)return false;
@@ -283,6 +284,7 @@ function tickSpiritAction(g,e,m){
  if(t>=length+recovery)s.move=null;
 }
 function updateSpirit(g,e){
+ if(e.morwen)return;
  if(e.moonBoard&&moonBoardUpdate(g,e))return;
  const s=e.spirit,p=g.p,f=g.frame;
  if(s.death){
@@ -590,6 +592,7 @@ function ruinsSpiritFrame(g,s){
   mix:loop&&(g.frame-s.born)%(name==='idle'?5:3)===0?.18:0};
 }
 function paintSpirit(c,g,offset,e){
+ if(e.morwen)return paintMorwen(c,g,offset,e);
  if(e.shade)return paintShade(c,g,offset,e);
  const s=e.spirit,m=s.move,f=g.frame,v=g.visualFrame,age=f-s.born;
  if(s.inside||age<0)return;

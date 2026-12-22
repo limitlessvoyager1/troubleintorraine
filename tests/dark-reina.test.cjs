@@ -39,7 +39,7 @@ test('Dark Reina catalog covers every sheet, projectile and legacy sprite includ
   assert.deepEqual(entries.filter(e=>e.kind==='legacy').flatMap(e=>e.keys).sort(),keys);
   for(const e of entries){if(e.kind==='sheet'){total++;drawings+=e.frames;}else if(e.kind==='projectile')projectiles+=e.frames;else legacy+=e.frames;}
  }
- assert.equal(total,295);assert.equal(drawings,3534);assert.equal(projectiles,18);assert.equal(legacy,709);
+ assert.equal(total,301);assert.equal(drawings,3678);assert.equal(projectiles,18);assert.equal(legacy,709);
 });
 test('Dark Reina flag persists through game reset and never changes movement or attack selection',()=>{
  const {Glade,heroKey}=ctx.api;

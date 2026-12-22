@@ -16,7 +16,7 @@ function resetReinaGuard(p){
 function guardAllowed(g){
  const p=g.p,r=g.ruins,f=g.frame;
  if(g.cliff)return p.ground&&!p.hurt&&!p.dodge&&!p.swing&&!p.ledge&&!g.cliff.cast&&!g.latched&&p.guardState.brokenUntil<=f;
- return !(p.bleedRecoverUntil>f)&&!g.underwaterTest?.wet&&!g.underwaterTest?.craft&&p.hp>0&&onFloor(p)&&p.vy<=0&&!p.move&&!p.leap&&
+ return !r?.bound&&!(p.bleedRecoverUntil>f)&&!g.underwaterTest?.wet&&!g.underwaterTest?.craft&&p.hp>0&&onFloor(p)&&p.vy<=0&&!p.move&&!p.leap&&
   !p.shield&&!p.ringoStuck&&!p.ramPin&&!p.mineWeb&&!p.spiritFall&&!p.asleep&&!p.sinking&&
   !r?.snakeHold&&!r?.possession&&!r?.hang&&!r?.crocHold&&!r?.wolverineHold&&!r?.bearHold&&!r?.shadeHold&&!r?.plantHold&&
   !r?.respawn&&!r?.mud&&!g.manipulation&&!(p.eliminatorDisorient>f||p.stagger>f||p.down>f||p.guardState.brokenUntil>f)&&
@@ -111,6 +111,7 @@ function parryReina(g,source,dir,projectile){
  g.hitstopFrames=Math.max(g.hitstopFrames??0,k.freeze);
  guardEffect(g,'guardParry',dir);
  const e=source?.owner??source;
+ if(source?.witchOrb){source.back=true;return;}
  if(projectile){
   if(source&&!source.hp&&Number.isFinite(source.life)){source.life=0;source.hit=true;}
   return;
@@ -166,7 +167,7 @@ function guardAttack(e){
 }
 function guardUnblockable(source,name){
  const actor=source?.owner??source;
- return !!(source?.unblockable||source?.grab||source?.shadeDrain||source?.snakeGrip||source?.spiritDrain||
+ return !!(/^(Binding Curse|Soul Siphon|Forbidden Chapter)$/i.test(name)||source?.unblockable||source?.grab||source?.shadeDrain||source?.snakeGrip||source?.spiritDrain||
   source?.ruinsTrap||source?.mothMist||source?.attackType==='grab'||source?.move?.id==='grab'||
   (!actor?.jack&&!source?.projectile&&guardAttack(actor)?.unblockable)||/\b(grab|shockwave|slam|pin|stomp|squeeze|maelstrom|geyser)\b|death roll|maul bite|soul leech|leg latch|ground bash|body crash|spider tackle|ground venom bite|polar bear gnaw|emp pulse|shadow blight|lava pool|tornado (lift|slam|buffet)|hammer bash/i.test(name));
 }

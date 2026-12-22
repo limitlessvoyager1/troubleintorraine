@@ -1,0 +1,506 @@
+{
+  "creature": "morwen",
+  "cell": [
+    360,
+    320
+  ],
+  "centerX": 180,
+  "baseline": 300,
+  "idleHeight": 244,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "drift": {
+      "file": "drift.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "cast": {
+      "file": "cast.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        8
+      ],
+      "recover": [
+        9,
+        11
+      ],
+      "hit": 5
+    },
+    "curse": {
+      "file": "curse.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        8
+      ],
+      "recover": [
+        9,
+        11
+      ],
+      "hit": 5
+    },
+    "summon": {
+      "file": "summon.png",
+      "frames": 14,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        8
+      ],
+      "recover": [
+        9,
+        13
+      ],
+      "hit": 5
+    },
+    "siphon": {
+      "file": "siphon.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        8
+      ],
+      "recover": [
+        9,
+        11
+      ],
+      "hit": 5
+    },
+    "mist": {
+      "file": "mist.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        8
+      ],
+      "recover": [
+        9,
+        11
+      ],
+      "hit": 5
+    },
+    "out": {
+      "file": "out.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "in": {
+      "file": "in.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "forbidden": {
+      "file": "forbidden.png",
+      "frames": 16,
+      "cols": 6,
+      "loop": true
+    },
+    "exhausted": {
+      "file": "exhausted.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "stagger": {
+      "file": "stagger.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 14,
+      "cols": 6,
+      "loop": false,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ]
+    }
+  },
+  "projectiles": {
+    "float": {
+      "file": "float.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        176,
+        176
+      ],
+      "pivot": [
+        88,
+        88
+      ]
+    },
+    "open": {
+      "file": "open.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        176,
+        176
+      ],
+      "pivot": [
+        88,
+        88
+      ]
+    },
+    "pages": {
+      "file": "pages.png",
+      "frames": 16,
+      "cols": 6,
+      "cell": [
+        176,
+        176
+      ],
+      "pivot": [
+        88,
+        88
+      ]
+    },
+    "cracked": {
+      "file": "cracked.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        176,
+        176
+      ],
+      "pivot": [
+        88,
+        88
+      ]
+    },
+    "shut": {
+      "file": "shut.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        176,
+        176
+      ],
+      "pivot": [
+        88,
+        88
+      ]
+    },
+    "aimFire": {
+      "file": "aimFire.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "aimIce": {
+      "file": "aimIce.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "aimStorm": {
+      "file": "aimStorm.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "aimEarth": {
+      "file": "aimEarth.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "beamFire": {
+      "file": "beamFire.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "beamIce": {
+      "file": "beamIce.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "beamStorm": {
+      "file": "beamStorm.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "beamEarth": {
+      "file": "beamEarth.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "orb": {
+      "file": "orb.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "pop": {
+      "file": "pop.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "summonCircle": {
+      "file": "summonCircle.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "sigil": {
+      "file": "sigil.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "chains": {
+      "file": "chains.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "tether": {
+      "file": "tether.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "spray": {
+      "file": "spray.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "cloud": {
+      "file": "cloud.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "ring": {
+      "file": "ring.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "flash": {
+      "file": "flash.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        128
+      ]
+    }
+  }
+}
