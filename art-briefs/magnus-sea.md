@@ -5,6 +5,8 @@ Source: Magnus Sea – level design (GT, December 21, 2026). Abyssal Crown conce
 
 ## Overview
 
+- **Optional and late:** the whole Magnus Sea is optional and difficult, meant for the late game or after the story, and holds the game’s greatest treasures in return. Its main boss is the super boss King Multromnus (`art-briefs/king-multromnus.md`).
+
 The Magnus Sea is one large, open underwater level that flows sideways and downward without screen transitions: swimming right explores a depth band, swimming down leads into darker, more dangerous water. Only interiors (the sunken ship’s decks, buildings in the city ruins and the living beast) are separate rooms entered through doors.
 
 - **Size:** about 12 screens wide and 6 screens deep, scrolling smoothly in both directions.
@@ -22,7 +24,7 @@ The sea is stacked in five bands, each darker than the one above; within a band,
 | Sunlit shallows | Coral reef, kelp forest, wreck field, lighthouse shaft (top) | Bright, sun shafts | Wonder |
 | Twilight depths | Sea caverns, sunken ship, city ruins, whale fall, lighthouse shaft (bottom) | Dim blue | Mystery |
 | Midnight zone | Jellyfish bloom, vent field, brine lake, abyssal plain | Almost none; creatures glow | Dread |
-| Hadal depths | The trench, the trench’s deepest point (boss) | Darkness | Final descent |
+| Hadal depths | The trench, the trench’s deepest point (where Multromnus’s body comes to rest) | Darkness | Final descent |
 
 - **Light by depth:** the screen darkens and cools in colour as she goes down, so every area shows how deep she is at a glance.
 - **The living beast:** a separate interior, entered from wherever the beast is met (see The living beast).
@@ -47,7 +49,7 @@ Fourteen open areas plus two interiors (the sunken ship and the living beast) ma
 | Brine lake | Midnight | A toxic lake on the sea floor with its own surface and shoreline | Touching the brine hurts; a lake to cross or skirt |
 | Abyssal plain | Midnight | A wide, nearly lightless expanse | Vision shrinks to a small circle around her; glowing lures in the dark |
 | The trench | Hadal | A narrow chasm plunging to the sea’s deepest point | The final descent |
-| Trench floor (boss) | Hadal | The deepest point of the sea | The level boss’s home |
+| Trench floor | Hadal | The deepest point of the sea | Where King Multromnus’s carcass rests after its defeat; its ribcage becomes a shortcut |
 
 ## The sunken ship
 
@@ -101,12 +103,12 @@ The sea is open, but a main route leads from the surface to the trench, with two
 8. **Jellyfish bloom, vent field and brine lake:** in any order.
 9. **Abyssal plain:** the deep lantern’s light is her only vision here.
 10. **The trench:** the final descent.
-11. **Trench floor:** the boss.
+11. **Trench floor:** the end of the descent. The sea’s boss, King Multromnus, roams instead of waiting here (see The living beast).
 
 **Optional**
 
 - **Lighthouse shaft:** a shortcut from the shallows to the twilight depths, opened from below.
-- **The living beast:** a separate dangerous interior (see below).
+- **The living beast:** King Multromnus, the sea’s super boss (see below).
 - **Secrets:** extra treasure behind breakable walls, in air pockets and at the ends of side currents.
 
 **Gates**
@@ -255,24 +257,16 @@ The lightning, discharge ring, chain arcs, blinding flash, glow-colour tells and
 
 ## The living beast
 
-Inside a giant living sea beast is its own interior, entered through a screen transition, where Reina makes her way to its hearts and destroys them to bring it down from the inside. It will be designed next; this section holds what’s decided so far.
+The living beast is **King Multromnus**, the sea’s super boss, designed in `art-briefs/king-multromnus.md`. In short:
 
-- **Entry:** a screen transition, like the ship’s doors.
-- **Goal:** reach the beast’s hearts and destroy every one; when the last falls, the beast dies.
-- **Its own dangers:** the inside of a living creature, with hazards that suit it.
-
-**Still to design**
-
-- [ ] What the beast is, where in the sea it’s met, and how she gets inside
-- [ ] How many hearts, where they are, and how each is destroyed
-- [ ] The interior’s sections and dangers
-- [ ] How she gets out when it dies
-- [ ] Whether it’s the level’s main boss or a separate challenge
+- It roams the open areas, most often the abyssal plain and the vent field, and can’t be hurt from outside.
+- Reina dodges its tentacles and swims in through the beak or a separate feeding mouth, each leading down its own path.
+- She destroys its three hearts from inside, over as many trips as she needs; destroyed hearts stay destroyed.
+- Its carcass then rests on the trench floor.
 
 ## Open questions
 
 - **Gates:** keep the deep lantern and pressure seal as gates to the deeper bands, or leave the whole sea open from the start?
-- **The boss:** who lives on the trench floor? Or is the living beast the level’s boss?
 - **Seafarers:** if they’re on the Rebirth side this playthrough, is the anchorage hostile, and where does the level start instead?
 - **New enemies:** which of the new creatures (cargo-hold eel, scavengers, tube-worm lurkers, anglerfish, trench predators) to design first?
 
