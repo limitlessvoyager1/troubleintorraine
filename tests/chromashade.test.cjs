@@ -1,0 +1,127 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const dist=path.resolve(__dirname,'../dist'),html=fs.readFileSync(path.join(dist,'index.html'),'utf8'),context={Math:Object.create(Math)};
+const script=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>fs.readFileSync(path.join(dist,m[1]),'utf8')).join('\n')+'\n'+html.split('<script>')[1].split('</script>')[0];
+vm.runInNewContext(script.split("const $=q=>")[0]+'\nthis.api={Glade,CHROMASHADE,ChromaArt,chromaCopy,healReina,guarding};',context);
+const {Glade,CHROMASHADE:C,ChromaArt:art,chromaCopy,healReina,guarding}=context.api;
+function arena(){
+ const g=new Glade({start:'jungle',jungleArea:13,gem:'normal',ai:'live',chromashadeSeed:3});
+ const b=g.ruins.chroma,e=b.e,p=g.p;g.frame=300;p.x=e.x-95;g.ruins.protected=0;
+ return {g,b,e,p};
+}
+function step(b,n){while(n-->0){b.g.frame++;b.tickOnce()}}
+test('Twinveil • every copy has an animation and five element layers',()=>{
+ const dir=path.join(dist,'assets/chromashade'),m=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json')));
+ for(const form of Object.keys(C.poses))for(const id of C.copyable.slice(0,9)){
+  const q=chromaCopy({form,id:id==='finisher'?'combo':id,comboIndex:10});
+  assert.ok(q&&Number.isFinite(q.damage)&&m.moves[q.pose].frames>=12,form+' '+id);
+ }
+ for(const id of Object.keys(art.moves))for(const el of art.elements)assert.ok(fs.existsSync(path.join(dir,id+'-'+el+'.png')));
+ for(const id of ['combo','shot','jump','dodge','normal'])assert.equal(chromaCopy({id,form:'ice',comboIndex:0}),null);
+ assert.equal(chromaCopy({id:'power',form:'fire',fusion:true}),null);
+});
+test('Twinveil • mood modifiers stack with form resistances and weaknesses',()=>{
+ for(const [mood,pace,out,inc] of [['normal',100,1,1],['sad',Infinity,0,1.5],['happy',100,1,1],['fearful',150,.6,.5],['angry',70,1.3,.75],['psychotic',45,1.3,1]]){
+  for(const el of ['',...art.elements]){
+   const {b,e}=arena();b.mood=mood;b.element=el;
+   assert.equal(b.stats.pace,pace);assert.equal(b.stats.out,out);
+   b.hurt(40,'Test',el||'normal',0,{earthMove:true});assert.equal(e.max-e.hp,40*inc*(el?.5:1));
+   if(C.weak[el]){b.mood=mood;const hp=e.hp;b.hurt(40,'Test',C.weak[el],0,{earthMove:true});assert.equal(hp-e.hp,50*inc)}
+  }
+ }
+});
+test('Twinveil • sulking, rage and interrupted double swipe',()=>{
+ for(const v of [.1,.9]){
+  const {b,g}=arena();g.options.heroHP=true;b.rng=()=>v;b.moodChange('sad');step(b,240);assert.equal(b.mood,v<.6?'happy':'fearful');
+  b.moodChange('sad');step(b,31);b.hurt(1,'Sword');assert.equal(b.mood,v<.6?'angry':'psychotic');
+  step(b,31);b.attack('swipe');b.hurt(1,'Sword');assert.equal(b.state,v<.6?'double':'stun');
+  if(v>.6)assert.equal(b.action.duration,90);
+  step(b,569);assert.ok(!['angry','psychotic'].includes(b.mood));
+ }
+});
+test('Twinveil • both trees, pounce, falling, knockdown and recovery',()=>{
+ for(const i of [0,1]){
+  const {g,b,e,p}=arena();b.route(g.ruins.areaInfo.trees[i].hides[1]);
+  for(let n=0;n<400&&b.queue.length;n++)step(b,1);
+  assert.ok(e.y>0);p.x=e.x-60;b.next=g.frame;p.down=g.frame+3;step(b,1);assert.equal(b.state,'perch');
+  step(b,2);assert.equal(b.state,'pounce');b.hurt(1,'Sword');assert.equal(b.state,'fall');
+  step(b,24);assert.equal(e.y,0);assert.equal(b.state,'down');step(b,60);assert.equal(b.state,'rise');
+ }
+});
+test('Twinveil • ambush deadlines, hidden stagger and unavoidable damage',()=>{
+ for(const mood of ['normal','psychotic']){
+  const {b,p,g}=arena();b.mood=mood;b.vanish();step(b,20);assert.ok(b.hidden);
+  assert.equal(b.deadline-g.frame,mood==='normal'?360:240);
+  step(b,b.deadline-g.frame);assert.equal(b.action.id,'ambush');g.input.guard=true;step(b,12);
+  assert.equal(p.hp,p.max*.78);assert.ok(!b.hidden);
+ }
+ const {b}=arena();b.vanish();step(b,20);b.hurt(1,'Storm','storm');assert.equal(b.state,'stun');assert.equal(b.action.duration,60);assert.ok(!b.hidden);
+});
+test('Twinveil • single copy, visibility, forced cast, 80% damage and 12 second expiry',()=>{
+ const {g,b,p}=arena(),q=chromaCopy({id:'power',form:'normal'});
+ for(const state of ['stun','down','ripple','fall','hit']){b.state=state;assert.equal(b.copy(q),false)}
+ b.state='idle';b.hidden=true;assert.equal(b.copy(q),false);b.hidden=false;
+ assert.ok(b.copy(q));assert.equal(b.copy(q),false);b.rng=()=>.99;assert.equal(b.useSlot(),false);
+ g.frame+=1200;assert.ok(b.useSlot());let damage;g.applyDamage=(_,n)=>damage=n;b.strike(b.action);assert.equal(damage,q.damage*.8);
+ b.slot={element:'ice',form:'ice',at:g.frame};assert.ok(b.useSlot());assert.equal(b.expires,g.frame+720);
+ g.frame+=720;b.tick();assert.equal(b.element,'');assert.equal(b.slot,null);
+});
+test('Twinveil • magnetic drag, disarm, lockout and Magnetic cure',()=>{
+ const {g,b,p}=arena();b.element='magnetic';b.rng=()=>.1;
+ g.applyDamage=()=>p.hp--;b.attack('swipe');b.strike(b.action);assert.equal(p.chromaDisarm,g.frame+180);
+ g.input.guard=true;assert.equal(guarding(g),false);assert.equal(g.playerMove('power'),false);
+ assert.equal(b.immunity,g.frame+480);g.activate('magnetic');assert.ok(!p.chromaDisarm);g.frame+=500;
+ b.strike(b.action);assert.ok(!p.chromaDisarm);
+});
+test('Twinveil • healing mimic uses effective healing and respects sight, cooldown and cap',()=>{
+ const {g,b,e,p}=arena();p.hp=40;e.hp=100;b.hidden=true;healReina(p,5);assert.equal(e.hp,100);
+ b.hidden=false;
+ for(let i=0;i<4;i++){healReina(p,5);healReina(p,1);g.frame+=1200}
+ assert.equal(e.hp,100+e.max*.15);assert.equal(b.heals,3);
+});
+test('Twinveil • phase two, victory gate and defeat animation',()=>{
+ const {b,e,g}=arena();g.ruins.advance(g);assert.ok(!g.ruins.done);
+ b.hurt(e.max*.6,'Test');assert.equal(b.phase,2);b.hurt(e.max,'Test');assert.equal(b.state,'defeat');
+ step(b,84);assert.ok(g.ruins.done);
+});
+test('Twinveil • Earth combo index and Magnetic remote sword steps',()=>{
+ const {g,b,p}=arena();g.activate('earth');g.comboLink={form:'earth',index:4,until:g.frame+20};
+ assert.ok(g.playerMove('combo'));b.watch();assert.equal(b.slot.id,'finisher');
+ b.slot=null;p.move=null;g.activate('magnetic');assert.ok(g.playerMove('combo'));
+ b.watch();assert.equal(b.slot,null);p.move.remote.step=1;b.watch();assert.equal(b.slot,null);
+ p.move.remote.step=2;b.watch();assert.equal(b.slot.id,'finisher');assert.equal(b.slot.damage,14.3);
+});
+test('Twinveil • portrait atlas, replacement sheets and draw anchors agree',()=>{
+ const dir=path.join(dist,'assets/chromashade');
+ const manifest=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json')));
+ const atlas=fs.readFileSync(path.join(dir,manifest.atlas));
+ assert.equal(atlas.toString('ascii',8,16),'WEBPVP8X');
+ assert.equal(atlas.readUIntLE(24,3)+1,1600);
+ assert.equal(atlas.readUIntLE(27,3)+1,11*320);
+ const rows=new Set();
+ let layer=0;
+ const c=new Proxy({}, {get:(_,prop)=>{
+  if(prop==='drawImage')return (img,x,y,w,h,...dest)=>{
+   assert.ok(x>=0&&x+w<=1600&&y>=layer&&y+h<=layer+320);
+   assert.ok(dest.every(Number.isFinite));rows.add(y);
+  };
+  if(prop==='createRadialGradient')return ()=>({addColorStop(){}});
+  return ()=>{};
+ }});
+ const stub=new vm.Script('this.Path2D=class{};');
+ stub.runInNewContext(context);
+ art.load({width:1600});
+ for(const [id,m] of Object.entries(art.moves)){
+  const sheet=fs.readFileSync(path.join(dir,m.file));
+  assert.equal(sheet.readUInt32BE(16),manifest.cell[0]*6);
+  assert.equal(sheet.readUInt32BE(20),manifest.cell[1]*Math.ceil(m.frames/6));
+  assert.equal(manifest.moves[id].offsets.length,m.frames);
+  for(const [index,name] of ['normal','happy','sad','fearful','angry','psychotic','fire','ice','storm','magnetic','earth'].entries()){
+   layer=index*320;rows.clear();
+   for(const i of [0,Math.floor(m.frames/2),m.frames-1]){
+    const {tip,mouth}=art.draw(c,id,i,index<6?name:'normal',index>=6?name:'');
+    assert.ok([...tip,...mouth].every(Number.isFinite));
+   }
+   assert.ok(rows.has(layer)&&rows.has(layer+30)&&rows.has(layer+4),id+' '+name);
+  }
+ }
+});

@@ -1,0 +1,1381 @@
+{
+ "atlas": "rig.webp",
+ "creature": "chromashade",
+ "cell": [
+  606,
+  540
+ ],
+ "centerX": 303,
+ "baseline": 506,
+ "moves": {
+  "idle": {
+   "file": "idle.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": true,
+   "offsets": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "crawl": {
+   "file": "crawl.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": true,
+   "offsets": [
+    0,
+    1,
+    0,
+    -11,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -11,
+    0,
+    0
+   ]
+  },
+  "climbUp": {
+   "file": "climbUp.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": true,
+   "offsets": [
+    31,
+    27,
+    25,
+    25,
+    27,
+    30,
+    35,
+    38,
+    41,
+    41,
+    39,
+    35
+   ]
+  },
+  "climbDown": {
+   "file": "climbDown.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": true,
+   "offsets": [
+    30,
+    15,
+    4,
+    4,
+    8,
+    18,
+    34,
+    49,
+    60,
+    64,
+    56,
+    45
+   ]
+  },
+  "branch": {
+   "file": "branch.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": true,
+   "offsets": [
+    0,
+    1,
+    0,
+    -11,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -11,
+    0,
+    0
+   ]
+  },
+  "perch": {
+   "file": "perch.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": true,
+   "offsets": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "sulk": {
+   "file": "sulk.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": true,
+   "offsets": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "retreat": {
+   "file": "retreat.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": true,
+   "offsets": [
+    0,
+    0,
+    0,
+    -11,
+    0,
+    1,
+    0,
+    0,
+    0,
+    -11,
+    0,
+    1
+   ]
+  },
+  "stun": {
+   "file": "stun.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": true,
+   "offsets": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "down": {
+   "file": "down.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": true,
+   "offsets": [
+    6,
+    6,
+    5,
+    4,
+    3,
+    2,
+    1,
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "leap": {
+   "file": "leap.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    7,
+    13,
+    15,
+    17,
+    23,
+    23,
+    21,
+    18,
+    13,
+    7,
+    0
+   ]
+  },
+  "drop": {
+   "file": "drop.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    7,
+    8,
+    2,
+    2,
+    8,
+    12,
+    15,
+    14,
+    13,
+    7,
+    0
+   ]
+  },
+  "swipe": {
+   "file": "swipe.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    3
+   ],
+   "active": [
+    4,
+    6
+   ],
+   "recover": [
+    7,
+    11
+   ],
+   "hit": 5,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "double": {
+   "file": "double.png",
+   "frames": 16,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    11
+   ],
+   "recover": [
+    12,
+    15
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "lash": {
+   "file": "lash.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "pounce": {
+   "file": "pounce.png",
+   "frames": 14,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    9
+   ],
+   "recover": [
+    10,
+    13
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    6,
+    11,
+    16,
+    13,
+    18,
+    23,
+    23,
+    22,
+    19,
+    16,
+    11,
+    6,
+    0
+   ]
+  },
+  "cast": {
+   "file": "cast.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "fade": {
+   "file": "fade.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "appear": {
+   "file": "appear.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "ambush": {
+   "file": "ambush.png",
+   "frames": 16,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    11
+   ],
+   "recover": [
+    12,
+    15
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "ambushDown": {
+   "file": "ambushDown.png",
+   "frames": 16,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    11
+   ],
+   "recover": [
+    12,
+    15
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "taunt": {
+   "file": "taunt.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "offsets": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "hit": {
+   "file": "hit.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "offsets": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "fall": {
+   "file": "fall.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "offsets": [
+    0,
+    -6,
+    -27,
+    -33,
+    -33,
+    -33,
+    -33,
+    -22,
+    11,
+    35,
+    31,
+    15
+   ]
+  },
+  "rise": {
+   "file": "rise.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "offsets": [
+    6,
+    23,
+    20,
+    -14,
+    -33,
+    -33,
+    -33,
+    -33,
+    -22,
+    -7,
+    3,
+    0
+   ]
+  },
+  "defeat": {
+   "file": "defeat.png",
+   "frames": 14,
+   "cols": 6,
+   "loop": false,
+   "offsets": [
+    0,
+    -15,
+    -33,
+    -33,
+    -33,
+    -27,
+    -2,
+    24,
+    26,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  "lick": {
+   "file": "lick.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "offsets": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "ripple": {
+   "file": "ripple.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "slash": {
+   "file": "slash.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "thrust": {
+   "file": "thrust.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "kick": {
+   "file": "kick.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    11,
+    8,
+    6,
+    7,
+    10,
+    2,
+    0,
+    0
+   ]
+  },
+  "uppercut": {
+   "file": "uppercut.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "spin": {
+   "file": "spin.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    -26,
+    -33,
+    -33,
+    -7,
+    16,
+    -17,
+    -32,
+    -20,
+    -13,
+    -6,
+    0
+   ]
+  },
+  "dive": {
+   "file": "dive.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    7,
+    13,
+    15,
+    16,
+    23,
+    23,
+    21,
+    18,
+    13,
+    7,
+    0
+   ]
+  },
+  "volley": {
+   "file": "volley.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "beam": {
+   "file": "beam.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0
+   ]
+  },
+  "summon": {
+   "file": "summon.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "quake": {
+   "file": "quake.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "charge": {
+   "file": "charge.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "finisher": {
+   "file": "finisher.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  "burst": {
+   "file": "burst.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "guard": {
+   "file": "guard.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "pull": {
+   "file": "pull.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "tornado": {
+   "file": "tornado.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "wheel": {
+   "file": "wheel.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    -5,
+    -11,
+    -23,
+    -33,
+    -20,
+    27,
+    5,
+    -33,
+    -33,
+    -30,
+    0
+   ]
+  },
+  "boomerang": {
+   "file": "boomerang.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "jumpKick": {
+   "file": "jumpKick.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    11,
+    19,
+    15,
+    17,
+    23,
+    29,
+    30,
+    28,
+    21,
+    11,
+    0
+   ]
+  },
+  "slam": {
+   "file": "slam.png",
+   "frames": 12,
+   "cols": 6,
+   "loop": false,
+   "tell": [
+    0,
+    4
+   ],
+   "active": [
+    5,
+    7
+   ],
+   "recover": [
+    8,
+    11
+   ],
+   "hit": 6,
+   "offsets": [
+    0,
+    7,
+    13,
+    15,
+    16,
+    23,
+    23,
+    21,
+    18,
+    13,
+    7,
+    0
+   ]
+  }
+ },
+ "scale": 1.3,
+ "expressions": [
+  "normal",
+  "happy",
+  "sad",
+  "fearful",
+  "angry",
+  "psychotic"
+ ],
+ "elements": [
+  "fire",
+  "ice",
+  "storm",
+  "earth",
+  "magnetic"
+ ]
+}

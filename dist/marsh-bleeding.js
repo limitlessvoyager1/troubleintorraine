@@ -26,7 +26,8 @@ function bleedNotice(p,range){return p?.isBleeding?range*REINA_BLEED.notice:rang
 function healReina(p,amount){
  const before=p.hp;
  p.hp=Math.min(p.max,Math.round((before+amount*(p.isBleeding?REINA_BLEED.healing:1))*100)/100);
- return Math.round((p.hp-before)*100)/100;
+ const restored=Math.round((p.hp-before)*100)/100;
+ p.chromaHeal?.(restored);return restored;
 }
 function lightheaded(p){return p.isBleeding&&p.hp<p.max*REINA_BLEED.low;}
 function bleedExertion(g){

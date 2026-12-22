@@ -1,6 +1,7 @@
 {
   "_about": "Every enemy in the game, with the art it uses today. tools/audit-enemy-art.py checks each one against ART-PIPELINE.md. Add new enemies here when they are created. Enemies marked \"faction\": true belong to the Factions category: groups with their own story role, kept for later and not tied to one level yet. In the game, faction enemies are held out of their old levels; ?factions=1 brings them back for testing.",
   "enemies": [
+    {"id":"chromashade","name":"Chromashade","where":"Stormwild Jungle · Twinveil Hollow boss","code":"dist/chromashade.js","manifest":"dist/assets/chromashade/manifest.json","brief":"art-briefs/chromashade.md","paired":[]},
     {"id":"king-multromnus","name":"King Multromnus","where":"Magnus Sea · Heart Vault","code":"dist/king-multromnus.js","manifest":"dist/assets/king-multromnus/manifest.json","paired":[]},
     {"id":"morwen","name":"Morwen, the Grimoire Witch","where":"Enchanted Forest and Moonveil River","code":"dist/morwen.js","manifest":"dist/assets/morwen/manifest.json","brief":"art-briefs/morwen.md","paired":[]},
     {"id": "dark-reina", "name": "Dark Reina", "where": "Inside Reina’s Mind (standalone six-form boss duel)", "code": "dist/dark-reina-boss.js", "brief": "art-briefs/dark-reina.md", "manifest": "dist/assets/dark-reina/manifest.json", "paired": []},

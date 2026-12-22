@@ -66,6 +66,7 @@ const STORMWILD_AREAS=[
   cover:[[0,105],[1018,1120]],vines:[],upper:[],traps:[[489,607,false]],gems:[[202,'magnetic']],enemies:[['poisonous',905,0]],targets:[]},
  {name:'Twinveil Hollow',plate:17,storm:'downpour',final:true,trees:CHROMASHADE_TREES,
   hint:'Climb the alternating branches. Watch the leaves for signs of Chromashade.',
+  gems:[[135,'fire'],[333,'ice'],[560,'storm'],[787,'magnetic'],[985,'earth']],
   cover:[[125,383],[737,995]],vines:[],targets:[],upper:CHROMASHADE_TREES.flatMap(t=>t.branches)}
 ].map((a,i)=>{
  if(!a.plate)a.plate=i+1;
@@ -105,6 +106,8 @@ class StormwildRun extends MirkmireRun {
   this.storm={state:a.storm,flashAt:-Infinity,skyAt:-Infinity,nextFlash:g.frame+63+index*3,thunder:Infinity,
    gustAt:g.frame+620,gustDir:1,gustUntil:0,nextStrike:g.frame+145,strike:null,water:new Map(),litUntil:0};
   g.p.poison=null;g.p.asleep=null;g.p.sinking=null;
+  this.chroma=null;delete g.p.chromaHeal;g.p.chromaDisarm=0;
+  if(a.trees)chromaSpawn(g,this);
   for(const [kind,x,y] of a.enemies??[]){
    const world=ruinsWorld(x);
    if(kind==='jacket'){
@@ -161,6 +164,7 @@ class StormwildRun extends MirkmireRun {
  travel(g,p,next){
   if(p===g.p){
    const x=ruinsLocal(p.x),bramble=this.brambles.some(b=>b.hp>0&&jungleInside(x,b.left-3,b.right+3)&&p.y<(b.wall?130:42));
+   if(this.chroma?.slow>g.frame)next=p.x+(next-p.x)*.6;
    let scale=this.call?.charged?.5:p.sinking?.2:bramble?.7:1;
    if(!this.sheltered(x,p.y)&&(p.move?.id==='dodge'||p.recoil))scale*=1.25;
    next=p.x+(next-p.x)*scale;
@@ -560,6 +564,7 @@ class StormwildRun extends MirkmireRun {
   if(up&&!this.gemUp&&gem&&ground&&!this.climbVine)g.activate(gem[1]);
   this.gemUp=up;this.lastFloor=ground;
   this.torchCharge=Math.min(100,this.torchCharge+.1);this.stoneCharge=Math.min(100,this.stoneCharge+.1);
+  if(this.chroma){this.chroma.tickOnce();return;}
   if(x>=1058&&ground&&(!this.areaInfo.mud||this.slideSafe)&&!this.done)this.advance(g);
  }
  tick(g,update){
@@ -576,6 +581,7 @@ class StormwildRun extends MirkmireRun {
   if(this.secretOpen&&previousY>=0&&p.y<0)g.sound?.('ruinsGrind');
  }
  advance(g){
+  if(this.chroma?.e.hp>0)return;
   this.cleared.add(this.area);g.sound?.('ruinsGate');
   if(this.areaInfo.final){this.done=true;g.log('Stormwild Jungle cleared');return;}
   this.chaseCheckpoint=null;this.riverSafe=null;

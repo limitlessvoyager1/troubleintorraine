@@ -8935,7 +8935,7 @@ test('Storm Crown leads into Twinveil Hollow with connected trunk and cover rout
    prev=p;
   }
  }
- junglePlace(g,1059);g.tick();assert(r.done);
+ junglePlace(g,1059);g.tick();assert(!r.done);assert(r.chroma.e.hp>0);
 });
 test('Reina can ascend all six Twinveil branches in every form',()=>{
  for(const form of ['normal','fire','ice','storm','magnetic','earth'])for(const side of [0,1]){
