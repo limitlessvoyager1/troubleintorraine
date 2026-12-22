@@ -3,6 +3,8 @@
 const MORWEN=Object.freeze({
  hp:620,hover:70,bob:6,period:90,min:300,max:520,drift:1.6,bookW:60,bookH:70,
  phase2:.6,phase3:.15,stun:40,stunLock:240,breakLock:60,delay:50,
+ // 6% of her health dealt during one grimoire spell breaks it; book damage counts double.
+ spellBreak:.06,bookBreak:2,breakable:['beam','arcane','summon','bind','drain'],
  spells:Object.freeze({
   beam:{name:'Elemental Barrage',tell:36,cool:190,pose:'cast'},
   arcane:{name:'Arcane Barrage',tell:32,cool:215,pose:'cast'},
@@ -92,7 +94,7 @@ function morwenChoose(g,e){
 }
 function morwenCast(g,e,id,element){
  const w=e.morwen,p=g.p,f=g.frame,c=MORWEN.spells[id],opp=MORWEN.opposite[g.currentGem()];
- const a=w.move={...c,id,start:f,x:p.x,dir:Math.sign(p.x-e.x)||1,combo:w.link&&MORWEN.combos[id],reflected:0,crack:0};
+ const a=w.move={...c,id,start:f,x:p.x,dir:Math.sign(p.x-e.x)||1,combo:w.link&&MORWEN.combos[id],reflected:0,crack:0,broken:0};
  w.link=false;w.combo=null;w.history.push(id);w.history=w.history.slice(-3);
  w.ready[id]=f+Math.round(c.cool*(w.haste?.75:1));e.face=a.dir;
  if(id==='beam')a.element=element||(opp&&Math.random()<.5?opp:MORWEN.elements[Math.floor(Math.random()*4)]);
@@ -117,6 +119,12 @@ function morwenStagger(g,e){
  if(w.move?.id==='chapter'||w.lock>g.frame)return false;
  morwenEnd(g,e);w.stun=g.frame+MORWEN.stun;w.lock=g.frame+MORWEN.stunLock;w.hits=[];
  w.orbs=w.orbs.filter(q=>q.back);return true;
+}
+// A broken spell always stops, even during the stagger lockout. Spheres, beams and chains already released stay.
+function morwenBreak(g,e){
+ const w=e.morwen;
+ morwenEnd(g,e);w.stun=g.frame+MORWEN.stun;w.hits=[];w.snap=g.frame;
+ morwenFx(g,w,w.book.x,w.book.y,'flash');g.sound?.('guardBreak');
 }
 function morwenFx(g,w,x,y,kind='pop'){w.fx.push({x,y,kind,at:g.frame});}
 function morwenRelease(g){
@@ -164,13 +172,16 @@ function morwenHit(g,e,raw,name='',el='normal',source={},book=false){
  morwenPhase(e);
  if(el==='ice')w.slow=f+120;
  if(a?.id==='chapter'){if(book){a.crack+=amount;morwenFx(g,w,w.book.x,w.book.y);g.sound?.('guardThud');}return true;}
- if(book&&a&&f-a.start<a.tell){
-  if(!morwenStagger(g,e))morwenEnd(g,e);
- }else if(a?.id==='drain'||a?.id==='summon')morwenEnd(g,e,60);
+ if(a&&MORWEN.breakable.includes(a.id)){
+  a.broken+=amount*(book?MORWEN.bookBreak:1);
+  if(a.broken>=e.max*MORWEN.spellBreak)morwenBreak(g,e);
+  return true;
+ }
+ if(a)return true;
  if(/charged arrow/i.test(name)||source?.charged){
   if(w.arrowAt>=f-30){morwenStagger(g,e);w.arrowAt=-100;}else w.arrowAt=f;
  }
- if(w.hits.length>=6||source?.finisher||p.move?.part>=2||/finisher/i.test(name))morwenStagger(g,e);
+ if(source?.finisher||p.move?.part>=2||/finisher/i.test(name))morwenStagger(g,e);
  return true;
 }
 // Normal arrows can target the exposed eye, including the elevated book.
@@ -425,10 +436,24 @@ function paintMorwen(c,g,offset,e){
   if(w.phase>1||a?.id==='shift'||!e.hp)draw('cloud',x,y-18,232,118);
   const [key,index]=morwenCel(g,e),scale=REINA_STANDING_HEIGHT*1.1/244;
   morwenDraw(c,key,index,x,y-140*scale,360*scale,320*scale,e.face<0);
-  const closed=w.exhaust||!e.hp,chapter=a?.id==='chapter';
+  const snapped=f-w.snap<24,closed=w.exhaust||!e.hp||snapped,chapter=a?.id==='chapter';
   const book=closed?'shut':chapter?a.crack>=e.max*.08?'cracked':'pages':a?'open':'float';
   const size=chapter?154:103;
-  morwenDraw(c,book,closed?Math.min(11,f-(w.dead??w.flash)):a?t/3:f/7,bx,by,size,size,e.face<0);
+  morwenDraw(c,book,closed?Math.min(11,snapped?(f-w.snap)/2:f-(w.dead??w.flash)):a?t/3:f/7,bx,by,size,size,e.face<0);
+  if(a&&!closed&&MORWEN.breakable.includes(a.id)){
+   // The ring fills as damage builds toward breaking the spell.
+   const k=clamp(a.broken/(e.max*MORWEN.spellBreak),0,1),R=size*.62;
+   c.save();c.lineCap='round';c.lineWidth=5;c.strokeStyle='#1a0b2ab0';
+   c.beginPath();c.arc(bx,by,R,0,2*Math.PI);c.stroke();
+   if(k>0){c.lineWidth=4;c.strokeStyle=k>.66?'#f3d8ff':'#b06cff';c.shadowColor='#c88bff';c.shadowBlur=10;
+    c.beginPath();c.arc(bx,by,R,-Math.PI/2,-Math.PI/2+2*Math.PI*k);c.stroke();}
+   c.restore();
+  }
+  if(snapped){
+   c.save();c.globalCompositeOperation='lighter';const q=1-(f-w.snap)/24,l=c.createRadialGradient(bx,by,0,bx,by,90);
+   l.addColorStop(0,`rgba(255,240,255,${q})`);l.addColorStop(.35,`rgba(186,106,255,${.8*q})`);l.addColorStop(1,'rgba(186,106,255,0)');
+   c.fillStyle=l;c.fillRect(bx-90,by-90,180,180);c.restore();
+  }
   if(a&&!closed){
    c.save();c.globalCompositeOperation='lighter';
    const color=MORWEN.colors[a.element||a.id]||'#ba6aff';

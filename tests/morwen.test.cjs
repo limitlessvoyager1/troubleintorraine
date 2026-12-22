@@ -45,7 +45,7 @@ test('siphon healing, bleeding, 1 HP floor and interruptions',()=>{
  }
  for(const stop of ['distance','dodge','hit']){
   const {g,e,p,w}=arena();morwenCast(g,e,'drain');tick(g,30);
-  if(stop==='distance')p.x=1170;else if(stop==='dodge')g.command('dodge');else morwenHit(g,e,1,'arrow');
+  if(stop==='distance')p.x=1170;else if(stop==='dodge')g.command('dodge');else morwenHit(g,e,e.max*.06,'arrow');
   tick(g,2);assert.equal(w.move,null);
  }
 });
@@ -88,8 +88,9 @@ test('parry sends two orbs back and staggers her',()=>{
  }
  assert(Math.abs(e.hp-e.max*.92)<1e-6);assert(w.stun>g.frame);
 });
-test('arrow into the eye interrupts wind-up, but mist travel rejects damage',()=>{
- const {g,e,w}=arena();morwenCast(g,e,'bind');assert(morwenArrow(g,{...w.book,life:10,damage:6,dir:1,speed:900}));assert(!w.move);assert.equal(w.stun,g.frame+40);
+test('an arrow into the eye counts double toward breaking the spell, but mist travel rejects damage',()=>{
+ const {g,e,w}=arena();morwenCast(g,e,'bind');assert(morwenArrow(g,{...w.book,life:10,damage:6,dir:1,speed:900}));assert.equal(w.move?.id,'bind');assert.equal(w.move.broken,12);
+ assert(morwenArrow(g,{...w.book,life:10,damage:13,dir:1,speed:900}));assert(!w.move);assert.equal(w.stun,g.frame+40);
  tick(g,41);morwenCast(g,e,'shift');tick(g,20);assert(!morwenHit(g,e,10,'arrow'));
  for(const key of ['bind','drain','chapter'])assert(guardUnblockable({},MORWEN.spells[key].name));
 });
@@ -112,11 +113,33 @@ test('bound combo follows a catch but fails against a sidestep',()=>{
 });
 test('a hover rejects ground combos, channeling lets Reina hit and cancel a summon',()=>{
  const {g,e,w}=arena();assert(!morwenHit(g,e,15,'Combo'));morwenCast(g,e,'summon');tick(g,25);
- assert(morwenHit(g,e,15,'Combo'));assert.equal(w.move,null);assert(!w.allies.length);
+ assert(morwenHit(g,e,15,'Combo'));assert.equal(w.move?.id,'summon');
+ assert(morwenHit(g,e,e.max*.06-15,'Combo'));assert.equal(w.move,null);assert(!w.allies.length);
 });
-test('arrows can pop homing spheres and an eye interrupt respects stagger lockout',()=>{
+test('arrows can pop homing spheres',()=>{
  const {g,e,w}=arena();morwenCast(g,e,'arcane');tick(g,33);const o=w.orbs[0];
  assert(morwenArrow(g,{x:o.x,y:o.y,life:9,dir:1,speed:720}));tick(g,1);assert.equal(w.orbs.length,0);
- morwenCast(g,e,'bind');morwenHit(g,e,4,'arrow','normal',{},true);tick(g,42);
- morwenCast(g,e,'bind');morwenHit(g,e,4,'arrow','normal',{},true);assert(!w.stun);assert(!w.move);
+});
+test('6% of her health breaks a grimoire spell; the count restarts with each spell',()=>{
+ const {g,e,w}=arena(),need=e.max*MORWEN.spellBreak;
+ assert.equal(MORWEN.spellBreak,.06);assert.deepEqual([...MORWEN.breakable],['beam','arcane','summon','bind','drain']);
+ for(const id of MORWEN.breakable){
+  w.stun=0;morwenCast(g,e,id);morwenHit(g,e,need/2,'arrow');assert.equal(w.move?.id,id,id+' survives half');
+  morwenHit(g,e,need/2,'arrow');assert.equal(w.move,null,id+' breaks');assert.equal(w.stun,g.frame+40);
+  tick(g,41);
+ }
+ morwenCast(g,e,'bind');morwenHit(g,e,need*.9,'arrow');morwenEnd(g,e);
+ morwenCast(g,e,'bind');morwenHit(g,e,need*.5,'arrow');assert.equal(w.move?.id,'bind');
+});
+test('the break ignores the stagger lockout and keeps spheres already released',()=>{
+ const {g,e,w}=arena(),need=e.max*MORWEN.spellBreak;
+ w.lock=g.frame+999;morwenCast(g,e,'arcane');tick(g,48);const n=w.orbs.length;assert(n>0);
+ morwenHit(g,e,need,'arrow');assert.equal(w.move,null);assert(w.stun>g.frame);assert.equal(w.orbs.length,n);
+});
+test('Blinding Mist, Phantom Passage and Forbidden Chapter are never broken',()=>{
+ for(const id of ['mist','shift','chapter']){
+  const {g,e,w}=arena();morwenCast(g,e,id);
+  if(id==='shift')morwenHit(g,e,e.max*.2,'arrow');else{morwenHit(g,e,e.max*.1,'arrow');morwenHit(g,e,e.max*.1,'arrow','normal',{},true);}
+  assert.equal(w.move?.id,id,id);
+ }
 });
