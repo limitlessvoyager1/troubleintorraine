@@ -125,3 +125,42 @@ test('Twinveil • portrait atlas, replacement sheets and draw anchors agree',()
   }
  }
 });
+
+test('Twinveil • both bushes are reachable apart from the trunks and six branch covers',()=>{
+ const {b}=arena();
+ assert.equal(new Set(b.spots.map(s=>[s.x,s.y].join())).size,10);
+ for(const tree of b.r.areaInfo.trees){
+  b.route(tree.bush);
+  assert.equal(b.queue.at(-1),tree.bush);
+  assert.ok(b.r.sheltered(tree.bush.x,0));
+ }
+});
+test('Twinveil • a stored copy survives knockdown and waits until a melee swing can reach',()=>{
+ const {b,e,p,g}=arena(),q=chromaCopy({form:'normal',id:'slash'});
+ b.rng=()=>0;assert.ok(b.copy(q));
+ p.x=e.x-q.range-2;assert.equal(b.useSlot(),false);
+ p.down=g.frame+2;p.x=e.x-70;assert.equal(b.useSlot(),false);
+ g.frame+=2;assert.ok(b.useSlot());assert.equal(b.action.copy.name,q.name);
+});
+test('Twinveil • charge strength, final hit warnings and both unique casts',()=>{
+ for(const power of [0,.5,1])assert.equal(chromaCopy({form:'fire',id:'charge',power}).damage,22+12*power);
+ const def={name:'Final hit',windows:[{damage:6,first:5},{damage:25,first:14}]};
+ const q=chromaCopy({form:'normal',id:'combo',comboIndex:4,def});
+ assert.equal(q.damage,25);assert.equal(q.tell,14);
+ for(const [key,name] of [['hail','Hailfall'],['call','Heaven’s Call']]){
+  const {b}=arena();b.r[key]={cast:true};b.watch();
+  assert.equal(b.slot.name,name);assert.equal(b.slot.id,'unique');
+ }
+});
+test('Twinveil • an active element locks the mimic slot, and freeze stops travel',()=>{
+ const {b,p,g}=arena();
+ b.element='ice';assert.equal(b.copy(chromaCopy({form:'normal',id:'power'})),false);
+ b.freeze=g.frame+45;assert.equal(b.r.travel(g,p,p.x+12),p.x);
+ g.frame+=45;b.slow=g.frame+45;
+ assert.ok(Math.abs(b.r.travel(g,p,p.x+10)-p.x-6)<.01);
+});
+test('Twinveil • ground pounces and shielded hiding cannot bypass counterplay',()=>{
+ const {b,g}=arena();b.attack('pounce');assert.equal(b.action,null);
+ b.shield=g.frame+100;b.hidden=true;b.hurt(12,'Arrow','normal');
+ assert.equal(b.hidden,false);assert.equal(b.state,'stun');
+});

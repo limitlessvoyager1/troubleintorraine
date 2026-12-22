@@ -8959,7 +8959,7 @@ test('Twinveil flashes recur behind the ridge and water advances on the game clo
  assert(stormWindows[r.area+1].length>=3);
  for(let n=0;n<3;n++){
   const next=s.nextFlash;
-  assert(next>g.frame&&next-g.frame<=335);
+  assert(next-g.frame>=480&&next-g.frame<=720);
   ticks(g,next-g.frame);
   assert.equal(s.skyAt,next);assert.equal(s.flashAt,next);
   assert.equal(s.strike,null);

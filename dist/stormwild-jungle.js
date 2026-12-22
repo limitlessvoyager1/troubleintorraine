@@ -8,7 +8,7 @@ const CHROMASHADE_TREES=[{x:266,side:1},{x:854,side:-1}].map(({x,side})=>{
   return {...jungleLedge(Math.min(x,tip),Math.max(x,tip),top,'bough'),dir,marshPlatform:true};
  });
  const hides=[{x,y:0},...branches.map(b=>({x:x+b.dir*52,y:b.top}))];
- return {x,side,branches,hides};
+ return {x,side,branches,hides,bush:{x:x-side*92,y:0}};
 });
 const STORMWILD_AREAS=[
  {name:'Stormbreak Trail',storm:'drizzle',hint:'Double jump onto the bridge for Cloudroot Span or stay low for Snare Hollow.',
@@ -103,7 +103,7 @@ class StormwildRun extends MirkmireRun {
   this.call=null;this.hail=null;this.hailReady=0;this.callReady=0;this.torchCharge=100;this.stoneCharge=100;
   this.started=g.frame;this.riverSafe=null;this.lastFloor=true;this.gemUp=false;this.insidePit=null;this.mud=null;this.slideSafe=false;
   if(a.mud)this.mud=new RidgeEscape(g);
-  this.storm={state:a.storm,flashAt:-Infinity,skyAt:-Infinity,nextFlash:g.frame+63+index*3,thunder:Infinity,
+  this.storm={state:a.storm,flashAt:-Infinity,skyAt:-Infinity,nextFlash:g.frame+(a.trees?480+Math.floor(241*ruinsNumber(index,49)):63+index*3),thunder:Infinity,
    gustAt:g.frame+620,gustDir:1,gustUntil:0,nextStrike:g.frame+145,strike:null,water:new Map(),litUntil:0};
   g.p.poison=null;g.p.asleep=null;g.p.sinking=null;
   this.chroma=null;delete g.p.chromaHeal;g.p.chromaDisarm=0;
@@ -127,9 +127,9 @@ class StormwildRun extends MirkmireRun {
  // Local arena coordinates. Walk to the trunk, climb it, then slip into the leaves.
  canopyPath(from,to){
   const trees=this.areaInfo.trees;
-  const tree=trees?.find(t=>t.hides.includes(to));
+  const tree=trees?.find(t=>t.hides.includes(to)||t.bush===to);
   if(!tree)return [];
-  const start=trees.find(t=>t.hides.includes(from));
+  const start=trees.find(t=>t.hides.includes(from)||t.bush===from);
   const path=[];
   if(start)path.push({x:start.x,y:from.y});
   if(start!==tree){
@@ -164,6 +164,7 @@ class StormwildRun extends MirkmireRun {
  travel(g,p,next){
   if(p===g.p){
    const x=ruinsLocal(p.x),bramble=this.brambles.some(b=>b.hp>0&&jungleInside(x,b.left-3,b.right+3)&&p.y<(b.wall?130:42));
+   if(this.chroma?.freeze>g.frame)return p.x;
    if(this.chroma?.slow>g.frame)next=p.x+(next-p.x)*.6;
    let scale=this.call?.charged?.5:p.sinking?.2:bramble?.7:1;
    if(!this.sheltered(x,p.y)&&(p.move?.id==='dodge'||p.recoil))scale*=1.25;
@@ -285,7 +286,7 @@ class StormwildRun extends MirkmireRun {
   const s=this.storm,f=g.frame,p=g.p,x=ruinsLocal(p.x),a=this.areaInfo;
   if(f>=s.nextFlash){
    s.skyAt=s.flashAt=f;s.thunder=f+18+Math.floor(72*ruinsNumber(f,this.area+17));
-   s.nextFlash=f+225+Math.floor(110*ruinsNumber(f,49));
+   s.nextFlash=f+(a.trees?480+Math.floor(241*ruinsNumber(f,49)):225+Math.floor(110*ruinsNumber(f,49)));
   }
   if(f===s.thunder)g.sound?.('ruinsBreath');
   if(f===s.gustAt-60)g.sound?.('ruinsBreath');
@@ -848,36 +849,7 @@ function paintJungleFront(c,g){
   const y=marshWaterline(g,(zone.left+zone.right)/2);
   paintAssassinArc(c,zone.left,y,zone.right,y+3,f,'#d9f9c5b6',1.5);
  }
- if(r.hail){
-  const h=r.hail,a=f-h.at-14,x=h.x;
-  paintHailMist(c,g,h,a+14);
-  const freeze=clamp(a/10,0,1),fade=clamp((48-a)/6,0,1);
-  templeGlow(c,x,138,177,'102,222,255',.55*freeze*fade);
-  templeGlow(c,ruinsLocal(p.x),FLOOR-p.y-87,125,'108,214,255',.8*clamp(1-(a+14)/28,0,1));
-  // Four volleys. Liquid streaks contract into faceted points before release.
-  for(let i=0;i<48;i++){
-   const t=a-8*Math.floor(i/12),u=clamp((t-3)/6,0,1);
-   if(t<0||t>19)continue;
-   const dx=(ruinsNumber(i,18)-.5)*216;
-   const v=clamp((t-9)/10,0,1),start=48+ruinsNumber(i,11)*130;
-   const y=start+Math.min(t,5)*6+(FLOOR-start-30)*v*v;
-   const px=x+dx-8*(1-u),size=(.65+ruinsNumber(i,89)*.55)*u;
-   stroke(c,px+4*(1-u),y-19-v*52,px,y,rgb('174,237,255',.78-.4*v),1.7);
-   if(!size)continue;
-   c.save();c.translate(px,y);c.scale(size,size);
-   poly(c,[[0,-19],[6,-6],[1,15],[-6,-4]],'#ecffff',1.4,'#4ea7e9');
-   poly(c,[[0,-19],[1,15],[-6,-4]],'#d6ffff',1,'#c1faff');
-   stroke(c,0,-17,4,-6,'#fff',1.7);c.restore();
-  }
-  for(const hit of h.hits){
-   const t=f-hit.at;if(t>=10)continue;
-   templeGlow(c,hit.x,hit.y,82,'144,240,255',.95-t*.09);
-   for(let j=0;j<16;j++){
-    const dx=(ruinsNumber(j,hit.at)-.5)*18,dy=ruinsNumber(j,33)*12;
-    stroke(c,hit.x+dx*t,hit.y-dy*t+t*t*.64,hit.x+dx*(t+1),hit.y-dy*(t+1)+t*t*.64,rgb('206,252,255',1-t/10),2.8);
-   }
-  }
- }
+ if(r.hail)paintJungleHail(c,g,r.hail,p);
  if(r.call){
   const x=ruinsLocal(p.x),y=FLOOR-p.y;
   for(let i=0;i<4;i++){
@@ -1679,3 +1651,34 @@ function paintForkBridge(c,s){
  }
  paintJungleLedge(c,s);
 }
+
+function paintJungleHail(c,g,h,p){
+  const f=g.frame,a=f-h.at-14,x=h.x;
+  if(p===g.p)paintHailMist(c,g,h,a+14);
+  const freeze=clamp(a/10,0,1),fade=clamp((48-a)/6,0,1);
+  templeGlow(c,x,138,177,'102,222,255',.55*freeze*fade);
+  templeGlow(c,ruinsLocal(p.x),FLOOR-p.y-87,125,'108,214,255',.8*clamp(1-(a+14)/28,0,1));
+  // Four volleys. Liquid streaks contract into faceted points before release.
+  for(let i=0;i<48;i++){
+   const t=a-8*Math.floor(i/12),u=clamp((t-3)/6,0,1);
+   if(t<0||t>19)continue;
+   const dx=(ruinsNumber(i,18)-.5)*216;
+   const v=clamp((t-9)/10,0,1),start=48+ruinsNumber(i,11)*130;
+   const y=start+Math.min(t,5)*6+(FLOOR-start-30)*v*v;
+   const px=x+dx-8*(1-u),size=(.65+ruinsNumber(i,89)*.55)*u;
+   stroke(c,px+4*(1-u),y-19-v*52,px,y,rgb('174,237,255',.78-.4*v),1.7);
+   if(!size)continue;
+   c.save();c.translate(px,y);c.scale(size,size);
+   poly(c,[[0,-19],[6,-6],[1,15],[-6,-4]],'#ecffff',1.4,'#4ea7e9');
+   poly(c,[[0,-19],[1,15],[-6,-4]],'#d6ffff',1,'#c1faff');
+   stroke(c,0,-17,4,-6,'#fff',1.7);c.restore();
+  }
+  for(const hit of h.hits){
+   const t=f-hit.at;if(t>=10)continue;
+   templeGlow(c,hit.x,hit.y,82,'144,240,255',.95-t*.09);
+   for(let j=0;j<16;j++){
+    const dx=(ruinsNumber(j,hit.at)-.5)*18,dy=ruinsNumber(j,33)*12;
+    stroke(c,hit.x+dx*t,hit.y-dy*t+t*t*.64,hit.x+dx*(t+1),hit.y-dy*(t+1)+t*t*.64,rgb('206,252,255',1-t/10),2.8);
+   }
+  }
+ }
