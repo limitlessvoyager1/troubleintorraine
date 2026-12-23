@@ -63,7 +63,7 @@ Each area is one screen wide (1,120 px) with a checkpoint at its entrance, trave
 - **Look:** tall rock pillars topped with nests of woven branches and bones, eggs glowing faintly; pre-dawn sky.
 - **Layout:** climbing between pillars on ledges, from the ground to the top, then across the tops to the exit.
 - **Systems:** eggs. Breaking an egg sends hatchlings out and makes the nearest adult attack at once; leaving them alone keeps the adults wary but calmer. Wind is stronger up high.
-- **Enemies:** nesting adults (a stonescale drake on a ledge, a wyvern circling) and hatchlings.
+- **Enemies:** nesting adults (a Stone Drake on a ledge, a wyvern circling) and hatchlings.
 - **Purpose:** a climbing area with a choice: break eggs for pickups, or sneak past.
 
 ### 6. Ashrise Ridge
@@ -71,7 +71,7 @@ Each area is one screen wide (1,120 px) with a checkpoint at its entrance, trave
 - **Look:** the grass gives way to grey ash and black rock; heat shimmer, cracked ground glowing orange, the volcano close and huge in the background as dawn breaks.
 - **Layout:** a rising slope in three tiers, ending at the foot of the mesa’s path to The Roost.
 - **Systems:** heat vents that flare on cycles, burning patches of the last dry grass, and falling ash that thickens toward the top.
-- **Enemies:** a cloud serpent coiling in the smoke overhead, a stonescale drake and steppe runners.
+- **Enemies:** a cloud serpent coiling in the smoke overhead, a Stone Drake and steppe runners.
 - **Purpose:** the hardest regular area, and a bridge in look and heat to the Volcano.
 
 ## The Roost: the boss arena
@@ -172,7 +172,7 @@ The dragons will be designed later as a faction. For now, build each area with n
 | Steppe runner | Wingless, raptor-like drake that charges and tail-whips | None | 1, 6 |
 | Ember wyvern | Flyer that strafes fire along the ground and dives along its shadow | Fire | 2, 3, 5 |
 | Fumarole salamander | Hides in mud pits and bursts out to spit scalding mud | Fire | 3 |
-| Stonescale drake | Heavy armoured charger | Earth | 5, 6 |
+| Stone Drake | Heavy armoured charger | Earth | 5, 6 |
 | Cloud serpent | Long, wingless sky dragon that coils in clouds and calls lightning | Storm | 6 |
 | Twin-headed drake (mini-boss) | One head breathes fire, the other frost | Fire and ice | 4 |
 | The boss | Designed later | — | The Roost |

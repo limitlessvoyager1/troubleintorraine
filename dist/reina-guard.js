@@ -14,6 +14,7 @@ function resetReinaGuard(p){
  p.guardState={held:false,lowerUntil:0,pressUntil:0,lockUntil:0,brokenUntil:0,refillAt:0,spent:0};
 }
 function guardAllowed(g){
+ if(g.ruins?.drake?.pinned)return false;
  if(g.ruins?.frog?.locked())return false;
  if(g.p.chromaDisarm>g.frame)return false;
  const p=g.p,r=g.ruins,f=g.frame;

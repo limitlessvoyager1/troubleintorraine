@@ -7251,6 +7251,8 @@ test('Embervein Passage links Obsidian Hollow to Escape Vent with a flat walk',(
  const r=g.ruins;
  r.advance(g);
  assert.equal(r.areaInfo.name,'Embervein Passage');
+ // The flat traversal starts after clearing the new encounter.
+ assert.ok(r.drake);r.drake.e.hp=0;
  const height=g.p.y;
  g.input.x=1;
  let frames=0;

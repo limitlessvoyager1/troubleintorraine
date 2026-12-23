@@ -7,8 +7,8 @@ function volcanicRidge(...points){
 const lavaPool=(left,right,y)=>volcanoRock(left,right,y,'lava',0);
 const VOLCANO_AREAS=[
  {name:'Ashfall Approach',hint:'Watch the Caldera Brute’s chest and dodge its return roll.',
-  start:104,goal:[1043,417],brute:732,gems:[[150,'fire']],
-  stone:[volcanicRidge([0,463],[200,465],[400,461],[600,453],[800,441],[950,428],[1120,412])],
+  start:104,goal:[1043,417],brute:732,stoneDrake:[816,48,900],gems:[[150,'fire']],
+  stone:[volcanicRidge([0,454],[900,454],[950,428],[1120,412])],
   jets:[[165,314,104,82,true],[573,347,173,0,true],[757,303,83,155,true]]},
  {name:'Molten Crossing',hint:'Leap the gaps. Cracked shelves crumble. Fire Form can walk the lava.',
   start:68,goal:[1060,305],gems:[[78,'fire'],[166,'ice']],
@@ -32,7 +32,7 @@ const VOLCANO_AREAS=[
    volcanoRock(859,916,252,'crust'),volcanoRock(917,969,207,'crust')],
   jets:[[412,409,124,30],[872,418,132,127]],debris:[576,741]},
  {name:'Embervein Passage',hint:'Follow the glowing seams to the escape vent.',veins:true,
-  start:64,goal:[1050,485],gems:[],stone:[volcanicRidge([0,485],[1120,485])],jets:[]},
+  start:64,goal:[1050,485],stoneDrake:[792,50,1060],gems:[[148,'ice'],[225,'storm']],stone:[volcanicRidge([0,485],[1120,485])],jets:[]},
  {name:'Escape Vent',plate:5,hint:'Climb toward daylight. Watch the falling rock and the Firebird overhead.',
   start:67,goal:[1070,109],bird:[360,324],gems:[[97,'ice']],
   stone:[volcanicRidge([0,459],[153,459],[246,423]),
@@ -64,6 +64,11 @@ class VolcanoRun extends RuinsRun {
   this.possession=null;this.possessReady=0;
   this.shots=[];this.bolts=[];this.patches=[];this.energyOrbs=[];
   g.flameShots=[];g.flameBurnHitAt=-Infinity;
+  this.drake=this.waitDrake=this.drakeAt=null;
+  if(area.stoneDrake){
+   if(area.brute)this.waitDrake=area.stoneDrake;
+   else this.drake=new StoneDrake(g,this,...area.stoneDrake);
+  }
   if(area.brute)g.d=makeCalderaBrute(g,ruinsWorld(area.brute),this.ledgeTop(area.stone[0],area.brute));
   if(area.spirit)this.spirits.push(makeSpirit(g,'fire',ruinsWorld(area.spirit[0]),FLOOR-area.spirit[1]));
   if(area.bird){
@@ -123,6 +128,7 @@ class VolcanoRun extends RuinsRun {
    g.p.down<=g.frame&&g.p.stagger<=g.frame&&this.cool(g,this.frostTarget(g));
  }
  advance(g){
+  if(this.waitDrake||this.drake&&!this.drake.done)return;
   this.cleared.add(this.area);
   g.sound?.('ruinsGate');
   if(this.area+1===this.areas.length){
@@ -192,10 +198,12 @@ class VolcanoRun extends RuinsRun {
   return {x,y,age,cycle,end:surface?FLOOR-this.ledgeTop(surface,x)+9:595};
  }
  tick(g,update){
+  if(this.drake?.pinned){this.drake.tick();return}
   if(this.done)return;
   const p=g.p,wasRecovering=Boolean(this.respawn);
   super.tick(g,update);
   if(this.respawn||wasRecovering||this.done)return;
+  tickStoneDrake(g,this);
   const up=g.input.y<-.5,x=ruinsLocal(p.x);
   const stone=volcanoGemAt(g);
   if(up&&!this.gemUp&&stone&&onFloor(p)&&!p.move){
@@ -203,7 +211,7 @@ class VolcanoRun extends RuinsRun {
   }
   this.gemUp=up;
   const [exitX,y]=this.areaInfo.goal;
-  if(x>=exitX&&p.y>=FLOOR-y-8&&onFloor(p))this.advance(g);
+  if(!this.waitDrake&&(!this.drake||this.drake.done)&&x>=exitX&&p.y>=FLOOR-y-8&&onFloor(p))this.advance(g);
  }
 }
 

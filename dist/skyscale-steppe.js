@@ -1,6 +1,6 @@
 // Heights are floor-relative. All area geometry uses local x, actors use world x.
 const stepShelf=(left,right,top,kind='shelf')=>ruinsStone(left,right,top,kind,top-22);
-const stepSpawns=(...points)=>points.map(([kind,x,y=0])=>({kind,x,y,active:kind==='steppe-runner'}));
+const stepSpawns=(...points)=>points.map(([kind,x,y=0])=>({kind,x,y,active:kind==='steppe-runner'||kind==='stone-drake'}));
 const SKYSCALE_AREAS=[
  {name:'Windswept Steppe',time:'Sunset',hint:'Take the Storm Stone with ↑. Press R2 or E during a gust to turn the wind.',
   ground:[[0,0],[142,0],[344,19],[552,19],[737,-34],[891,-34],[1145,20],[1388,20],[1584,0],[1792,0]],
@@ -25,14 +25,25 @@ const SKYSCALE_AREAS=[
    stepShelf(352,423,60,'spur'),stepShelf(573,652,59,'spur'),stepShelf(582,656,122,'spur'),
    stepShelf(821,906,65,'spur'),stepShelf(837,912,134,'spur')],
   eggs:[[297,62],[505,124],[740,186],[1215,156],[1460,182]],gems:[[107,'earth'],[163,'storm']],wind:1.1,
-  spawns:stepSpawns(['stonescale-drake',946,204],['ember-wyvern',650,346],['drakeling',301,62],['drakeling',510,124])},
+  spawns:stepSpawns(['stone-drake',946,0],['ember-wyvern',650,346],['drakeling',301,62],['drakeling',510,124])},
  {name:'Ashrise Ridge',time:'Pre-dawn',hint:'Watch for glowing cracks. Fire form halves vent damage and resists grass fires.',
-  ground:[[0,0],[188,0],[318,41],[478,41],[617,86],[1136,86],[1430,131],[1792,131]],
+  ground:[[0,0],[188,0],[318,41],[478,41],[605,86],[1370,86],[1430,131],[1792,131]],
   vents:[351,683,1045,1300,1580],grass:[[160,396],[480,659],[756,932]],wind:1,gems:[[100,'fire'],[453,'ice'],[786,'storm']],
-  spawns:stepSpawns(['steppe-runner',252],['stonescale-drake',605,86],['steppe-runner',858],['cloud-serpent',745,345])},
+  spawns:stepSpawns(['steppe-runner',252],['stone-drake',605,86],['steppe-runner',858],['cloud-serpent',745,345])},
  {name:'The Roost',time:'Sunrise',hint:'Cross the mesa to reach the Volcano. Strike the low outcrops to break them.',
   width:3584,rocks:[470,1710,2890],wind:0,spawns:stepSpawns(['roost-boss',2640,260])}
-].map((a,i)=>({...a,screen:i+1,width:a.width||1792,stone:[ruinsStone(0,a.width||1792,0,'plateau'),...a.shelves||[]]}));
+].map((a,i)=>{
+ // Preserve the original climb east of a new flat nesting ground.
+ if(i===4){
+  const dx=1040;
+  a.width=1792+dx;
+  for(const s of a.shelves){s.left+=dx;s.right+=dx}
+  for(const egg of a.eggs)egg[0]+=dx;
+  for(const s of a.spawns)if(s.kind!=='stone-drake')s.x+=dx;
+  a.gems.push([222,'ice']);
+ }
+ return a;
+}).map((a,i)=>({...a,screen:i+1,width:a.width||1792,stone:[ruinsStone(0,a.width||1792,0,'plateau'),...a.shelves||[]]}));
 const SKYSCALE_ART=Object.fromEntries([...SKYSCALE_AREAS.map((_,i)=>[i,{src:'assets/skyscale/'+(i+1)+'.webp'}]),['props',{src:'assets/skyscale/props.webp'}]]);
 const STEPPE=Object.freeze({gust:90,warning:45,speed:1.5,galeWidth:520,galeHeight:140,freeze:300,crumble:45});
 class SkyscaleRun extends RuinsRun {
@@ -55,8 +66,12 @@ class SkyscaleRun extends RuinsRun {
   for(const [l,h] of a.grass||[])for(let x=l;x<h;x+=40)this.fire.push({x,patch:l,state:'dry'});
   if(index===5)this.ignite(320,g.frame);
   this.up=false;this.activeFight=false;
-  const runners=a.spawns.filter(s=>s.active).map(s=>ruinsWorld(s.x));
+  const runners=a.spawns.filter(s=>s.active&&s.kind==='steppe-runner').map(s=>ruinsWorld(s.x));
   this.pack=runners.length?new RunnerPack(g,runners,this):null;
+  this.drake=this.waitDrake=this.drakeAt=null;
+  const marker=a.spawns.find(s=>s.active&&s.kind==='stone-drake');
+  if(marker&&index===4)this.drake=new StoneDrake(g,this,marker.x,48,1170);
+  if(marker&&index===5)this.waitDrake=[marker.x,605,1370];
   g.options.skyscaleArea=index;
  }
  ground(x){
@@ -127,7 +142,7 @@ class SkyscaleRun extends RuinsRun {
   q.x+=q.dir*step;q.travel+=step;q.y=Math.max(this.ground(q.x),q.y-3);
   for(const e of g.enemies()){
    if(q.hit.has(e)||Math.abs(ruinsLocal(e.x)-q.x)>42||e.y>q.y+STEPPE.galeHeight||e.y+enemyHeight(e)<q.y)continue;
-   q.hit.add(e);if(e.runner)e.runner.hurt(.12*e.max,'Gale Turn','storm');else e.hp=Math.max(0,e.hp-.12*e.max);
+   q.hit.add(e);if(e.drake){e.drake.hurt(.12*e.max,'storm');continue}if(e.runner)e.runner.hurt(.12*e.max,'Gale Turn','storm');else e.hp=Math.max(0,e.hp-.12*e.max);
    if(e.flyer){e.y=this.ground(ruinsLocal(e.x));e.groundedUntil=g.frame+120;e.vy=0;}
    else e.x=clamp(e.x+q.dir*220,W+26,W+this.areaInfo.width-26);
   }
@@ -213,7 +228,7 @@ class SkyscaleRun extends RuinsRun {
    if(t<30||t>=70)continue;
    for(const a of [g.p,...g.enemies()]){
     const key=i+'/'+Math.floor(age/214)+'/'+(a.runner?this.pack.members.indexOf(a.runner):a.kind);
-    if(this.vents.has(key)||Math.abs(ruinsLocal(a.x)-x)>35||a.y>this.ground(x)+10)continue;
+    if(a.drake||this.vents.has(key)||Math.abs(ruinsLocal(a.x)-x)>35||a.y>this.ground(x)+10)continue;
     this.vents.add(key);
     if(a===g.p)this.damage(g,g.currentGem()==='fire'?.04:.08);
     else if(a.runner)a.runner.hurt(.08*a.max,'Heat vent','fire');
@@ -229,17 +244,20 @@ class SkyscaleRun extends RuinsRun {
   g.ruins=new VolcanoRun(g,true);
  }
  tick(g,update){
+  if(this.drake?.pinned){this.drake.tick();return}
   const p=g.p,f=g.frame;
   if(p.hp<=0){this.respawn??={start:f};if(f-this.respawn.start>=72){p.hp=p.max;this.enter(g,this.area)}return}
   if(!this.pack?.hold&&!this.climb(g))update();
   this.pack?.tick();
+  tickStoneDrake(g,this);
   if(this.area===4&&!this.hang&&p.vy<0&&p.y>1)this.catchLedge(g);
   p.x=clamp(p.x,W+26,W+this.areaInfo.width-26);
   if(!this.pack?.hold)this.gust(g);
   this.pushGale(g);this.interactions(g);this.burn(g);this.geysers(g);this.heat(g);
   this.shadows=this.shadows.filter(s=>f-s.at<60);
   const x=ruinsLocal(p.x);
-  if(this.pack)this.activeFight=this.pack.live.length>0;
+  if(this.drake||this.waitDrake)this.activeFight=!this.drake?.done;
+  else if(this.pack)this.activeFight=this.pack.live.length>0;
   const limit=this.areaInfo.width-W,target=clamp(x-W/2+86*p.face,0,limit);
   const eased=this.camera+clamp((target-this.camera)*.084,-10,10);
   this.camera=clamp(clamp(eased,x-W+120,x-120),0,limit);

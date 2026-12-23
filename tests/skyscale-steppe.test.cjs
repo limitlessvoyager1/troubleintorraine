@@ -14,10 +14,10 @@ test('The Summit opens Skyscale and all seven checkpoints are selectable',()=>{
  assert.deepEqual(Array.from(areas,a=>a.name),['Windswept Steppe','Cloudshadow Flats','Steaming Fields','Bone Hollow','Nesting Crags','Ashrise Ridge','The Roost']);
  for(let i=0;i<7;i++){
   const {g,r}=room(i);
-  const expected=i===0?1:i===5?2:0;
+  const expected=i===0||i===4?1:i===5?2:0;
   assert.equal(r.area,i);assert.equal(g.enemies().length,expected);
-  assert.ok(r.areaInfo.spawns.every(v=>v.active===(v.kind==='steppe-runner')));
-  assert.equal(r.areaInfo.width,i===6?3584:1792);
+  assert.ok(r.areaInfo.spawns.every(v=>v.active===(v.kind==='steppe-runner'||v.kind==='stone-drake')));
+  assert.equal(r.areaInfo.width,i===6?3584:i===4?2832:1792);
   assert.ok(fs.statSync(path.join(dist,'assets/skyscale/'+(i+1)+'.webp')).size>100000);
   Object.assign(g.eliminator,{unlocked:true,completed:1,due:0,respawnAt:-2000});
   step(g,60);assert.equal(g.enemies().length,expected);g.reset();assert.equal(g.ruins.area,i);
@@ -89,7 +89,7 @@ test('Ribs crumble after 45 ticks and reappear on reentry',()=>{
 });
 test('Egg rewards and break event stay enemy-free in every form',()=>{
  for(const form of ['normal','earth','fire','storm','magnetic','ice']){
-  const {g,r,p}=room(4,form);p.x=X(form==='magnetic'?110:232);p.y=p.floorY=form==='magnetic'?0:62;g.command('attack');step(g,45);
+  const {g,r,p}=room(4,form);r.drake=null;p.x=X(form==='magnetic'?1150:1272);p.y=p.floorY=form==='magnetic'?0:62;g.command('attack');step(g,45);
   assert.ok(r.eggs[0].broken!==null,form);assert.equal(r.events.length,1);assert.equal(g.enemies().length,0);
  }
 });
@@ -129,11 +129,11 @@ test('Seven distinct panoramas pan continuously with uniform scale at both ends 
 test('The far end of every extended area is accessible and resetting restores its entrance camera',()=>{
  for(const [i,a] of areas.entries()){
   const {g,r,p}=room(i);
-  assert.equal(a.width,(i===6?2240:1120)*1.6);
+  assert.equal(a.width,(i===6?2240:1120)*1.6+(i===4?1040:0));
   assert.equal(r.solids(g)[0].right,a.width);
   for(const e of g.enemies())e.hp=0;
   p.x=X(a.width-95);p.y=p.floorY=i===4?204:r.ground(a.width-95);
-  step(g,100);assert.ok(Math.abs(r.camera-(a.width-1120))<1);
+  r.gustAt=Infinity;for(let f=0;f<300;f++){for(const e of g.enemies())e.hp=0;g.tick()}assert.ok(Math.abs(r.camera-(a.width-1120))<1);
   assert.equal(g.enemies().length,0);assert.equal(g.ruins,r);
   g.reset();assert.equal(g.ruins.camera,0);assert.equal(g.ruins.area,i);
  }
