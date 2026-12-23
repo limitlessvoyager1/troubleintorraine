@@ -133,7 +133,7 @@ function tickReinaBleed(g){
  }
  if(f>=b.next&&b.next<=b.until){
   const floor=p.max*k.floor,loss=p.max*k.rate*(b.rate??1)*(bleedExertion(g)?k.exertion:1);
-  if(!g.options.heroHP&&p.hp>floor)p.hp=Math.max(floor,Math.round((p.hp-loss)*100)/100);
+  if(!g.options.heroHP&&p.hp>floor&&!r?.pitProtected?.(f))p.hp=Math.max(floor,Math.round((p.hp-loss)*100)/100);
   b.next+=b.level==='heavy'?k.heavyInterval:k.interval;
  }
  if(f>=b.until){stopReinaBleed(g,'timer');return;}

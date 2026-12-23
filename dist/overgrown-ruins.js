@@ -277,10 +277,10 @@ class RuinsRun {
   }
   return hit;
  }
- startFall(g,kind){
+ startFall(g,kind,pitDamage=RUINS.fallDamage){
   if(this.respawn)return;
   const p=g.p,lethal=kind==='fire'&&!this.test;
-  if(lethal||kind==='pit'&&!g.options.heroHP)p.hp=lethal?0:Math.max(0,Math.round((p.hp-p.max*RUINS.fallDamage)*100)/100);
+  if(lethal||kind==='pit'&&!g.options.heroHP)p.hp=lethal?0:Math.max(0,Math.round((p.hp-p.max*pitDamage)*100)/100);
   this.hang=null;
   this.respawn={start:g.frame,kind,death:p.hp<=0,to:p.hp<=0?this.entry:this.safe};
   p.move=null;p.leap=null;p.vy=p.recoil=p.speed=0;

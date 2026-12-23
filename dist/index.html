@@ -3836,6 +3836,7 @@ class Glade{
  }
  resolveHit(which,raw,force,dir,move,launch,element,part,source){
   const p=this.p,target=typeof which==='object'?which:which==='hero'?p:which==='dwarf'?this.d:this.t;
+  if(target===p&&this.ruins?.pitProtected?.(this.frame))return false;
   if(this.mindOpponent&&target===this.mindOpponent.p)return this.mindDuelRef.damage(this,target,raw,force,dir,move,launch,element,part,source);
   if(target.drake)return target.drake.hurt(raw,element,source);
   if(target.runner)return target.runner.hurt(raw,move,element,source);
@@ -19348,7 +19349,7 @@ if(levelLink==='factory'){
 }
 if(levelLink==='skyscale'){
  const checkpoint=Number(new URLSearchParams(location.search).get('checkpoint'));
- prefs.skyscaleArea=Number.isInteger(checkpoint)&&checkpoint>=1&&checkpoint<=7?checkpoint-1:0;
+ prefs.skyscaleArea=Number.isInteger(checkpoint)&&checkpoint>=1&&checkpoint<=SKYSCALE_AREAS.length?checkpoint-1:0;
 }
 if(levelLink==='volcano'){
  const checkpoint=Number(new URLSearchParams(location.search).get('checkpoint')??1);
@@ -19424,9 +19425,10 @@ if(factoryCheckpoint?.append)for(const index of [...FACTORY_MAIN_ROUTE,11,12,13,
  option.value=String(index);option.textContent=(index+1)+' · '+area.name;
  factoryCheckpoint.append(option);
 }
-if(skyscaleCheckpoint?.append)for(const [index,area] of SKYSCALE_AREAS.entries()){
+if(skyscaleCheckpoint?.append)for(const index of SKYSCALE_ROUTE){
+ const area=SKYSCALE_AREAS[index];
  const option=document.createElement('option');
- option.value=String(index);option.textContent=(index+1)+' · '+area.name;skyscaleCheckpoint.append(option);
+ option.value=String(index);option.textContent=area.screen+' · '+area.name;skyscaleCheckpoint.append(option);
 }
 if(volcanoCheckpoint?.append)for(const [index,area] of VOLCANO_AREAS.entries()){
  const option=document.createElement('option');

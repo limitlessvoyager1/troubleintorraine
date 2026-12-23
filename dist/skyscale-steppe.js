@@ -1,6 +1,9 @@
 // Heights are floor-relative. All area geometry uses local x, actors use world x.
 const stepShelf=(left,right,top,kind='shelf')=>ruinsStone(left,right,top,kind,top-22);
 const stepSpawns=(...points)=>points.map(([kind,x,y=0])=>({kind,x,y,active:kind==='steppe-runner'||kind==='stone-drake'}));
+// Keep checkpoint IDs, art filenames and encounter references stable. The HUD
+// and checkpoint menu follow the travel order, including the new crossings.
+const SKYSCALE_ROUTE=[0,7,1,8,2,9,3,10,4,11,5,12,13,6];
 const SKYSCALE_AREAS=[
  {name:'Windswept Steppe',time:'Sunset',hint:'Take the Storm Stone with ↑. Press R2 or E during a gust to turn the wind.',
   ground:[[0,0],[142,0],[344,19],[552,19],[737,-34],[891,-34],[1145,20],[1388,20],[1584,0],[1792,0]],
@@ -31,7 +34,47 @@ const SKYSCALE_AREAS=[
   vents:[351,683,1045,1300,1580],grass:[[160,396],[480,659],[756,932]],wind:1,gems:[[100,'fire'],[453,'ice'],[786,'storm']],
   spawns:stepSpawns(['steppe-runner',252],['stone-drake',605,86],['steppe-runner',858],['cloud-serpent',745,345])},
  {name:'The Roost',time:'Sunrise',hint:'Cross the mesa to reach the Volcano. Strike the low outcrops to break them.',
-  width:3584,rocks:[470,1710,2890],wind:0,spawns:stepSpawns(['roost-boss',2640,260])}
+  width:3584,rocks:[470,1710,2890],wind:0,spawns:stepSpawns(['roost-boss',2640,260])},
+ {name:'Sunwind Terraces',time:'Sunset',width:2064,wind:.8,scene:'terraces',horizon:.762,
+  hint:'Follow the terraces up to the herb. Earth armor keeps you steady in a gust.',
+  gems:[[114,'earth'],[320,'storm']],grass:[[205,457],[765,927],[1230,1540],[1700,1920]],
+  ground:[[0,0],[390,0],[540,34],[775,34],[910,68],[1150,68],[1420,15],[1690,15],[1840,0],[2064,0]],
+  shelves:[stepShelf(1000,1200,137),stepShelf(1265,1470,199),stepShelf(1540,1710,111)],herbs:[[1400,199]]},
+ {name:'Saltglass Basin',time:'Twilight',width:2176,wind:1,scene:'salt',horizon:.789,
+  hint:'Freeze the mud between the salt banks or leap across the shelves.',
+  gems:[[115,'ice'],[279,'storm']],pits:[[389,557],[899,1070],[1508,1728]],
+  shelves:[stepShelf(610,828,70),stepShelf(884,1078,138),stepShelf(1140,1334,81)],herbs:[[968,138]]},
+ {name:'Starwell Pools',time:'Night',width:2192,wind:.4,scene:'pools',horizon:.763,
+  hint:'Ride the three geysers to reach the herbs above the pools.',
+  gems:[[146,'storm'],[246,'ice']],jets:[473,1072,1795],mist:[375,812,1490,1920],
+  shelves:[stepShelf(413,640,185),stepShelf(1004,1220,198),stepShelf(1698,1925,178)],
+  herbs:[[592,185],[1148,198],[1873,178]]},
+ {name:'Echo Vault',time:'Night',width:2048,wind:0,scene:'vault',horizon:.75,
+  hint:'Jump the gaps or cross the fractured stone before it gives way.',
+  gaps:[[478,564],[1306,1470]],
+  gems:[[137,'earth']],shelves:[stepShelf(260,460,65),stepShelf(516,672,128,'fragile'),
+   stepShelf(741,937,186,'fragile'),stepShelf(996,1212,210),stepShelf(1282,1446,145,'fragile'),
+   stepShelf(1526,1730,76)],herbs:[[1100,210]]},
+ {name:'Cloudbreak Falls',time:'Pre-dawn',width:2384,wind:1.18,scene:'falls',horizon:.78,
+  hint:'Time your double jump with the wind or take the mossy ledges.',
+  gaps:[[604,744],[1448,1676]],
+  gems:[[126,'storm'],[310,'earth']],grass:[[384,504],[1100,1340],[1810,2114]],
+  shelves:[stepShelf(390,576,64),stepShelf(633,824,128),stepShelf(874,1080,187),
+   stepShelf(1160,1346,145),stepShelf(1426,1660,209),stepShelf(1734,1925,136),stepShelf(2005,2160,69)],
+  herbs:[[985,187],[1554,209]]},
+ {name:'Obsidian Needles',time:'Pre-dawn',width:2320,wind:.7,scene:'glass',horizon:.776,
+  hint:'Jump the chasms between flares. Fire form halves vent damage.',
+  gaps:[[588,710],[1296,1498]],
+  gems:[[150,'fire'],[317,'ice']],vents:[433,887,1158,1650,1960],
+  ground:[[0,0],[250,0],[456,36],[602,36],[818,0],[980,0],[1152,42],[1284,42],[1500,78],[1675,78],[1920,24],[2055,24],[2210,0],[2320,0]],
+  shelves:[stepShelf(718,930,100),stepShelf(990,1178,164),stepShelf(1250,1430,198)],herbs:[[1350,198]]},
+ {name:'Ember Viaduct',time:'Dawn',width:2192,wind:.55,scene:'bridge',horizon:.776,
+  hint:'Use the arches or save a running double jump for the broken span.',
+  gaps:[[392,500],[1214,1480]],
+  gems:[[145,'fire'],[296,'storm']],vents:[640,848,1060,1660,1940],
+  shelves:[stepShelf(340,508,64),stepShelf(559,726,121,'fragile'),stepShelf(776,968,168),
+   stepShelf(1022,1202,168,'fragile'),stepShelf(1260,1462,168),stepShelf(1510,1728,120,'fragile'),
+   stepShelf(1800,1952,62)],herbs:[[1363,168]]}
 ].map((a,i)=>{
  // Preserve the original climb east of a new flat nesting ground.
  if(i===4){
@@ -42,10 +85,18 @@ const SKYSCALE_AREAS=[
   for(const s of a.spawns)if(s.kind!=='stone-drake')s.x+=dx;
   a.gems.push([222,'ice']);
  }
- return a;
-}).map((a,i)=>({...a,screen:i+1,width:a.width||1792,stone:[ruinsStone(0,a.width||1792,0,'plateau'),...a.shelves||[]]}));
-const SKYSCALE_ART=Object.fromEntries([...SKYSCALE_AREAS.map((_,i)=>[i,{src:'assets/skyscale/'+(i+1)+'.webp'}]),['props',{src:'assets/skyscale/props.webp'}]]);
-const STEPPE=Object.freeze({gust:90,warning:45,speed:1.5,galeWidth:520,galeHeight:140,freeze:300,crumble:45});
+ const width=a.width||1792,gaps=a.gaps||[],stone=[];
+ let left=0;
+ for(const [lip,far] of gaps){
+  stone.push(ruinsStone(left,lip,0,'plateau'));left=far;
+ }
+ stone.push(ruinsStone(left,width,0,'plateau'),...a.shelves||[]);
+ return {spawns:[],...a,screen:SKYSCALE_ROUTE.indexOf(i)+1,width,gaps,stone};
+});
+const SKYSCALE_ART=Object.fromEntries([...SKYSCALE_AREAS.map((_,i)=>i),'props','ledges','chasms'].map(key=>
+ [key,{src:'assets/skyscale/'+(typeof key==='number'?key+1:key)+'.webp'}]));
+const STEPPE=Object.freeze({gust:90,warning:45,speed:1.5,galeWidth:520,galeHeight:140,freeze:300,crumble:45,
+ fallDepth:322,protection:120});
 class SkyscaleRun extends RuinsRun {
  get skyscale(){return true}
  get areas(){return SKYSCALE_AREAS}
@@ -53,6 +104,7 @@ class SkyscaleRun extends RuinsRun {
  get roost(){return this.area===6}
  enter(g,index){
   super.enter(g,index,71);
+  this.pitShieldUntil=0;
   const a=this.areaInfo;
   // Introduce the first gust within walking distance of the entrance stone.
   this.started=g.frame;this.gustAt=g.frame+123;this.windDir=1;this.used=false;this.gale=null;
@@ -61,8 +113,10 @@ class SkyscaleRun extends RuinsRun {
   this.pits=(a.pits||[]).map(([left,right])=>({left,right,frozen:0}));
   this.jets=(a.jets||[]).map((x,i)=>({x,at:g.frame+72+155*i,cycle:0,hit:new Set()}));
   this.bones=new Map();this.burnTicks=0;this.vents=new Set();this.shadows=[];this.events=[];
-  this.steam=[2,3].includes(index)?[242,476,701,935,1182,1448,1610].map(x=>({x,clear:0})):[];
-  this.pickups=index===3?[{x:1515,y:0}]:index===2?[{x:510,y:186},{x:1451,y:193}]:[];
+  const mist=a.mist||([2,3].includes(index)?[242,476,701,935,1182,1448,1610]:[]);
+  this.steam=mist.map(x=>({x,clear:0}));
+  const herbs=a.herbs||(index===3?[[1515,0]]:index===2?[[510,186],[1451,193]]:[]);
+  this.pickups=herbs.map(([x,y])=>({x,y}));
   for(const [l,h] of a.grass||[])for(let x=l;x<h;x+=40)this.fire.push({x,patch:l,state:'dry'});
   if(index===5)this.ignite(320,g.frame);
   this.up=false;this.activeFight=false;
@@ -83,11 +137,43 @@ class SkyscaleRun extends RuinsRun {
   return pts.at(-1)[1];
  }
  ledgeTop(s,x){return s.kind==='plateau'?this.ground(x):s.top}
+ gapAt(x){return this.areaInfo.gaps.find(([l,r])=>x>l&&x<r)}
+ pitProtected(frame){return this.respawn?.kind==='pit'||frame<this.pitShieldUntil}
  solids(g){return this.areaInfo.stone.filter(s=>!(this.bones.get(s)+STEPPE.crumble<=g.frame))}
  floor(g,p){
   if(p!==g.p)return;
   const x=ruinsLocal(p.x);
-  p.floorY=Math.max(this.ground(x),...this.solids(g).slice(1).filter(s=>x>=s.left&&x<=s.right&&s.top<=p.y+.6).map(s=>s.top));
+  p.floorY=-STEPPE.fallDepth-60;
+  for(const s of this.solids(g)){
+   if(x<s.left||x>s.right)continue;
+   if(s.kind==='plateau'||s.top<=p.y+.6)p.floorY=Math.max(p.floorY,this.ledgeTop(s,x));
+  }
+ }
+ rememberLedge(g){
+  const p=g.p,x=ruinsLocal(p.x);
+  if(!onFloor(p)||p.vy||this.hang||p.hp<=0)return;
+  for(const s of this.areaInfo.stone){
+   if(s.kind==='fragile'||s.kind==='cracked'||x<s.left||x>s.right||Math.abs(this.ledgeTop(s,x)-p.y)>1)continue;
+   const inset=Math.min(RUINS.setback,(s.right-s.left)/2),at=clamp(x,s.left+inset,s.right-inset);
+   if(s.kind==='plateau'&&(this.areaInfo.vents?.some(u=>Math.abs(u-at)<46)||
+     this.fire.some(q=>q.state==='burning'&&Math.abs(at-q.x)<32)))return;
+   this.safe={x:ruinsWorld(at),y:this.ledgeTop(s,at)};
+   return;
+  }
+ }
+ recoverPit(g){
+  const fall=this.respawn,target=fall.to;
+  const camera=clamp(ruinsLocal(target.x)-W/2+86*g.p.face,0,this.areaInfo.width-W);
+  fall.camera??=this.camera;
+  const u=clamp((g.frame-fall.start)/(RUINS.fade+RUINS.drop),0,1);
+  this.recover(g);
+  this.camera=fall.camera+(camera-fall.camera)*u*u*(3-2*u);
+  if(this.respawn)return;
+  this.safe=target;
+  this.protected=this.pitShieldUntil=g.frame+STEPPE.protection;
+  // A crosswind must not push an idle player straight back off the ledge.
+  this.gustAt=Math.max(this.gustAt,this.protected+STEPPE.warning);
+  this.used=false;
  }
  travel(g,a,next){
   if(a!==g.p)return next;
@@ -96,7 +182,14 @@ class SkyscaleRun extends RuinsRun {
   if(this.area===4)for(const s of this.areaInfo.shelves){
    if(s.kind==='pillar'&&a.y<s.top-1&&x<s.left&&to>=s.left)to=s.left-.5;
   }
-  if(onFloor(a)&&a.vy<=0&&Math.abs(a.y-this.ground(x))<1)a.y=a.floorY=this.ground(to);
+  // No snapping up through the opposite wall when crossing below the lip.
+  const gap=this.gapAt(x);
+  if(gap){
+   if(to>=gap[1]&&a.y<this.ground(gap[1])-.6)to=gap[1]-.5;
+   if(to<=gap[0]&&a.y<this.ground(gap[0])-.6)to=gap[0]+.5;
+  }else if(onFloor(a)&&a.vy<=0&&Math.abs(a.y-this.ground(x))<1&&!this.gapAt(to)){
+   a.y=a.floorY=this.ground(to);
+  }
   return ruinsWorld(to);
  }
  inMud(g){
@@ -111,7 +204,7 @@ class SkyscaleRun extends RuinsRun {
    this.windDir=this.area<2||Math.random()<.5?1:-1;
   }
   const dir=this.wind(g);if(!dir)return;
-  const p=g.p,strength=this.area===4&&p.y>120?1.65:this.areaInfo.wind;
+  const p=g.p,strength=(this.area===4||this.areaInfo.scene==='falls')&&p.y>120?1.65:this.areaInfo.wind;
   if(g.currentGem()!=='earth'&&!this.hang)p.x=this.travel(g,p,p.x+dir*STEPPE.speed*strength*(onFloor(p)?1:1.5));
   for(const e of g.enemies())if(e.flyer||e.kind==='drakeling'||e.kind==='hatchling')
    e.x=clamp(e.x+dir*strength*(e.flyer?.8:1.5),W+26,W+this.areaInfo.width-26);
@@ -154,6 +247,7 @@ class SkyscaleRun extends RuinsRun {
   for(const q of this.fire)if(q.state==='dry'&&Math.abs(q.x-x)<=24){q.state='burning';q.start=f;}
  }
  damage(g,rate){
+  if(this.pitProtected(g.frame))return;
   if(!g.options.heroHP)g.p.hp=Math.max(0,g.p.hp-g.p.max*rate);
   g.p.flash=g.frame+8;g.sound?.('marshThud');
  }
@@ -203,7 +297,7 @@ class SkyscaleRun extends RuinsRun {
    if(Math.abs(x-q.x)>25||Math.abs(p.y-q.y)>36)return true;
    healReina(p,20);p.stormEnergy=Math.min(100,p.stormEnergy+20);g.sound?.('snakeCure');return false;
   });
-  for(const s of this.areaInfo.shelves||[])if(s.kind==='cracked'&&!this.bones.has(s)&&x>=s.left&&x<=s.right&&onFloor(p)&&p.y===s.top)this.bones.set(s,f);
+  for(const s of this.areaInfo.shelves||[])if((s.kind==='cracked'||s.kind==='fragile')&&!this.bones.has(s)&&x>=s.left&&x<=s.right&&onFloor(p)&&p.y===s.top)this.bones.set(s,f);
   if(this.hang&&!this.solids(g).includes(this.hang.s))this.release(g);
  }
  geysers(g){
@@ -228,7 +322,7 @@ class SkyscaleRun extends RuinsRun {
    if(t<30||t>=70)continue;
    for(const a of [g.p,...g.enemies()]){
     const key=i+'/'+Math.floor(age/214)+'/'+(a.runner?this.pack.members.indexOf(a.runner):a.kind);
-    if(a.drake||this.vents.has(key)||Math.abs(ruinsLocal(a.x)-x)>35||a.y>this.ground(x)+10)continue;
+    if(a.drake||this.vents.has(key)||Math.abs(ruinsLocal(a.x)-x)>35||a.y>this.ground(x)+10||a===g.p&&this.pitProtected(g.frame))continue;
     this.vents.add(key);
     if(a===g.p)this.damage(g,g.currentGem()==='fire'?.04:.08);
     else if(a.runner)a.runner.hurt(.08*a.max,'Heat vent','fire');
@@ -239,20 +333,31 @@ class SkyscaleRun extends RuinsRun {
  warnDive(g,x,dir){this.shadows.push({x,dir,at:g.frame});}
  advance(g){
   this.cleared.add(this.area);g.sound?.('ruinsGate');
-  if(!this.roost){this.enter(g,this.area+1);return}
+  if(!this.roost){this.enter(g,SKYSCALE_ROUTE[this.areaInfo.screen]);return}
   this.done=true;g.options.start='volcano';g.options.volcanoArea=0;
   g.ruins=new VolcanoRun(g,true);
  }
  tick(g,update){
   if(this.drake?.pinned){this.drake.tick();return}
   const p=g.p,f=g.frame;
+  if(this.respawn?.kind==='pit'){this.recoverPit(g);return}
   if(p.hp<=0){this.respawn??={start:f};if(f-this.respawn.start>=72){p.hp=p.max;this.enter(g,this.area)}return}
+  if(this.areaInfo.gaps.length)this.rememberLedge(g);
   if(!this.pack?.hold&&!this.climb(g))update();
   this.pack?.tick();
   tickStoneDrake(g,this);
   if(this.area===4&&!this.hang&&p.vy<0&&p.y>1)this.catchLedge(g);
   p.x=clamp(p.x,W+26,W+this.areaInfo.width-26);
   if(!this.pack?.hold)this.gust(g);
+  if(this.areaInfo.gaps.length){
+   if(p.y<=-STEPPE.fallDepth){
+    this.startFall(g,'pit',this.pitShieldUntil>f?0:RUINS.fallDamage);
+    p.double=p.gust=false;p.stormJumpHold=p.coverFloor=null;
+    g.chargeGesture=g.comboLink=null;
+    return;
+   }
+   this.rememberLedge(g);
+  }
   this.pushGale(g);this.interactions(g);this.burn(g);this.geysers(g);this.heat(g);
   this.shadows=this.shadows.filter(s=>f-s.at<60);
   const x=ruinsLocal(p.x);
@@ -274,6 +379,26 @@ function stepProp(c,id,x,y,w,anchor=1){
  const image=art.skyscale?.props?.image,rect=STEPPE_RECTS[id],h=w*rect[3]/rect[2];
  if(image)c.drawImage(image,...rect,x-w/2,y-h*anchor,w,h);
 }
+// Atlas bounds and local y of the walkable surface, including transparent padding.
+const STEPPE_LEDGES={
+ terraces:[0,80,627,255,161],salt:[627,80,627,255,157],
+ pools:[0,371,627,235,426],vault:[627,371,627,235,426],
+ falls:[0,644,627,255,710],glass:[627,644,627,255,712],
+ bridge:[0,935,627,265,983],fracture:[627,935,627,265,983]
+};
+function stepLedge(c,scene,x,y,width,fragile){
+ const key=scene==='bridge'&&fragile?'fracture':scene;
+ const tile=STEPPE_LEDGES[key],im=art.skyscale?.ledges?.image;
+ if(tile&&im){
+  const [u,v,w,h,surface]=tile,scale=width/596;
+  c.drawImage(im,u,v,w,h,x-w*scale/2,y-(surface-v)*scale,w*scale,h*scale);
+ }else stepProp(c,1,x,y,width*1.05,.31);
+ if(fragile&&key!=='fracture')for(const a of [-.24,.04,.26]){
+  const u=x+width*a;
+  stroke(c,u,y-4,u-7,y+8,'#271629',4);stroke(c,u-7,y+8,u+7,y+24,'#271629',4);
+  stroke(c,u,y-4,u-7,y+8,'#ffc984',1.5);stroke(c,u-7,y+8,u+7,y+24,'#ffc984',1.5);
+ }
+}
 function stepGlow(c,x,y,w,h,col){
  const a=c.createRadialGradient(0,0,0,0,0,1);
  a.addColorStop(0,col);a.addColorStop(1,col.slice(0,7)+'00');
@@ -290,14 +415,60 @@ function stepFire(c,x,y,h,t){
  }
  c.restore();
 }
+// Place moving details in the painting's coordinates so the camera carries
+// reflections, falling water and sparks past the player with their landmarks.
+function steppeDetails(c,scene,t,sx,sy,w,h){
+ c.save();c.translate(-sx,sy);
+ if(scene==='salt'||scene==='pools'||scene==='vault'){
+  const pool=scene==='pools',cave=scene==='vault';
+  for(let j=0;j<66;j++){
+   const x=w*((j*.618)%1),y=h*((pool?.59:cave?.635:.55)+(j*31%101)*(cave?.00093:.00165));
+   const pulse=Math.sin(t*.041+j*3.7);
+   if(pulse<=0)continue;
+   c.globalAlpha=pulse*.55;
+   stroke(c,x,y,x+2+13*pulse,y,cave?'#ebaaff':pool?'#cfffff':'#ffe6db',1);
+  }
+  c.globalAlpha=1;
+ }
+ if(scene==='falls'||scene==='bridge'){
+  const lava=scene==='bridge';
+  // x at the lip, y at the lip, sideways drift, drop, width.
+  const ribbons=lava?[[.264,.51,.011,.22,.036],[.333,.555,.019,.17,.037],[.777,.5,-.01,.21,.025]]:
+   [[.852,.126,-.069,.57,.052],[.639,.389,-.018,.26,.018],[.477,.43,-.011,.16,.008]];
+  for(const [left,top,dx,dy,width] of ribbons){
+   for(let j=0;j<78;j++){
+    const u=(t*(lava?.006:.012)+j*.344)%1;
+    const x=w*(left+dx*u+width*((j*.619)%1)),y=h*(top+dy*u);
+    c.globalAlpha=Math.sin(u*Math.PI)*.33;
+    stroke(c,x,y,x+dx*w*.044,y+dy*h*.044,lava?'#ffdb66':'#eeffff',1+j%2);
+   }
+   c.globalAlpha=1;
+   if(!lava)for(let j=0;j<5;j++)stepGlow(c,w*(left+dx)+Math.sin(t*.017+j)*47,h*(top+dy)-j*6,75,28,'#d2eeff30');
+  }
+ }
+ if(scene==='terraces'||scene==='vault'){
+  const cave=scene==='vault';
+  for(let j=0;j<44;j++){
+   const x=(j*157+t*(cave?.23:1.7))%w,y=h*(.74-(j*47%200)*.0018)+Math.sin(t*.032+j)*13;
+   if(cave)stepGlow(c,x,y,7,7,'#da81ff9c');
+   ellipse(c,x,y,cave?1.3:3,1.2,cave?'#fff3ff':'#ffd676cc');
+  }
+ }
+ c.restore();
+}
 function steppeSky(c,g){
  const r=g.ruins,f=g.visualFrame,i=r.area,w=r.areaInfo.width,im=art.skyscale?.[i]?.image;
  if(!im){c.fillStyle='#554562';c.fillRect(0,0,W,H);return}
  // One continuous panorama per area. Pan through its overscan, never wrap it.
- const base=[.772,.79,.785,.75,.773,.783,.742][i];
- const skyHeight=[676,666,670,640,652,660,651][i],skyWidth=skyHeight*im.width/im.height;
- const sx=r.camera*(skyWidth-W)/(w-W),sy=FLOOR+[34,0,16,0,0,0,0][i]-base*skyHeight;
+ const {scene,horizon}=r.areaInfo;
+ const base=horizon??[.772,.79,.785,.75,.773,.783,.742][i];
+ const skyHeight=scene?Math.ceil(Math.max(678,(H-FLOOR+2)/(1-base))):[676,666,670,640,652,660,651][i];
+ const skyWidth=skyHeight*im.width/im.height;
+ const sx=r.camera*(skyWidth-W)/(w-W),sy=FLOOR+(i===0?34:i===2?16:0)-base*skyHeight;
  c.drawImage(im,-sx,sy,skyWidth,skyHeight);
+ if(scene)steppeDetails(c,scene,f,sx,sy,skyWidth,skyHeight);
+ // Flat crossings need only the original unbroken painting, including its floor.
+ if(scene&&!r.areaInfo.ground)return;
  if(i<=1||r.roost){
   c.save();c.beginPath();c.rect(0,0,W,i===0?191:145);c.clip();
   for(let j=0;j<9;j++){
@@ -309,7 +480,9 @@ function steppeSky(c,g){
  }
  // The near rock face has its own uniform scale. Offset narrow columns
  // vertically to follow the walkable profile without changing their scale.
- const scale=w/im.width,step=r.areaInfo.ground?2:w,cam=Math.round(r.camera);
+ const rise=scene?Math.max(...r.areaInfo.ground.map(p=>p[1])):0;
+ const scale=scene?Math.max(w/im.width,(H-FLOOR+rise)/((1-base)*im.height)):w/im.width;
+ const step=r.areaInfo.ground?2:w,cam=Math.round(r.camera);
  for(let x=Math.floor(cam/step)*step;x<Math.min(w,cam+W+2);x+=step){
   const y=FLOOR-r.ground(x),source=base-(i===5?.052*x/w:0);
   const top=Math.floor(y-14),bottom=Math.round(y+(1-source)*im.height*scale);
@@ -327,20 +500,75 @@ function steppeSky(c,g){
  if(i<2){
   for(let j=0;j<4;j++)stepGlow(c,(j*475+f*.67)%1960-370,475,340,98,'#18173972');
  }
- if(i>=5){
+ if(i===5||r.roost){
   for(let j=0;j<27;j++){
    const a=(f*.003+j*.393)%1;
    stepGlow(c,((i===5?.69:.32)*skyWidth-sx)+a*218,128-a*149+18*Math.cos(j*4),30+a*64,31+a*49,'#39244137');
   }
  }
 }
+// Each depth painting spans two gaps. Reveal a different side of the painting
+// beneath each opening, keeping the near cliff edges fixed to collision space.
+const STEPPE_CHASMS={
+ vault:[0,0,'#251633','#784698','#eab5ff'],
+ falls:[1,0,'#192d40','#537e83','#cafaff'],
+ glass:[0,1,'#09111d','#285061','#89e6ff'],
+ bridge:[1,1,'#391922','#94412b','#ffbb68']
+};
+function paintSteppeGap(c,r,left,right,index,t){
+ if(right<r.camera-20||left>r.camera+W+20)return;
+ const [col,row,stone,facet,light]=STEPPE_CHASMS[r.areaInfo.scene];
+ const im=art.skyscale?.chasms?.image,yl=FLOOR-r.ground(left),yr=FLOOR-r.ground(right);
+ const top=Math.min(yl,yr)-9,w=right-left,h=H-top;
+ c.save();
+ // Feather the transition into the distant landscape just above the lips.
+ c.beginPath();c.moveTo(left,yl-9);c.lineTo(right,yr-9);c.lineTo(right,H);c.lineTo(left,H);c.clip();
+ if(im){
+  const cw=im.width/2-10,ch=im.height/2-10,scale=Math.max(h/ch,w/cw);
+  const sx=col*im.width/2+5+index*(cw-w/scale),sy=row*im.height/2+5;
+  const fade=Math.ceil(10+Math.abs(yl-yr));
+  for(let y=0;y<fade;y++){
+   c.globalAlpha=clamp((y+1)/10,0,1);
+   c.drawImage(im,sx,sy+y/scale,w/scale,1/scale,left,top+y,w,1);
+  }
+  c.globalAlpha=1;
+  c.drawImage(im,sx,sy+fade/scale,w/scale,(h-fade)/scale,left,top+fade,w,h-fade);
+ }else{c.fillStyle=stone;c.fillRect(left,top,w,h)}
+ const dark=c.createLinearGradient(0,top,0,H);
+ dark.addColorStop(0,'#08031c00');dark.addColorStop(1,'#070417b8');
+ c.fillStyle=dark;c.fillRect(left,top,w,h);
+ stepGlow(c,left+w/2,(yl+yr)/2,w*.77,39,light+'66');
+ for(let j=0;j<15;j++){
+  const u=(j*.379+t*.006)%1;
+  ellipse(c,left+w*(.12+.76*((j*.67)%1)),top+26+(h-26)*(row?1-u:u),1,1.7,light+'a8');
+ }
+ c.restore();
+ for(const [x,y,dir] of [[left,yl,1],[right,yr,-1]]){
+  c.save();c.translate(x,y);c.scale(dir,1);
+  for(let j=0,dy=0;dy<H-y;j++){
+   const d=25+10*Math.sin(x+j*4),lip=6+5*Math.sin(j*7+x);
+   c.beginPath();c.moveTo(-2,dy);c.lineTo(lip,dy+9);c.lineTo(lip+4,dy+d*.63);
+   c.lineTo(2,dy+d+7);c.lineTo(-9,dy+d);c.closePath();c.fillStyle=stone;c.fill();
+   stroke(c,lip,dy+9,lip+3,dy+d*.63,facet,3);dy+=d;
+  }
+  stroke(c,-25,0,0,0,light,2);stroke(c,0,0,5,7,light,2);
+  stepGlow(c,0,1,24,12,light+'ad');
+  for(let j=0;j<4;j++){
+   const age=(t*.013+j*.25)%1;
+   ellipse(c,-4+age*(6+j),-24*age,1.2,2,light);
+  }
+  c.restore();
+ }
+}
 function paintSkyscale(c,g){
  const r=g.ruins,f=g.frame,v=g.visualFrame,i=r.area,Y=x=>FLOOR-r.ground(x);
  c.save();steppeSky(c,g);c.translate(-r.camera,0);
+ r.areaInfo.gaps.forEach(([left,right],n)=>paintSteppeGap(c,r,left,right,n,v));
  const gust=r.wind(g),warn=f>=r.gustAt-STEPPE.warning&&f<r.gustAt&&r.areaInfo.wind;
- if(i<2||i===5)for(let j=0;j<74;j++){
+ if(r.areaInfo.grass)for(let j=0;j<74;j++){
   const x=j*137.47%r.areaInfo.width;
   if(i===5&&x>990)continue;
+  if(r.areaInfo.scene&&!r.areaInfo.grass.some(([l,h])=>x>=l&&x<h))continue;
   const a=r.fire.find(q=>Math.abs(q.x-x)<20);
   if(a&&a.state!=='dry')continue;
   const h=[19,30,40][j%3];
@@ -369,7 +597,7 @@ function paintSkyscale(c,g){
    stepProp(c,4,0,y,width,.015);c.restore();
   }
   else if(s.kind==='spur')stepProp(c,1,x,y,w,.31);
-  else if(s.kind==='shelf')stepProp(c,1,x,y,w*1.05,.31);
+  else if(s.kind==='shelf'||s.kind==='fragile')stepLedge(c,r.areaInfo.scene,x,y,w,s.kind==='fragile');
   else{
    stepProp(c,s.kind==='spine'?8:2,x,y,w*1.04,.22);
    if(s.kind==='cracked')for(const a of [-31,10,38]){
@@ -426,7 +654,11 @@ function paintSkyscale(c,g){
  }
  for(const q of r.pickups){
   const y=FLOOR-q.y-24+4*Math.sin(f*.09);
-  stepGlow(c,q.x,y,27,31,'#bdff68e6');text(c,'✚',q.x,y+6,20,'#ffffd5','center',true);
+  stepGlow(c,q.x,y,27,31,'#bdff68e6');
+  // Keep the pickup legible on devices missing the heavy cross glyph.
+  for(const [size,col] of [[8,'#2d5d34'],[5,'#ffffd5']]){
+   stroke(c,q.x-8,y,q.x+8,y,col,size);stroke(c,q.x,y-8,q.x,y+8,col,size);
+  }
  }
  const end=r.areaInfo.width-62,exitY=i===4?273:Y(end);
  for(let j=0;j<2;j++){
@@ -450,7 +682,7 @@ function paintSteppeFront(c,g){
    stroke(c,x,y,x+r.windDir*(wind?117:42),y-6,'#ffefd877',1+j%2);
   }
  }
- if(r.area>=5){
+ if(r.area===5||r.roost||r.areaInfo.scene==='glass'||r.areaInfo.scene==='bridge'){
   for(let j=0;j<(r.roost?50:65+ruinsLocal(p.x)*.0625);j++){
    const x=r.camera+(j*731+v*1.9)%1176-23,y=(j*553+v*(.65+j%5*.36))%641;
    ellipse(c,x,y,1.8,1.3,j%5?'#d5c2adc4':'#ff8f49');
@@ -478,14 +710,23 @@ function paintSteppeHUD(c,g){
  bar(c,38,52,224,p.hp/p.max,'#aadc83');
  text(c,Math.ceil(p.hp)+' / '+p.max+' HP',38,77,12,'#ede7d6','left',true);
  if(k==='storm')text(c,'Storm  '+Math.floor(p.stormEnergy),262,77,13,'#aeffe6','right',true);
- text(c,'SKYSCALE STEPPE   /   0'+a.screen+'    •    '+a.time.toUpperCase(),560,42,13,'#f3c37b','center',true);
+ text(c,'SKYSCALE STEPPE   /   '+String(a.screen).padStart(2,'0')+'    •    '+a.time.toUpperCase(),560,42,13,'#f3c37b','center',true);
  text(c,a.name,560,72,24,'#fff5e0','center',true);
  let hint=a.hint;
  if(r.wind(g))hint=k==='storm'&&!r.used&&p.stormEnergy>=OTATSU.cost?'R2  /  E     Gale Turn':r.windDir>0?'Wind gust   →':'←   Wind gust';
  else if(stone)hint='↑   Take the '+GEM[stone[1]].name+' Stone';
  else if(r.inMud(g))hint='Mud slows movement. Use Ice to freeze a path.';
- else if(r.respawn)hint='Returning to checkpoint…';
+ if(!r.respawn&&p.y<0&&r.gapAt(x)){c.restore();return}
+ if(r.respawn)hint=r.respawn.kind==='pit'&&!r.respawn.death?'Returning to the last safe ledge…':'Returning to checkpoint…';
+ else if(r.pitShieldUntil>g.frame){
+  const remaining=r.pitShieldUntil-g.frame;
+  hint='Invulnerable   ·   '+(Math.ceil(remaining*10/HZ)/10).toFixed(1)+' s';
+ }
  if(r.pack)runnerHUD(c,g,r.pack);
  const w=Math.min(1070,Math.max(312,hint.length*8.5+44));
- round(c,(W-w)/2,564,w,42,10,'#18182be8');text(c,hint,560,591,15,'#fff4d9','center',true);c.restore();
+ round(c,(W-w)/2,564,w,42,10,'#18182be8');text(c,hint,560,591,15,'#fff4d9','center',true);
+ if(!r.respawn&&r.pitShieldUntil>g.frame){
+  round(c,420,599,280,4,2,'#20324b');round(c,420,599,280*(r.pitShieldUntil-g.frame)/STEPPE.protection,4,2,'#8efaff');
+ }
+ c.restore();
 }
