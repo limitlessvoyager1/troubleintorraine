@@ -30,7 +30,7 @@ It spends most of the fight out of Reina’s reach, so landing hits means catchi
 
 | Hit | Adds |
 | --- | --- |
-| Any non-earth hit or projectile | 10 |
+| Any non-earth hit or projectile | 12 |
 | Any earth hit or projectile | 30 |
 | A hit during an air recovery | ×1.5 |
 | Gale Turn (Storm form, Skyscale Steppe) | 40 |
@@ -39,9 +39,9 @@ It spends most of the fight out of Reina’s reach, so landing hits means catchi
 - **Knocked down:** at 100 it tumbles out of the sky and crashes to the ground. It lies stunned for 150 frames (180 if the last hit was earth), then gets up over 40 frames and takes off over 30 frames. It can be hit the whole time and takes full damage.
 - **On the ground it fights:** after it gets up it may stay grounded for one attack before taking off (see AI).
 - **Reset:** the meter empties when it takes off again.
-- **Hidden:** the player never sees the meter: no bar, number, colour change or effect. The only sign of it is the wyvern falling.
+- **Hidden:** the player never sees the meter: no bar, number, colour change or effect. The only sign of it is the wyvern falling. Each hit in the air still shows: it lurches back about 20 px, jerks its head and loses a wing beat (10 frames), the same for every hit whatever the meter holds, so the player knows the hit landed without learning how close it is to falling. The lurch doesn’t cancel an attack.
 
-Without earth, Reina needs about ten quick hits to bring it down; with earth, about four.
+Without earth, Reina needs about eight quick hits to bring it down; with earth, about four.
 
 ## Attacks
 
@@ -85,7 +85,7 @@ Its attacks hit hard and are clearly told, and each one ends in a recovery that 
 - It fires two energy orbs that curve out to either side and home in on the spot where Reina stood when it fired. They don’t follow her if she moves.
 - A glowing ring on the ground marks that spot from the moment they’re fired.
 - They explode on reaching the spot, on touching Reina, or on hitting the ground. Each blast has a 160 px radius: knockdown within 80 px of its centre, a 20-frame stagger beyond that.
-- If both orbs catch her, she takes both hits (0.26 in all), so leaving the ring matters.
+- If the first orb knocks her down, the second orb’s blast passes over her while she’s down, so the most one volley can do is 0.13 and a knockdown. If the first only staggers her, the second can still hit.
 - Her attacks can’t destroy the orbs.
 
 ## AI and behaviour
@@ -137,7 +137,7 @@ Every move needs 12 or more drawings at one scale with a manifest, following `AR
 
 | Art | Notes |
 | --- | --- |
-| Fly | Cruising wing beats (12 loop) |
+| Fly | Cruising wing beats (12 loop); hit lurch in the air (12) |
 | Glide and turn | Banking and turning around in the air (12) |
 | Hover tired | Low, heavy wing beats, panting (12 loop) |
 | Sweep Beam | Charge-up glow, firing down while sweeping (12 + 12 loop) |
@@ -166,17 +166,16 @@ Do one step per session, check it in the game, and commit it before starting the
 Add `tests/gilded-wyvern.test.cjs` and run `node --test tests/*.test.cjs` before every commit.
 
 - It cruises at 240 px, out of reach of a standing basic attack and within reach of a jumping one.
-- The meter fills 10 per hit, 30 per earth hit and ×1.5 during air recoveries, drains after 2 seconds, and knocks it down at 100.
+- The meter fills 12 per hit, 30 per earth hit and ×1.5 during air recoveries, drains after 2 seconds, and knocks it down at 100.
 - Knockdown lasts 150 frames (180 after earth), then 40 to get up and 30 to take off, all at full damage.
 - The Sweep Beam’s spark column hurts only where it meets the ground; jumping or dodging avoids it.
 - The Ground Beam can’t be crouched under or jumped over, and a dodge passes through it.
 - The Body Clip aims at where she stood when it dived and knocks her down on contact.
 - Wing Slash swipes twice, 20 frames apart, and each can be guarded or parried; on the ground it moves 60 px forward with each swipe, and in a hover it doesn’t move.
-- The orbs home on her starting spot, explode with a 160 px blast, and knock down only within 80 px.
+- The orbs home on her starting spot, explode with a 160 px blast, and knock down only within 80 px; the second blast misses her if the first knocked her down. Every hit in the air makes it lurch the same way, and nothing on screen shows the meter.
 - Each attack is followed by its recovery for the listed frames.
 - It never uses the same attack three times in a row, and it only flies during spawn protection.
 - Earth does ×1.5; other elements do normal damage.
-- The flight meter is never drawn: no bar, number or effect for it on screen.
 
 ## Decided
 
