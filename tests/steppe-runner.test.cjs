@@ -45,11 +45,17 @@ test('Recovery punish, charge interruption, and three-hit retreat',()=>{
  r.finish();for(let j=0;j<3;j++)r.hurt(3,'Slash','normal');
  assert.equal(r.state,'hop');assert.equal(Math.abs(r.to-r.from),120);
 });
-test('Double Bite probability boundaries, ten-frame gap, block and parry',()=>{
+// The second bite comes 16 frames after the first, after the 12-frame hit stagger, so it can be guarded.
+test('Double Bite probability boundaries, sixteen-frame gap, block and parry',()=>{
  for(const [hit,roll,follow] of [[true,.699,true],[true,.7,false],[false,.399,true],[false,.4,false]]){
   const {r,g,p,advance}=scene();context.Math.random=()=>roll;
   r.attack('bite');if(!hit)p.x-=180;advance(14);assert.equal(r.state==='double',follow);
-  if(hit&&follow){advance(9);assert.equal(p.hp,94);advance(1);assert.equal(p.hp,88)}
+  if(hit&&follow){advance(15);assert.equal(p.hp,94);advance(1);assert.equal(p.hp,88)}
+ }
+ {
+  const {r,g,p,advance}=scene();context.Math.random=()=>0;
+  r.attack('bite');advance(14);assert.equal(p.hp,94);assert.equal(r.state,'double');
+  advance(13);g.input.guard=true;advance(3);assert.equal(p.hp,91);
  }
  for(const parry of [true,false]){
   const {r,g,p,advance}=scene();g.input.guard=true;p.guardState.pressUntil=parry?20:0;
@@ -126,7 +132,9 @@ test('The flanker crosses to the far side instead of chasing the lead, then wait
 });
 // Repeatable normal-speed input traces, including hitstop. Use real attacks,
 // movement, dodges and guard. Never manipulate HP or skip the recovery frames.
-for(const [area,seed,seconds] of [[0,2,[15,20]],[5,25,[35,45]]]){
+// The bot stands just outside the drake's body, holds guard through every tell and only
+// swings when no drake is mid-tell, like a patient player.
+for(const [area,seed,seconds] of [[0,2,[13,20]],[5,25,[32,42]]]){
  test('Normal-form timing and fair attack windows in '+(area?'Ashrise Ridge':'Windswept Steppe'),()=>{
   let z=seed;
   context.Math.random=()=>((z=Math.imul(1664525,z)+1013904223>>>0)/4294967296);
@@ -134,16 +142,16 @@ for(const [area,seed,seconds] of [[0,2,[15,20]],[5,25,[35,45]]]){
   let ticks=0,lastLeap=-Infinity;
   for(;ticks<3600&&pack.live.length&&p.hp>0;ticks++){
    const r=pack.live.sort((a,b)=>a.dist-b.dist)[0],dir=Math.sign(r.e.x-p.x);
-   g.input.x=r.dist>96||p.face!==dir?dir:0;g.input.run=false;
+   g.input.x=r.dist>k.body+12||p.face!==dir?dir:0;g.input.run=false;
    if(pack.hold){
     if(ticks%2===0)g.command('attack');
    }else{
     if(pack.live.some(q=>!q.crossing&&q.state==='leap'&&q.age<6)&&!p.move)g.command('dodge');
-    if(pack.live.some(q=>q.state==='whip'&&q.age<10||q.state==='bite'&&q.age<14)&&!p.move){
-     g.input.guard=pack.live.some(q=>q.warning-q.age<=4);
+    if(pack.live.some(q=>['bite','double','whip'].includes(q.state)&&q.age<q.warning)&&!p.move){
+     g.input.guard=true;
     }else{
      g.input.guard=false;
-     if(!pack.live.some(q=>q.state==='crouch')&&r.dist<135&&ticks%5===0)g.command('attack');
+     if(!pack.live.some(q=>['crouch','bite','double','whip'].includes(q.state))&&r.dist<k.body+30&&ticks%12===0)g.command('attack');
     }
    }
    g.tick();
@@ -154,3 +162,13 @@ for(const [area,seed,seconds] of [[0,2,[15,20]],[5,25,[35,45]]]){
   assert.ok(ticks>=seconds[0]*60&&ticks<=seconds[1]*60,'elapsed seconds '+ticks/60);
  });
 }
+// Reina stays outside the drake's body, and her sword still reaches it from there.
+test('Reina cannot stand inside the drake, and her basic attack reaches it from outside',()=>{
+ const {r,g,p}=scene();
+ g.ruins.pack.separate();assert.ok(Math.abs(p.x-r.e.x)>=k.body-1,'gap '+Math.abs(p.x-r.e.x));
+ for(const gap of [k.body,k.body+30]){
+  const {r,g,p}=scene();r.move(p.x+gap);r.e.face=-1;p.face=1;g.ruins.protected=0;g.frame=300;
+  r.think=()=>{};const hp=r.e.hp;g.command('attack');for(let i=0;i<30;i++)g.tick();
+  assert.ok(r.e.hp<hp,'no hit from '+gap);
+ }
+});

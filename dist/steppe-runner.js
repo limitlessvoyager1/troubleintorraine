@@ -50,19 +50,22 @@ function paintRunner(c,g,e,offset){
 }
 
 const STEPPE_RUNNER=Object.freeze({
- hp:235,pairHP:430,sprint:352*1.3,near:60,bite:140,mid:360,whip:160,hop:80,retreat:120,hits:3,combo:90,
+ // Its head reaches about 183 px in front of its centre: Reina stays outside that (body),
+ // and its bite and tail reach past it. Her sword counts as hitting once it reaches the
+ // neck and chest, meleeBody px in front of the centre.
+ hp:235,pairHP:430,meleeBody:90,sprint:352*1.3,body:196,near:189,bite:239,mid:444,whip:222,hop:80,retreat:120,hits:3,combo:90,
  ice:1.5,earth:.5,slow:.7,slowTime:90,arrow:12,turn:2,retaliate:90,quick:8,punish:10,
  patience:150,decision:30,cooldown:40,feint:12,hiss:20,biteTell:14,whipTell:10,crouch:18,
- snap:.06,tail:.07,guard:.5,parry:40,double:10,follow:.4,confirmed:.7,skid:45,
+ snap:.06,tail:.07,guard:.5,parry:40,double:16,follow:.4,confirmed:.7,skid:45,
  jumpChance:.4,fakeChance:.15,biteChance:.5,whipChance:.25,closeWhip:.5,
  pin:.04,hold:100,period:30,bites:3,mash:8,throwStun:20,immune:30,bleed:.75,partial:.4,rate:2,
- low:.25,callChance:.2,both:.45,call:50,cancel:30,pack:2,swap:20,leapGap:60,flankMin:140,flankMax:300,
- flight:23,rise:156,contact:60,knockdown:42,escape:12,offset:76,stalk:79,stalkGap:108
+ low:.25,callChance:.2,both:.45,call:50,cancel:30,pack:2,swap:20,leapGap:60,flankMin:229,flankMax:364,
+ flight:23,rise:156,contact:60,knockdown:42,escape:12,offset:76,stalk:79,stalkGap:214
 });
 class SteppeRunner{
  constructor(pack,x,backup=false){
   this.pack=pack;this.g=pack.g;this.backup=backup;
-  this.e={...freshActor(x,pack.placedPair?STEPPE_RUNNER.pairHP:STEPPE_RUNNER.hp,Math.sign(this.g.p.x-x)||1),kind:'steppe-runner',runner:this};
+  this.e={...freshActor(x,pack.placedPair?STEPPE_RUNNER.pairHP:STEPPE_RUNNER.hp,Math.sign(this.g.p.x-x)||1),kind:'steppe-runner',runner:this,meleeBody:STEPPE_RUNNER.meleeBody};
   this.e.y=pack.run.ground(ruinsLocal(x));
   this.hits=[];this.history=[];this.last=this.turnAt=-Infinity;
   this.since=this.f;this.next=this.f;this.misses=0;this.set('idle',42);
@@ -236,7 +239,7 @@ class SteppeRunner{
     if(this.attack(roll<k.biteChance?'bite':'whip'))return;
    }
   }
-  this.walk(dir*Math.sign(d-(d>k.bite?205:k.stalkGap)+21*Math.sin(f*.06)));
+  this.walk(dir*Math.sign(d-(d>k.bite?k.bite+26:k.stalkGap)+21*Math.sin(f*.06)));
  }
 }
 
@@ -258,6 +261,21 @@ class RunnerPack{
   if(!live.includes(this.lead)||(this.lead.e.x-p.x)*p.face<0&&!live.some(r=>r.crossing))
    this.lead=live.filter(r=>(r.e.x-p.x)*p.face>=0).sort((a,b)=>a.dist-b.dist)[0]??live[0];
   for(const r of [...this.members])r.tick();
+  this.separate();
+ }
+ // Solid bodies: Reina can't stand inside a drake. Against a wall the drake gives way instead.
+ separate(){
+  const g=this.g,p=g.p,k=STEPPE_RUNNER,lo=W+26,hi=W+g.ruins.areaInfo.width-26;
+  if(this.hold||p.move?.id==='dodge'||p.y-(p.floorY??0)>40)return;
+  for(const r of this.live){
+   const e=r.e;
+   if(r.crossing||r.entering||['leap','skid','defeat','maul','escape'].includes(r.state)||e.y-g.ruins.ground(ruinsLocal(e.x))>8)continue;
+   const dx=p.x-e.x;if(Math.abs(dx)>=k.body)continue;
+   const dir=Math.sign(dx)||-e.face;
+   p.x=clamp(e.x+dir*k.body,lo,hi);
+   const left=k.body-Math.abs(p.x-e.x);
+   if(left>0)r.move(e.x-dir*left);
+  }
  }
  claim(r,id){
   if(this.owner||this.hold||this.g.frame<this.ready||this.g.p.down>this.g.frame)return false;
@@ -315,7 +333,8 @@ class RunnerPack{
    const id=r.dist<=k.bite?'bite':'crouch';
    if(r.attack(id)){this.combo=null;return true}
   }
-  if(!lead&&r.dist<=k.whip&&f-r.last>=k.cooldown&&r.attack('whip'))return true;
+  // The flanker only whips when Reina backs into it, never from across the gap.
+  if(!lead&&r.dist<=k.body+12&&f-r.last>=k.cooldown&&r.attack('whip'))return true;
   return false;
  }
  pin(r){

@@ -4206,8 +4206,9 @@ class Glade{
   }
   if(a===this.p&&b.croc)return colossusNear(this,a,b,a.move,w);
   if(a===this.p&&b.snake)return Boolean(snakeBoxesOverlap(snakeMeleeHitbox(a,a.move,w),snakeHurtbox(b,this)));
-  const dx=(b.x-a.x)*a.move.dir,margin=a===this.p?55:60;
-  return dx>=-margin&&dx<=w.reach&&b.y-a.y<w.height&&a.y-b.y<(a===this.p?169:124);
+  // Long-bodied foes keep Reina outside their head, so her reach counts to their body's front, not their centre.
+  const dx=(b.x-a.x)*a.move.dir,margin=a===this.p?55:60,body=a===this.p?b.meleeBody??0:0;
+  return dx>=-margin&&dx<=w.reach+body&&b.y-a.y<w.height&&a.y-b.y<(a===this.p?169:124);
  }
  shortGroundTarget(x,y,dir,includeRaisedSnake=false){
   const target=this.visibleEnemies().filter(e=>(e.x-x)*dir+enemyRadius(e)>0&&e.y<y)

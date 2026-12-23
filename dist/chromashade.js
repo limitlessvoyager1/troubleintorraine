@@ -61,7 +61,7 @@ function chromaCopy(m){
   tell:Math.max(1,(id==='finisher'?windows.at(-1):windows[0])?.first??18),ranged:range};
 }
 function chromaSpawn(g,r){
- const e=Object.assign(freshActor(ruinsWorld(776),CHROMASHADE.hp,-1),{kind:'chromashade',boss:true,chromashade:true,floorY:0});
+ const e=Object.assign(freshActor(ruinsWorld(776),CHROMASHADE.hp,-1),{kind:'chromashade',boss:true,chromashade:true,floorY:0,meleeBody:86});
  r.chroma=new Chromashade(g,r,e);
  return e;
 }
