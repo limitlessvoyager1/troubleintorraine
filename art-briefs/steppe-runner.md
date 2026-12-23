@@ -38,8 +38,8 @@ Once within 360 px it often stalks: it circles at the edge of its range, low and
 - **Whiff punish:** if Reina’s attack misses while she is within its reach, it strikes during her recovery with a shortened warning (10 frames).
 - **Interrupt:** if Reina starts a slow or charged attack within its reach, it snaps or whips to interrupt her before the attack lands.
 - **Patience limit:** it stalks for at most 2.5 seconds, then attacks anyway.
-- **Feint (suggestion):** sometimes it fakes the start of a Leaping Maul (a short crouch, 12 frames) and then holds, to draw out a dodge it can punish.
-- **Backing off (suggestion):** after Reina lands 3 hits on it within 90 frames, it hops back 120 px out of her combo.
+- **Feint:** sometimes it fakes the start of a Leaping Maul (a short crouch, 12 frames) and then holds, to draw out a dodge it can punish.
+- **Backing off:** after Reina lands 3 hits on it within 90 frames, it hops back 120 px out of her combo.
 
 ## Attacks
 
@@ -66,7 +66,7 @@ Damage is a share of Reina’s maximum health.
 - **The backup:** one more Steppe Runner sprints in from the screen edge behind Reina, at full health.
 - **Limits:** each drake calls at most once, a backup never calls, and there are never more than two drakes in one fight from calls.
 
-### Hiss (suggestion)
+### Hiss
 
 - **A short threat display** (20 frames, crest raised, jaws wide) after it lands a hit or Reina misses a lot. It does nothing, but shows its confidence and gives a brief window to attack.
 
@@ -135,7 +135,7 @@ The drake checks three reactions every frame, and makes a normal choice whenever
 
 | Form | Damage to it | Notes |
 | --- | --- | --- |
-| Ice | ×1.5 | Its weakness. Suggestion: an ice hit slows it by 30% for 90 frames, blunting its speed advantage |
+| Ice | ×1.5 | Its weakness. An ice hit slows it by 30% for 90 frames, blunting its speed advantage |
 | Earth | ×0.5 | Its strength: scales shrug off stone |
 | Fire | ×1.0 | Cauterises the maul’s Bleeding |
 | Storm | ×1.0 | Fast enough to punish a missed maul; Gale Turn pushes it back to range |
@@ -193,6 +193,6 @@ Add `tests/steppe-runner.test.cjs` covering:
 - [ ] Call for Backup only happens at 25% health or less (20% or 45% chance), a hit cancels it, each drake calls once, and a backup never calls.
 - [ ] In a pair, only one drake attacks at a time, neither attacks while Reina is down, and they never leap within 60 frames of each other.
 
-## Suggestions to keep or drop
+## Decided
 
-- The maul feint, backing off after 3 hits, the Hiss, and ice slowing it.
+- The maul feint, backing off after 3 hits, the Hiss, and ice slowing it are all part of the design.
