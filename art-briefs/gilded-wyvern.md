@@ -39,6 +39,7 @@ It spends most of the fight out of Reina’s reach, so landing hits means catchi
 - **Knocked down:** at 100 it tumbles out of the sky and crashes to the ground. It lies stunned for 150 frames (180 if the last hit was earth), then gets up over 40 frames and takes off over 30 frames. It can be hit the whole time and takes full damage.
 - **On the ground it fights:** after it gets up it may stay grounded for one attack before taking off (see AI).
 - **Reset:** the meter empties when it takes off again.
+- **Hidden:** the player never sees the meter: no bar, number, colour change or effect. The only sign of it is the wyvern falling.
 
 Without earth, Reina needs about ten quick hits to bring it down; with earth, about four.
 
@@ -99,7 +100,7 @@ It decides every 50 frames, with 40 frames of repositioning after each recovery.
 2. Reina is on the ground with clear ground on both sides of her → Sweep Beam (30%).
 3. Reina is 300 px or more away → Twin Homing Orbs (30%) or Body Clip (30%).
 4. Reina is closer than 300 px → Body Clip (40%), otherwise fly away to 350 px.
-5. Every fourth decision with no landing in the last 10 seconds → land 300 px from her for a Ground Beam.
+5. Every fourth decision with no landing in the last 10 seconds → land 300 px from her for a ground attack (Ground Beam or Double Wing Slash).
 6. Otherwise → reposition.
 
 - **No repeats:** never the same attack three times in a row.
@@ -110,8 +111,9 @@ It decides every 50 frames, with 40 frames of repositioning after each recovery.
 After landing on purpose or getting up from a knockdown, it makes one choice, then takes off:
 
 1. Reina is within 200 px → Double Wing Slash.
-2. Reina is in front of it and 200 to 700 px away → Ground Beam.
-3. Otherwise → take off straight away.
+2. Reina is in front of it and 200 to 350 px away → Double Wing Slash with a hop forward to reach her (50%) or Ground Beam (50%).
+3. Reina is in front of it and 350 to 700 px away → Ground Beam.
+4. Otherwise → take off straight away.
 
 Takeoff is 30 frames of beating wings, during which it can be hit at ground height.
 
@@ -174,6 +176,7 @@ Add `tests/gilded-wyvern.test.cjs` and run `node --test tests/*.test.cjs` before
 - Each attack is followed by its recovery for the listed frames.
 - It never uses the same attack three times in a row, and it only flies during spawn protection.
 - Earth does ×1.5; other elements do normal damage.
+- The flight meter is never drawn: no bar, number or effect for it on screen.
 
 ## Decided
 
