@@ -1,6 +1,6 @@
 // Heights are floor-relative. All area geometry uses local x, actors use world x.
 const stepShelf=(left,right,top,kind='shelf')=>ruinsStone(left,right,top,kind,top-22);
-const stepSpawns=(...points)=>points.map(([kind,x,y=0])=>({kind,x,y,active:kind==='steppe-runner'||kind==='stone-drake'}));
+const stepSpawns=(...points)=>points.map(([kind,x,y=0])=>({kind,x,y,active:kind==='steppe-runner'||kind==='stone-drake'||kind==='gilded-wyvern'}));
 // Keep checkpoint IDs, art filenames and encounter references stable. The HUD
 // and checkpoint menu follow the travel order, including the new crossings.
 const SKYSCALE_ROUTE=[0,7,1,8,2,9,3,10,4,11,5,12,13,6];
@@ -11,12 +11,12 @@ const SKYSCALE_AREAS=[
   spawns:stepSpawns(['drakeling',390],['drakeling',463],['drakeling',541],['steppe-runner',880])},
  {name:'Cloudshadow Flats',time:'Sunset',hint:'Watch the moving shadows. The three boulders provide cover.',
   rocks:[232,819,1485],shelves:[stepShelf(1015,1215,102)],wind:1,gems:[[116,'storm'],[378,'earth']],
-  grass:[[285,495],[582,744],[914,1130],[1280,1420],[1520,1690]],spawns:stepSpawns(['ember-wyvern',390,245],['ember-wyvern',850,295],['drakeling',523],['drakeling',970])},
+  grass:[[285,495],[582,744],[914,1130],[1280,1420],[1520,1690]],spawns:stepSpawns(['gilded-wyvern',390,245],['gilded-wyvern',850,295],['drakeling',523],['drakeling',970])},
  {name:'Steaming Fields',time:'Night',hint:'Stand on a bubbling vent to ride it. Ice attacks harden the mud.',
   ground:[[0,0],[180,0],[215,-12],[330,-12],[382,8],[546,8],[618,-16],[724,-16],[842,22],[972,22],[1078,-15],[1212,-15],[1290,5],[1524,5],[1640,0],[1792,0]],
   gems:[[103,'ice'],[165,'storm']],pits:[[215,330],[618,724],[1078,1212]],jets:[431,1372],wind:1,
   shelves:[stepShelf(386,566,186),stepShelf(1315,1510,193)],
-  spawns:stepSpawns(['fumarole-salamander',272],['fumarole-salamander',682],['ember-wyvern',729,241])},
+  spawns:stepSpawns(['fumarole-salamander',272],['fumarole-salamander',682],['gilded-wyvern',729,241])},
  {name:'Bone Hollow',time:'Night',hint:'Cracked ribs crumble underfoot. Look for a healing herb inside the skull.',
   shelves:[stepShelf(165,339,94,'rib'),stepShelf(356,499,160,'cracked'),stepShelf(515,697,160,'spine'),stepShelf(710,894,189,'spine'),stepShelf(908,1050,155,'cracked'),stepShelf(1076,1240,88,'rib')],
   spawns:stepSpawns(['twin-headed-drake',741]),wind:.72,gems:[[115,'storm']]},
@@ -28,7 +28,7 @@ const SKYSCALE_AREAS=[
    stepShelf(352,423,60,'spur'),stepShelf(573,652,59,'spur'),stepShelf(582,656,122,'spur'),
    stepShelf(821,906,65,'spur'),stepShelf(837,912,134,'spur')],
   eggs:[[297,62],[505,124],[740,186],[1215,156],[1460,182]],gems:[[107,'earth'],[163,'storm']],wind:1.1,
-  spawns:stepSpawns(['stone-drake',946,0],['ember-wyvern',650,346],['drakeling',301,62],['drakeling',510,124])},
+  spawns:stepSpawns(['stone-drake',946,0],['gilded-wyvern',650,346],['drakeling',301,62],['drakeling',510,124])},
  {name:'Ashrise Ridge',time:'Pre-dawn',hint:'Watch for glowing cracks. Fire form halves vent damage and resists grass fires.',
   ground:[[0,0],[188,0],[318,41],[478,41],[605,86],[1370,86],[1430,131],[1792,131]],
   vents:[351,683,1045,1300,1580],grass:[[160,396],[480,659],[756,932]],wind:1,gems:[[100,'fire'],[453,'ice'],[786,'storm']],
@@ -126,7 +126,17 @@ class SkyscaleRun extends RuinsRun {
   const marker=a.spawns.find(s=>s.active&&s.kind==='stone-drake');
   if(marker&&index===4)this.drake=new StoneDrake(g,this,marker.x,48,1170);
   if(marker&&index===5)this.waitDrake=[marker.x,605,1370];
+  this.wyvern=null;
+  this.wyvernQueue=a.spawns.filter(s=>s.active&&s.kind==='gilded-wyvern');
+  if(this.wyvernQueue.length){
+   this.activeFight=true;
+   if(this.drake)void loadGildedWyvernArt();
+   else this.nextWyvern(g);
+  }
   g.options.skyscaleArea=index;
+ }
+ nextWyvern(g){
+  this.wyvern=new GildedWyvern(g,this,this.wyvernQueue.shift());
  }
  ground(x){
   const pts=this.areaInfo.ground;if(!pts)return 0;
@@ -235,7 +245,9 @@ class SkyscaleRun extends RuinsRun {
   q.x+=q.dir*step;q.travel+=step;q.y=Math.max(this.ground(q.x),q.y-3);
   for(const e of g.enemies()){
    if(q.hit.has(e)||Math.abs(ruinsLocal(e.x)-q.x)>42||e.y>q.y+STEPPE.galeHeight||e.y+enemyHeight(e)<q.y)continue;
-   q.hit.add(e);if(e.drake){e.drake.hurt(.12*e.max,'storm');continue}if(e.runner)e.runner.hurt(.12*e.max,'Gale Turn','storm');else e.hp=Math.max(0,e.hp-.12*e.max);
+   q.hit.add(e);
+   if(e.wyvern){e.wyvern.hurt(.12*e.max,'storm');continue}
+   if(e.drake){e.drake.hurt(.12*e.max,'storm');continue}if(e.runner)e.runner.hurt(.12*e.max,'Gale Turn','storm');else e.hp=Math.max(0,e.hp-.12*e.max);
    if(e.flyer){e.y=this.ground(ruinsLocal(e.x));e.groundedUntil=g.frame+120;e.vy=0;}
    else e.x=clamp(e.x+q.dir*220,W+26,W+this.areaInfo.width-26);
   }
@@ -279,7 +291,7 @@ class SkyscaleRun extends RuinsRun {
   for(const q of this.eggs)if(q.broken===null&&touches(q.x,q.y+30)){
    q.broken=f;g.sound?.('earthChip');
    if(q.loot)this.pickups.push({x:q.x,y:q.y});
-   // Event only. All dragon spawns are disabled in this build.
+   // Eggs only emit an event. They never trigger a marker encounter.
    this.events.push({kind:'egg-break',x:q.x,y:q.y,at:f});
   }
  }
@@ -361,11 +373,19 @@ class SkyscaleRun extends RuinsRun {
   this.pushGale(g);this.interactions(g);this.burn(g);this.geysers(g);this.heat(g);
   this.shadows=this.shadows.filter(s=>f-s.at<60);
   const x=ruinsLocal(p.x);
-  if(this.drake||this.waitDrake)this.activeFight=!this.drake?.done;
+  if(this.wyvern||this.wyvernQueue.length){
+   this.activeFight=!!this.wyvernQueue.length||!this.wyvern.done;
+  }else if(this.drake||this.waitDrake)this.activeFight=!this.drake?.done;
   else if(this.pack)this.activeFight=this.pack.live.length>0;
   const limit=this.areaInfo.width-W,target=clamp(x-W/2+86*p.face,0,limit);
   const eased=this.camera+clamp((target-this.camera)*.084,-10,10);
   this.camera=clamp(clamp(eased,x-W+120,x-120),0,limit);
+  // The two Cloudshadow markers are successive solo encounters. Wait for
+  // the previous defeat animation, including the Stone Drake in the Crags.
+  if(this.wyvernQueue.length&&(this.wyvern?.done||this.drake?.done)){
+   this.drake=null;this.nextWyvern(g);
+  }
+  this.wyvern?.tick();
   if(x>=this.areaInfo.width-55&&onFloor(p)&&!this.activeFight&&(this.area!==4||p.y>=203))this.advance(g);
  }
 }

@@ -22,9 +22,9 @@ test('The Summit opens Skyscale and all fourteen checkpoints are selectable',()=
  assert.equal(areas.reduce((total,a)=>total+a.width-71-55,0),2*(15376-7*(71+55)));
  for(let i=0;i<areas.length;i++){
   const {g,r}=room(i);
-  const expected=i===0||i===4?1:i===5?2:0;
+  const expected=[0,1,2,4].includes(i)?1:i===5?2:0;
   assert.equal(r.area,i);assert.equal(g.enemies().length,expected);
-  assert.ok(r.areaInfo.spawns.every(v=>v.active===(v.kind==='steppe-runner'||v.kind==='stone-drake')));
+  assert.ok(r.areaInfo.spawns.every(v=>v.active===(v.kind==='steppe-runner'||v.kind==='stone-drake'||v.kind==='gilded-wyvern')));
   assert.equal(r.areaInfo.screen,route.indexOf(i)+1);
   assert.equal(r.areaInfo.width,[1792,1792,1792,1792,2832,1792,3584,2064,2176,2192,2048,2384,2320,2192][i]);
   assert.ok(fs.statSync(path.join(dist,'assets/skyscale/'+(i+1)+'.webp')).size>100000);
