@@ -3840,7 +3840,7 @@ class Glade{
   const p=this.p,target=typeof which==='object'?which:which==='hero'?p:which==='dwarf'?this.d:this.t;
   if(target===p&&this.ruins?.pitProtected?.(this.frame))return false;
   if(this.mindOpponent&&target===this.mindOpponent.p)return this.mindDuelRef.damage(this,target,raw,force,dir,move,launch,element,part,source);
-  if(target.wyvern)return target.wyvern.hurt(raw,element);
+  if(target.wyvern)return target.wyvern.hurt(raw,element,move);
   if(target.drake)return target.drake.hurt(raw,element,source);
   if(target.runner)return target.runner.hurt(raw,move,element,source);
   if(target.frog)return this.ruins.frog.hurt(raw,element,source);

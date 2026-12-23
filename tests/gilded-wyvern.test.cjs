@@ -65,8 +65,8 @@ const gameMath = Object.create(Math);
 const {Glade, ruinsWorld:X, GILDED_WYVERN:k, wyvernArt, paintGildedWyvern} =
   vm.runInNewContext(scripts.join('\n') + '\n({Glade,ruinsWorld,GILDED_WYVERN,wyvernArt,paintGildedWyvern})', {Math:gameMath});
 
-function scene(index=1) {
-  const g = new Glade({start:'skyscale', skyscaleArea:index, gem:'normal'});
+function scene(index=1,gem='normal') {
+  const g = new Glade({start:'skyscale', skyscaleArea:index, gem});
   const r = g.ruins, w = r.wyvern;
   r.gustAt = Infinity;
   return {g, r, w, p:g.p, e:w?.e, tick(n=1) { while (n-- > 0) g.tick(); },
@@ -591,5 +591,84 @@ test('The original grounded spacing and meleeBody allow sword contact during bot
     tick();assert.equal(Math.abs(e.x-p.x),254);
     assert.equal(e.meleeBody,144);
     g.command('attack');tick(12);assert.ok(e.hp<e.max);
+  }
+});
+
+test('Only Earth amplifies damage, both in flight and on the ground',()=>{
+  for(const form of ['normal','fire','ice','storm','wind','lightning','magnetic','earth']){
+    for(const air of [true,false]){
+      const {hit,e,w}=air?scene():landed('groundBeam');
+      hit(form,20);
+      assert.equal(e.max-e.hp,form==='earth'?30:20,form);
+      assert.equal(w.meter,air?(form==='earth'?30:12):0,form);
+    }
+  }
+});
+
+test('Earth melee and each charged projectile get separate damage and recovery bonuses',()=>{
+  for(const melee of [true,false]){
+    const {g,w,p,e,tick}=scene(1,'earth');
+    p.x=X(350); e.x=p.x+(melee?254:330); w.position();
+    w.recover(60);
+    if(melee)g.command('attack');
+    else g.playerMove('power');
+    tick(25);
+    assert.equal(e.max-e.hp,melee?13.5*1.5:2*16*1.5);
+    assert.equal(w.meter,melee?45:90);
+    if(!melee){
+      g.playerMove('shot'); tick(10);
+      assert.equal(e.max-e.hp,(32+6.5)*1.5);
+      assert.equal(w.state,'fall');
+      assert.equal(w.stunTime,180);
+    }
+  }
+});
+
+function stormGust(dir=1){
+  const room=scene(1,'storm'),{g,r,w,p,e}=room;
+  p.x=X(dir===1?350:735); p.face=dir;
+  e.x=p.x+dir*330; e.face=-dir; w.side=dir;
+  w.next=Infinity; w.position();
+  r.windDir=dir; r.gustAt=g.frame;
+  g.actionInput('unique',true);
+  assert.equal(p.stormEnergy,50);
+  return room;
+}
+
+test('Storm R2 catches cruising feet from either side once without moving or grounding the Wyvern',()=>{
+  for(const dir of [-1,1])for(const low of [false,true]){
+    const {w,e,tick}=stormGust(dir),x=e.x;
+    if(low)w.recover(60);
+    for(let i=0;i<45&&e.hp===e.max;i++)tick();
+    assert.equal(e.max-e.hp,48);
+    assert.equal(w.pose()[0],'hitLurch');
+    tick(12);
+    assert.equal(e.max-e.hp,48);
+    assert.equal(w.meter,low?60:40);
+    assert.equal(w.state,low?'recover':'cruise');
+    assert.equal(e.x,x);
+  }
+});
+
+test('A high Wyvern clears the wind wall but can still descend into the same wave',()=>{
+  const {g,r,w,e}=scene();
+  w.altitude=268; w.position();
+  r.gale={x:e.x-X(0)-16,y:e.floorY,dir:1,travel:0,hit:new Set()};
+  r.pushGale(g);
+  assert.equal(e.hp,e.max);
+  w.altitude=240; w.position(); r.pushGale(g);
+  assert.equal(w.meter,40);
+  assert.equal(e.max-e.hp,48);
+});
+
+test('Two Earth hits and one Gale Turn reach 100 in either order and only the last hit sets stun',()=>{
+  for(const earthLast of [true,false]){
+    const {w,hit,tick}=stormGust();
+    if(!earthLast){hit('earth'); hit('earth');}
+    tick(40);
+    if(earthLast){hit('earth'); hit('earth');}
+    assert.equal(w.meter,100);
+    assert.equal(w.state,'fall');
+    assert.equal(w.stunTime,earthLast?180:150);
   }
 });

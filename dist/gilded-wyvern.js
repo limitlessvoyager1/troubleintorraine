@@ -3,7 +3,7 @@ const GILDED_WYVERN=Object.freeze({
  hp:400,body:254,meleeBody:144,radius:161,height:140,
  cruise:240,low:150,near:250,far:450,preferred:350,speed:300,
  fleeLift:28,bank:24,edge:280,lurch:10,
- limit:100,hit:12,earthHit:30,recoveryBonus:1.5,drain:12,delay:120,
+ earthDamage:1.5,limit:100,hit:12,earthHit:30,galeHit:40,galeDepth:105,recoveryBonus:1.5,drain:12,delay:120,
  fall:28,stun:150,earthStun:180,rise:40,takeoff:30,defeat:48,
  decision:50,reposition:40,land:30,landGap:300,landCooldown:600,
  groundBeam:{plant:12,tell:36,active:40,damage:.16,height:140,muzzle:198,recover:70},
@@ -331,13 +331,18 @@ class GildedWyvern{
   if(this.state==='clip')this.clip(t,k);
   if(this.state==='orbs'&&t===0)this.launchOrbs();
  }
- hurt(raw,element){
-  const e=this.e,k=GILDED_WYVERN;
+ // The wind catches the hanging feet below the flight pivot.
+ // Keep the torso hitbox unchanged for Reina's sword and projectiles.
+ get galeBottom(){
+  return this.airborne?this.e.floorY+Math.max(0,this.altitude-GILDED_WYVERN.galeDepth):this.e.y;
+ }
+ hurt(raw,element,move){
+  const e=this.e,k=GILDED_WYVERN,earth=element==='earth';
   if(!e.hp||raw<=0)return false;
-  e.hp=Math.max(0,e.hp-raw);
+  e.hp=Math.max(0,e.hp-raw*(earth?k.earthDamage:1));
   if(!e.hp)this.die();
   else if(this.airborne){
-   const earth=element==='earth',hit=earth?k.earthHit:k.hit;
+   const hit=move==='Gale Turn'?k.galeHit:earth?k.earthHit:k.hit;
    this.lastHit=this.frame;
    this.meter=Math.min(k.limit,this.meter+hit*(['recover','hoverRest'].includes(this.state)?k.recoveryBonus:1));
    if(this.meter>=k.limit){
