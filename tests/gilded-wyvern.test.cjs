@@ -640,10 +640,10 @@ test('Storm R2 catches cruising feet from either side once without moving or gro
     const {w,e,tick}=stormGust(dir),x=e.x;
     if(low)w.recover(60);
     for(let i=0;i<45&&e.hp===e.max;i++)tick();
-    assert.equal(e.max-e.hp,48);
+    assert.equal(e.hp,e.max-.12*e.max);
     assert.equal(w.pose()[0],'hitLurch');
     tick(12);
-    assert.equal(e.max-e.hp,48);
+    assert.equal(e.hp,e.max-.12*e.max);
     assert.equal(w.meter,low?60:40);
     assert.equal(w.state,low?'recover':'cruise');
     assert.equal(e.x,x);
@@ -658,7 +658,7 @@ test('A high Wyvern clears the wind wall but can still descend into the same wav
   assert.equal(e.hp,e.max);
   w.altitude=240; w.position(); r.pushGale(g);
   assert.equal(w.meter,40);
-  assert.equal(e.max-e.hp,48);
+  assert.equal(e.hp,e.max-.12*e.max);
 });
 
 test('Two Earth hits and one Gale Turn reach 100 in either order and only the last hit sets stun',()=>{
@@ -672,3 +672,71 @@ test('Two Earth hits and one Gale Turn reach 100 in either order and only the la
     assert.equal(w.stunTime,earthLast?180:150);
   }
 });
+
+// Cloudshadow Flats, first solo encounter. Use the same controls for both
+// forms and let the ordinary AI, wind, hit stops and spawn protection run.
+function fightWyvern(gem,seed) {
+  // Hold the form for measurement so late Earth finishes never include Normal damage.
+  const g=new Glade({start:'skyscale',skyscaleArea:1,gem,gemTime:'unlimited',arrivalGrace:true});
+  const {p}=g,w=g.ruins.wyvern,e=w.e;
+  let next=0,airCut=0;
+  function control() {
+    const dir=Math.sign(e.x-p.x)||p.face,gap=Math.abs(e.x-p.x);
+    const {state,age}=w,ground=p.y<=p.floorY+.1&&p.vy===0;
+    const opening=['stun','rise','wingRest','beamRest','takeoff','recover','hoverRest','fall','land'].includes(state);
+    g.input.x=0; g.input.guard=false;
+    if(g.hitstopFrames>0)return;
+    if(ground&&!p.move&&(gap>252||p.face!==dir))g.input.x=dir;
+    if(state==='wingSlash'){
+      g.input.guard=age>=7&&age<43;
+      return;
+    }
+    if(state==='groundBeam'&&age>=23&&age<76){
+      if(!p.move&&age<34)g.command('dodge');
+      return;
+    }
+    if(state==='clip'&&age>20&&age<54){
+      if(ground&&!p.move&&age>=24)g.command('dodge');
+      return;
+    }
+    if(!ground){
+      if(airCut&&g.frame>=airCut){g.command('attack');airCut=0;}
+      return;
+    }
+    if(p.move||p.face!==dir||g.frame<next)return;
+    if(opening&&gap<=282){
+      g.command('attack'); next=g.frame+8;
+    }else if((state==='sweep'&&age>=30&&age<53)||(state==='cruise'&&gap<=254)){
+      g.input.x=0; g.command('jump'); airCut=g.frame+14; next=g.frame+35;
+    }else if((state==='orbs'&&age>=26)||(state==='sweep'&&age>72)||(opening&&gap>420)){
+      g.command('shot'); next=g.frame+22;
+    }
+  }
+  // Seed the game sandbox only. Count elapsed 60 Hz frames from the first
+  // input to the killing blow, excluding the final fade and the next spawn.
+  gameMath.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  try {
+    for(let frame=1;frame<=60*40;frame++){
+      control();
+      g.advance();
+      assert.ok(p.hp>0,'Reina fell during the timing run');
+      if(!e.hp){
+        assert.equal(g.currentGem(),gem);
+        assert.equal(w.state,'defeat');
+        return frame;
+      }
+    }
+    assert.fail('Wyvern still alive after 40 seconds');
+  } finally { delete gameMath.random; }
+}
+
+for(const [gem,min,max] of [['normal',20,25],['earth',12,15]]){
+  test(`Solo Wyvern median in ${gem} falls within ${min}–${max} seconds`,t=>{
+    // A dive, a long-range cast and a voluntary landing give different openings.
+    const times=Array.from({length:24},(_,i)=>fightWyvern(gem,1+i*7919)).sort((a,b)=>a-b);
+    const mid=times.length/2;
+    const median=(times[mid-1]+times[mid])/2/60;
+    t.diagnostic(`${gem} median over ${times.length} fights = ${median.toFixed(2)} s`);
+    assert.ok(median>=min&&median<=max,`${gem} median ${median} s`);
+  });
+}
