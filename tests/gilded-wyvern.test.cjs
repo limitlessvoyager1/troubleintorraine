@@ -61,8 +61,9 @@ const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)]
   .map(match => fs.readFileSync(path.join(dist, match[1]), 'utf8'));
 scripts.push(html.split('<script>')[1].split('const $=q=>')[0]);
+const gameMath = Object.create(Math);
 const {Glade, ruinsWorld:X, GILDED_WYVERN:k, wyvernArt, paintGildedWyvern} =
-  vm.runInNewContext(scripts.join('\n') + '\n({Glade,ruinsWorld,GILDED_WYVERN,wyvernArt,paintGildedWyvern})');
+  vm.runInNewContext(scripts.join('\n') + '\n({Glade,ruinsWorld,GILDED_WYVERN,wyvernArt,paintGildedWyvern})', {Math:gameMath});
 
 function scene(index=1) {
   const g = new Glade({start:'skyscale', skyscaleArea:index, gem:'normal'});
@@ -133,6 +134,7 @@ test('Cruise follows terrain and flees a dash or directional jump, but holds low
 test('A cornered wyvern banks across, stays on screen and settles beside Reina', () => {
   const {p,w,r,e,tick} = scene();
   r.camera=r.areaInfo.width-1120;
+  w.next=Infinity; // isolate the turn and cruising distance from attack decisions
   p.x=X(1452); e.x=X(1477);
   tick();
   assert.equal(w.pose()[0], 'glideTurn');
@@ -250,4 +252,171 @@ test('The ground shadow follows the body, grows darker and wider as it drops, an
   assert.ok(low[0][2]>high[0][2]);
   const opacity=ops=>Number(ops[1].split(',').at(-1).slice(0,-1));
   assert.ok(opacity(low)>opacity(high));
+});
+
+function airScene(id,dir=-1) {
+  const room=scene(), {w,p,e}=room;
+  p.x=X(dir===-1?398:722); p.face=-dir;
+  e.x=p.x-dir*350; e.face=dir; w.side=-dir; w.position();
+  if (id) assert.ok(w.begin(id));
+  return room;
+}
+
+test('Air attacks have full pivoted sheets, jaw anchors and independent RGBA effects', () => {
+  for(const name of ['sweepCharge','sweepFire','clipFold','clipDive','clipClimb','orbCharge','orbFire']) {
+    const move=art.moves[name];
+    assert.deepEqual(move.pivot,[art.centerX,art.centerY]);
+    assert.equal(move.airborne.length,12);
+    assert.equal(move.bounds.length,12);
+    if (/^(orb|sweep)/.test(name)) assert.equal(move.mouth.length,12);
+  }
+  for(const name of ['beamStart','beamLoop','beamEnd','sparks','scorch','orb','blast','target']) {
+    const m=art.projectiles[name], png=fs.readFileSync(path.join(dir,m.file));
+    assert.equal(m.frames,12);
+    assert.equal(png.readUInt32BE(16),m.cell[0]*6);
+    assert.equal(png.readUInt32BE(20),m.cell[1]*2);
+    assert.equal(png[25],6);
+  }
+});
+
+test('Sweep Beam crosses the screen in both directions and only the moving column can strike', () => {
+  for (const dir of [1,-1]) {
+    const {w,r,tick,p}=airScene('sweep',dir);
+    tick(39); assert.equal(w.cast.impact,undefined);
+    tick(); assert.equal(w.cast.impact.x,r.scroll+(dir===1?1120:0));
+    assert.equal(p.hp,100); // passing through the shaft is safe
+    const left=r.scroll;
+    const contact=Math.ceil((Math.abs(w.cast.impact.x-p.x)-30)*69/1120);
+    tick(contact-1); assert.equal(p.hp,100);
+    tick(1); assert.equal(p.hp,88);
+    assert.equal(Math.sign(p.recoil),-dir);
+    tick(69-contact); assert.equal(w.cast.impact.x,left+(dir===1?0:1120));
+    assert.equal(w.scorches.length,60);
+    tick(); assert.equal(w.state,'recover');
+    tick(59); assert.equal(w.scorches.length,0);
+    assert.equal(p.hp,88);
+  }
+  for (const [dx,y,hit] of [[30,119,true],[31,119,false],[0,120,false]]) {
+    const {p,w}=airScene('sweep');
+    p.x=X(dx);p.y=y;
+    w.sweep(0,k.attacks.sweep);
+    assert.equal(p.hp,hit?88:100);
+  }
+});
+
+test('A timed jump or dodge avoids the ground sparks, a cartwheel passes through Body Clip', () => {
+  for (const [id,when,action] of [['sweep',44,'jump'],['sweep',55,'dodge'],['clip',26,'dodge']]) {
+    const {g,p,tick}=airScene(id);
+    tick(when);
+    if(id==='clip')g.input.x=1;
+    g.command(action);g.input.x=0;
+    tick(70);
+    assert.equal(p.hp,100,id+' '+action);
+  }
+});
+
+test('Body Clip locks on release, leads with the shadow and knocks down only on contact', () => {
+  const {p,e,w,tick}=airScene('clip');
+  tick(23);
+  p.x+=22;
+  tick(); const aim=p.x;
+  assert.equal(w.cast.target,aim);
+  p.x=X(935);
+  tick(8); assert.ok(w.cast.shadow<e.x);
+  tick(13); assert.equal(e.x,aim);
+  assert.equal(w.altitude,83);
+  tick(15); assert.equal(p.hp,100);
+  assert.ok(e.x<aim);
+  assert.equal(w.pose()[0],'clipClimb');
+  tick(39); assert.equal(w.altitude,150);
+  const x=e.x;
+  tick(); assert.ok(Math.abs(e.x-x)<=5);
+  const other=airScene('clip');
+  other.tick(55);
+  assert.equal(other.p.hp,86);
+  assert.ok(other.p.down>other.g.frame);
+});
+
+test('Orbs diverge, hold a shared release point, and explode there even after Reina leaves', () => {
+  const {w,p,tick,g}=airScene('orbs');
+  tick(29); assert.equal(w.orbs.length,0);
+  p.x+=19; tick();
+  assert.equal(w.orbs.length,2);
+  const [left,right]=w.orbs,aim=p.x;
+  assert.equal(left.target.x,aim);
+  assert.equal(left.target,right.target);
+  assert.equal(g.projectiles.length,0);
+  p.x=X(865); tick(20);
+  assert.ok(left.x<aim && right.x>aim);
+  assert.equal(left.target.x,aim);
+  tick(28); assert.equal(w.orbs.length,1);
+  assert.equal(w.blasts[0].x,aim);
+  tick(12); assert.equal(w.orbs.length,0);
+  assert.equal(w.blasts.length,2);
+  assert.equal(w.blasts[1].x,aim);
+  assert.equal(p.hp,100);
+});
+
+test('Blast center spares a downed Reina, edges stagger for 20 frames and permit a second hit', () => {
+  for (const gap of [0,80,81,160,161]) {
+    const {w,g,p}=airScene('orbs');
+    w.explode(p.x-gap,p.y);
+    assert.equal(p.hp,gap>160?100:87);
+    if(gap<=80) assert.ok(p.down>g.frame);
+    else if(gap<=160) assert.equal(p.stagger-g.frame,20);
+    w.explode(p.x-gap,p.y);
+    assert.equal(p.hp,gap>160?100:gap<=80?87:74);
+  }
+  const {w,p,tick}=airScene('orbs');
+  tick(90);
+  assert.equal(w.orbs.length,0);
+  assert.equal(p.hp,87);
+});
+
+test('All three casts survive a hit, recover low for the specified duration and reposition for 40 frames', () => {
+  for (const [id,tell,active,recovery] of [['sweep',40,70,60],['clip',24,36,40],['orbs',30,24,50]]) {
+    const {w,hit,tick,g}=airScene(id);
+    tick(tell-3); hit();
+    tick(5); assert.equal(w.pose()[0],'hitLurch');
+    assert.equal(w.state,id);
+    if(id==='sweep') assert.ok(w.cast.impact);
+    if(id==='clip') assert.ok(w.cast.target);
+    if(id==='orbs') assert.equal(w.orbs.length,2);
+    tick(active-3); assert.equal(w.state,id);
+    tick(); assert.equal(w.state,'recover');
+    assert.equal(w.duration,recovery);
+    assert.ok(w.altitude<=150);
+    hit(); assert.equal(w.meter,30);
+    tick(recovery-1); assert.equal(w.state,'recover');
+    tick(); assert.equal(w.state,'cruise');
+    assert.equal(w.next-g.frame,40);
+    tick(39); assert.equal(w.state,'cruise');
+  }
+});
+
+test('Automatic choices respect distance, clear ground, protection, fleeing, and the repeat limit', () => {
+  try {
+    for(const [rolls,want] of [[[.1],'sweep'],[[.8,.1],'orbs'],[[.7,.5],'clip'],[[.7,.9],'cruise']]) {
+      const {w,tick}=airScene();
+      gameMath.random=()=>rolls.shift()??.99;
+      tick(49);assert.equal(w.state,'cruise');
+      tick();assert.equal(w.state,want);
+    }
+    gameMath.random=()=>0;
+    const {w,r,tick,g,p}=airScene();
+    r.protected=120;
+    tick(119);assert.equal(w.history.length,0);
+    g.input.run=true;g.input.x=1;
+    tick();assert.ok(w.fleeing);assert.equal(w.state,'cruise');
+    g.input.run=false;g.input.x=0;
+    p.x=X(232); // the boulder blocks a sweep
+    tick();assert.equal(w.state,'orbs');
+    tick(30);assert.equal(w.orbs.length,2);
+    r.protected=g.frame+60;
+    tick();assert.equal(w.state,'cruise');assert.equal(w.orbs.length,0);
+    const other=airScene('sweep');
+    other.tick(210);assert.equal(other.w.state,'sweep');
+    other.tick(210);assert.notEqual(other.w.state,'sweep');
+    assert.equal(other.w.history.length,2);
+  } finally { delete gameMath.random; }
 });

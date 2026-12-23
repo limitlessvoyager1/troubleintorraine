@@ -341,6 +341,35 @@ function pose(move,i){
   pitch=.045*sin(t-.3);lower=.8+.17*cos(t-.8);jaw=.26+.18*cos(t-.7);
   stroke=.44+.58*cos(t);tip=.38+.59*cos(t-.8);
   flex=.28+.37*max(0,-sin(t));lean=.72;breath=sin(t-.7)*1.6;
+ }else if(move==='sweepCharge'){
+  back=.68*arc;lower=.95*u*u;pitch=-.14*arc+.18*u;
+  jaw=.07+.55*u;stroke=.76*cos(t);tip=.71*cos(t-.71);
+  flex=.16+.65*arc;bank=.15*sin(t);lean=.4*u;
+ }else if(move==='sweepFire'){
+  pitch=.18+.034*sin(t);lower=.95+.07*sin(t-.5);back=.08+.06*cos(t);
+  jaw=.64+.06*sin(2*t);stroke=.74*cos(t);tip=.68*cos(t-.64);
+  flex=.29+.17*sin(t);bank=.1;lean=.4;wave=t+.4;
+ }else if(move==='clipFold'){
+  fold=.91*u*u;pitch=-.21*arc+.18*u;bank=.3*arc;back=.84*arc;
+  jaw=.08+.78*arc;stroke=.8*cos(t);tip=.81*cos(t-.5);
+  flex=.35+.48*arc;lean=-.55*u;
+ }else if(move==='clipDive'){
+  fold=.91-.21*u;pitch=.18-.30*u;bank=.21*sin(t);
+  jaw=.08+.24*arc;lower=.25*arc;stroke=.79*cos(t);tip=.74*cos(t-.7);
+  lean=-.55-.21*arc;flex=.34+.42*arc;wave=t+.4;
+ }else if(move==='clipClimb'){
+  fold=.7*(1-u)**3;pitch=-.12-.16*arc+.16*u;
+  lean=-.55+.98*u;lower=.74*u;jaw=.08+.29*u;
+  stroke=.85*cos(2*t);tip=.83*cos(2*t-.85);
+  bank=.19*arc;flex=.35+.17*sin(t);wave=t+.7;
+ }else if(move==='orbCharge'){
+  back=.94*u;pitch=-.24*u;bank=.23*arc;fold=.24*u;lean=.78*u;
+  stroke=.84*cos(t);tip=.75*cos(t-.6);flex=.37+.35*arc;jaw=.08+.7*u;
+ }else if(move==='orbFire'){
+  const thrust=clamp(u*3);
+  back=.94*(1-thrust)+.26*arc;pitch=-.24+.29*thrust;lower=.71*u;
+  jaw=.78-.46*u;fold=.24*(1-thrust);lean=.78-.34*u;
+  stroke=.8*cos(t);tip=.77*cos(t-.52);flex=.37+.22*arc;wave=t+.7;
  }else if(move==='land'){
   y=[0,22,45,72,104,135,165,181,193,183,176,174][i];
   stance=[0,.08,.24,.53,.76,.94,1,1,1,1,1,1][i];
@@ -412,11 +441,17 @@ function draw(q){
  });
  hind(false);
  body(()=>wing(false,q));
+ // A point between the jaws, in unscaled pixels from the flight pivot.
+ const a=snoutAngle+.33*q.jaw;
+ return bodyPos(add(skull,58*cos(a)-5*sin(a),58*sin(a)+5*cos(a))).map(Math.round);
 }
 const moves={
  fly:{loop:true},hitLurch:{shifts:true},glideTurn:{},hoverTired:{loop:true},
  land:{airborne:[0,1,2,3,4,5]},takeoff:{airborne:[6,7,8,9,10,11]},
- defeat:{airborne:[0,1,2,3,4,5,6]}
+ defeat:{airborne:[0,1,2,3,4,5,6]},
+ sweepCharge:{tell:[0,11]},sweepFire:{loop:true,active:[0,11]},
+ clipFold:{tell:[0,11]},clipDive:{active:[0,11]},clipClimb:{recover:[0,11]},
+ orbCharge:{tell:[0,11]},orbFire:{active:[0,11],hit:0}
 };
 const out=process.argv[2]||'dist/assets/gilded-wyvern';
 const data={creature:'gilded-wyvern',cell:[W,H],centerX:CX,centerY:CY,baseline:CY+floor,
@@ -427,7 +462,7 @@ function render(name,i){
  const q=pose(name,i);
  let canvas=createCanvas(W*ss,H*ss);c=canvas.getContext('2d');
  c.scale(ss,ss);c.translate(CX,CY);c.lineJoin='round';c.lineCap='round';
- draw(q);
+ const mouth=draw(q);
  let target=createCanvas(W,H),ctx=target.getContext('2d');
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.globalAlpha=q.alpha;
  ctx.drawImage(canvas,0,0,W,H);
@@ -437,14 +472,16 @@ function render(name,i){
   const px=(j>>2)%W,py=Math.floor((j>>2)/W);
   x0=min(x0,px);y0=min(y0,py);x1=max(x1,px+1);y1=max(y1,py+1);
  }
- return {target,bounds:[x0,y0,x1,y1]};
+ return {target,mouth,bounds:[x0,y0,x1,y1]};
 }
 for(let [name,m] of Object.entries(moves)){
  const sheet=createCanvas(W*6,H*2),ctx=sheet.getContext('2d');
  const meta={file:name+'.png',frames:12,cols:6,airborne:Array.from({length:12},(_,i)=>i),...m,bounds:[]};
  if(!m.airborne)meta.pivot=[CX,CY];
  for(let i=0;i<12;i++){
-  const {target,bounds}=render(name,i);meta.bounds.push(bounds);
+  const {target,mouth,bounds}=render(name,i);meta.bounds.push(bounds);
+  if(['sweepCharge','sweepFire','orbCharge','orbFire','hitLurch'].includes(name))
+   (meta.mouth??=[]).push(mouth);
   ctx.drawImage(target,(i%6)*W,Math.floor(i/6)*H);
  }
  if(name==='fly')data.idleHeight=meta.bounds[0][3]-meta.bounds[0][1];
@@ -452,4 +489,99 @@ for(let [name,m] of Object.entries(moves)){
  console.log(name,JSON.stringify(meta.bounds));
  fs.writeFileSync(path.join(out,meta.file),sheet.toBuffer('image/png'));
 }
+// Independent effect cells, including the three phases of the sweep.
+function glare(x,y,r,hot=1){
+ const g=c.createRadialGradient(x,y,0,x,y,r);
+ for(const [n,color] of [[0,'#ffffff'],[.15,'#ffffdd'],[.31,'#fff16de6'],[.54,'#ffc02e90'],[1,'#ff850000']])g.addColorStop(n,color);
+ c.save();c.globalAlpha*=hot;dot(x,y,r,g);c.restore();
+}
+function ring(r,a,b,color,w){
+ c.beginPath();c.arc(0,0,r,a,b);c.lineWidth=w;c.strokeStyle=color;c.stroke();
+}
+function star(x,y,r,t){
+ at([x,y],t,()=>{
+  const pts=Array.from({length:8},(_,i)=>{
+   const d=i%2?r*.14:r;return [d*cos(i*PI/4),d*sin(i*PI/4)];
+  });
+  poly(pts,'#fffdee',null);
+ });
+}
+data.projectiles={};
+function effect(name,w,h,draw,loop=true,px=w/2,py=h/2){
+ const sheet=createCanvas(w*6,h*2);c=sheet.getContext('2d');
+ c.lineJoin='round';c.lineCap='round';
+ for(let i=0;i<12;i++){
+  c.save();c.translate((i%6)*w+px,Math.floor(i/6)*h+py);
+  draw(tau*i/12,i/11);c.restore();
+ }
+ const file=name+'.png';
+ data.projectiles[name]={file,cols:6,frames:12,cell:[w,h],pivot:[px,py],loop};
+ fs.writeFileSync(path.join(out,file),sheet.toBuffer('image/png'));
+}
+for(const phase of ['beamStart','beamLoop','beamEnd']){
+ effect(phase,404,96,(t,u)=>{
+  const b=phase==='beamLoop'?1:.22+.78*(phase==='beamStart'?u:1-u);
+  c.scale(1,b);
+  c.fillStyle=grad(0,-42,0,42,'#ff9d0000','#ffb51452','#ffd92ce8','#fffeca','#ffd92ce8','#ffb51452','#ff970000');
+  c.fillRect(-185,-42,370,84);
+  for(let s of [-1,1])for(let j=0;j<3;j++){
+   const pts=Array.from({length:38},(_,n)=>[n*10-185,s*(10+j*6+(2+j)*sin(n*.39-t*2+j)+3*cos(n*1.15+t+s))]);
+   line(pts,['#fffde1','#fff372','#ffb31b'][j],3-j*.9);
+  }
+  line([[-185,0],[185,0]],'#ffffff',14+3*cos(t*2));
+  for(let i=0;i<8;i++)star(-172+344*((i*.618+t/tau)%1),(-1)**i*(13+7*sin(t+i)),4+2*cos(i+t),.25*t);
+ },phase==='beamLoop');
+}
+effect('sparks',164,244,t=>{
+ glare(0,-21,61);
+ for(let i=0;i<34;i++){
+  const u=(i*.618+t/tau)%1,x=sin(7*i)*(14+u*u*46),y=-u*(64+91*(.5+.5*sin(i*17)));
+  const point=[x,y],base=[x*.64,y*.64];
+  line([point,base],i%2?'#ffd31c':'#ff981c',3.5*(1-u)+.5);
+  line([point,base],'#fffee3',1.6*(1-u)+.4);
+  if(i%3===0)star(x,y,2+3*u,t+i);
+ }
+ for(let i=0;i<5;i++)poly([[-13+i*5,0],[-8+i*5,-66-41*sin(i+t)],[-2+i*5,0]],'#ffffc9',null);
+},true,82,174);
+effect('scorch',80,44,(t,u)=>{
+ c.globalAlpha=1-.88*u;
+ dot(0,0,33,'#451728b0',7);
+ dot(0,0,31,'#ff8e17',5);dot(0,0,26,'#fff79b',2);
+ for(let j=0;j<5;j++)star(j*11-22,-5-8*u+3*sin(t+j),2.4-.9*u,t+j);
+},false);
+effect('orb',128,128,t=>{
+ glare(0,0,59);glare(0,0,38);
+ for(let j=0;j<3;j++){
+  const a=t+j*tau/3;
+  ring(28+3*sin(t+j),a,a+1.58,'#ffad17',4);
+  ring(29+3*sin(t+j),a,a+1.37,'#ffffdb',2);
+  ring(38,a+.55,a+1.59,'#ffd945',1.6);
+  star(33*cos(a),33*sin(a),7+3*sin(t+j),-t);
+ }
+ star(0,0,22+4*sin(t),t*.5);
+});
+effect('blast',464,464,(t,u)=>{
+ const r=34+168*(1-(1-u)**2);
+ c.globalAlpha=1-.84*u*u;
+ glare(0,0,r+18);ring(r*.86,0,tau,'#ffad1399',18*(1-u)+3);
+ ring(r*.88,0,tau,'#fff9ad',6*(1-u)+1);
+ for(let j=0;j<36;j++){
+  const a=j*tau/36,d=r*(.79+.21*sin(7*j+u));
+  at([0,0],a,()=>{
+   poly([[d*.33,-3],[d+11,0],[d*.43,4]],j%2?'#fffbb1':'#ffbd32',null);
+   if(j%3===0)star(d,0,9-6*u,t*.5);
+  });
+ }
+},false);
+effect('target',452,116,t=>{
+ c.scale(1,.205);dot(0,0,196,'#ffb7172f');
+ ring(199,0,tau,'#80220ccb',14);ring(199,0,tau,'#fff284',8);
+ ring(174,0,tau,'#ffaf12',4);
+ for(let j=0;j<8;j++){
+  const a=t/4+j*PI/4;
+  ring(185,a,a+.4,'#ffffff',5);
+  at([0,0],a,()=>poly([[168,-15],[132,0],[168,15]],'#fff997','#bf5e0d',2));
+ }
+ ring(57+20*cos(t),0,tau,'#fff686',6);
+});
 fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify(data,null,2)+'\n');
