@@ -52,7 +52,7 @@ Its attacks hit hard and are clearly told, and each one ends in a recovery that 
 | Sweep Beam | Air | Mouth glows, 40 frames | 0.12 | Knockback | Jump over the beam’s ground strike as it passes, or dodge through it | 60 frames hovering low (150 px), panting |
 | Ground Beam | Ground | Rears its head, mouth glows, 36 frames | 0.16 | Knockback | Dodge through it or get behind it; too tall to crouch or jump | 70 frames, head down, smoke from its mouth |
 | Body Clip | Air | Screeches and folds its wings, 24 frames | 0.14 | Knockdown | Dodge through it, or be out of its path | 40 frames climbing slowly, low enough to hit |
-| Double Wing Slash | Ground or low hover | Spreads both wings, 18 frames | 0.09 + 0.09 | Second swipe 20 frames after the first | Guard or parry each swipe; back away | 45 frames, wings folding |
+| Double Wing Slash | Ground or low hover | Spreads both wings, 18 frames | 0.09 + 0.09 | Second swipe 20 frames after the first; on the ground it steps 60 px forward with each | Guard or parry each swipe; back away | 45 frames, wings folding |
 | Twin Homing Orbs | Air | Rears back, two orbs gather in its mouth, 30 frames | 0.13 | Knockdown near the centre; stagger at the edge | Leave the marked spot before they arrive | 50 frames hovering low |
 
 ### Sweep Beam
@@ -77,7 +77,7 @@ Its attacks hit hard and are clearly told, and each one ends in a recovery that 
 
 ### Double Wing Slash
 
-- From the ground, or when it’s hovering low after a recovery and Reina is within 200 px, it swipes one wing, then the other 20 frames later.
+- From the ground, or when it’s hovering low after a recovery and Reina is within 200 px, it swipes one wing, then the other 20 frames later. On the ground, it steps forward 60 px with each swipe (120 px in all), so backing off a short way isn’t enough; in a hover it stays in place.
 - Each swipe can be guarded (half damage) or parried (no damage). A parry on the first swipe doesn’t cancel the second.
 
 ### Twin Homing Orbs
@@ -111,7 +111,7 @@ It decides every 50 frames, with 40 frames of repositioning after each recovery.
 After landing on purpose or getting up from a knockdown, it makes one choice, then takes off:
 
 1. Reina is within 200 px → Double Wing Slash.
-2. Reina is in front of it and 200 to 350 px away → Double Wing Slash with a hop forward to reach her (50%) or Ground Beam (50%).
+2. Reina is in front of it and 200 to 350 px away → Double Wing Slash, its forward steps carrying it to her (50%) or Ground Beam (50%).
 3. Reina is in front of it and 350 to 700 px away → Ground Beam.
 4. Otherwise → take off straight away.
 
@@ -171,7 +171,7 @@ Add `tests/gilded-wyvern.test.cjs` and run `node --test tests/*.test.cjs` before
 - The Sweep Beam’s spark column hurts only where it meets the ground; jumping or dodging avoids it.
 - The Ground Beam can’t be crouched under or jumped over, and a dodge passes through it.
 - The Body Clip aims at where she stood when it dived and knocks her down on contact.
-- Wing Slash swipes twice, 20 frames apart, and each can be guarded or parried.
+- Wing Slash swipes twice, 20 frames apart, and each can be guarded or parried; on the ground it moves 60 px forward with each swipe, and in a hover it doesn’t move.
 - The orbs home on her starting spot, explode with a 160 px blast, and knock down only within 80 px.
 - Each attack is followed by its recovery for the listed frames.
 - It never uses the same attack three times in a row, and it only flies during spawn protection.
