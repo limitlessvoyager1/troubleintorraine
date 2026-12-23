@@ -54,18 +54,70 @@ function paintHollow(c,g){
  if(b.state==='intro'&&b.age>=59&&b.age<357)paintNoctrya(c,b.age);
  c.restore();
 }
+// Noctrya (placeholder until her full design): a hooded sorceress in layered violet robes.
+// Her hand grips the staff, which pivots in that grip as she raises it and casts.
 function paintNoctrya(c,t){
- c.save();c.globalAlpha=clamp(Math.min((t-59)/39,(357-t)/63),0,1);c.translate(965,461+4*Math.sin(t*.06));
- for(let i=0;i<13;i++)hollowGlow(c,67*Math.sin(i+t*.05),-(t*1.9+47*i)%212,49,'#ae4cff70');
- const robe=c.createLinearGradient(-60,0,53,0);robe.addColorStop(0,'#160e29');robe.addColorStop(.5,'#492861');robe.addColorStop(1,'#0c091c');
- c.fillStyle=robe;c.strokeStyle='#c09aed';c.lineWidth=1.7;
- const cloak=new Path2D('M-73 3 Q-35 -29 -32 -115 L-61 -104 L-82 -133 L-36 -148 Q-30 -197 7 -212 Q41 -183 36 -136 Q60 -39 77 5 Q39 -16 6 4 Q-35 -4 -73 3Z');
- c.fill(cloak);c.stroke(cloak);c.fillStyle='#090616';c.fill(new Path2D('M-30 -141 Q-20 -180 -3 -188 Q24 -171 20 -137 L-6 -128Z'));
- for(let i=0;i<5;i++)hollowLine(c,'#785598',1,[-10+i*5,-109],[-55+i*24,-9]);
- const u=clamp((t-111)/29,0,1),x=-76-56*u,y=-218+72*u;
- hollowLine(c,'#281235',8,[x,y],[-64+57*u,0]);hollowLine(c,'#ebbc78',2,[x,y],[-64+57*u,0]);
- if(t>=140&&t<180){hollowLine(c,'#b146ff',14,[x,y],[-255,-45]);hollowLine(c,'#fff2ff',4,[x,y],[-255,-45]);hollowGlow(c,-255,-45,97,'#df84ffff');}
- hollowGlow(c,x,y,56,'#ac33ffff');hollowOval(c,x,y,8,13,'#fff0ff','#ca78ff');c.restore();
+ const fade=clamp(Math.min((t-59)/39,(357-t)/63),0,1);if(fade<=0)return;
+ const lift=clamp((t-111)/29,0,1),ease=lift*lift*(3-2*lift),cast=t>=140&&t<180,sway=Math.sin(t*.06);
+ c.save();c.globalAlpha=fade;c.translate(965,461+3*sway);
+ // Mist pooled at her feet and drifting up around her.
+ for(let i=0;i<9;i++)hollowGlow(c,-70+i*18+8*Math.sin(t*.05+i),-4,34,'#7d3cc455');
+ for(let i=0;i<10;i++)hollowGlow(c,60*Math.sin(i*2.1+t*.04),-((t*1.6+41*i)%220),26,'#a45cff38');
+ // Back of the cloak, then the robe with folds and a tattered hem.
+ const robe=c.createLinearGradient(-70,-170,60,0);robe.addColorStop(0,'#2b1745');robe.addColorStop(.55,'#1a0f2c');robe.addColorStop(1,'#09060f');
+ c.beginPath();c.moveTo(-26,-158);c.bezierCurveTo(-62,-120,-70,-60,-84,-2);
+ for(let k=0;k<8;k++){const x=-84+k*21.5;c.lineTo(x+7,6+4*Math.sin(k*1.7+t*.08));c.lineTo(x+14,-3);}
+ c.lineTo(88,-2);c.bezierCurveTo(70,-60,54,-120,30,-160);c.closePath();
+ c.fillStyle=robe;c.fill();c.lineWidth=1.6;c.strokeStyle='#5d3c86';c.stroke();
+ c.lineCap='round';
+ // Inner robe panel with gold rune embroidery, deep fold shadows, and violet rim light on the side facing the orb.
+ c.beginPath();c.moveTo(-10,-120);c.quadraticCurveTo(-16,-60,-26,-2);c.lineTo(20,-2);c.quadraticCurveTo(14,-60,10,-120);c.closePath();
+ const panel=c.createLinearGradient(0,-120,0,0);panel.addColorStop(0,'#3d2263');panel.addColorStop(1,'#1d1032');c.fillStyle=panel;c.fill();
+ hollowLine(c,'#c9a35a',1.2,[-12,-112],[-22,-4]);hollowLine(c,'#c9a35a',1.2,[12,-112],[18,-4]);
+ for(let k=0;k<4;k++){const y=-74+k*18,x=-2-k*1.2;c.globalAlpha=fade*(.55+.3*Math.sin(t*.1+k));hollowLine(c,'#e4c27a',1.2,[x-5,y],[x,y-6],[x+5,y],[x,y+6],[x-5,y]);}
+ c.globalAlpha=fade;
+ for(const [x0,x1] of [[-30,-62],[-20,-40],[24,40],[34,66]]){c.globalAlpha=fade*.7;hollowLine(c,'#0b0614',3,[x0,-130],[(x0+x1)/2,-70],[x1,-6]);c.globalAlpha=fade*.45;hollowLine(c,'#7b52ad',1.4,[x0+3,-130],[(x0+x1)/2+3,-70],[x1+3,-6]);}
+ c.globalAlpha=fade*(.55+.25*ease);hollowLine(c,'#c08cff',2.4,[-28,-156],[-62,-110],[-82,-6]);
+ c.globalAlpha=fade;
+ // Gold-trimmed sash and a hanging charm.
+ c.beginPath();c.moveTo(-36,-96);c.quadraticCurveTo(0,-88,38,-98);c.lineTo(38,-90);c.quadraticCurveTo(0,-80,-36,-88);c.closePath();c.fillStyle='#3b1f5a';c.fill();
+ hollowLine(c,'#c9a35a',1.4,[-36,-96],[0,-88],[38,-98]);hollowLine(c,'#c9a35a',1.2,[6,-86],[8,-62]);hollowGlow(c,8,-58,9,'#c77dffcc');hollowOval(c,8,-58,3,4,'#f2ddff');
+ // Shoulder mantle.
+ c.beginPath();c.moveTo(-40,-150);c.quadraticCurveTo(0,-178,42,-150);c.quadraticCurveTo(46,-128,30,-120);c.quadraticCurveTo(0,-132,-34,-118);c.quadraticCurveTo(-48,-130,-40,-150);
+ c.fillStyle='#24133b';c.fill();c.strokeStyle='#7a52a8';c.lineWidth=1.4;c.stroke();
+ // Hood, its opening turned toward the frog (her left).
+ c.beginPath();c.moveTo(-34,-150);c.bezierCurveTo(-44,-190,-14,-226,10,-224);c.bezierCurveTo(34,-218,44,-186,36,-150);c.quadraticCurveTo(0,-140,-34,-150);
+ const hood=c.createLinearGradient(-30,-224,30,-150);hood.addColorStop(0,'#3a2160');hood.addColorStop(1,'#160c26');c.fillStyle=hood;c.fill();c.strokeStyle='#8a62bb';c.stroke();
+ c.beginPath();c.moveTo(-30,-156);c.bezierCurveTo(-34,-186,-16,-206,2,-204);c.bezierCurveTo(10,-190,8,-168,-2,-152);c.closePath();c.fillStyle='#07040d';c.fill();
+ // Glowing eyes and a pale chin in the hood's shadow.
+ for(const x of [-18,-8]){hollowGlow(c,x,-182,7,'#d58cffcc');hollowOval(c,x,-182,2.4,1.3,'#fbe9ff');}
+ c.globalAlpha=fade*.6;hollowLine(c,'#8d7aa3',1.4,[-24,-162],[-15,-157],[-6,-161]);c.globalAlpha=fade;
+ c.globalAlpha=fade*(.5+.3*ease);hollowLine(c,'#c08cff',2,[-34,-152],[-38,-186],[-14,-220]);c.globalAlpha=fade;
+ // The staff: it pivots in her grip, from resting upright to aimed at the frog.
+ const shoulder=[-26,-140],grip=[-50-26*ease,-106-26*ease],ang=.12+.78*ease,d=[-Math.sin(ang),-Math.cos(ang)];
+ const top=[grip[0]+d[0]*112,grip[1]+d[1]*112],foot=[grip[0]-d[0]*120,grip[1]-d[1]*120];
+ hollowLine(c,'#1c0f12',9,foot,top);hollowLine(c,'#5a3a2a',6,foot,top);hollowLine(c,'#8a6244',1.6,[foot[0]+1,foot[1]],[top[0]+1,top[1]]);
+ for(let k=0;k<4;k++){const u=.25+k*.15,x=foot[0]+(top[0]-foot[0])*u,y=foot[1]+(top[1]-foot[1])*u;hollowOval(c,x,y,4,2,'#3a2418');}
+ // Gnarled head: two curled prongs cradling a crystal orb.
+ const orb=[top[0]+d[0]*16,top[1]+d[1]*16],px=-d[1],py=d[0];
+ for(const sgn of [-1,1])hollowLine(c,'#2a1712',4,top,[top[0]+px*sgn*12+d[0]*8,top[1]+py*sgn*12+d[1]*8],[orb[0]+px*sgn*9+d[0]*10,orb[1]+py*sgn*9+d[1]*10]);
+ hollowGlow(c,orb[0],orb[1],cast?70:44,'#b04bffdd');
+ const gem=c.createRadialGradient(orb[0]-3,orb[1]-3,1,orb[0],orb[1],10);gem.addColorStop(0,'#fff4ff');gem.addColorStop(.5,'#c77dff');gem.addColorStop(1,'#5a1a9a');
+ c.beginPath();c.arc(orb[0],orb[1],9,0,Math.PI*2);c.fillStyle=gem;c.fill();c.strokeStyle='#e8c8ff';c.lineWidth=1.2;c.stroke();
+ // Bell sleeve from shoulder to wrist, then the hand wrapped around the shaft.
+ const wrist=[grip[0]+10,grip[1]+4],nx=wrist[1]-shoulder[1],ny=shoulder[0]-wrist[0],nl=Math.hypot(nx,ny)||1;
+ c.beginPath();c.moveTo(shoulder[0]+nx/nl*11,shoulder[1]+ny/nl*11);c.lineTo(wrist[0]+nx/nl*13,wrist[1]+ny/nl*13);
+ c.quadraticCurveTo(wrist[0]+2,wrist[1]+18,wrist[0]-nx/nl*13,wrist[1]-ny/nl*13);c.lineTo(shoulder[0]-nx/nl*11,shoulder[1]-ny/nl*11);c.closePath();
+ c.fillStyle='#2a1745';c.fill();c.strokeStyle='#7a52a8';c.lineWidth=1.4;c.stroke();
+ c.save();c.translate(grip[0],grip[1]);c.rotate(-ang);
+ c.beginPath();c.ellipse(0,0,8,10,0,0,Math.PI*2);c.fillStyle='#b9a8cc';c.fill();c.strokeStyle='#5c4a70';c.lineWidth=1.2;c.stroke();
+ for(let k=0;k<3;k++)hollowLine(c,'#7d6a92',1.2,[-7,-6+k*5],[6,-5+k*5]);
+ hollowOval(c,-6,2,3,5,'#a897bb','#5c4a70');
+ c.restore();
+ // The corrupting beam.
+ if(cast){const tx=-255,ty=-45;hollowLine(c,'#7a1fd6',16,orb,[tx,ty]);hollowLine(c,'#c77dff',8,orb,[tx,ty]);hollowLine(c,'#fff2ff',3,orb,[tx,ty]);hollowGlow(c,tx,ty,90,'#df84ffcc');
+  for(let k=0;k<8;k++){const u=((t*3+k*13)%40)/40;hollowGlow(c,orb[0]+(tx-orb[0])*u,orb[1]+(ty-orb[1])*u+6*Math.sin(k+t),10,'#f0c8ffaa');}}
+ c.restore();
 }
 function paintHollowGround(c,g,front){
  const r=g.ruins,b=r.frog,f=g.frame,p=g.p,X=ruinsLocal,Y=FLOOR;

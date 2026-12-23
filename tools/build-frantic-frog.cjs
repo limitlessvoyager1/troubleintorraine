@@ -37,8 +37,12 @@ const save=(canvas,name)=>fs.writeFileSync(root+name+'.png',canvas.toBuffer('ima
  for(let i=0;i<frames;i++){
  const cell=createCanvas(680,360),c=cell.getContext('2d'),t=i/(frames-1),a=Math.sin(Math.PI*t),b=Math.sin(2*Math.PI*i/frames);
  const v=(...ids)=>ids.includes(name)?1:0;
- const low=v('crouch')*t+v('drop')*.92*t+v('stop')*.92*(1-t)+v('landing','hit')*a+v('slide')*.92+v('defeat')*t;
- const jump=v('airborne','hop','burst')*a,roar=v('change','croak','snack')*a;
+ const low=v('crouch')*t+v('drop')*.92*t+v('stop')*.92*(1-t)+v('hit')*a+v('slide')*.92+v('defeat')*t+v('landing')*.7*(1-t);
+ const jump=v('hop','burst')*a,roar=v('change','croak','snack')*a;
+ // Crushing Leap: legs trail on the way up, then spread wide for the belly-first crush.
+ const crush=v('airborne')*Math.min(1,Math.max(0,(t-.4)/.3)),rise=v('airborne')*(1-crush),land=v('landing')*(1-t);
+ // The mouth opens whenever the tongue is out.
+ const mouth=v('lash')*Math.min(1,Math.max(0,(t-.45)/.35))+v('held')+v('escape')*(1-t)+v('snack')*a;
  const puff=v('spit','lash','inflate')*t+roar*.65;
  const tremble=v('stunned','frozen','crouch')*Math.sin(i*2)*4+v('slide')*Math.sin(i*Math.PI/3)*3;
  if(name==='tongue'){
@@ -51,16 +55,27 @@ const save=(canvas,name)=>fs.writeFileSync(root+name+'.png',canvas.toBuffer('ima
  const lift=68*low-42*jump-60*roar+4*b;
  // The concept is a 3/4 view, so the far front foot and the back feet sit higher than the near
  // front foot. Lower them (fading out in the air) so every foot rests on the ground line.
- const plant=1-Math.min(1,jump*1.6),FAR=36*plant,REAR=40*plant;
+ const plant=1-Math.min(1,jump*1.6+v('airborne')),FAR=36*plant,REAR=40*plant;
  // Belly Slide: flat on its belly, front legs swept back, back legs stretched out and kicking.
  const sl=v('slide')+v('drop')*t+v('stop')*(1-t),kick=v('slide')*Math.sin(4*Math.PI*i/frames);
  if(sl){c.translate(410-40*sl,402);c.rotate(-.07*sl);c.scale(1+.1*sl,1-.12*sl);c.translate(-410,-402);}
- part(1,157,227,.28*jump-.21*low-1.05*sl,1,1-low*.23-.3*sl,lift*.68+FAR*(1-sl)-66*sl);
- part(2,619,185,.22*jump-.15*low+.028*b-1.05*sl+.18*kick,1+.15*sl,1-low*.14-.1*sl,lift*.36+REAR*(1-sl)-6*sl);
+ const air=rise+crush+land;
+ if(air){c.translate(410-40*land-75*rise-45*crush,402);c.rotate(.13*rise-.09*crush);c.scale(1+.06*crush+.1*land,1-.07*crush-.16*land);c.translate(-410,-402);}
+ part(1,157,227,.28*jump-.21*low-1.05*sl+.62*rise+.42*crush+.34*land,1,1-low*.23-.3*sl,lift*.68+FAR*(1-sl)-66*sl+14*crush);
+ part(2,619,185,.22*jump-.15*low+.028*b-1.05*sl+.18*kick-.8*rise-.32*crush-.3*land,1+.15*sl+.12*rise,1-low*.14-.1*sl,lift*.36+REAR*(1-sl)-6*sl+20*crush);
  part(0,470,270,roar*.16,1,1-.21*low+.02*b,lift*.6);
- part(4,234,184,-.05*b,1+.24*puff+.08*sl,1+.57*puff+.07*b-.28*sl,lift);
- part(3,320,180,.26*puff+.07*jump+.03*b+.18*roar-.12*sl,1,1,lift+8*sl);
- part(5,385,199,-jump*.45+.21*low+.02*b-.7*sl,1,1-.2*low-.3*sl,lift*.68-30*sl);
+ const headTurn=.26*puff+.07*jump+.03*b+.18*roar-.12*sl+.2*mouth;
+ if(mouth>.02){
+  // The open mouth: a dark cavity between the lifted upper jaw and the dropped lower jaw, with the tongue's root inside.
+  const turn=([x,y])=>{const dx=x-320,dy=y-180,cs=Math.cos(headTurn),sn=Math.sin(headTurn);return [320+dx*cs-dy*sn,180+dx*sn+dy*cs+lift+8*sl]};
+  const drop=16*mouth+lift,cav=[turn([96,150]),turn([200,188]),turn([318,214]),[300,194+drop],[200,176+drop],[104,156+drop]];
+  c.beginPath();cav.forEach((q,k)=>k?c.lineTo(...q):c.moveTo(...q));c.closePath();
+  const dark=c.createLinearGradient(100,150+lift,300,200+lift);dark.addColorStop(0,'#3a0a18');dark.addColorStop(1,'#12030a');c.fillStyle=dark;c.fill();
+  c.beginPath();c.ellipse(200,180+drop-4*mouth,70,9*mouth+2,.14,0,Math.PI*2);c.fillStyle='#c43863';c.fill();
+ }
+ part(4,234,184,-.05*b-.04*mouth,1+.24*puff+.08*sl,1+.57*puff+.07*b-.28*sl,lift+16*mouth);
+ part(3,320,180,headTurn,1,1,lift+8*sl);
+ part(5,385,199,-jump*.45+.21*low+.02*b-.7*sl+.55*rise+.36*crush+.3*land,1,1-.2*low-.3*sl,lift*.68-30*sl+10*crush);
  c.restore();
  if(paired){
  const release=v('escape')*t;

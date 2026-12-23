@@ -82,6 +82,7 @@ test('The slide, tongue and grounding fixes are real art, not reused idle frames
  const dir=require('node:path').resolve(__dirname,'../dist/assets/frantic-frog'),fs=require('node:fs'),crypto=require('node:crypto');
  const md5=n=>crypto.createHash('md5').update(fs.readFileSync(dir+'/'+n+'.png')).digest('hex');
  assert.notEqual(md5('slide'),md5('idle'));assert.notEqual(md5('drop'),md5('slide'));
+ assert.notEqual(md5('airborne'),md5('hop'));assert.notEqual(md5('landing'),md5('hit'));assert.notEqual(md5('lash'),md5('spit'));
  const src=fs.readFileSync(require('node:path').resolve(__dirname,'../dist/toxic-hollow.js'),'utf8');
  assert.ok(src.includes('function frogTongue('));assert.ok(!src.includes("frogSheet('tongue')"));
 });
