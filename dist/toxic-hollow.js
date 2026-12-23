@@ -82,6 +82,8 @@ function paintNoctrya(c,t){
  // Gold-trimmed sash and a hanging charm.
  c.beginPath();c.moveTo(-36,-96);c.quadraticCurveTo(0,-88,38,-98);c.lineTo(38,-90);c.quadraticCurveTo(0,-80,-36,-88);c.closePath();c.fillStyle='#3b1f5a';c.fill();
  hollowLine(c,'#c9a35a',1.4,[-36,-96],[0,-88],[38,-98]);hollowLine(c,'#c9a35a',1.2,[6,-86],[8,-62]);hollowGlow(c,8,-58,9,'#c77dffcc');hollowOval(c,8,-58,3,4,'#f2ddff');
+ // Her right hand (the near side, screen right) holds the staff; it rises across her body to aim at the frog.
+ const shoulder=[30,-122],grip=[42-72*ease,-92-34*ease],ang=-.05+.82*ease,d=[-Math.sin(ang),-Math.cos(ang)];
  // Shoulder mantle.
  c.beginPath();c.moveTo(-40,-150);c.quadraticCurveTo(0,-178,42,-150);c.quadraticCurveTo(46,-128,30,-120);c.quadraticCurveTo(0,-132,-34,-118);c.quadraticCurveTo(-48,-130,-40,-150);
  c.fillStyle='#24133b';c.fill();c.strokeStyle='#7a52a8';c.lineWidth=1.4;c.stroke();
@@ -93,8 +95,19 @@ function paintNoctrya(c,t){
  for(const x of [-18,-8]){hollowGlow(c,x,-182,7,'#d58cffcc');hollowOval(c,x,-182,2.4,1.3,'#fbe9ff');}
  c.globalAlpha=fade*.6;hollowLine(c,'#8d7aa3',1.4,[-24,-162],[-15,-157],[-6,-161]);c.globalAlpha=fade;
  c.globalAlpha=fade*(.5+.3*ease);hollowLine(c,'#c08cff',2,[-34,-152],[-38,-186],[-14,-220]);c.globalAlpha=fade;
+ // The near sleeve hangs from the mantle's lower edge, so it reads as part of the cloak, and flares at the cuff.
+ const wrist=[grip[0]+6,grip[1]+8],nx=wrist[1]-shoulder[1],ny=shoulder[0]-wrist[0],nl=Math.hypot(nx,ny)||1,ux=nx/nl,uy=ny/nl;
+ c.beginPath();c.moveTo(shoulder[0]+ux*14,shoulder[1]+uy*14);c.quadraticCurveTo((shoulder[0]+wrist[0])/2+ux*16,(shoulder[1]+wrist[1])/2+uy*16,wrist[0]+ux*17,wrist[1]+uy*17);
+ c.quadraticCurveTo(wrist[0]+(wrist[0]-shoulder[0])/nl*10,wrist[1]+(wrist[1]-shoulder[1])/nl*10,wrist[0]-ux*17,wrist[1]-uy*17);
+ c.quadraticCurveTo((shoulder[0]+wrist[0])/2-ux*12,(shoulder[1]+wrist[1])/2-uy*12,shoulder[0]-ux*12,shoulder[1]-uy*12);c.closePath();
+ const sl=c.createLinearGradient(shoulder[0],shoulder[1],wrist[0],wrist[1]);sl.addColorStop(0,'#24133b');sl.addColorStop(1,'#33204f');
+ c.fillStyle=sl;c.fill();c.strokeStyle='#7a52a8';c.lineWidth=1.4;c.stroke();
+ hollowLine(c,'#c9a35a',1.4,[wrist[0]+ux*16,wrist[1]+uy*16],[wrist[0]-ux*16,wrist[1]-uy*16]);
+ c.globalAlpha=fade*.6;hollowLine(c,'#0b0614',2,[shoulder[0],shoulder[1]+4],[(shoulder[0]+wrist[0])/2,(shoulder[1]+wrist[1])/2+6],[wrist[0],wrist[1]+2]);c.globalAlpha=fade;
+ c.beginPath();c.moveTo(14,-130);c.quadraticCurveTo(30,-136,46,-128);c.quadraticCurveTo(40,-118,30,-116);c.quadraticCurveTo(18,-118,14,-130);c.fillStyle='#24133b';c.fill();
+ hollowLine(c,'#7a52a8',1.4,[14,-130],[30,-122],[46,-128]);
  // The staff: it pivots in her grip, from resting upright to aimed at the frog.
- const shoulder=[-26,-140],grip=[-50-26*ease,-106-26*ease],ang=.12+.78*ease,d=[-Math.sin(ang),-Math.cos(ang)];
+
  const top=[grip[0]+d[0]*112,grip[1]+d[1]*112],foot=[grip[0]-d[0]*120,grip[1]-d[1]*120];
  hollowLine(c,'#1c0f12',9,foot,top);hollowLine(c,'#5a3a2a',6,foot,top);hollowLine(c,'#8a6244',1.6,[foot[0]+1,foot[1]],[top[0]+1,top[1]]);
  for(let k=0;k<4;k++){const u=.25+k*.15,x=foot[0]+(top[0]-foot[0])*u,y=foot[1]+(top[1]-foot[1])*u;hollowOval(c,x,y,4,2,'#3a2418');}
@@ -104,11 +117,6 @@ function paintNoctrya(c,t){
  hollowGlow(c,orb[0],orb[1],cast?70:44,'#b04bffdd');
  const gem=c.createRadialGradient(orb[0]-3,orb[1]-3,1,orb[0],orb[1],10);gem.addColorStop(0,'#fff4ff');gem.addColorStop(.5,'#c77dff');gem.addColorStop(1,'#5a1a9a');
  c.beginPath();c.arc(orb[0],orb[1],9,0,Math.PI*2);c.fillStyle=gem;c.fill();c.strokeStyle='#e8c8ff';c.lineWidth=1.2;c.stroke();
- // Bell sleeve from shoulder to wrist, then the hand wrapped around the shaft.
- const wrist=[grip[0]+10,grip[1]+4],nx=wrist[1]-shoulder[1],ny=shoulder[0]-wrist[0],nl=Math.hypot(nx,ny)||1;
- c.beginPath();c.moveTo(shoulder[0]+nx/nl*11,shoulder[1]+ny/nl*11);c.lineTo(wrist[0]+nx/nl*13,wrist[1]+ny/nl*13);
- c.quadraticCurveTo(wrist[0]+2,wrist[1]+18,wrist[0]-nx/nl*13,wrist[1]-ny/nl*13);c.lineTo(shoulder[0]-nx/nl*11,shoulder[1]-ny/nl*11);c.closePath();
- c.fillStyle='#2a1745';c.fill();c.strokeStyle='#7a52a8';c.lineWidth=1.4;c.stroke();
  c.save();c.translate(grip[0],grip[1]);c.rotate(-ang);
  c.beginPath();c.ellipse(0,0,8,10,0,0,Math.PI*2);c.fillStyle='#b9a8cc';c.fill();c.strokeStyle='#5c4a70';c.lineWidth=1.2;c.stroke();
  for(let k=0;k<3;k++)hollowLine(c,'#7d6a92',1.2,[-7,-6+k*5],[6,-5+k*5]);
