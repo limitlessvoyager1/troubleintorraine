@@ -6,7 +6,7 @@ const FRANTIC_FROG=Object.freeze({
  range:420,reel:20,hold:90,mash:8,sweep:40,immune:60,parry:60,air:140,lock:24,leapCD:300,
  wave:400,break:120,regrow:600,rise:40,sink:120,slide:14,skid:1.5,lurkCD:480,
  ring:360,stun:90,follow:.7,guard:50,snack:400,heal:.03,meals:3,mealCD:900,
- poison:.25,mist:200,clear:600,arc:30,arcCD:120,trap:180,fastTrap:120,
+ poison:.25,mist:200,clear:600,arc:30,arcCD:120,shock:1.5,trap:180,fastTrap:120,
  puddle:360,radius:50,drift:.3,cap:6,herb:2700,flies:4,spawn:1200
 });
 const FROG_TOXIN=Object.freeze({duration:360,interval:60,rate:.015});
@@ -42,6 +42,8 @@ class FranticFrog {
  get gap(){return Math.abs(this.g.p.x-this.e.x)}
  ice(x){return this.r.frozenWater.some(a=>a.until>this.f&&x>=a.left&&x<=a.right)}
  wet(a){return a.y<=0&&!!marshWaterAt(this.g,a.x)&&!this.ice(a.x)}
+ // Storm shocks and ice traps need Reina out of the water: on a bank, a stone, a lily pad or ice.
+ solid(){return marshIceFooting(this.g)}
  paired(){return ['held','escape'].includes(this.state)&&frogReady(this.state+'-'+this.g.currentGem())}
  locked(){return ['intro','reel','held','escape','defeat'].includes(this.state)||this.until.stun>this.f}
  input(k){
@@ -92,24 +94,31 @@ class FranticFrog {
   if(this.state==='held'&&source&&!source.projectile&&!source.style){
    this.duration-=24;if(this.age>=this.duration)this.start('escape',12);return true;
   }
-  const n=raw*(element==='ice'?1.5:this.trapped?1.2:element==='earth'?.5:1);
+  const storm=['storm','lightning','wind'].includes(element),shocked=storm&&this.wet(e)&&this.solid();
+ const n=raw*(element==='ice'?1.5:this.trapped?1.2:element==='earth'?.5:1)*(shocked?k.shock:1);
   if(!g.options.trollHP)e.hp=Math.max(0,e.hp-n);
   g.fx('number',e.x,e.y+153,{amount:Math.round(n),which:'frog',life:32});this.until.flash=this.f+6;
+  if(shocked){this.until.shock=this.f+30;g.fx('number',e.x,e.y+196,{label:'SHOCK',life:30,which:'immune'});}
   if(!e.hp){
    this.start('defeat',144);e.y=0;this.globs=[];this.waves=[];this.puddles.length=0;
    this.until={};g.p.frogPoison=null;g.sound?.('ruinsGrind');return true;
   }
   if(element==='fire'){
-   if(this.fast)this.until.fire=this.f+k.clear;
+   this.burnCloud();
    for(const q of this.puddles)if(Math.abs(q.x-e.x)<q.radius+126){q.until=this.f;this.pops.push({...q,y:16,steam:true,at:this.f});}
   }
   if(element==='ice'&&this.wet(e))this.freeze(e.x,source||g.p.move);
-  if(['storm','lightning','wind'].includes(element)&&this.wet(e)&&!(this.until.arc>this.f)){
+  if(shocked&&!(this.until.arc>this.f)){
    this.until.arc=this.f+k.arcCD;this.pause(k.arc);
   }
   return true;
  }
  pause(n){this.queue=[];this.e.y=0;this.start('stunned',n)}
+ // Fire burns the frantic toxic cloud away for 10 seconds; it then thickens back.
+ burnCloud(){
+  if(!this.fast||this.until.fire>this.f)return false;
+  this.until.fire=this.f+FRANTIC_FROG.clear;this.burnAt=this.f;this.g.sound?.('marshSplash');return true;
+ }
  stun(n){
   const p=this.g.p;if(this.until.immune>this.f)return;
   this.until.stun=this.f+n;this.until.immune=this.until.stun+60;
@@ -190,6 +199,7 @@ class FranticFrog {
   for(const s of strikes){
    for(const q of [...this.flies])if(Math.hypot(s.x-q.x,s.y-q.y)<(s.melee?102:38))this.pop(q);
    if((s.form||s.element)==='ice'&&s.y<115&&marshWaterAt(g,s.x))this.freeze(s.x,s.melee?m:s);
+   if((s.form||s.element)==='fire'&&this.mist&&Math.hypot(s.x-this.e.x,s.y-this.e.y-77)<=k.mist)this.burnCloud();
    if((s.form||s.element)==='fire'&&s.y<124)for(const q of this.puddles)if(Math.abs(q.x-s.x)<(s.melee?133:66)){
     q.until=f;this.pops.push({...q,at:f,y:16,steam:true});
    }

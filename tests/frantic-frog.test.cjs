@@ -4,7 +4,7 @@ test('Element damage, trapped choices, storm cooldown and change protection',()=
  const {g,b,e}=arena();b.begin();
  b.hurt(100,'earth');b.hurt(100,'ice');assert.equal(e.hp,2200);
  e.x=X(550);b.hurt(10,'storm');assert.equal(b.duration,30);b.start('idle');b.hurt(10,'storm');assert.equal(b.state,'idle');
- b.freeze(e.x);b.hurt(100,'earth');assert.equal(e.hp,2060);assert.equal(b.pick(),'lash');
+ b.freeze(e.x);b.hurt(100,'earth');assert.equal(e.hp,2050);assert.equal(b.pick(),'lash');
  e.hp=600;b.tick();assert.equal(b.phase,1);e.hp--;b.tick();assert.equal(b.phase,2);assert.equal(b.hurt(100),false);
  g.frame=40;b.tick();b.hurt(10,'fire');assert.ok(!b.mist);g.frame+=600;assert.ok(b.mist);
  b.freeze(e.x);assert.equal(b.until.ice,g.frame+120);
@@ -59,4 +59,29 @@ test('A frantic chain advances after fifteen frames, and three consecutive spits
  g.frame=b.tell;b.tick();assert.equal(b.state,'gap');
  g.frame+=15;b.tick();assert.equal(b.state,'slide');
  b.attack('spit');b.attack('spit');b.attack('spit');assert.notEqual(b.state,'spit');
+});
+test('Storm hits on the frog in the water do 1.5 times damage, but only while Reina stands out of the water',()=>{
+ const {g,b,e,p}=arena('storm');b.begin();
+ e.x=X(580);p.x=X(150);p.y=0;b.hurt(100,'storm');assert.equal(e.hp,2250);assert.ok(b.until.shock>g.frame);
+ e.x=X(950);b.hurt(100,'storm');assert.equal(e.hp,2150);
+ const w=arena('storm');w.b.begin();w.e.x=X(620);w.p.x=X(560);w.p.y=0;
+ w.b.hurt(100,'storm');assert.equal(w.e.hp,2300);assert.ok(!(w.b.until.shock>w.g.frame));
+});
+test('Ice traps the frog only if Reina freezes the water from solid ground',()=>{
+ const a=arena('ice');a.b.begin();a.e.x=X(600);a.p.x=X(560);a.p.y=0;
+ assert.equal(a.b.freeze(a.e.x),false);assert.ok(!a.b.trapped);
+ const s=arena('ice');s.b.begin();s.e.x=X(600);s.p.x=X(150);s.p.y=0;
+ assert.ok(s.b.freeze(s.e.x));assert.ok(s.b.trapped);
+});
+test('Fire burns away the frantic toxic cloud for 10 seconds, by a hit or a fire attack in the cloud',()=>{
+ const {g,b,e}=arena('fire');b.begin();e.hp=500;b.tick();g.frame+=60;b.tick();assert.ok(b.mist);
+ b.hurt(10,'fire');assert.ok(!b.mist);g.frame+=599;assert.ok(!b.mist);g.frame+=2;assert.ok(b.mist);
+ g.projectiles.push({x:e.x+40,y:e.y+90,form:'fire',life:9});b.terrain();assert.ok(!b.mist);assert.equal(b.until.fire,g.frame+600);
+});
+test('The slide, tongue and grounding fixes are real art, not reused idle frames',()=>{
+ const dir=require('node:path').resolve(__dirname,'../dist/assets/frantic-frog'),fs=require('node:fs'),crypto=require('node:crypto');
+ const md5=n=>crypto.createHash('md5').update(fs.readFileSync(dir+'/'+n+'.png')).digest('hex');
+ assert.notEqual(md5('slide'),md5('idle'));assert.notEqual(md5('drop'),md5('slide'));
+ const src=fs.readFileSync(require('node:path').resolve(__dirname,'../dist/toxic-hollow.js'),'utf8');
+ assert.ok(src.includes('function frogTongue('));assert.ok(!src.includes("frogSheet('tongue')"));
 });

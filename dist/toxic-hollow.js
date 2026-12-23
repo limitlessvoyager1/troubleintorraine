@@ -9,7 +9,7 @@ function frogSheet(key){
 }
 function frogReady(key){return !!frogSheet(key)?.naturalWidth}
 function warmFrog(){
- for(const k of ['idle','hop','change','lash','spit','drop','slide','stop','crouch','airborne','landing','tongue','frozen','hit','stunned','sink','burst','defeat'])frogSheet(k);
+ for(const k of ['idle','hop','change','lash','spit','drop','slide','stop','crouch','airborne','landing','frozen','hit','stunned','sink','burst','defeat'])frogSheet(k);
 }
 function frogLaugh(g){
  if(typeof sakuraAudio==='undefined'||!sakuraAudio||!g.options.sound)return;
@@ -132,6 +132,23 @@ function paintHollowGround(c,g,front){
  }
  c.restore();
 }
+// A fleshy tongue drawn live, so its width and sticky tip never stretch with its length.
+function frogTongue(c,x0,y0,x1,y1,sag,z,f){
+ const n=20,w0=24*z,w1=14*z,pts=[];
+ for(let i=0;i<=n;i++){const t=i/n;pts.push([x0+(x1-x0)*t,y0+(y1-y0)*t+sag*4*t*(1-t)+3*z*Math.sin(t*9-f*.5)*t,w0+(w1-w0)*t]);}
+ const side=k=>pts.map(([x,y,w],i)=>{const a=pts[Math.min(n,i+1)],b=pts[Math.max(0,i-1)],dx=a[0]-b[0],dy=a[1]-b[1],l=Math.hypot(dx,dy)||1;return [x-dy/l*w/2*k,y+dx/l*w/2*k]});
+ const L=side(1),R=side(-1).reverse();
+ c.save();c.beginPath();c.moveTo(...L[0]);for(const q of L)c.lineTo(...q);for(const q of R)c.lineTo(...q);c.closePath();
+ const grad=c.createLinearGradient(x0,y0-w0,x0,y0+w0);grad.addColorStop(0,'#ff8fae');grad.addColorStop(.5,'#e2466f');grad.addColorStop(1,'#8e1f45');
+ c.fillStyle=grad;c.fill();c.lineWidth=2;c.strokeStyle='#5c1230';c.stroke();
+ c.lineWidth=1.6;c.strokeStyle='#a52a52';c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();
+ c.globalAlpha=.7;c.lineWidth=2.4;c.strokeStyle='#ffd3de';c.beginPath();L.slice(2,n-2).forEach(([x,y],i)=>i?c.lineTo(x,y+2*z):c.moveTo(x,y+2*z));c.stroke();c.globalAlpha=1;
+ const [tx,ty]=pts[n],tip=c.createRadialGradient(tx-3*z,ty-4*z,1,tx,ty,w1*1.3);tip.addColorStop(0,'#ffc0cf');tip.addColorStop(.55,'#ec5a80');tip.addColorStop(1,'#8e1f45');
+ c.beginPath();c.ellipse(tx,ty,w1*1.3,w1*1.1,0,0,Math.PI*2);c.fillStyle=tip;c.fill();c.lineWidth=2;c.strokeStyle='#5c1230';c.stroke();
+ c.fillStyle='#fff3f6';c.globalAlpha=.85;c.beginPath();c.ellipse(tx-w1*.4,ty-w1*.45,w1*.35,w1*.2,-.5,0,Math.PI*2);c.fill();
+ c.globalAlpha=.6;c.fillStyle='#ffd0dc';for(let i=0;i<3;i++){const d=(f*1.3+i*9)%18;c.beginPath();c.ellipse(tx+(i-1)*5*z,ty+w1+d*z,2*z,3*z,0,0,Math.PI*2);c.fill();}
+ c.restore();
+}
 // Recolour only the gold markings. Cache a single cel, never duplicate the atlas.
 let frogTone;
 function paintFranticFrog(c,g){
@@ -161,7 +178,8 @@ function paintFranticFrog(c,g){
  const count=['change','defeat'].includes(key)?16:key==='inflate'?14:12;
  const i=loop?Math.floor(f/4)%12:Math.min(count-1,Math.floor(progress*count));
  const ready=frogReady(key),im=frogSheet(ready?key:'idle'),frame=ready?i:0;
- c.save();hollowOval(c,x,FLOOR-2,188*z,15*z,'#00110e89');
+ if(e.y<=0)y+=5*z/.82;
+ c.save();hollowOval(c,x,FLOOR-2,196*z,17*z,'#00110e99');hollowOval(c,x+dir*10*z,FLOOR-1,150*z,8*z,'#00080799');
  if(s==='lurk'){
   c.beginPath();c.rect(0,0,W,FLOOR-13);c.clip();
   for(let j=0;j<15;j++)hollowOval(c,x+46*Math.sin(j*2),FLOOR-16-(j*23+f)%39,5,5,'#d1fffa66','#daffef');
@@ -170,14 +188,27 @@ function paintFranticFrog(c,g){
   hollowGlow(c,x+dir*90,y-88,52,'#d9ff58ac');
   if(s==='spit')for(let i=0;i<4;i++)hollowOval(c,x+dir*(133-i*7),y-106+(f*2+13*i)%40,3,6,'#a8fa21');
  }
- if(b.mist)hollowGlow(c,x,y-77,215,'#a4ed13b5');
+ if(b.mist){const back=clamp((f-(b.until.fire??-1e9))/90,0,1);c.save();c.globalAlpha=back;hollowGlow(c,x,y-77,215,'#a4ed13b5');c.restore();}
+ if(b.burnAt>f-36)for(let j=0;j<14;j++){const a=(f-b.burnAt)/36;hollowGlow(c,x+170*a*Math.sin(j*2.4),y-77-120*a*Math.cos(j*2.4),40*(1-a)+8,'#ff9a3cc0');}
+ // The tongue is drawn before the body, so its root disappears inside the mouth.
+ if(s==='lash'&&t>=b.tell||s==='reel'||s==='snack'&&b.fly||s==='held'&&!b.paired()){
+  const u=x+dir*118*z/.82,v=y-121*z/.82;
+  const tx=s==='snack'?ruinsLocal(b.fly.x):s==='lash'?x+dir*Math.min(420,165+(t-b.tell)*42):ruinsLocal(g.p.x);
+  const ty=s==='snack'?FLOOR-b.fly.y:s==='lash'?FLOOR-Math.min(136,g.p.y+80):FLOOR-g.p.y-80;
+  frogTongue(c,u,v,tx,ty,s==='lash'?18:8,z,f);
+ }
+ if(s==='slide'&&t>=b.tell){
+  const wet=!!marshWaterAt(g,e.x)&&!b.ice(e.x),col=wet?'#d6fbffcc':'#8c7a52bb';
+  for(let j=0;j<14;j++){const a=((f*2+j*17)%24)/24;hollowOval(c,x+dir*(150+60*a)*z,y-6-60*z*Math.sin(Math.PI*a)*(.5+j%3*.25),(4+j%3)*z,(3+j%2)*z,col);}
+  for(let j=0;j<6;j++)hollowOval(c,x-dir*(120+j*34)*z,FLOOR-3,(30-j*4)*z,(5-j*.6)*z,wet?'#cffaff55':'#6b5a3a55');
+ }
  if(z>.19&&s!=='lurk')for(let j=0;j<16;j++){
   const a=(f*1.6+j*21)%93;
   hollowGlow(c,x+z*(139*Math.sin(j*3.5)+26*Math.sin(a*.046)),y-z*(192+a),24,s==='defeat'?'#c784ffa0':'#bcff425e');
  }
  if(im?.naturalWidth){
   c.save();c.translate(x,y);c.scale(dir*z,z);
-  if(b.until.flash>f)c.filter='brightness(1.65)';
+  if(b.until.flash>f)c.filter='brightness(1.65)';else if(b.trapped)c.filter='saturate(.45) brightness(1.15)';
   const sx=frame%6*680,sy=Math.floor(frame/6)*330;
   if(b.fast&&s!=='defeat'){
    if(!frogTone){const el=document.createElement('canvas');el.width=680;el.height=330;frogTone=el.getContext('2d',{willReadFrequently:true});}
@@ -193,17 +224,14 @@ function paintFranticFrog(c,g){
   c.restore();
  }
  if(s==='stunned')for(let i=0;i<4;i++)text(c,'★',x+dir*83+48*Math.cos(i*1.57+f*.12),y-194+8*Math.sin(i*1.57+f*.12),19,'#ffe154','center',true);
- if(b.trapped)for(let j=0;j<11;j++){
-  const u=x-143+j*28;poly(c,[[u-19,y],[u-3,y-35-j%4*11],[u+19,y]],'#8adeffe6',1);
- }
- if(s==='lash'&&t>=b.tell||s==='reel'||s==='snack'&&b.fly||s==='held'&&!b.paired()){
-  const u=x+dir*142,v=y-111;
-  const tx=s==='snack'?ruinsLocal(b.fly.x):s==='lash'?x+dir*Math.min(420,165+(t-b.tell)*42):ruinsLocal(g.p.x);
-  const ty=s==='snack'?FLOOR-b.fly.y:s==='lash'?FLOOR-Math.min(136,g.p.y+80):FLOOR-g.p.y-80;
-  if(frogReady('tongue')){
-   c.save();c.translate(u,v);c.rotate(Math.atan2(ty-v,tx-u));
-   const j=f%12;c.drawImage(frogSheet('tongue'),j%6*680+18,Math.floor(j/6)*330+257,636,72,0,-24,Math.hypot(tx-u,ty-v),45);c.restore();
-  }else hollowLine(c,'#fd608e',12,[u,v],[(tx+u)/2,ty+9],[tx,ty]);
+ if(b.trapped){
+  // Frozen in: a block of marsh ice around its legs and belly, with frost and sparkles.
+  c.save();const w=170*z,h=78*z,ice=c.createLinearGradient(0,y-h,0,y);ice.addColorStop(0,'#e9fdffcc');ice.addColorStop(1,'#7fd3ffd9');
+  c.beginPath();c.moveTo(x-w,y+4);for(let j=0;j<=10;j++){const u=x-w+j*w/5;c.lineTo(u,y-h*(.55+.45*Math.abs(Math.sin(j*1.9))));}c.lineTo(x+w,y+4);c.closePath();
+  c.fillStyle=ice;c.fill();c.lineWidth=2;c.strokeStyle='#ffffff';c.stroke();
+  c.globalAlpha=.8;c.strokeStyle='#ffffff';c.lineWidth=1.5;for(let j=0;j<6;j++){const u=x-w*.8+j*w*.32;hollowLine(c,'#ffffffaa',1.5,[u,y-h*.7],[u+12*z,y-h*.35],[u+4*z,y-6]);}
+  for(let j=0;j<8;j++){const a=(f*.05+j)%1;text(c,'✦',x-w+((j*97)%(2*w)),y-h*(.3+.7*a),12,'#ffffff','center',true);}
+  c.restore();
  }
  if((s==='recover'||s==='gap')&&b.pose==='croak')for(let j=0;j<3;j++){
   const a=Math.max(1,t*24-j*52);if(a<375)hollowOval(c,x,y-107,a,a*.68,'#f0ffba09','#eeff9f');

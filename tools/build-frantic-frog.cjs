@@ -6,6 +6,20 @@ const save=(canvas,name)=>fs.writeFileSync(root+name+'.png',canvas.toBuffer('ima
 (async()=>{
  const source=await loadImage('art-briefs/frantic-frog/concept.png');
  const hero={};for(const form of forms)hero[form]=await loadImage('dist/assets/reina/'+form+'/hurt-torso.png');
+ // A fleshy tongue: tapered body, darker edges, a centre groove, a wet highlight and a sticky tip.
+ function tongue(c,x0,y0,x1,y1,sag,w0=22,w1=15){
+  const n=24,pts=[];for(let i=0;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t+sag*4*t*(1-t);pts.push([x,y,w0+(w1-w0)*t])}
+  const side=k=>pts.map(([x,y,w],i)=>{const a=pts[Math.min(n,i+1)],b=pts[Math.max(0,i-1)],dx=a[0]-b[0],dy=a[1]-b[1],l=Math.hypot(dx,dy)||1;return [x-dy/l*w/2*k,y+dx/l*w/2*k]});
+  const L=side(1),R=side(-1).reverse();
+  const body=()=>{c.beginPath();c.moveTo(...L[0]);for(const q of L)c.lineTo(...q);for(const q of R)c.lineTo(...q);c.closePath()};
+  const grad=c.createLinearGradient(x0,y0-w0,x0,y0+w0);grad.addColorStop(0,'#ff8fae');grad.addColorStop(.5,'#e2466f');grad.addColorStop(1,'#8e1f45');
+  body();c.fillStyle=grad;c.fill();c.lineWidth=2.5;c.strokeStyle='#5c1230';c.stroke();
+  c.lineWidth=2;c.strokeStyle='#a52a52';c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();
+  c.lineWidth=3;c.strokeStyle='#ffd3de';c.globalAlpha=.75;c.beginPath();L.slice(3,n-3).forEach(([x,y],i)=>i?c.lineTo(x,y+3):c.moveTo(x,y+3));c.stroke();c.globalAlpha=1;
+  const [tx,ty]=pts[n],tip=c.createRadialGradient(tx-4,ty-5,2,tx,ty,w1*1.25);tip.addColorStop(0,'#ffc0cf');tip.addColorStop(.55,'#ec5a80');tip.addColorStop(1,'#8e1f45');
+  c.beginPath();c.ellipse(tx,ty,w1*1.25,w1*1.05,0,0,Math.PI*2);c.fillStyle=tip;c.fill();c.lineWidth=2.5;c.strokeStyle='#5c1230';c.stroke();
+  c.fillStyle='#fff3f6';c.globalAlpha=.85;c.beginPath();c.ellipse(tx-w1*.4,ty-w1*.4,w1*.32,w1*.2,-.5,0,Math.PI*2);c.fill();c.globalAlpha=1;
+ }
  const paths=[
  'M117 93 Q105 59 143 56 Q159 54 190 70 L250 71 Q295 58 378 78 C417 76 416 35 492 37 Q597 40 664 130 L614 225 Q538 320 339 284 L294 309 L251 319 L249 312 L210 317 Q217 303 289 292 L226 246 L147 232Z',
  'M157 209 C95 239 104 285 62 316 L22 331 Q20 339 41 334 Q22 362 57 340 L96 317 L80 348 Q89 363 111 349 L107 318 L150 338 Q201 342 132 311 Q113 300 173 242Z',
@@ -23,31 +37,40 @@ const save=(canvas,name)=>fs.writeFileSync(root+name+'.png',canvas.toBuffer('ima
  for(let i=0;i<frames;i++){
  const cell=createCanvas(680,360),c=cell.getContext('2d'),t=i/(frames-1),a=Math.sin(Math.PI*t),b=Math.sin(2*Math.PI*i/frames);
  const v=(...ids)=>ids.includes(name)?1:0;
- const low=v('crouch','drop')*t+v('landing','hit','stop')*a+v('slide')*.92+v('defeat')*t;
+ const low=v('crouch')*t+v('drop')*.92*t+v('stop')*.92*(1-t)+v('landing','hit')*a+v('slide')*.92+v('defeat')*t;
  const jump=v('airborne','hop','burst')*a,roar=v('change','croak','snack')*a;
  const puff=v('spit','lash','inflate')*t+roar*.65;
- const tremble=v('stunned','frozen','slide','crouch')*Math.sin(i*2)*4;
+ const tremble=v('stunned','frozen','crouch')*Math.sin(i*2)*4+v('slide')*Math.sin(i*Math.PI/3)*3;
  if(name==='tongue'){
- c.lineCap='round';for(const [w,col] of [[26,'#712348'],[20,'#ee577f'],[5,'#ffb498']]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(32,180);c.quadraticCurveTo(330,180+60*b,640,180);c.stroke();}
+ tongue(c,32,180,620,180,40*b,26,17);
  }else{
  c.save();c.translate(270+tremble,321);c.scale(-.605,.605);c.translate(-410,-402);
  function part(j,x,y,r,sx=1,sy=1,dy=0){
  c.save();c.translate(x,y+dy);c.rotate(r);c.scale(sx,sy);c.translate(-x,-y);c.clip(paths[j]);c.drawImage(source,0,0,836,470.5);c.restore();
  }
  const lift=68*low-42*jump-60*roar+4*b;
- part(1,157,227,.28*jump-.21*low,1,1-low*.23,lift*.68);
- part(2,619,185,.22*jump-.15*low+.028*b,1,1-low*.14,lift*.36);
+ // The concept is a 3/4 view, so the far front foot and the back feet sit higher than the near
+ // front foot. Lower them (fading out in the air) so every foot rests on the ground line.
+ const plant=1-Math.min(1,jump*1.6),FAR=36*plant,REAR=40*plant;
+ // Belly Slide: flat on its belly, front legs swept back, back legs stretched out and kicking.
+ const sl=v('slide')+v('drop')*t+v('stop')*(1-t),kick=v('slide')*Math.sin(4*Math.PI*i/frames);
+ if(sl){c.translate(410-40*sl,402);c.rotate(-.07*sl);c.scale(1+.1*sl,1-.12*sl);c.translate(-410,-402);}
+ part(1,157,227,.28*jump-.21*low-1.05*sl,1,1-low*.23-.3*sl,lift*.68+FAR*(1-sl)-66*sl);
+ part(2,619,185,.22*jump-.15*low+.028*b-1.05*sl+.18*kick,1+.15*sl,1-low*.14-.1*sl,lift*.36+REAR*(1-sl)-6*sl);
  part(0,470,270,roar*.16,1,1-.21*low+.02*b,lift*.6);
- part(4,234,184,-.05*b,1+.24*puff,1+.57*puff+.07*b,lift);
- part(3,320,180,.26*puff+.07*jump+.03*b+.18*roar,1,1,lift);
- part(5,385,199,-jump*.45+.21*low+.02*b,1,1-.2*low,lift*.68);
+ part(4,234,184,-.05*b,1+.24*puff+.08*sl,1+.57*puff+.07*b-.28*sl,lift);
+ part(3,320,180,.26*puff+.07*jump+.03*b+.18*roar-.12*sl,1,1,lift+8*sl);
+ part(5,385,199,-jump*.45+.21*low+.02*b-.7*sl,1,1-.2*low-.3*sl,lift*.68-30*sl);
  c.restore();
  if(paired){
  const release=v('escape')*t;
  c.save();c.translate(526+42*release,314-10*b-36*a*release);c.scale(-.81,.81);c.rotate(-.14*b+.44*release);
  c.drawImage(hero[form],448*Math.floor(i*6/frames),0,448,448,-224,-432,448,448);c.restore();
- for(let j=0;j<3;j++)for(const [w,col] of [[16,'#712348'],[11,'#ee577f'],[3,'#ffb498']]){
- c.lineWidth=w;c.strokeStyle=col;c.beginPath();c.moveTo(445,160);c.quadraticCurveTo(522,208+j*18+12*b,570-106*release,180+j*24);c.stroke();}
+ // The tongue runs from the mouth and wraps twice round her waist, loosening as she escapes.
+ const wx=526+42*release,wy=230-10*b-36*a*release,open=1-release;
+ tongue(c,445,162,wx-20,wy-6,-14+8*b,20,15);
+ for(const k of [0,1]){c.save();c.globalAlpha=open;c.lineWidth=15-3*k;c.strokeStyle=k?'#e2466f':'#c43863';c.beginPath();c.ellipse(wx,wy+12+k*20,44,13,.08*b,Math.PI*.05,Math.PI*1.95);c.stroke();
+  c.lineWidth=3;c.strokeStyle='#ffc8d6';c.beginPath();c.ellipse(wx,wy+8+k*20,40,10,.08*b,Math.PI*1.1,Math.PI*1.8);c.stroke();c.restore();}
  }
  }
  const pixels=c.getImageData(0,0,680,360).data;let k=pixels.length-1;while(k>0&&!pixels[k])k-=4;
