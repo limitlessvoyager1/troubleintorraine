@@ -48,7 +48,7 @@ class DuskriseCliffs {
     this.time=0;
     this.rock=null;
     this.rockDelay=0;
-    this.cleared=false;
+    this.cleared=false;this.steppeReady=false;
     this.camera=this.viewY();
     this.ram=!this.ramDefeated&&this.room.ram&&this.makeEncounter?this.makeEncounter(this):null;
     this.kestrel=!this.kestrelDefeated&&this.room.kestrel&&this.makeEncounter?this.makeEncounter(this,'kestrel'):null;
@@ -99,6 +99,10 @@ class DuskriseCliffs {
     if(this.cleared){
       // Finish the defeated Oreman’s visual collapse without resuming combat.
       if(this.oreman&&!this.oreman.actor.hp&&this.oreman.engine.frame-this.oreman.actor.defeatAt<44)this.oreman.tick();
+      else if(!this.steppeReady){
+        this.steppeReady=true;this.nextLevel='skyscale';
+        this.onSummitClear?.();
+      }
       return;
     }
     this.storm=Math.max(0,this.storm-dt);
@@ -352,6 +356,7 @@ function cliffReinaAtlasPose(game){
 function startDuskrise(canvas,assets,renderSprite,index=0,{isPaused=()=>false,menuInput=()=>{},roomChanged=()=>{},sound,images}={}) {
   const game=new DuskriseCliffs(makeDuskriseRamEncounter,index), c=canvas.getContext('2d');
   game.sound=sound;
+  game.onSummitClear=()=>{location.search='?level=skyscale&checkpoint=1';};
   const backgrounds=images??CLIFF_ROOMS.map((room,index)=>{
     const image=new Image();
     image.src=room.art??'duskrise-'+(room.oreman?4:index+1)+'.png';
@@ -553,7 +558,7 @@ function startDuskrise(canvas,assets,renderSprite,index=0,{isPaused=()=>false,me
       c.fillStyle='#684253';c.fillRect(816,55,256,7);c.fillStyle='#e29367';c.fillRect(816,55,256*actor.hp/actor.max,7);
     }
     c.fillStyle='#211829e8';c.fillRect(20,580,1080,36);c.fillStyle='#ffdfbb';c.textAlign='center';
-    c.font='16px system-ui';c.fillText(game.cleared?'Duskrise Cliffs cleared · Press R to replay':room.hint,560,603);
+    c.font='16px system-ui';c.fillText(game.cleared?'Summit cleared · Entering Skyscale Steppe':room.hint,560,603);
   }
 
   let last=null, accumulator=0, padButtons=[],menuButtons=[],lastRoom=game.index;

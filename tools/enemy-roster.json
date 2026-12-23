@@ -1,5 +1,15 @@
 {
   "_about": "Every enemy in the game, with the art it uses today. tools/audit-enemy-art.py checks each one against ART-PIPELINE.md. Add new enemies here when they are created. Enemies marked \"faction\": true belong to the Factions category: groups with their own story role, kept for later and not tied to one level yet. In the game, faction enemies are held out of their old levels; ?factions=1 brings them back for testing.",
+  "planned": [
+    {"id": "drakeling", "name": "Drakeling", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
+    {"id": "steppe-runner", "name": "Steppe runner", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
+    {"id": "ember-wyvern", "name": "Ember wyvern", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
+    {"id": "fumarole-salamander", "name": "Fumarole salamander", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
+    {"id": "stonescale-drake", "name": "Stonescale drake", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
+    {"id": "cloud-serpent", "name": "Cloud serpent", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
+    {"id": "twin-headed-drake", "name": "Twin-headed drake", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
+    {"id": "roost-boss", "name": "The Roost boss", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."}
+  ],
   "enemies": [
     {"id":"chromashade","name":"Chromashade","where":"Stormwild Jungle · Twinveil Hollow boss","code":"dist/chromashade.js","manifest":"dist/assets/chromashade/manifest.json","brief":"art-briefs/chromashade.md","paired":[]},
     {"id":"king-multromnus","name":"King Multromnus","where":"Magnus Sea · Heart Vault","code":"dist/king-multromnus.js","manifest":"dist/assets/king-multromnus/manifest.json","paired":[]},
