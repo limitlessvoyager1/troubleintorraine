@@ -247,6 +247,21 @@ function wing(far,q){
  ];
  const folded=[[-189,-63+crash*75],[-173,-28+crash*51],[-141,0+crash*30],[-102,21+crash*14],hip];
  const fingers=tips.map((p,i)=>lerp(p,add(folded[i],far?19:0,far?-12:0),fold));
+ // The far wing sweeps down and the near one cuts back up. Rotate the
+ // leading spar forward from the shoulder while the other wing braces.
+ const slash=q.slash;
+ if(slash&&far!==slash.right){
+  const {reach,sweep}=slash;
+  const height=far?mix(-152,41,sweep):mix(45,-183,sweep);
+  const aim=(pt,x,y)=>{
+   pt[0]=mix(pt[0],x,reach);pt[1]=mix(pt[1],y,reach);
+  };
+  aim(elbow,106,-78+height*.22);
+  aim(wrist,195,-57+height*.44);
+  for(let j=0;j<4;j++){
+   aim(fingers[j],[314,251,162,63][j],height*(1-j*.21)+[0,26,32,21][j]);
+  }
+ }
  const bulge=(1-fold)*s;
  const spars=fingers.map((p,i)=>{
   const mid=lerp(wrist,p,.52),bend=[-65,-40,-26,-14,0][i];
@@ -370,6 +385,42 @@ function pose(move,i){
   back=.94*(1-thrust)+.26*arc;pitch=-.24+.29*thrust;lower=.71*u;
   jaw=.78-.46*u;fold=.24*(1-thrust);lean=.78-.34*u;
   stroke=.8*cos(t);tip=.77*cos(t-.52);flex=.37+.22*arc;wave=t+.7;
+ }else if(move.startsWith('ground')){
+  stance=lean=1;y=174;fold=1;lower=.32;stroke=.8;tip=.8;wave=PI;
+  if(move==='groundPlant'){
+   y+=14*arc;pitch=.07*arc;lower+=.19*arc;
+   fold-=.17*arc;back=.48*u;jaw=.07+.13*u;wave+=u*PI;
+  }else if(move==='groundRear'){
+   const pull=sin(PI*u)**.72;
+   y-=19*pull;pitch=-.22*pull;back=.48*(1-u)+.56*pull;
+   fold-=.42*pull;lower-=.33*pull;jaw=.2+.54*u;
+   stroke=.7-.35*arc;tip=.78-.52*arc;wave=tau+u*PI;
+  }else if(move==='groundFire'){
+   y+=2*cos(t);wave=t+PI;fold=.84+.08*cos(t);
+   back=.08+.05*cos(2*t);jaw=.72+.05*sin(t*2);lower=.36;
+   stroke=.64+.26*sin(t);tip=.62+.31*sin(t-.72);
+  }else{
+   const pant=clamp(4*u)*clamp(4*(1-u));
+   jaw=.07+.66*(1-clamp(u*4))+(.18+.11*sin(3*t))*pant;
+   lower+=.44*pant;pitch=.024*pant;wave=PI+2*tau*u;
+   y+=pant*(8+4*sin(3*t));fold-=.12*(1-u);back=.12*(1-u);
+  }
+ }else if(move.startsWith('wing')||move.startsWith('hoverWing')){
+  const ground=move.startsWith('wing'),right=move.endsWith('Right'),end=move.endsWith('Fold');
+  stance=ground?1:0;y=ground?174:0;lean=ground?1:.61;
+  const open=end?1-u:right?1:clamp(2.8*u);
+  fold=ground?1-.97*open:.14*open;
+  const reach=end?0:[0,.02,.07,.14,.33,.72,1,1,.95,.67,.28,0][i];
+  const sweep=end?0:[0,0,0,0,0,.15,.42,.68,.91,1,1,1][i];
+  const stride=clamp((i-3)/3);
+  stroke=ground?.82-.19*arc:.56+.34*cos(t);
+  tip=ground?.79-.32*arc:.53+.29*cos(t-.6);
+  bank=(right?-.16:.16)*arc;flex=.18+.21*arc;wave=PI+tau*u;
+  pitch=.03*reach-.046*arc;back=.48*reach;lower=.32+.31*reach;
+  jaw=.08+.38*arc;breath=2*sin(t);
+  y+=ground?8*reach:0;
+  return {stroke,tip,flex,fold,pitch,bank,lean,stance,crash,x,y,turn,fall,lower,back,jaw,alpha,wave,breath,
+   slash:{right,reach,sweep,step:ground&&!end?stride:0}};
  }else if(move==='land'){
   y=[0,22,45,72,104,135,165,181,193,183,176,174][i];
   stance=[0,.08,.24,.53,.76,.94,1,1,1,1,1,1][i];
@@ -426,6 +477,14 @@ function draw(q){
   const base=bodyPos(add(hip,12*d,0));
   const air=bodyPos([-77+33*d+27*lean+8*ay,81-9*d+6*breath+23*lean]);
   const foot=lerp(lerp(air,[-41+d*34,min(floor-12,y+128)],stance),[-68+d*54,floor-12],impact);
+  // Each 60 px step trades the planted foot for the trailing foot.
+  if(q.slash&&stance){
+   const step=q.slash.step;
+   const moving=far===q.slash.right;
+   const sign=q.slash.right?-1:1;
+   foot[0]=-41+sign*d*34+(moving?1:-1)*68*step;
+   if(moving)foot[1]-=31*sin(PI*step);
+  }
   const knee=lerp(add(base,31+9*stance+9*lean,37-6*breath-15*crash),[-27+36*d,floor-23],impact);
   const hock=lerp(lerp(add(base,-21+4*ay,57+5*d),[foot[0]-29,foot[1]-44+max(0,y-175)*.46],stance),[-107+52*d,floor-16],impact);
   leg(base,knee,hock,foot,max(stance,impact),fall,far);
@@ -451,7 +510,15 @@ const moves={
  defeat:{airborne:[0,1,2,3,4,5,6]},
  sweepCharge:{tell:[0,11]},sweepFire:{loop:true,active:[0,11]},
  clipFold:{tell:[0,11]},clipDive:{active:[0,11]},clipClimb:{recover:[0,11]},
- orbCharge:{tell:[0,11]},orbFire:{active:[0,11],hit:0}
+ orbCharge:{tell:[0,11]},orbFire:{active:[0,11],hit:0},
+ groundPlant:{airborne:[],tell:[0,11]},groundRear:{airborne:[],tell:[0,11]},
+ groundFire:{airborne:[],active:[0,11],loop:true},groundRest:{airborne:[],recover:[0,11]},
+ wingLeft:{airborne:[],tell:[0,5],active:[6,8],recover:[9,11],hit:6},
+ wingRight:{airborne:[],tell:[0,5],active:[6,8],recover:[9,11],hit:6},
+ wingFold:{airborne:[],recover:[0,11]},
+ hoverWingLeft:{tell:[0,5],active:[6,8],recover:[9,11],hit:6},
+ hoverWingRight:{tell:[0,5],active:[6,8],recover:[9,11],hit:6},
+ hoverWingFold:{recover:[0,11]}
 };
 const out=process.argv[2]||'dist/assets/gilded-wyvern';
 const data={creature:'gilded-wyvern',cell:[W,H],centerX:CX,centerY:CY,baseline:CY+floor,
@@ -480,7 +547,7 @@ for(let [name,m] of Object.entries(moves)){
  if(!m.airborne)meta.pivot=[CX,CY];
  for(let i=0;i<12;i++){
   const {target,mouth,bounds}=render(name,i);meta.bounds.push(bounds);
-  if(['sweepCharge','sweepFire','orbCharge','orbFire','hitLurch'].includes(name))
+  if(name.startsWith('ground')||['sweepCharge','sweepFire','orbCharge','orbFire','hitLurch'].includes(name))
    (meta.mouth??=[]).push(mouth);
   ctx.drawImage(target,(i%6)*W,Math.floor(i/6)*H);
  }
@@ -584,4 +651,25 @@ effect('target',452,116,t=>{
  }
  ring(57+20*cos(t),0,tau,'#fff686',6);
 });
+effect('smoke',216,204,t=>{
+ for(let j=0;j<13;j++){
+  const u=(t/tau+j*.618)%1;
+  const x=(18+31*sin(u*4.4+1)+11*sin(12*j))*u+5*sin(j),y=-139*u;
+  const r=8+30*u;
+  const g=c.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,'#fff8d5');g.addColorStop(.57,'#cdc6ccbb');g.addColorStop(1,'#645c7800');
+  c.globalAlpha=.73*(1-u);dot(x,y,r,g);
+ }
+},true,108,182);
+effect('wingArc',260,344,(t,u)=>{
+ c.globalAlpha=.99-.86*u;
+ for(let j=0;j<3;j++){
+  const x=86-23*j,top=-139+16*j+93*u,bottom=96-18*j+42*u;
+  const p=new Path2D();p.moveTo(x-110,top);
+  p.quadraticCurveTo(x+76,-18,x-44,bottom);
+  p.quadraticCurveTo(x+43+u*31,-12,x-110,top);
+  pathPaint(p,grad(x,top,x,bottom,'#fff48700','#ffe376','#ffffe6','#ffb90d77'),null);
+  star(x-12, -46+116*u+5*j,8-j*2,t);
+ }
+},false);
 fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify(data,null,2)+'\n');

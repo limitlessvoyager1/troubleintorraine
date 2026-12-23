@@ -197,6 +197,7 @@ test('Low recovery multiplies both hit amounts and the lurch leaves its clock ru
 test('Threshold, last-hit stun, rise and takeoff have exact durations with full damage throughout', () => {
   for (const [form,n,stun] of [['normal',9,150],['earth',4,180]]) {
     const {e,w,hit,tick}=scene();
+    e.face=1; // Reina is behind it, so the get-up leads directly to takeoff.
     for(let i=1;i<n;i++) hit(form);
     assert.equal(w.state,'cruise');
     hit(form);
@@ -220,7 +221,7 @@ test('Ground spacing keeps the head clear while the basic sword reaches both sid
   for (const dir of [-1,1]) {
     const {g,p,w,e,tick,hit}=scene();
     for (let i=0;i<9;i++) hit();
-    e.x=X(570); p.x=e.x-dir*90; p.face=dir;
+    e.x=X(570); p.x=e.x-dir*90; p.face=dir; e.face=dir;
     tick(k.fall);
     assert.equal(Math.abs(e.x-p.x),k.body);
     assert.equal(e.meleeBody,k.meleeBody);
@@ -388,7 +389,8 @@ test('All three casts survive a hit, recover low for the specified duration and 
     assert.ok(w.altitude<=150);
     hit(); assert.equal(w.meter,30);
     tick(recovery-1); assert.equal(w.state,'recover');
-    tick(); assert.equal(w.state,'cruise');
+    withRoll(.9,()=>tick()); // Take the climb branch if a hover slash is available.
+    assert.equal(w.state,'cruise');
     assert.equal(w.next-g.frame,40);
     tick(39); assert.equal(w.state,'cruise');
   }
@@ -419,4 +421,175 @@ test('Automatic choices respect distance, clear ground, protection, fleeing, and
     other.tick(210);assert.notEqual(other.w.state,'sweep');
     assert.equal(other.w.history.length,2);
   } finally { delete gameMath.random; }
+});
+
+function withRoll(value,run) {
+  gameMath.random=()=>value;
+  try {return run();} finally {delete gameMath.random;}
+}
+function landed(id,dir=-1) {
+  const room=airScene(undefined,dir),{w,e,p,tick}=room;
+  assert.ok(w.land());
+  withRoll(id==='groundBeam'?.8:.2,()=>tick(30));
+  assert.equal(w.state,id);
+  assert.equal(Math.abs(e.x-p.x),300);
+  return room;
+}
+
+test('Ground and hovering attacks use distinct drawings, planted feet and tracked jaws',()=>{
+  for(const name of ['groundPlant','groundRear','groundFire','groundRest','wingLeft','wingRight','wingFold',
+                     'hoverWingLeft','hoverWingRight','hoverWingFold']) {
+    const m=art.moves[name];
+    assert.equal(m.frames,12);
+    assert.equal(m.bounds.length,12);
+    if(name.startsWith('hover')) {
+      assert.deepEqual(m.pivot,[art.centerX,art.centerY]);
+      assert.equal(m.airborne.length,12);
+    } else {
+      assert.deepEqual(m.airborne,[]);
+      assert.ok(m.bounds.every(b=>b[3]===art.baseline),name);
+    }
+    if(name.startsWith('ground')) assert.equal(m.mouth.length,12);
+  }
+  for(const name of ['wingArc','smoke']) assert.equal(art.projectiles[name].frames,12);
+});
+
+test('Fourth open decision lands 300 px away, commits once, then respects the landing cooldown',()=>{
+  const {g,w,tick,p,e}=airScene();
+  withRoll(.95,()=>{
+    tick(199); assert.equal(w.state,'cruise');
+    tick(); assert.equal(w.state,'land');
+    tick(29); assert.equal(w.pose()[0],'land');
+    tick(); assert.equal(w.state,'groundBeam');
+    assert.equal(e.x-p.x,300);
+    const landing=g.frame;
+    tick(36+40);assert.equal(w.state,'beamRest');
+    tick(69);assert.equal(w.state,'beamRest');
+    tick();assert.equal(w.state,'takeoff');
+    tick(30);assert.equal(w.state,'cruise');
+    assert.equal(w.history.length,1);
+    w.next=Infinity;tick(landing+599-g.frame);
+    assert.equal(w.land(),false);
+    tick();assert.equal(w.land(),true);
+  });
+});
+
+test('Post-knockdown choice uses facing and range, no third consecutive attack or attack during protection',()=>{
+  for(const [gap,roll,expected] of [[-190,.8,'wingSlash'],[-220,.2,'takeoff'],[199,.9,'wingSlash'],
+    [300,.49,'wingSlash'],[300,.5,'groundBeam'],[350,.2,'groundBeam'],[700,.2,'groundBeam'],[701,.2,'takeoff']]) {
+    const {w,e,p,hit,tick}=scene();
+    e.x=X(700);e.face=1;
+    for(let i=0;i<9;i++) hit();
+    tick(k.fall+150+39);
+    assert.equal(w.state,'rise');
+    p.x=e.x+gap;
+    withRoll(roll,()=>tick());
+    assert.equal(w.state,expected,'gap '+gap);
+  }
+  const {w,r,tick}=airScene();
+  r.protected=60;assert.equal(w.land(),false);
+  r.protected=0;w.history=['groundBeam','groundBeam'];
+  assert.ok(w.land());
+  withRoll(.8,()=>tick(30));
+  assert.equal(w.state,'takeoff');
+});
+
+test('Ground Beam holds its direction and fires for 40 frames, from a 36-frame warning to a 70-frame opening',()=>{
+  for(const dir of [-1,1]){
+    const {w,p,tick,e,hit}=landed('groundBeam',dir);
+    assert.equal(w.pose()[0],'groundPlant');
+    tick(12);assert.equal(w.pose()[0],'groundRear');
+    hit();tick(23);
+    assert.equal(p.hp,100);
+    tick();assert.equal(w.pose()[0],'groundFire');
+    assert.equal(p.hp,84);assert.equal(Math.sign(p.recoil),dir);
+    p.x=e.x-dir*300;hit();tick(39);
+    assert.equal(e.face,dir);
+    assert.equal(w.pose()[0],'groundFire');
+    tick();assert.equal(w.pose()[0],'groundRest');assert.equal(w.duration,70);
+    assert.equal(w.meter,0);
+    assert.equal(p.hp,84);
+    tick(70);assert.equal(w.state,'takeoff');
+  }
+});
+
+test('Crouching and jumping fail against Ground Beam, a real dodge or getting behind it succeeds',()=>{
+  for(const action of ['crouch','jump','dodge','behind']){
+    const {w,g,p,e,tick}=landed('groundBeam');
+    if(action==='crouch') g.input.y=1;
+    if(action==='jump'){tick(16);g.command('jump');}
+    if(action==='dodge'){tick(29);g.input.x=1;g.command('dodge');g.input.x=0;}
+    if(action==='behind')p.x=e.x+300;
+    tick(76-w.age);
+    assert.equal(p.hp,['dodge','behind'].includes(action)?100:84,action);
+    assert.equal(w.state,'beamRest');
+    assert.equal(e.face,-1);
+  }
+});
+
+test('Two distinct grounded wing strikes advance 60 px each, 20 frames apart, with 45 frames of recovery',()=>{
+  for(const dir of [1,-1]){
+    const {w,p,e,tick,hit}=landed('wingSlash',dir);
+    const origin=e.x;
+    tick(17);assert.equal(p.hp,100);
+    tick();assert.equal(e.x-origin,60*dir);assert.equal(p.hp,91);
+    assert.equal(w.pose()[0],'wingLeft');
+    hit();tick(19);assert.equal(p.hp,91);
+    tick();assert.equal(e.x-origin,120*dir);assert.equal(p.hp,82);
+    assert.equal(w.pose()[0],'wingRight');
+    assert.equal(Math.abs(e.x-p.x),254);
+    assert.equal(e.meleeBody,144);
+    tick(10);assert.equal(w.state,'wingRest');
+    tick(44);assert.equal(w.pose()[0],'wingFold');
+    tick();assert.equal(w.state,'takeoff');
+    tick(30);assert.equal(w.state,'cruise');
+  }
+  const {p,e,tick}=landed('wingSlash');
+  p.x=e.x-403;tick(48);assert.equal(p.hp,100);
+});
+
+test('Each wing independently accepts a block or parry and a first parry never cancels the second',()=>{
+  for(const [first,second,hp] of [['guard','guard',91],['parry','none',91],['none','parry',91],
+                                  ['parry','parry',100],['parry','guard',95.5]]){
+    const {w,p,g,tick}=landed('wingSlash');
+    for(let i=0;i<48;i++){
+      const t=w.age;
+      g.input.guard=(first==='guard'||first==='parry'&&t>=14)&&t<20||
+        (second==='guard'&&t>=23||second==='parry'&&t>=34);
+      tick();
+    }
+    assert.equal(p.hp,hp,first+'/'+second);
+    assert.equal(w.state,'wingRest');
+  }
+});
+
+test('Low-hover Double Wing Slash stays airborne in place and cannot chain into another slash',()=>{
+  for(const [gap,roll,slash] of [[200,.49,true],[201,.1,false],[175,.5,false]]){
+    const {w,e,p,tick,hit}=airScene();
+    e.x=p.x+gap;const x=e.x;
+    w.recover(40);
+    withRoll(roll,()=>tick(40));
+    if(!slash){assert.equal(w.state,'cruise');continue;}
+    assert.equal(w.pose()[0],'hoverWingLeft');
+    hit();assert.equal(w.meter,12);
+    tick(18);assert.equal(e.x,x);assert.equal(p.hp,91);
+    tick(20);assert.equal(e.x,x);assert.equal(p.hp,82);
+    assert.equal(w.pose()[0],'hoverWingRight');
+    tick(10);assert.equal(w.pose()[0],'hoverWingFold');
+    hit();assert.equal(w.meter,30);
+    tick(45);assert.equal(w.state,'cruise');
+  }
+});
+
+test('The original grounded spacing and meleeBody allow sword contact during both ground recoveries',()=>{
+  for(const id of ['groundBeam','wingSlash'])for(const dir of [-1,1]){
+    const {g,w,p,e,tick}=landed(id,dir);
+    tick(w.duration);
+    assert.ok(['beamRest','wingRest'].includes(w.state));
+    tick(2); // Allow Reina's 12-frame stagger from the second swipe to expire.
+    p.x=e.x+dir*100;p.face=-dir;
+    tick();assert.equal(Math.abs(e.x-p.x),254);
+    assert.equal(e.meleeBody,144);
+    g.command('attack');tick(12);assert.ok(e.hp<e.max);
+  }
 });
