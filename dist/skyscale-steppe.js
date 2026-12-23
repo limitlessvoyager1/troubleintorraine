@@ -1,6 +1,6 @@
 // Heights are floor-relative. All area geometry uses local x, actors use world x.
 const stepShelf=(left,right,top,kind='shelf')=>ruinsStone(left,right,top,kind,top-22);
-const stepSpawns=(...points)=>points.map(([kind,x,y=0])=>({kind,x,y,active:false}));
+const stepSpawns=(...points)=>points.map(([kind,x,y=0])=>({kind,x,y,active:kind==='steppe-runner'}));
 const SKYSCALE_AREAS=[
  {name:'Windswept Steppe',time:'Sunset',hint:'Take the Storm Stone with ↑. Press R2 or E during a gust to turn the wind.',
   ground:[[0,0],[142,0],[344,19],[552,19],[737,-34],[891,-34],[1145,20],[1388,20],[1584,0],[1792,0]],
@@ -55,6 +55,8 @@ class SkyscaleRun extends RuinsRun {
   for(const [l,h] of a.grass||[])for(let x=l;x<h;x+=40)this.fire.push({x,patch:l,state:'dry'});
   if(index===5)this.ignite(320,g.frame);
   this.up=false;this.activeFight=false;
+  const runners=a.spawns.filter(s=>s.active).map(s=>ruinsWorld(s.x));
+  this.pack=runners.length?new RunnerPack(g,runners,this):null;
   g.options.skyscaleArea=index;
  }
  ground(x){
@@ -125,7 +127,7 @@ class SkyscaleRun extends RuinsRun {
   q.x+=q.dir*step;q.travel+=step;q.y=Math.max(this.ground(q.x),q.y-3);
   for(const e of g.enemies()){
    if(q.hit.has(e)||Math.abs(ruinsLocal(e.x)-q.x)>42||e.y>q.y+STEPPE.galeHeight||e.y+enemyHeight(e)<q.y)continue;
-   q.hit.add(e);e.hp=Math.max(0,e.hp-.12*e.max);
+   q.hit.add(e);if(e.runner)e.runner.hurt(.12*e.max,'Gale Turn','storm');else e.hp=Math.max(0,e.hp-.12*e.max);
    if(e.flyer){e.y=this.ground(ruinsLocal(e.x));e.groundedUntil=g.frame+120;e.vy=0;}
    else e.x=clamp(e.x+q.dir*220,W+26,W+this.areaInfo.width-26);
   }
@@ -210,10 +212,11 @@ class SkyscaleRun extends RuinsRun {
    const age=g.frame-this.started+i*73,t=age%214;
    if(t<30||t>=70)continue;
    for(const a of [g.p,...g.enemies()]){
-    const key=i+'/'+Math.floor(age/214)+'/'+a.kind;
+    const key=i+'/'+Math.floor(age/214)+'/'+(a.runner?this.pack.members.indexOf(a.runner):a.kind);
     if(this.vents.has(key)||Math.abs(ruinsLocal(a.x)-x)>35||a.y>this.ground(x)+10)continue;
     this.vents.add(key);
     if(a===g.p)this.damage(g,g.currentGem()==='fire'?.04:.08);
+    else if(a.runner)a.runner.hurt(.08*a.max,'Heat vent','fire');
     else a.hp=Math.max(0,a.hp-.08*a.max);
    }
   }
@@ -228,12 +231,15 @@ class SkyscaleRun extends RuinsRun {
  tick(g,update){
   const p=g.p,f=g.frame;
   if(p.hp<=0){this.respawn??={start:f};if(f-this.respawn.start>=72){p.hp=p.max;this.enter(g,this.area)}return}
-  if(!this.climb(g))update();
+  if(!this.pack?.hold&&!this.climb(g))update();
+  this.pack?.tick();
   if(this.area===4&&!this.hang&&p.vy<0&&p.y>1)this.catchLedge(g);
   p.x=clamp(p.x,W+26,W+this.areaInfo.width-26);
-  this.gust(g);this.pushGale(g);this.interactions(g);this.burn(g);this.geysers(g);this.heat(g);
+  if(!this.pack?.hold)this.gust(g);
+  this.pushGale(g);this.interactions(g);this.burn(g);this.geysers(g);this.heat(g);
   this.shadows=this.shadows.filter(s=>f-s.at<60);
   const x=ruinsLocal(p.x);
+  if(this.pack)this.activeFight=this.pack.live.length>0;
   const limit=this.areaInfo.width-W,target=clamp(x-W/2+86*p.face,0,limit);
   const eased=this.camera+clamp((target-this.camera)*.084,-10,10);
   this.camera=clamp(clamp(eased,x-W+120,x-120),0,limit);
@@ -461,6 +467,7 @@ function paintSteppeHUD(c,g){
  else if(stone)hint='↑   Take the '+GEM[stone[1]].name+' Stone';
  else if(r.inMud(g))hint='Mud slows movement. Use Ice to freeze a path.';
  else if(r.respawn)hint='Returning to checkpoint…';
+ if(r.pack)runnerHUD(c,g,r.pack);
  const w=Math.min(1070,Math.max(312,hint.length*8.5+44));
  round(c,(W-w)/2,564,w,42,10,'#18182be8');text(c,hint,560,591,15,'#fff4d9','center',true);c.restore();
 }

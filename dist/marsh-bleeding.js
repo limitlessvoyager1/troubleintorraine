@@ -50,16 +50,18 @@ function tickBloodTrail(g){
   bank:a&&!a.wet,surface:water?.y,heavy:b.level==='heavy'});
  if(path.drops.length>k.scent/k.drop)path.drops.shift();
 }
-function startReinaBleed(g,source){
+function startReinaBleed(g,source,{rate=1}={}){
  const p=g.p,f=g.frame,b=p.marshBleed;
  if(!p.hp||(!g.underwaterTest?.wet&&REINA_BLEED.immune.includes(g.currentGem?.())))return false;
  if(b){
+  if(rate>1)b.rate=Math.max(rate,b.rate??1);
   b.level='heavy';b.until=f+REINA_BLEED.duration;
   // Repeated hits must never postpone a pending tick.
   b.next=Math.min(b.next,f+REINA_BLEED.heavyInterval);
   return true;
  }
  p.marshBleed={since:f,level:'light',until:f+REINA_BLEED.duration,next:f+REINA_BLEED.interval};
+ if(rate>1)p.marshBleed.rate=rate;
  p.isBleeding=true;
  if(g.input)g.input.run=false;
  g.log('Reina is bleeding');emitReinaBleed(g,REINA_BLEED_EVENTS.start,source);
@@ -130,7 +132,7 @@ function tickReinaBleed(g){
   stopReinaBleed(g,g.currentGem());return;
  }
  if(f>=b.next&&b.next<=b.until){
-  const floor=p.max*k.floor,loss=p.max*k.rate*(bleedExertion(g)?k.exertion:1);
+  const floor=p.max*k.floor,loss=p.max*k.rate*(b.rate??1)*(bleedExertion(g)?k.exertion:1);
   if(!g.options.heroHP&&p.hp>floor)p.hp=Math.max(floor,Math.round((p.hp-loss)*100)/100);
   b.next+=b.level==='heavy'?k.heavyInterval:k.interval;
  }

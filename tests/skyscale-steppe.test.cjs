@@ -8,23 +8,25 @@ function room(index=0,gem='normal'){
  const g=new Glade({start:'skyscale',skyscaleArea:index,gem,gemTime:'unlimited'});
  return {g,r:g.ruins,p:g.p};
 }
-test('The Summit opens Skyscale and all seven empty checkpoints are selectable',()=>{
+test('The Summit opens Skyscale and all seven checkpoints are selectable',()=>{
  const cliffs=new DuskriseCliffs(null,6);
  cliffs.cleared=true;cliffs.tick(1/60,{});assert.equal(cliffs.nextLevel,'skyscale');
  assert.deepEqual(Array.from(areas,a=>a.name),['Windswept Steppe','Cloudshadow Flats','Steaming Fields','Bone Hollow','Nesting Crags','Ashrise Ridge','The Roost']);
  for(let i=0;i<7;i++){
   const {g,r}=room(i);
-  assert.equal(r.area,i);assert.equal(g.enemies().length,0);assert.ok(r.areaInfo.spawns.every(v=>!v.active));
+  const expected=i===0?1:i===5?2:0;
+  assert.equal(r.area,i);assert.equal(g.enemies().length,expected);
+  assert.ok(r.areaInfo.spawns.every(v=>v.active===(v.kind==='steppe-runner')));
   assert.equal(r.areaInfo.width,i===6?3584:1792);
   assert.ok(fs.statSync(path.join(dist,'assets/skyscale/'+(i+1)+'.webp')).size>100000);
   Object.assign(g.eliminator,{unlocked:true,completed:1,due:0,respawnAt:-2000});
-  step(g,60);assert.equal(g.enemies().length,0);g.reset();assert.equal(g.ruins.area,i);
+  step(g,60);assert.equal(g.enemies().length,expected);g.reset();assert.equal(g.ruins.area,i);
  }
 });
-test('Walk from the first sunset to the Volcano with ordinary movement and jumps',()=>{
+test('After clearing each encounter, walk from the first sunset to the Volcano with ordinary movement and jumps',()=>{
  const {g,p}=room();const seen=new Set();
  for(let i=0;i<6500&&g.ruins.skyscale;i++){
-  const r=g.ruins;seen.add(r.area);assert.equal(g.enemies().length,0);
+  const r=g.ruins;seen.add(r.area);for(const e of g.enemies())e.hp=0;
   g.input.x=1;g.input.y=r.hang?-1:0;
   if(r.area===4&&p.y===p.floorY&&!p.leap){
    const dx=r.areaInfo.shelves.find(s=>s.kind==='pillar'&&s.left>p.x-1120)?.left-(p.x-1120);
@@ -62,7 +64,7 @@ test('Wind wall contacts each test target once and disperses fire and steam',()=
  assert.equal(r.fire[0].state,'dry');assert.equal(r.steam[0].clear,240);
 });
 test('Grass spreads downwind, burns for 300 ticks, respects fire immunity and ice',()=>{
- const {g,r,p}=room();p.x=X(210);p.y=p.floorY=r.ground(210);
+ const {g,r,p}=room();r.pack=null;p.x=X(210);p.y=p.floorY=r.ground(210);
  r.impact(g,210,46,'fire',8);step(g,30);assert.equal(p.hp,98);assert.equal(r.fire[1].state,'burning');
  g.activate('fire');step(g,30);assert.equal(p.hp,98);
  r.impact(g,250,45,'ice',10);assert.equal(r.fire[1].state,'dry');g.frame=300;r.burn(g);assert.equal(r.fire[0].state,'ash');
@@ -129,6 +131,7 @@ test('The far end of every extended area is accessible and resetting restores it
   const {g,r,p}=room(i);
   assert.equal(a.width,(i===6?2240:1120)*1.6);
   assert.equal(r.solids(g)[0].right,a.width);
+  for(const e of g.enemies())e.hp=0;
   p.x=X(a.width-95);p.y=p.floorY=i===4?204:r.ground(a.width-95);
   step(g,100);assert.ok(Math.abs(r.camera-(a.width-1120))<1);
   assert.equal(g.enemies().length,0);assert.equal(g.ruins,r);

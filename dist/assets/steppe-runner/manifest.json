@@ -1,0 +1,221 @@
+{
+  "creature": "steppe-runner",
+  "cell": [
+    680,
+    390
+  ],
+  "centerX": 330,
+  "baseline": 372,
+  "idleHeight": 245,
+  "motionCheck": true,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "stalk": {
+      "file": "stalk.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "sprint": {
+      "file": "sprint.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "turn": {
+      "file": "turn.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "shifts": true
+    },
+    "bite": {
+      "file": "bite.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "hit": 6,
+      "recover": [
+        8,
+        11
+      ]
+    },
+    "double": {
+      "file": "double.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "hit": 6,
+      "recover": [
+        8,
+        11
+      ]
+    },
+    "crouch": {
+      "file": "crouch.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "leap": {
+      "file": "leap.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "land": {
+      "file": "land.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "skid": {
+      "file": "skid.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "whip": {
+      "file": "whip.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "hit": 6,
+      "recover": [
+        8,
+        11
+      ],
+      "shifts": true
+    },
+    "call": {
+      "file": "call.png",
+      "frames": 14,
+      "cols": 6,
+      "loop": false,
+      "shifts": true
+    },
+    "hiss": {
+      "file": "hiss.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "hop": {
+      "file": "hop.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "hit": {
+      "file": "hit.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "stagger": {
+      "file": "stagger.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "stumble": {
+      "file": "stumble.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 14,
+      "cols": 6,
+      "loop": false
+    },
+    "maul": {
+      "file": "maul-{form}.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "paired": true,
+      "reinaX": 419,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "hit": 6,
+      "recover": [
+        8,
+        11
+      ]
+    },
+    "escape": {
+      "file": "escape-{form}.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "paired": true,
+      "reinaX": 419,
+      "shifts": true
+    }
+  }
+}
