@@ -39,7 +39,7 @@ In a side view the belly faces the ground, so any melee hit or projectile that c
 
 ### Armour breaking
 
-It has three plates Reina can break: **shoulder**, **flank** and **hip**. A hit on the armour goes to the plate nearest the sword: the front third of the body is the shoulder, the middle third the flank, the rear third the hip.
+It has three plates Reina can break: **shoulder**, **flank** and **hip**. A hit on the armour goes to the plate nearest the sword: hits from in front land on the shoulder, hits from behind on the hip, and hits over the middle of its back (jumping attacks and projectiles) on the flank. The flank zone is the middle 180 px of the body.
 
 - Each plate breaks after 60 damage counted *before* the armour cut (Storm counts ×1.5; fire and earth ×0.5).
 - At half that, the plate shows cracks. When it breaks, it falls off with a clang and a bounce, and the scales underneath show.
@@ -79,11 +79,11 @@ It has four attacks (Claw Slash has a lunging version), and none of them can be 
 | Earthquake Stomp | Rears on its hind legs, 30 frames | Wave out to 480 px both ways | 0.10 near, 0.05 at the edge | Knocks down within 160 px; stumbles further out | Be in the air when the wave passes |
 | Claw Slash | Raises a forefoot, 18 frames | Its front + 90 px | 0.09 | 40% chance of bleeding | Guard (half damage) or parry (no damage, no bleed); dodge |
 | Lunge Slash | Crouches forward, 22 frames | Lunges 120 px, then slashes | 0.09 | Bleeding | Same as Claw Slash; back away further |
-| Tail Slam | Turns with the tail raised, 24 frames | Reina down within 260 px | 0.06 × 4 | Pins her until it ends | Don’t get knocked down near it |
+| Tail Slam | Turns with the tail raised, 24 frames | Reina down within 302 px | 0.06 × 4 | Pins her until it ends | Don’t get knocked down near it |
 
 ### Charge
 
-- After the tell it runs straight at Reina’s position at 2.5× its walk speed, and keeps going in that line; it doesn’t steer.
+- After the tell it runs straight at Reina’s position at about 480 px a second (about 1.5 seconds for its full 700 px), and keeps going in that line; it doesn’t steer.
 - **Hit:** Reina is flung 260 px and lands knocked down. If it’s still near when she lands, Tail Slam is likely next.
 - **Missed, clear ground:** it runs 250 px past her, skids for 40 frames and turns around slowly.
 - **Missed into a rock, wall, outcrop or screen edge:** it crashes, rocks back onto its haunches and is stunned for 120 frames (a belly opening). Dust and small stones fall.
@@ -100,12 +100,12 @@ It has four attacks (Claw Slash has a lunging version), and none of them can be 
 ### Claw Slash and Lunge Slash
 
 - **Claw Slash:** a wide forefoot swipe in front. 40% chance of bleeding (normal rate) when it lands unguarded.
-- **Lunge Slash:** when Reina is just out of reach (up to 1.6 times its slash reach) it lunges 120 px forward and slashes in one move. It always causes bleeding when it lands unguarded.
+- **Lunge Slash:** when Reina is just out of reach (close enough for a 120 px lunge to reach her) it lunges 120 px forward and slashes in one move. It always causes bleeding when it lands unguarded.
 - Both are guarded and parried the normal way; a parry stops the bleeding.
 
 ### Tail Slam
 
-- **When:** only while Reina is knocked down within 260 px of it, with at least 20 frames of her knockdown left. It turns (heavy, 24 frames) and raises the tail club.
+- **When:** only while Reina is knocked down within 302 px of it (just past where she stands when it's in front of her), with at least 20 frames of her knockdown left. It turns (heavy, 24 frames) and raises the tail club.
 - **The slam:** it brings the club down on her 4 times, 26 frames apart, 0.06 each (0.24 in all).
 - **Reina pinned:** from the moment it starts, she stays on the ground, grimacing in pain and writhing. Her inputs are ignored, and it always finishes.
 - **After:** she gets 90 frames of invulnerability while getting up, and it can’t Tail Slam again for 600 frames.
@@ -117,7 +117,7 @@ It walks in slowly, punishes Reina for standing close or far, and always finishe
 
 ### Movement and spacing
 
-- **Walk:** slow and heavy, about 40% of the Steppe Runner’s walk. It never runs except in Charge.
+- **Walk:** slow and heavy, 48 px a second, about 60% of the Steppe Runner’s walk. It never runs except in Charge.
 - **Body:** Reina can’t stand inside it. Push her out to just past its head and front legs, like the Steppe Runner’s `separate()`, and set `meleeBody` so her sword reaches it from there (see the Steppe Runner fix).
 - **Turning:** 40 frames to turn around, and it can’t attack while turning. Getting behind it is a real way to avoid it, but the tail club still covers its back for Tail Slam.
 - **Flinching:** never. Hits make sparks only.
@@ -128,13 +128,13 @@ It decides every 40 frames, with 50 frames of rest after each attack. Reactions 
 
 **Reactions (every frame)**
 
-1. Reina is knocked down within 260 px, Tail Slam is off cooldown and at least 20 frames of her knockdown remain → Tail Slam.
+1. Reina is knocked down within 302 px, Tail Slam is off cooldown and at least 20 frames of her knockdown remain → Tail Slam.
 2. An ice sheet lies in its path and it has learned (see Elements) → stop at the edge and stomp it.
 
 **Normal choices**
 
 1. Reina is more than 420 px away and on its level → Charge (60%), otherwise walk closer.
-2. Reina is just out of reach (up to 1.6 times its slash reach) → Lunge Slash (50%), otherwise walk closer.
+2. Reina is just out of reach (close enough for a 120 px lunge to reach her) → Lunge Slash (50%), otherwise walk closer.
 3. Reina is in reach and on the ground → Claw Slash (55%) or Earthquake Stomp (30%); if she has stayed in reach for over 2 seconds, Stomp goes to 50%.
 4. Reina is in reach and in the air → Claw Slash.
 5. Otherwise → walk towards her.

@@ -49,7 +49,8 @@ test('Charge edge stun lasts 120 frames, clean overshoot skids, contact flings 2
   if(mode!=='hit')p.move={id:'dodge'};
   assert.ok(d.begin('paw'));advance(d,36);assert.equal(d.state,'gallop');
   if(mode==='hit'){
-   advance(d,160);assert.equal(p.x,X(200));assert.equal(p.hp,.86*p.max);continue;
+   for(let n=0;n<160&&!d.thrown;n++)advance(d,1);
+   const from=d.thrown.x;advance(d,30);assert.equal(p.x,from-k.fling);assert.equal(p.hp,.86*p.max);continue;
   }
   for(let n=0;n<600&&d.state==='gallop';n++)advance(d,1);
   if(mode==='miss'){assert.equal(d.state,'skid');assert.ok(!d.open);continue}
@@ -67,7 +68,7 @@ test('Wave checks feet at passage, Earth resists and stays upright, fury echoes'
 });
 test('Pin requires knockdown, time, proximity and locks until all four impacts, even if mortally struck',()=>{
  for(const lethal of [false,true]){
-  const {d,g,e,r,p,tick}=scene();d.move(X(620));r.protected=0;p.x=d.x-261;p.down=30;
+  const {d,g,e,r,p,tick}=scene();d.move(X(620));r.protected=0;p.x=d.x-k.tail-1;p.down=30;
   assert.ok(!d.tryTail());p.x++;p.down=19;assert.ok(!d.tryTail());p.down=20;assert.ok(d.tryTail());
   const hits=[];let hp=p.hp;
   for(let i=1;i<=128;i++){
@@ -130,6 +131,27 @@ test('A real cartwheel through the nose clears the back without a late Charge hi
  d.begin('paw');
  for(let i=0;i<180&&d.distance>281;i++)tick(1);
  g.input.x=-1;g.command('dodge');tick(31);g.input.x=0;
- assert.ok(p.x<e.x-k.body);assert.equal(p.hp,p.max);tick(173);
+ assert.ok(p.x<e.x-k.body);assert.equal(p.hp,p.max);tick(40);
  assert.ok(d.open);assert.equal(p.hp,p.max);
+});
+// The charge runs like a truck: much faster than the walk, about 1.5 s for its full 700 px.
+test('Charge speed is truck-like and the lunge is only tried when it can reach',()=>{
+ assert.ok(k.chargeSpeed>=8*k.walk&&k.range/k.chargeSpeed<=1.6);
+ const {d,p,r}=scene();r.protected=0;d.move(X(900));d.e.face=-1;d.next=0;
+ // Beyond 420 px on its own level it charges instead, so Reina stands on a rise for the far case.
+ for(const [gap,lunge,y] of [[400,true,0],[k.slash+k.lunge,true,40],[k.slash+k.lunge+1,false,40]]){
+  p.x=d.x-gap;p.y=d.e.y+y;let tried=false;
+  for(let i=0;i<40&&!tried;i++){d.history=[];d.set('idle',60);d.next=0;d.decide();tried=d.state==='lunge'}
+  assert.equal(tried,lunge,'gap '+gap);
+ }
+});
+test('Front hits land on the shoulder, rear hits on the hip, hits over the back on the flank',()=>{
+ for(const [local,id] of [[133,0],[-133,2],[60,1],[-60,1]]){
+  const {d,e,r}=scene();r.protected=0;e.face=1;d.plates=[0,0,0];
+  d.hurt(10,'normal',{x:e.x+local});assert.equal(d.plates.findIndex(v=>v>0),id,'local '+local);
+ }
+});
+test('Tail Slam can follow a knockdown at standing distance',()=>{
+ const {d,p,r}=scene();r.protected=0;d.move(X(620));d.e.face=-1;p.x=d.x-k.body;p.down=d.f+60;
+ assert.ok(k.tail>k.body);assert.ok(d.tryTail());
 });

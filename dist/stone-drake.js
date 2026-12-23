@@ -49,11 +49,14 @@ function paintStoneDrake(c,g,e,offset){
 }
 
 const STONE_DRAKE=Object.freeze({
- hp:518,body:262,meleeBody:165,walk:79*.4,turn:40,rest:50,decision:40,angryDecision:32,
+ // Speeds are px per second. The charge runs like a truck (about 1.5 s for 700 px), well above
+ // the slow walk, so dodging it is about timing, not walking away.
+ hp:560,body:262,meleeBody:165,walk:48,chargeSpeed:480,turn:40,rest:50,decision:40,angryDecision:32,
  plate:60,armor:.25,storm:1.5,resist:.5,low:.3,slash:352,lunge:120,cut:18,pounce:22,bleed:.4,
  charge:36,fury:24,range:700,overrun:250,crash:120,skid:40,fling:260,
  rear:30,wave:480,aftershock:300,interval:30,waveSpeed:9,near:160,
- tail:260,windup:24,slams:4,period:26,immune:90,cooldown:600,
+ // Tail Slam reaches past the body spacing, so a knockdown at standing distance can be followed.
+ tail:302,windup:24,slams:4,period:26,immune:90,cooldown:600,
  iceWidth:220,iceReach:600,form:12,iceCD:480,iceLife:360,hotLife:240,learn:600,fall:20,up:60
 });
 class StoneDrake{
@@ -109,7 +112,9 @@ class StoneDrake{
   const e=this.e,k=STONE_DRAKE,p=this.g.p;
   if(!e.hp||raw<=0)return false;
   const point=Number.isFinite(source?.x)?source.x:p.x+p.face*129;
-  const local=(point-e.x)*e.face,id=local>39?0:local< -39?2:1;
+  // Ground hits from the front land on the shoulder and from behind on the hip; the flank is the
+  // middle of the back, reached by jumping attacks and projectiles over the body.
+  const local=(point-e.x)*e.face,id=local>90?0:local< -90?2:1;
   const storm=element==='storm'||element==='lightning'||element==='wind',resist=['fire','earth'].includes(element);
   const n=raw*(storm?k.storm:resist?k.resist:1),armor=!this.open&&this.plates[id]<k.plate;
   if(armor){
@@ -180,7 +185,8 @@ class StoneDrake{
   const p=this.g.p,k=STONE_DRAKE,d=this.distance,on=onFloor(p),roll=Math.random();
   this.next=this.f+(this.angry?k.angryDecision:k.decision);
   if(d>420&&Math.abs(p.y-this.e.y)<36)return roll<.6&&this.begin('paw');
-  if(d>k.slash)return d<=k.slash*1.6&&roll<.5&&this.begin('lunge');
+  // The lunge covers k.lunge, so it is only tried when it can actually reach her.
+  if(d>k.slash)return d<=k.slash+k.lunge&&roll<.5&&this.begin('lunge');
   const long=this.closeAt!=null&&this.f-this.closeAt>120;
   if(!on||roll<(long?.5:.55))return this.begin('slash');
   return (long||roll<.85)&&this.begin('rear');
@@ -236,7 +242,7 @@ class StoneDrake{
  }
  chargeTick(){
   const g=this.g,p=g.p,k=STONE_DRAKE;
-  const dx=this.dir*k.walk*2.5*(this.angry?1.15:1)/60;
+  const dx=this.dir*k.chargeSpeed*(this.angry?1.15:1)/60;
   const next=this.x+dx;
   const obstacle=this.run.rocks?.some(q=>q.broken===null&&Math.abs(ruinsWorld(q.x)-next-this.dir*238)<=34);
   const edge=ruinsLocal(next)+this.dir*202,limit=this.run.skyscale?this.run.areaInfo.width:W;
