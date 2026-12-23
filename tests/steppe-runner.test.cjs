@@ -134,7 +134,7 @@ test('The flanker crosses to the far side instead of chasing the lead, then wait
 // movement, dodges and guard. Never manipulate HP or skip the recovery frames.
 // The bot stands just outside the drake's body, holds guard through every tell and only
 // swings when no drake is mid-tell, like a patient player.
-for(const [area,seed,seconds] of [[0,2,[13,20]],[5,25,[32,42]]]){
+for(const [area,seed,seconds] of [[0,2,[10,18]],[5,25,[32,42]]]){
  test('Normal-form timing and fair attack windows in '+(area?'Ashrise Ridge':'Windswept Steppe'),()=>{
   let z=seed;
   context.Math.random=()=>((z=Math.imul(1664525,z)+1013904223>>>0)/4294967296);
@@ -171,4 +171,25 @@ test('Reina cannot stand inside the drake, and her basic attack reaches it from 
   r.think=()=>{};const hp=r.e.hp;g.command('attack');for(let i=0;i<30;i++)g.tick();
   assert.ok(r.e.hp<hp,'no hit from '+gap);
  }
+});
+// A dodge near a free drake is answered by a tail whip that lands as the dodge ends.
+// Dodging away out of range escapes it, and it never answers a dodge during its own attack.
+test('Tail whip counters a dodge made while the drake is not attacking',()=>{
+ const run=(dx,setup)=>{
+  const {r,g,p}=scene();g.frame=400;g.ruins.protected=0;r.move(p.x+230);r.e.face=-1;r.last=-999;r.next=1e9;r.set('stalk',999);
+  setup?.(r,g);const hp=p.hp;g.input.x=dx;p.face=dx<0?-1:1;g.command('dodge');assert.equal(p.move?.id,'dodge');
+  const states=new Set();for(let i=0;i<70;i++){g.tick();states.add(r.state);if(i>2)g.input.x=0}
+  return {states,dmg:hp-p.hp};
+ };
+ const toward=run(1);assert.ok(toward.states.has('whip'));assert.ok(toward.dmg>0);
+ const away=run(-1);assert.ok(!away.states.has('whip'));assert.equal(away.dmg,0);
+ const busy=run(1,r=>{r.attack('crouch')});assert.ok(!busy.states.has('whip'));
+});
+test('A drake met alone dashes back in to bite after a full combo; a placed pair does not',()=>{
+ const {r,g,advance}=scene();r.hits=[g.frame,g.frame];r.hurt(5,'combo','normal');
+ assert.equal(r.state,'hop');assert.ok(r.answer);
+ const pair=scene(true);pair.r.hits=[pair.g.frame,pair.g.frame];pair.r.hurt(5,'combo','normal');
+ assert.equal(pair.r.state,'hop');assert.ok(!pair.r.answer);
+ for(let i=0;i<200&&r.answer;i++)advance(1);
+ assert.ok(['bite','double'].includes(r.state)||r.history.at(-1)==='bite');
 });

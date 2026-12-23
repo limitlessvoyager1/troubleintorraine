@@ -53,13 +53,15 @@ const STEPPE_RUNNER=Object.freeze({
  // Its head reaches about 183 px in front of its centre: Reina stays outside that (body),
  // and its bite and tail reach past it. Her sword counts as hitting once it reaches the
  // neck and chest, meleeBody px in front of the centre.
- hp:235,pairHP:430,meleeBody:90,sprint:352*1.3,body:196,near:189,bite:239,mid:444,whip:222,hop:80,retreat:120,hits:3,combo:90,
+ hp:260,pairHP:430,meleeBody:90,sprint:352*1.3,body:196,near:189,bite:239,mid:444,whip:222,hop:80,retreat:120,hits:3,combo:90,
  ice:1.5,earth:.5,slow:.7,slowTime:90,arrow:12,turn:2,retaliate:90,quick:8,punish:10,
  patience:150,decision:30,cooldown:40,feint:12,hiss:20,biteTell:14,whipTell:10,crouch:18,
  snap:.06,tail:.07,guard:.5,parry:40,double:16,follow:.4,confirmed:.7,skid:45,
  jumpChance:.4,fakeChance:.15,biteChance:.5,whipChance:.25,closeWhip:.5,
  pin:.04,hold:100,period:30,bites:3,mash:8,throwStun:20,immune:30,bleed:.75,partial:.4,rate:2,
  low:.25,callChance:.2,both:.45,call:50,cancel:30,pack:2,swap:20,leapGap:60,flankMin:229,flankMax:364,
+ // Dodge counter: a dodge near an idle drake is answered by a tail whip that lands as the dodge ends.
+ counterRange:60,counterLate:2,
  flight:23,rise:156,contact:60,knockdown:42,escape:12,offset:76,stalk:79,stalkGap:214
 });
 class SteppeRunner{
@@ -101,7 +103,8 @@ class SteppeRunner{
   if(this.state==='call'){this.finish('stagger',k.cancel);return true}
   if(this.state==='sprint'&&(/arrow|fletch/i.test(move)||source?.speed||source?.style?.includes('Arrow'))){this.finish('stumble',k.arrow);return true}
   if(this.crossing||this.pack.hold===this||['skid','stagger','stumble','leap'].includes(this.state))return true;
-  if(this.hits.length>=k.hits&&this.state!=='hop'){this.hits=[];this.hop(k.retreat)}
+  // A drake met alone (not one of a placed pair) answers a full combo: it hops back, then dashes straight back in to bite.
+  if(this.hits.length>=k.hits&&this.state!=='hop'){this.hits=[];this.hop(k.retreat);this.answer=!this.pack.placedPair}
   else if(this.free)this.finish('hit',9);
   return true;
  }
@@ -190,7 +193,8 @@ class SteppeRunner{
     e.y+=k.rise*4*u*(1-u);
     if(u>=1){
      if(Math.abs(p.x-this.target)<=k.contact&&p.y-e.y<82&&p.move?.id!=='dodge'&&p.down<=f&&f>=this.pack.safe)this.pack.pin(this);
-     else{this.from=e.x;this.finish('skid',k.skid)}
+     // A drake met alone whose leap was dodged comes in on foot next time instead of leaping again.
+     else{this.from=e.x;this.finish('skid',k.skid);this.closing=!this.pack.placedPair}
     }return;
    }
    case 'call':if(t===this.duration)this.pack.summon(this);break;
@@ -199,17 +203,34 @@ class SteppeRunner{
   }
   if(t>=this.duration)this.finish();
  }
+ // Called only while the drake is free (not attacking), and only if its partner is free too,
+ // so dodging a partner's leap or bite is never punished. It waits for the last frames of the
+ // dodge, then whips so the tail lands just after it ends. Dodging away out of range escapes it.
+ counter(m){
+  const g=this.g,p=g.p,k=STEPPE_RUNNER,f=this.f;
+  if(m?.id!=='dodge'||this.countered===m||p.y-(p.floorY??0)>40)return false;
+  const left=Math.max(0,Math.round((m.def?.duration??.5)*60)-moveAge(m,f));
+  if(left>k.whipTell)return false;
+  this.countered=m;
+  if(this.dist>k.whip+k.counterRange||this.pack.hold||this.pack.live.some(q=>q!==this&&!q.free))return false;
+  const h=this.history;if(h.at(-1)==='whip'&&h.at(-2)==='whip')h.shift();
+  this.e.face=Math.sign(p.x-this.e.x)||this.e.face;
+  return this.attack('whip',Math.max(4,left+k.counterLate));
+ }
  think(){
   const g=this.g,p=g.p,e=this.e,k=STEPPE_RUNNER,f=this.f,d=this.dist,m=p.move;
   const dir=Math.sign(p.x-e.x)||e.face,turn=e.face!==dir;
   e.face=dir;
   if(p.hp<=0||g.ruins.protected>f||e.frozenUntil>f||e.stagger>f){this.walk(0);return}
+  if(this.counter(m))return;
+  if(this.answer&&d>k.bite)this.closing=true;
   if(this.pack.position(this))return;
   if(d>k.mid){this.walk(dir,true);this.since=f;return}
   if(this.closing){
-   if(d>k.bite){this.walk(dir);return}
+   if(d>k.bite){this.walk(dir,this.answer);return}
    this.closing=false;this.next=f;
   }
+  if(this.answer){this.answer=false;if(this.attack('bite'))return}
   if((turn||f-this.turned<=k.turn)&&f-this.turnAt>=k.retaliate){
    if(this.attack(d<=k.bite?'whip':'bite',k.quick)){this.turnAt=f;return}
   }
