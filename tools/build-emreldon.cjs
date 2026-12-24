@@ -158,7 +158,14 @@ function wing(q,far){
   return blend([min(CX+root[0]-24,reach-20*a),y-(i===0?106:91-18*i)*a+drag*8],end[i],fold);
  });
  at(root,0,()=>{
-  c.scale(far?.74:-1,1);
+  // Pitch the wrist independently of the shoulder as the membrane
+  // sweeps from behind the back through a foreshortened edge-on pose.
+  const sweep=far?q.left:q.right;
+  if(sweep){
+   const [spread,pitch]=sweep;
+   c.rotate(pitch);
+   c.scale(spread,1);
+  }else c.scale(far?.74:-1,1);
   if(far)c.transform(1,0,.08,.95,0,0);
   function bow(a,b,i,k){
    const sag=(i===0?38:28)*(1-.7*fold);
@@ -321,6 +328,57 @@ function pose(name,i){
   q.arm=[.26+go*.16+.14*wave,-.68+.18*wave,-.6+.15*wave];
   q.farArm=[-.45-go*.13-.1*wave,-1.46-.17*wave,-1.15-.19*wave];
   q.fold=.06+.05*wave;
+ }else if(name.startsWith('wing')&&name!=='wingHop'){
+  // The far wing cuts down, the near wing cuts up, both scissor in.
+  const left=name!=='wingRight',right=name!=='wingLeft',both=left&&right;
+  const coil=[0,.18,.47,.78,1,.44,0,0,0,0,0,0][i];
+  const hit=[0,0,0,0,0,.48,1,.96,.72,.42,.16,0][i];
+  const wind=[.74,.46,-.14,-.58,-.78,-.22,.73,.77,.54,.24,.39,.74][i];
+  const swing=[-1,-.99,-.93,-.84,-.72,-.12,.75,.84,.46,-.26,-.84,-1][i];
+  const pitch=[0,.08,.2,.28,.36,.17,.38,.55,.59,.38,.1,0][i];
+  q.left=[left?wind:.74-coil*1.44-hit*1.32,left?pitch-(both?.52:.06)*hit:coil*.23];
+  q.right=[right?swing:-1+.28*coil,right?pitch*.5+(both?.18:.22)*hit:coil*.36];
+  q.hip=[3-9*coil+12*hit,-180+11*coil+9*hit+4*wave];
+  q.body=.14-.32*coil+(both?.47:.34)*hit;
+  q.head=.04-.19*coil+.19*hit;
+  q.beat=.74+.18*coil-[0,.08,.15,.19,.26,.68,1.03,1.38,1.17,.69,.35,0][i];
+  if(name==='wingRight')q.beat+=.67*hit;
+  q.fold=.06+.11*coil+.45*(i===9?.87:i===8?.52:0);
+  q.front=[42+24*hit,68+34*coil-19*hit,.19+.14*hit,-.2];
+  q.back=[-44-22*hit,42+6*coil+10*hit,.36+.17*hit,.32];
+  q.mouth=.26*hit;
+  q.arm=[.32+.6*hit,-.7+.55*hit,-.49+.3*hit];
+  q.farArm=[-.46+.56*hit,-1.4+.74*hit,-1+.37*hit];
+ }else if(name==='gather'||name==='dash'||name==='skid'){
+  const skid=name==='skid',rush=name==='dash';
+  const u=i/11,drive=rush?1:skid?0:u*u*(3-2*u);
+  const brake=skid?sin(PI*u)**.7:0;
+  const h=skid?0:37-4*drive+4*wave;
+  q.hip=[4+9*drive-12*brake,-145-h+15*drive+36*brake+4*wave];
+  q.body=.13+.98*drive-.39*brake+.045*wave;
+  q.head=.08+.1*drive-.22*brake-.05*wave;
+  q.beat=.68-.66*drive+.22*wave-.83*brake;
+  q.fold=.07+.38*drive+.33*brake;
+  q.left=[.74-1.68*drive,.2*drive+.28*brake];
+  q.right=[-.98,-.23*drive+.28*brake];
+  q.front=[44-111*drive+49*brake,h+(skid?0:32+48*drive+9*wave),skid?0:.18+.73*drive,-.22+.52*drive];
+  q.back=[-38-71*drive-5*brake,h+(skid?0:9+39*drive+8*beat),skid?0:.35+.77*drive,.27+.51*drive];
+  q.arm=[.4+.98*drive-.96*brake,-.72+1.82*drive-.8*brake,-.59+1.58*drive-.79*brake];
+  q.farArm=[-.52-1.1*drive+.89*brake,-1.41-.15*drive+.91*brake,-1.04-.39*drive+.51*brake];
+  q.open=.65+.31*drive;q.mouth=.13*drive;
+ }else if(name==='clawRush'){
+  const a=[0,.26,.77,1,.61,.12,0,0,0,0,0,0][i];
+  const b=[0,0,0,0,0,.08,.47,.83,1,.59,.18,0][i];
+  const slash=a+b,wind=cos(t*2);
+  q.hip=[4+18*slash,-174+11*slash-5*wave];q.body=.19+.61*slash;
+  q.head=.1+.16*slash;q.mouth=.2*slash;
+  q.beat=.45+.27*wind-.59*slash;q.fold=.19+.28*slash;
+  q.left=[.74-1.51*slash,.21*slash];
+  q.front=[47+22*slash,66+16*wave,.28-.14*wave,-.1];
+  q.back=[-35-26*slash,42+11*slash,.4+.22*slash,.34];
+  q.arm=[.3+.67*a-1.88*b,-.71+1.5*a-.72*b,-.52+1.4*a-.68*b];
+  q.farArm=[-.51-1.2*a+1.61*b,-1.38-.22*a+1.96*b,-1.1-.59*a+1.5*b];
+  q.open=1;
  }else if(name==='wingHop'){
   const h=[0,0,15,68,112,136,132,108,59,16,0,0][i];
   const tuck=h/136;
@@ -370,6 +428,50 @@ function pose(name,i){
  }
  return q;
 }
+// Effects share the pose clock. Travel direction is mirrored by the game.
+function gust(name,i){
+ const t=i*tau/N,u=i/11;
+ const gather=name==='gather',skid=name==='skid';
+ const power=gather?.15+.85*u:skid?1-.9*u:1;
+ c.globalAlpha=power;
+ for(let j=0;j<15;j++){
+  const a=(i/N+j*.618)%1;
+  const y=skid?-34-j*2:-90-16*j+sin(t+j)*17;
+  const x=gather?-274+141*a:146-340*a;
+  const length=(gather?42:107)*(1+sin(j)*.29);
+  const bend=skid?-27:sin(t+2*j)*29;
+  c.save();c.translate(x,y);
+  const path=new Path2D();
+  path.moveTo(-length,0);path.quadraticCurveTo(-length*.36,bend,20,2);
+  path.quadraticCurveTo(-length*.34,bend+7,-length,0);
+  shape(path,grad(-length,0,19,0,'#b7ffff00','#b7ffff77','#edffffef'),null);
+  c.restore();
+ }
+ for(let j=0;j<32;j++){
+  const a=(i/N+j*.382)%1;
+  const x=(gather?-120:85)-a*(gather?135:374);
+  const y=-18-a*(38+44*(j%4))-sin(a*PI)*25;
+  c.save();c.globalAlpha=power*(.16+.8*sin(a*PI));
+  if(j%3===0)dot(x,y,5+j%4,3+j%3,'#f4dfb2bb');
+  else at([x,y],t+j,()=>svg('M-10 0 Q-3 -6 12 -2 Q2 3 -10 0',j%2?'#b1db73':'#f9e279','#7a754d',.65));
+  c.restore();
+ }
+}
+function slash(name,i){
+ const claw=name==='clawRush',both=name==='wingBoth';
+ const up=claw?i>5:name==='wingRight';
+ const dt=i-(claw?(up?8:3):6);
+ if(dt< -1||dt>2)return;
+ c.save();c.translate(0,-187+dt*(up?-20:15));
+ c.globalAlpha=[.31,.98,.76,.27][dt+1];
+ for(let j=0;j<(both?2:claw?3:1);j++){
+  c.save();c.translate(0,both?-j*16:j*10);c.scale(1,up||j===1&&both?-1:1);
+  const edge=grad(110,-105,219,84,'#56f9ee00','#86fff5bc','#ffffff','#bffdf000');
+  svg(claw?'M120 -97 Q249 -85 230 62 Q218 -47 120 -97':'M129 -137 Q334 -49 215 102 Q297 -47 129 -137',edge,null);
+  c.restore();
+ }
+ c.restore();
+}
 function leaves(i){
  const u=i/11;
  if(i<3)return;
@@ -396,7 +498,12 @@ function paintSheet(key,fx=false){
   c=frame.getContext('2d');c.resetTransform();c.clearRect(0,0,W*2,H*2);
   c.save();c.scale(2,2);c.translate(CX,FLOOR);c.lineJoin=c.lineCap='round';
   const q=pose(key,i);
-  if(fx)leaves(i);else draw(q);
+  if(fx){
+   if(key==='defeat')leaves(i);else gust(key,i);
+  }else{
+   draw(q);
+   if(key==='clawRush'||key.startsWith('wing')&&key!=='wingHop')slash(key,i);
+  }
   c.restore();
   const x=i%6*W,y=Math.floor(i/6)*H;
   ctx.globalAlpha=fx?1:q.alpha;
@@ -418,4 +525,14 @@ function paintSheet(key,fx=false){
 }
 for(const name of ['hoverForward','hoverBack','wingHop','hit','stagger','groundedHit','defeat'])paintSheet(name);
 paintSheet('defeat',true);
+for(const key of ['wingLeft','wingRight','wingBoth','gather','dash','skid','clawRush']){
+ paintSheet(key);
+ const m=data.moves[key];
+ if(key.startsWith('wing'))Object.assign(m,{tell:[0,4],active:[5,7],hit:6,recover:[8,11]});
+ if(key==='gather')m.tell=[0,11];
+ if(key==='dash'){m.loop=true;m.active=[0,11];}
+ if(key==='skid')m.recover=[0,11];
+ if(key==='clawRush')Object.assign(m,{tell:[0,1],active:[2,9],hits:[3,8],recover:[10,11]});
+ if(['gather','dash','skid'].includes(key))paintSheet(key,true);
+}
 fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify(data,null,2)+'\n');

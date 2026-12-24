@@ -81,8 +81,8 @@ const html = fs.readFileSync(path.join(dist,'index.html'),'utf8');
 const scripts = Array.from(html.matchAll(/<script src="([^"]+)"><\/script>/g),
   match=>fs.readFileSync(path.join(dist,match[1]),'utf8'));
 scripts.push(html.split('<script>')[1].split('const $=q=>')[0]);
-const {Glade,ruinsWorld:X,EMRELDON:k,SKYSCALE_AREAS:areas,emreldonArt,paintEmreldon} =
-  vm.runInNewContext(scripts.join('\n')+'\n({Glade,ruinsWorld,EMRELDON,SKYSCALE_AREAS,emreldonArt,paintEmreldon})');
+const {math,Glade,ruinsWorld:X,EMRELDON:k,SKYSCALE_AREAS:areas,emreldonArt,paintEmreldon} =
+  vm.runInNewContext(scripts.join('\n')+'\n({math:Math,Glade,ruinsWorld,EMRELDON,SKYSCALE_AREAS,emreldonArt,paintEmreldon})');
 
 function room(index=3,gem='normal'){
   const g=new Glade({start:'skyscale',skyscaleArea:index,arrivalGrace:true,gem,gemTime:'unlimited'});
@@ -126,8 +126,9 @@ test('One Emreldon per designated checkpoint, with all earlier enemy positions i
   }
 });
 
-test('Hover alternates direction from 250 to 350 px, with a low wing beat and no damage',()=>{
-  const {d,e,p,tick}=room();
+test('During spawn protection, hover alternates from 250 to 350 px without attacking',()=>{
+  const {r,d,e,p,tick}=room();
+  r.protected=211;
   const gaps=[],poses=new Set(),lifts=[];
   tick(30);
   for(let i=0;i<180;i++){
@@ -252,4 +253,176 @@ test('The renderer uses the original Step 1 cells, mirrors at one scale and pair
     d.hurt(10000,'fire');tick(40);paintEmreldon(ctx,e,0);
     assert.equal(calls.at(-1)[0],moves.defeat.fx);
   }finally{delete emreldonArt.manifest;emreldonArt.images={};}
+});
+
+function duel(gap=160,side=1){
+  const a=room(),{p,e,r}=a;
+  r.protected=0;
+  p.x=X(side===1?650:470);p.y=p.floorY=0;p.face=-side;
+  e.x=p.x-side*gap;e.face=side;e.y=30;e.floorY=0;
+  return a;
+}
+
+test('Seven attack sheets preserve the original grid, poses, phase metadata and mirrored effects',()=>{
+  const names=['wingLeft','wingRight','wingBoth','gather','dash','skid','clawRush'];
+  for(const name of names){
+    const m=moves[name];
+    assert.equal(m.frames,12);assert.equal(m.cols,6);assert.equal(m.bounds.length,12);
+    checkPng(m.file,m);
+    if(['gather','dash','skid'].includes(name))checkPng(m.fx,m);
+    if(name==='skid')assert.ok(m.bounds.every(b=>b[3]===baseline));
+    else assert.deepEqual(m.airborne,flight);
+  }
+  assert.equal(moves.dash.loop,true);
+  assert.deepEqual(moves.clawRush.hits,[3,8]);
+  emreldonArt.manifest=art;
+  try{
+    const {d,tick}=duel();
+    d.attack('wingCombo',3);
+    for(const [name,n] of [['wingLeft',16],['wingRight',14],['wingBoth',20]]){
+      tick(n);
+      assert.deepEqual(Array.from(d.pose()),[name,moves[name].hit]);
+    }
+  }finally{delete emreldonArt.manifest;}
+});
+
+test('Wing Combo reads live contact at frames 16/30/44, 16/30 or 16/30/50 in both directions',()=>{
+  for(const side of [1,-1])for(const [string,last] of [[1,44],[2,30],[3,50]]){
+    const {p,d,tick}=duel(170,side),x=p.x,hits=[];
+    assert.ok(d.attack('wingCombo',string));
+    for(let i=1;i<=last+35;i++){
+      const hp=p.hp;tick();
+      if(p.hp!==hp)hits.push([i,hp-p.hp]);
+    }
+    const expected=[[16,6],[30,6]];
+    if(string!==2)expected.push([last,10]);
+    assert.deepEqual(hits,expected);
+    assert.equal(p.x,x+(string===2?0:side*120));
+    assert.equal(d.state,'wingCombo');
+    tick();assert.equal(d.state,'hover');
+  }
+  const {p,d,tick}=duel();
+  d.attack('wingCombo',1);
+  const x=p.x;
+  tick(15);p.x=x+11;tick();assert.equal(p.hp,100);
+  p.x=x;tick(14);assert.equal(p.hp,94);
+  p.x=x+15;tick(14);assert.equal(p.hp,94);
+});
+
+test('All three wing hits can be guarded and a parry at any contact ends the string for 30 frames',()=>{
+  for(const timing of [0,16,30,44]){
+    const {g,p,d,e,tick}=duel();
+    d.attack('wingCombo',1);
+    if(!timing){
+      g.input.guard=true;tick(52);assert.equal(p.hp,89);
+      assert.equal(p.x,X(710));assert.ok(p.guardEnergy<100);
+      continue;
+    }
+    tick(timing-3);g.input.guard=true;tick(3);
+    const hp=timing===16?100:timing===30?94:88;
+    assert.equal(p.hp,hp);
+    assert.equal(d.state,'punished');
+    assert.equal(d.pose()[0],'stagger');
+    assert.equal(e.parriedUntil,g.frame+30);
+    assert.equal(p.guardState.counter.until,e.parriedUntil);
+    tick(29);assert.equal(d.state,'punished');
+    tick();assert.equal(d.state,'hover');assert.equal(p.hp,hp);
+  }
+});
+
+test('A standing strike can interrupt either tell, including the final anticipation frame',()=>{
+  for(const [name,tell] of [['wingCombo',16],['galeDash',14]]){
+    for(const gem of ['normal','earth']){
+      const {d,g,e,p,tick}=duel();
+      d.attack(name,1);tick(tell-1);
+      g.applyDamage(e,10,0,1,'Sword',0,gem);
+      assert.equal(d.state,gem==='earth'?'groundedHit':'punished');
+      assert.equal(d.pose()[0],gem==='earth'?'groundedHit':'stagger');
+      tick(29);assert.equal(p.hp,100);
+    }
+    const {d,g,p,tick}=duel();
+    d.attack(name,1);g.command('attack');tick(12);
+    assert.equal(d.state,'punished');assert.equal(p.hp,p.max);
+  }
+});
+
+test('Gale Dash travels 420 px over 28 ticks, pushes 80 and follows with two guardable swipes',()=>{
+  for(const side of [-1,1])for(const block of [true,false]){
+    const {p,g,d,e,tick}=duel(390,side);
+    const x=e.x,start=p.x;
+    g.input.guard=block;
+    d.attack('galeDash');
+    tick(13);assert.equal(e.x,x);assert.equal(d.pose()[0],'gather');
+    tick();assert.equal(d.pose()[0],'dash');
+    for(let i=1;i<=28;i++){
+      tick();assert.equal(e.x,x+side*15*i);
+    }
+    assert.equal(p.x,start+side*(block?40:80));assert.equal(p.hp,block?96:92);
+    assert.equal(d.state,'clawRush');
+    for(let i=0;i<5;i++){
+      const at=e.x;tick();assert.ok(Math.abs(e.x-at)<=30);
+    }
+    assert.equal(p.hp,block?93.5:87);
+    tick(8);assert.equal(p.hp,block?91:82);
+    tick(7);assert.equal(d.state,'hover');
+  }
+});
+
+test('A cartwheel passes through Gale Dash, which skids for exactly 30 frames on a miss',()=>{
+  const {g,d,p,tick}=duel(390);
+  d.attack('galeDash');tick(23);
+  g.input.x=-1;g.command('dodge');g.input.x=0;
+  tick(19);
+  assert.equal(d.state,'skid');assert.equal(d.pose()[0],'skid');
+  assert.ok(p.x<d.e.x);assert.equal(p.hp,100);
+  tick(29);assert.equal(d.state,'skid');
+  tick();assert.equal(d.state,'hover');assert.equal(p.hp,100);
+});
+
+test('Claw Rush checks 160 px on arrival and checks reach again on each swipe',()=>{
+  for(const [gap,hp,follow] of [[180,360,true],[179,360,false],[160,107,true]]){
+    const {p,e,d,tick}=duel(gap);e.hp=hp;
+    d.attack('galeDash');tick(42);
+    assert.equal(p.hp,92);
+    assert.equal(d.state==='clawRush',follow);
+    if(!follow)continue;
+    const x=p.x;
+    p.x=x-45;tick(5);assert.equal(p.hp,92);
+    p.x=x;tick(8);
+    assert.equal(p.hp,gap===180?87:92);
+  }
+});
+
+test('Low health forces a third wing strike. The AI respects wake-up, protection and the repeat limit',()=>{
+  const {p,d,e,tick,r,g}=duel();
+  e.hp=e.max*.29;
+  r.protected=10;assert.equal(d.attack('galeDash'),false);
+  r.protected=0;p.down=15;assert.equal(d.attack('wingCombo'),false);
+  tick(44);assert.equal(d.attack('galeDash'),false);
+  tick();assert.equal(g.frame,45);
+  assert.ok(d.attack('wingCombo',2));assert.equal(d.contacts.length,3);
+  tick(d.duration);
+  assert.ok(d.attack('wingCombo',3));assert.equal(d.contacts.length,3);
+  tick(d.duration);
+  assert.equal(d.attack('wingCombo',1),false);
+  assert.ok(d.attack('galeDash'));
+});
+
+test('Autonomous decisions step into wing range, dash at distance, and abandon the tell on knockdown',()=>{
+  const random=math.random;
+  try{
+    const {p,e,d,tick,g}=duel(280);
+    math.random=()=>.46;
+    d.next=1;tick();
+    assert.equal(d.state,'hover');assert.ok(d.closeUntil>g.frame);
+    for(let i=0;i<40&&d.state==='hover';i++)tick();
+    assert.equal(d.state,'wingCombo');assert.ok(p.x-e.x<=170);
+    p.down=g.frame+45;
+    tick();assert.equal(d.state,'hover');
+    tick(73);assert.equal(p.hp,p.max);assert.equal(d.backingOff,true);
+    const other=duel(390);
+    math.random=()=>.09;other.d.next=1;other.tick();
+    assert.equal(other.d.state,'galeDash');
+    other.tick(42);assert.equal(other.d.state,'clawRush');
+  }finally{math.random=random;}
 });

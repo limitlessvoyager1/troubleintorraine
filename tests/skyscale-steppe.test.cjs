@@ -101,7 +101,9 @@ test('Grass spreads downwind, burns for 300 ticks, respects fire immunity and ic
 });
 test('Eruptions lift riders to the ledge, scald beside it and run on separate clocks',()=>{
  const {g,r,p}=room(2);p.x=X(431);p.y=p.floorY=r.ground(431);
- g.frame=r.jets[0].at+59;g.tick();assert.ok(p.vy>0);assert.equal(p.hp,100);
+ // Isolate the lift and landing from a random Body Clip during the jump.
+ g.frame=r.jets[0].at+59;r.wyvern.next=g.frame+52;
+ g.tick();assert.ok(p.vy>0);assert.equal(p.hp,100);
  assert.notEqual(r.jets[0].at,r.jets[1].at);step(g,50);assert.equal(p.y,186);
  const other=room(2);other.p.x=X(470);other.g.frame=other.r.jets[0].at+61;
  other.r.geysers(other.g);assert.equal(other.p.hp,94);assert.ok(other.p.recoil>0);

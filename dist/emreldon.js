@@ -5,6 +5,10 @@ const EMRELDON=Object.freeze({
  // Reserve the longest tail and wing extent in the original sheets.
  hover:30,amplitude:10,beat:60,margin:249,
  hop:40,clearance:216,landing:200,arrival:30,trigger:470,
+ footwork:30,
+ wing:{tell:16,reach:170,damage:[.06,.06,.10],interval:14,pause:20,open:35,parried:30,push:120},
+ gale:{tell:14,distance:420,travel:28,damage:.08,push:80,skid:30},
+ claws:{reach:160,hits:[5,13],duration:20,damage:.05},
  wake:30,flinch:14,grounding:50,noHover:180,earth:1.5,storm:.5,defeat:60
 });
 
@@ -17,7 +21,7 @@ class Emreldon {
    emreldon:this,meleeBody:k.meleeBody,metalArmor:false,hasAxe:false};
   this.groundedUntil=this.safeUntil=this.resistUntil=0;
   this.next=g.frame+k.decision;
-  this.approach=true;this.forward=true;
+  this.approach=true;this.forward=true;this.closeUntil=0;
   this.set(arriving?'arrive':'hover',arriving?k.arrival:Infinity);
   this.e.floorY=this.floor(x);
   this.e.y=this.e.floorY+(arriving?k.clearance:this.lift());
@@ -33,7 +37,7 @@ class Emreldon {
   const p=this.g.p;
   return p.down>this.frame||p.getupUntil>this.frame||this.frame<this.safeUntil;
  }
- get hovering(){return this.state==='hover'||this.state==='hit'}
+ get hovering(){return this.state==='hover'||this.state==='hit'||this.attacking}
  set(state,duration=Infinity){
   this.state=state;this.start=this.frame;this.duration=duration;
  }
@@ -54,6 +58,7 @@ class Emreldon {
  }
  die(){
   if(this.state==='defeat')return;
+  this.closeUntil=0;
   this.dropFrom=this.e.y;
   this.set('defeat',EMRELDON.defeat);
   this.g.sound?.('ringoDeath');
@@ -63,13 +68,15 @@ class Emreldon {
   if(e.hp<=0||raw<=0)return false;
   const earth=element==='earth',storm=['storm','wind','lightning'].includes(element);
   e.hp=Math.max(0,e.hp-raw*(earth?k.earth:storm?k.storm:1));
+  this.closeUntil=0;
   if(storm)this.resistUntil=this.frame+32;
   if(!e.hp)this.die();
   else if(earth&&this.hovering){
    this.groundedUntil=this.frame+k.noHover;
    this.set('groundedHit',k.grounding);
    e.y=e.floorY;
-  }else if(this.hovering)this.set('hit',k.flinch);
+  }else if(this.telling)this.set('punished',k.flinch);
+  else if(this.hovering&&!this.attacking)this.set('hit',k.flinch);
   return true;
  }
  // Lock the landing point at takeoff. If the other side is outside the
@@ -95,14 +102,143 @@ class Emreldon {
    p.x=this.run.travel(this.g,p,next);
   }
  }
+ get attacking(){return ['wingCombo','galeDash','clawRush'].includes(this.state)}
+ get telling(){
+  return this.state==='wingCombo'&&this.age<EMRELDON.wing.tell||
+         this.state==='galeDash'&&this.age<EMRELDON.gale.tell;
+ }
+ get safe(){
+  return this.protected||this.backingOff||!this.g.p.hp||reinaTransforming(this.g);
+ }
+ // Until the rest of the kit is available, unused choices remain footwork.
+ choose(gap){
+  if(this.safe)return;
+  const roll=Math.random(),k=EMRELDON;
+  if(gap<=k.wing.reach){
+   if(roll<.45)this.attack('wingCombo');
+  }else if(roll<(gap>400?.5:.35)){
+   this.attack('galeDash');
+  }else if(gap<=400&&roll<.6){
+   this.closeUntil=this.frame+80;
+  }
+ }
+ attack(name,string){
+  if(this.state!=='hover'||this.safe||this.frame<this.groundedUntil)return false;
+  const k=EMRELDON,e=this.e;
+  if(this.lastAttack===name&&this.repeats>=2)return false;
+  if(name!=='wingCombo'&&name!=='galeDash')return false;
+  this.repeats=this.lastAttack===name?this.repeats+1:1;
+  this.lastAttack=name;
+  this.closeUntil=0;
+  e.face=Math.sign(this.g.p.x-e.x)||e.face;
+  if(name==='wingCombo'){
+   const w=k.wing;
+   string??=Math.floor(Math.random()*3)+1;
+   if(e.hp<e.max*k.low&&string===2)string=1;
+   this.contacts=[w.tell,w.tell+w.interval];
+   if(string!==2)this.contacts.push(this.contacts[1]+(string===3?w.pause:w.interval));
+   this.set(name,this.contacts.at(-1)+1+w.open);
+  }else{
+   this.connected=false;
+   this.set(name,k.gale.tell+k.gale.travel);
+  }
+  return true;
+ }
+ // A push is a fixed travel budget, not a velocity that depends on floor
+ // friction or the current form. Consume it over eight ticks through terrain.
+ push(){
+  const q=this.shove;
+  if(!q)return;
+  const g=this.g,p=g.p;
+  const dx=q.distance*(2*q.left-1)/64;
+  p.x=this.run.travel(g,p,p.x+dx);
+  if(!--q.left)this.shove=null;
+ }
+ contact(name,reach,rate,shove=0){
+  const g=this.g,p=g.p,e=this.e,dir=e.face;
+  const gap=(p.x-e.x)*dir;
+  if(this.safe||p.move?.id==='dodge'||gap<0||gap>reach||p.y>e.y+156||p.y+150<e.y)return false;
+  const defense=defendReina(g,p.max*rate,dir,name,e);
+  if(defense==='parry'){
+   // The generic guard path grants 45 ticks. This duelist has a shorter
+   // opening and the counter bonus must expire with it.
+   e.parriedUntil=this.frame+EMRELDON.wing.parried;
+   if(p.guardState.counter?.target===e)p.guardState.counter.until=e.parriedUntil;
+   e.recoil=0;
+   this.set('punished',EMRELDON.wing.parried);
+   return false;
+  }
+  const block=defense==='block';
+  this.run.damage(g,rate*(block?REINA_GUARD.damage:1));
+  if(!block){
+   lowerGuard(g,true);
+   p.move=p.leap=g.chargeGesture=g.comboLink=null;
+   p.stagger=Math.max(p.stagger,this.frame+5);
+  }
+  if(shove)this.shove={left:8,distance:dir*shove*(block?REINA_GUARD.push:1)};
+  return true;
+ }
+ action(){
+  const e=this.e,p=this.g.p,k=EMRELDON,w=k.wing,d=k.gale,c=k.claws;
+  const t=this.age;
+  if(this.safe){
+   this.set('hover');
+   this.next=this.frame+k.decision;
+   this.closeUntil=0;
+   return;
+  }
+  if(this.state==='wingCombo'){
+   const n=this.contacts.indexOf(t);
+   if(n<0)return;
+   this.g.sound?.(n===1?'hienSwing':'statueSwing');
+   this.contact('Wing Combo',w.reach,w.damage[n],n===2?w.push:0);
+  }else if(this.state==='galeDash'){
+   if(t<d.tell)return;
+   if(t===d.tell){
+    this.origin=e.x;
+    this.g.sound?.('hienSwing');
+   }
+   const elapsed=t-d.tell;
+   e.x=clamp(this.origin+e.face*d.distance*elapsed/d.travel,this.left,this.right);
+   e.floorY=this.floor(e.x);e.y=e.floorY+k.hover;
+   if(!this.connected)this.connected=this.contact('Gale Dash',k.body,d.damage,d.push);
+   if(this.state==='punished'||elapsed<d.travel)return;
+   if(!this.connected)this.set('skid',d.skid);
+   else if(Math.abs(p.x-e.x)<=c.reach||e.hp<e.max*k.low){
+    e.face=Math.sign(p.x-e.x)||e.face;
+    this.set('clawRush',c.duration);
+   }else this.resume();
+  }else if(c.hits.includes(t)){
+   this.g.sound?.('hienSwing');
+   this.contact('Claw Rush',c.reach,c.damage);
+  }
+ }
+ resume(){
+  this.set('hover');
+  this.next=this.frame+EMRELDON.footwork;
+  this.closeUntil=0;
+ }
  step(){
   const e=this.e,p=this.g.p,k=EMRELDON;
   const gap=Math.abs(p.x-e.x);
   e.face=Math.sign(p.x-e.x)||e.face;
-  if(this.frame>=this.next){
+  if(this.safe)this.closeUntil=0;
+  if(this.frame>=this.next&&this.frame>=this.closeUntil){
    this.next=this.frame+(e.hp<e.max*k.low?k.urgent:k.decision);
    const cornered=e.x<=this.left+k.speed/HZ||e.x>=this.right-k.speed/HZ;
    if(cornered&&gap<=k.far&&this.wingHop())return;
+   this.choose(gap);
+   if(this.attacking)return;
+  }
+  if(this.frame<this.closeUntil){
+   if(gap<=k.wing.reach){
+    this.closeUntil=0;
+    if(this.attack('wingCombo'))return;
+   }else{
+    this.forward=true;
+    e.x+=e.face*k.speed/HZ;
+    return;
+   }
   }
   if(gap<=k.near)this.approach=false;
   if(gap>=k.far)this.approach=true;
@@ -123,11 +259,33 @@ class Emreldon {
    e.y=Math.max(e.floorY,this.dropFrom-this.age*16);
    return;
   }
+  this.push();
+  // Resolve the last movement tick before choosing the follow-up. Never
+  // separate bodies during a pass-through, even if the cartwheel ends.
+  if(this.attacking&&(this.age<this.duration||this.state==='galeDash')){
+   const moving=this.state==='galeDash'&&this.age>=k.gale.tell;
+   e.x=clamp(e.x,this.left,this.right);
+   if(this.state==='clawRush'&&this.age<k.claws.hits[0]){
+    // Brake over the wind-up rather than snapping back to standing
+    // distance when the dash finishes inside the melee footprint.
+    const gap=(p.x-e.x)*e.face;
+    if(gap>=0&&gap<k.body&&p.move?.id!=='dodge'){
+     const remaining=k.claws.hits[0]-this.age+1;
+     e.x=clamp(e.x-e.face*(k.body-gap)/remaining,this.left,this.right);
+    }
+   }else if(!moving)this.separate();
+   e.floorY=this.floor(e.x);
+   e.y=e.floorY+this.lift();
+   this.action();
+   if(this.state==='skid'||this.state==='punished')e.y=e.floorY;
+   return;
+  }
   if(this.age>=this.duration){
    if(this.state==='groundedHit')this.set('grounded',this.groundedUntil-this.frame);
    else{
     const landing=this.state==='wingHop';
-    this.set('hover');this.next=this.frame+k.decision;
+    if(this.attacking||this.state==='skid'||this.state==='punished')this.resume();
+    else{this.set('hover');this.next=this.frame+k.decision;}
     if(landing){
      e.x=clamp(this.jump.to,this.left,this.right);
      e.y=e.floorY=this.floor(e.x);
@@ -154,11 +312,40 @@ class Emreldon {
    const goal=floor+this.lift();
    e.y+=clamp(goal-e.y,-10,10);
   }else e.y=floor;
-  if(!hopping)e.face=Math.sign(p.x-e.x)||e.face;
+  if(!hopping&&this.state!=='skid')e.face=Math.sign(p.x-e.x)||e.face;
+ }
+ // Match each contact to its authored impact drawing. Only recovery and
+ // anticipation stretch when the third strike is delayed.
+ attackPose(){
+  const t=this.age,k=EMRELDON,m=emreldonArt.manifest?.moves;
+  const phase=(key,part,age,duration)=>{
+   const [a,b]=m?.[key]?.[part]??[0,11];
+   return [key,a+(b-a)*clamp(age/Math.max(1,duration-1),0,1)];
+  };
+  if(this.state==='galeDash'){
+   const u=t-k.gale.tell;
+   if(u<0)return phase('gather','tell',t,k.gale.tell);
+   return ['dash',u*(m?.dash.frames??12)/14];
+  }
+  if(this.state==='skid')return phase('skid','recover',t,k.gale.skid);
+  if(this.state==='clawRush'){
+   const [a,b]=k.claws.hits,[x,y]=m?.clawRush.hits??[3,8];
+   const time=t<=a?x*t/a:t<=b?x+(y-x)*(t-a)/(b-a):y+(11-y)*(t-b)/(k.claws.duration-1-b);
+   return ['clawRush',time];
+  }
+  for(const [i,hit] of this.contacts.entries()){
+   const key=['wingLeft','wingRight','wingBoth'][i],u=t-hit;
+   const next=this.contacts[i+1],start=i?this.contacts[i-1]+7:0;
+   if(u< -1)return phase(key,'tell',t-start,hit-start-1);
+   if(u<=1)return phase(key,'active',u+1,3);
+   if(!next||u<7)return phase(key,'recover',u-2,next?5:k.wing.open-1);
+  }
  }
  pose(){
   const k=EMRELDON;
+  if(this.attacking||this.state==='skid')return this.attackPose();
   switch(this.state){
+   case 'punished':return ['stagger',12*this.age/this.duration];
    case 'arrive':return ['wingHop',6+5*this.age/k.arrival];
    case 'wingHop':return ['wingHop',11*this.age/(k.hop-1)];
    case 'hit':return ['hit',11*this.age/(k.flinch-1)];
