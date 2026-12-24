@@ -6,6 +6,8 @@ const EMRELDON=Object.freeze({
  hover:30,amplitude:10,beat:60,margin:249,
  hop:40,clearance:216,landing:200,arrival:30,trigger:470,
  footwork:30,
+ counter:{window:120,cooldown:360,cross:12,hold:90,catch:8,slash:18,hit:6,
+  reach:205,damage:.12,push:120,open:30,broken:60},
  wing:{tell:16,reach:170,damage:[.06,.06,.10],interval:14,pause:20,open:35,parried:30,push:120},
  gale:{tell:14,distance:420,travel:28,damage:.08,push:80,skid:30},
  claws:{reach:160,hits:[5,13],duration:20,damage:.05},
@@ -21,6 +23,7 @@ class Emreldon {
    emreldon:this,meleeBody:k.meleeBody,metalArmor:false,hasAxe:false};
   this.groundedUntil=this.safeUntil=this.resistUntil=0;
   this.next=g.frame+k.decision;
+  this.recent=[];this.counterReady=0;
   this.approach=true;this.forward=true;this.closeUntil=0;
   this.set(arriving?'arrive':'hover',arriving?k.arrival:Infinity);
   this.e.floorY=this.floor(x);
@@ -63,20 +66,121 @@ class Emreldon {
   this.set('defeat',EMRELDON.defeat);
   this.g.sound?.('ringoDeath');
  }
- hurt(raw,element){
+ get counterActive(){
+  return this.state==='counterStance'&&this.age<EMRELDON.counter.hold;
+ }
+ get countering(){
+  return this.counterActive||this.state==='counterCatch'||
+   this.state==='counterRiposte'&&this.age<EMRELDON.counter.hit;
+ }
+ readPressure(){
+  const k=EMRELDON.counter;
+  if(this.recent.length<3||this.frame<this.counterReady||this.safe||
+     this.frame<this.groundedUntil||!['hover','hit'].includes(this.state))return;
+  if(this.frame-this.recent[0]>k.window||this.lastAttack==='counterStance'&&this.repeats>=2)return;
+  this.recent=[];
+  this.repeats=this.lastAttack==='counterStance'?this.repeats+1:1;
+  this.lastAttack='counterStance';
+  this.counterReady=this.frame+k.cooldown;
+  this.closeUntil=0;
+  this.e.face=Math.sign(this.g.p.x-this.e.x)||this.e.face;
+  this.set('counterStance',k.hold);
+ }
+ counterTick(){
+  const k=EMRELDON.counter,e=this.e;
+  if(this.protected||this.backingOff||!this.g.p.hp){
+   this.resume();
+   return;
+  }
+  if(this.age>=this.duration){
+   if(this.state==='counterStance')this.set('counterDrop',k.open);
+   else if(this.state==='counterCatch')this.set('counterRiposte',k.slash);
+   else{
+    const hop=this.state==='counterDrop';
+    this.resume();
+    if(hop)this.wingHop();
+    return;
+   }
+  }
+  // The crossed wings protect one direction. Keep the planted position
+  // and facing through the catch, even if Reina goes over or behind it.
+  e.x=clamp(e.x,this.left,this.right);
+  this.separate(true);
+  e.floorY=this.floor(e.x);
+  e.y=e.floorY+EMRELDON.hover;
+  if(this.state==='counterRiposte'&&this.age===k.hit){
+   this.g.sound?.('statueSwing');
+   this.contact('Counter Riposte',k.reach,k.damage,k.push,true);
+  }
+ }
+ // Intercept before the individual projectile handlers can apply poison,
+ // burn, shock or piercing hits. Keep the original sprite on its return arc.
+ deflect(q){
+  const e=this.e;
+  if(!this.countering||q.hostile||q.actor||q.tag==='earth'||q.form==='earth'||
+     q.hits?.has?.(e)||q.skipTarget)return false;
+  const speed=q.speed??(q.style==='engetsu'?KARYU.speed:q.style==='raikoBolt'?RAIKO.speed:
+   q.style==='jiraiBomb'?Math.abs(q.endX-q.startX)*HZ/q.flight:
+   q.style==='tornado'?OTATSU.speed*HZ:0);
+  const dx=(q.vx??q.dir*speed)/HZ,dy=(q.vy??0)/HZ;
+  if(!Number.isFinite(dx)||dx*e.face>=0||(q.x-e.x)*e.face<0)return false;
+  const pad=q.radius??6,x=e.x+e.face*96,h=q.height??pad;
+  const u=segmentBoxEntry(q.x,q.y,dx,dy,Math.min(x,e.x)-pad,Math.max(x,e.x)+pad,
+    e.y+6-h,e.y+EMRELDON.height+h);
+  if(u===null)return false;
+  q.x+=u*dx;q.y+=u*dy;
+  if(q.style==='tornado')this.g.endOtatsu(q,true);
+  this.bounce(q);
+  return true;
+ }
+ bounce(q){
+  if(q.control){q.control.releaseAt=this.frame;q.control=null;}
+  q.dir=this.e.face;q.vx=q.dir*540;q.vy=350;
+  q.emreldonBounce=true;q.damage=0;q.force=0;q.life=17;
+  this.deflection={x:q.x,y:q.y,at:this.frame};
+  this.g.sound?.('guardThud');
+ }
+ hurt(raw,element,source=null,dir=0,move=''){
   const k=EMRELDON,e=this.e;
   if(e.hp<=0||raw<=0)return false;
   const earth=element==='earth',storm=['storm','wind','lightning'].includes(element);
+  const breaking=earth&&this.countering;
+  if(this.countering&&!earth&&!source?.galeTurn){
+   const projectile=guardProjectile(source,move)||source?.magLauncher||source?.hanabiPayload||
+    typeof source?.charged==='boolean'||this.g.projectiles.includes(source);
+   const front=projectile&&dir?dir===-e.face:(this.g.p.x-e.x)*e.face>=0;
+   if(front){
+    if(projectile){
+     if(this.g.projectiles.includes(source))this.bounce(source);
+    }else if(this.counterActive){
+     this.set('counterCatch',k.counter.catch);
+     this.g.sound?.('guardParry');
+    }
+    return false;
+   }
+  }
   e.hp=Math.max(0,e.hp-raw*(earth?k.earth:storm?k.storm:1));
   this.closeUntil=0;
   if(storm)this.resistUntil=this.frame+32;
+  if(!source?.galeTurn){
+   // Successful contacts only. The three most recent times are sufficient
+   // for a sliding window, including a burst that straddles the cooldown.
+   this.recent.push(this.frame);
+   if(this.recent.length>3)this.recent.shift();
+  }
   if(!e.hp)this.die();
-  else if(earth&&this.hovering){
+  else if(breaking){
+   this.groundedUntil=this.frame+k.noHover;
+   this.set('groundedHit',k.counter.broken);
+   e.y=e.floorY;
+   this.g.sound?.('guardBreak');
+  }else if(earth&&(this.hovering||this.state==='counterDrop')){
    this.groundedUntil=this.frame+k.noHover;
    this.set('groundedHit',k.grounding);
    e.y=e.floorY;
   }else if(this.telling)this.set('punished',k.flinch);
-  else if(this.hovering&&!this.attacking)this.set('hit',k.flinch);
+  else if((this.hovering&&!this.attacking)||this.countering)this.set('hit',k.flinch);
+  this.readPressure();
   return true;
  }
  // Lock the landing point at takeoff. If the other side is outside the
@@ -90,13 +194,13 @@ class Emreldon {
   this.set('wingHop',k.hop);
   return true;
  }
- separate(){
+ separate(anchored=false){
   const p=this.g.p,e=this.e,k=EMRELDON;
   if(p.move?.id==='dodge'||p.y>e.floorY+125||e.floorY>p.y+105)return;
   const side=Math.sign(p.x-e.x)||e.face;
   if(Math.abs(p.x-e.x)>=k.body)return;
   // Give ground before moving Reina. No other enemy's footprint is involved.
-  e.x=clamp(p.x-side*k.body,this.left,this.right);
+  if(!anchored)e.x=clamp(p.x-side*k.body,this.left,this.right);
   if((p.x-e.x)*side<k.body){
    const next=e.x+side*k.body;
    p.x=this.run.travel(this.g,p,next);
@@ -154,11 +258,11 @@ class Emreldon {
   p.x=this.run.travel(g,p,p.x+dx);
   if(!--q.left)this.shove=null;
  }
- contact(name,reach,rate,shove=0){
+ contact(name,reach,rate,shove=0,unblockable=false){
   const g=this.g,p=g.p,e=this.e,dir=e.face;
   const gap=(p.x-e.x)*dir;
   if(this.safe||p.move?.id==='dodge'||gap<0||gap>reach||p.y>e.y+156||p.y+150<e.y)return false;
-  const defense=defendReina(g,p.max*rate,dir,name,e);
+  const defense=unblockable?null:defendReina(g,p.max*rate,dir,name,e);
   if(defense==='parry'){
    // The generic guard path grants 45 ticks. This duelist has a shorter
    // opening and the counter bonus must expire with it.
@@ -260,6 +364,11 @@ class Emreldon {
    return;
   }
   this.push();
+  this.readPressure();
+  if(this.state.startsWith('counter')){
+   this.counterTick();
+   return;
+  }
   // Resolve the last movement tick before choosing the follow-up. Never
   // separate bodies during a pass-through, even if the cartwheel ends.
   if(this.attacking&&(this.age<this.duration||this.state==='galeDash')){
@@ -345,6 +454,15 @@ class Emreldon {
   const k=EMRELDON;
   if(this.attacking||this.state==='skid')return this.attackPose();
   switch(this.state){
+   case 'counterStance':return this.age<k.counter.cross?
+    ['counterCross',11*this.age/(k.counter.cross-1)]:['counterHold',(this.age-k.counter.cross)/3];
+   case 'counterCatch':return ['counterCatch',11*this.age/(k.counter.catch-1)];
+   case 'counterRiposte':{
+    const hit=emreldonArt.manifest?.moves.counterRiposte.hit??6;
+    const t=this.age-k.counter.hit;
+    return ['counterRiposte',t<=0?hit*this.age/k.counter.hit:hit+t*(11-hit)/(k.counter.slash-1-k.counter.hit)];
+   }
+   case 'counterDrop':return ['counterDrop',11*this.age/(k.counter.open-1)];
    case 'punished':return ['stagger',12*this.age/this.duration];
    case 'arrive':return ['wingHop',6+5*this.age/k.arrival];
    case 'wingHop':return ['wingHop',11*this.age/(k.hop-1)];
@@ -398,6 +516,16 @@ function paintEmreldon(c,e,offset){
  draw(i,fade*(1-blend));
  if(blend)draw(j,fade*blend);
  c.restore();
+ // Use a smaller version of the contact spark at the actual deflection.
+ const deflect=d.deflection;
+ if(deflect&&d.frame-deflect.at<8){
+  const spark=m.moves.counterCatch,n=Math.floor((d.frame-deflect.at)*spark.frames/8);
+  c.save();c.translate(deflect.x-offset,FLOOR-deflect.y);
+  c.scale(scale*.55,scale*.55);
+  c.drawImage(a.images[spark.fx],n%spark.cols*w,Math.floor(n/spark.cols)*h,w,h,
+   -m.centerX-135,-m.baseline+161,w,h);
+  c.restore();
+ }
  if(d.resistUntil>d.frame){
   c.save();c.fillStyle='#a6fff7';c.strokeStyle='#102235';c.lineWidth=3;c.font='bold 18px sans-serif';c.textAlign='center';
   const y=FLOOR-e.y-230-(d.frame-d.resistUntil+32);

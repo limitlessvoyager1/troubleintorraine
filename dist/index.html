@@ -3842,7 +3842,7 @@ class Glade{
   const p=this.p,target=typeof which==='object'?which:which==='hero'?p:which==='dwarf'?this.d:this.t;
   if(target===p&&this.ruins?.pitProtected?.(this.frame))return false;
   if(this.mindOpponent&&target===this.mindOpponent.p)return this.mindDuelRef.damage(this,target,raw,force,dir,move,launch,element,part,source);
-  if(target.emreldon)return target.emreldon.hurt(raw,element);
+  if(target.emreldon)return target.emreldon.hurt(raw,element,source,dir,move);
   if(target.wyvern)return target.wyvern.hurt(raw,element,move);
   if(target.drake)return target.drake.hurt(raw,element,source);
   if(target.runner)return target.runner.hurt(raw,move,element,source);
@@ -4295,7 +4295,7 @@ class Glade{
   const landed=this.applyDamage(target,w.damage,w.force,m.dir,m.def.name,0,element,m.id==='combo'&&m.form!=='magnetic'?m.comboIndex:i,m);
   // A blocked swing still made contact; don't count every frame of the same
   // active window as another shield hit or allow the swing through on overload.
-  if(landed||target.jack||target.jackDrone)m.contacts.add(index);
+  if(landed||target.jack||target.jackDrone||target.emreldon)m.contacts.add(index);
   if(landed){
    const hit=hanafubukiStep(m);
    if(hit){
@@ -9009,7 +9009,9 @@ class Glade{
    if(!blade.hits.has(target)&&target.x>=Math.min(old,blade.x)-radius&&target.x<=Math.max(old,blade.x)+radius&&
      Math.abs(enemyCenter(target)-blade.y)<=75){
     blade.hits.add(target);
-    this.applyDamage(target,blade.damage,120,Math.sign(dx)||blade.dir,blade.move.def.name,0,'magnetic');
+    if(target.emreldon?.countering&&Math.sign(dx)===-target.face){
+     blade.returning=true;blade.move.ripAt=this.frame;this.sound?.('guardThud');
+    }else this.applyDamage(target,blade.damage,120,Math.sign(dx)||blade.dir,blade.move.def.name,0,'magnetic');
    }
   }
   if(distance<=step){
@@ -9986,6 +9988,11 @@ class Glade{
   this.updateRaikoChains();
   for(const q of this.projectiles){
    if(q.fired===this.frame||q.manipulated||q.life<=0)continue;
+   if(q.emreldonBounce){
+    q.x+=q.vx*DT;q.y+=q.vy*DT;q.vy-=1600*DT;q.life--;
+    continue;
+   }
+   if(this.ruins?.emreldon?.deflect(q))continue;
    if(this.ruins?.morwen&&morwenArrow(this,q))continue;
    if(eliminatorProjectile(this,q)||altairisPlayerProjectile(this,q)||windcutterProjectile(this,q))continue;
    if(this.ringoSap.length&&q.form==='fire'&&!q.hostile){

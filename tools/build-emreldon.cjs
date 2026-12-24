@@ -147,21 +147,34 @@ function tail(q){
 function wing(q,far){
  const {beat,fold,t}=q;
  const root=local(q.hip,q.body,-22+(far?15:0),-86);
- const hand=[mix(97-17*beat,49,fold),mix(-76-62*beat,-36,fold)];
- const elbow=[41+10*beat,4-20*beat-15*fold];
+ let hand=[mix(97-17*beat,49,fold),mix(-76-62*beat,-36,fold)];
+ let elbow=[41+10*beat,4-20*beat-15*fold];
  const fingers=[[271,-2],[216,58],[154,77],[95,59],[10,39]];
  const end=[[113,123],[92,128],[54,121],[27,92],[7,40]];
- const tips=fingers.map(([x,y],i)=>{
+ let tips=fingers.map(([x,y],i)=>{
   const drag=sin(t-i*.28)*q.drag;
   const a=beat-.16*drag;
   const reach=far?x+17:x;
   return blend([min(CX+root[0]-24,reach-20*a),y-(i===0?106:91-18*i)*a+drag*8],end[i],fold);
  });
+ // Fold the long rays across the chest in opposite diagonals. The
+ // far wrist comes up under the near one to make a silver-edged X.
+ if(q.cross){
+  const f=q.cross,s=far?1:-1;
+  const wrap=(p,x,y)=>blend(p,[x*s,y],f);
+  const brace=q.brace||0;
+  elbow=wrap(elbow,-21,far?75:41);
+  hand=wrap(hand,far?81:64,(far?115:4)+brace*9);
+  const fan=far?[[174,-45],[182,31],[155,90],[112,124],[25,117]]:
+   [[170,155],[110,165],[51,133],[20,91],[3,44]];
+  tips=tips.map((p,j)=>wrap(p,fan[j][0]-brace*(23-3*j)+3*sin(t-j*.4),fan[j][1]+3*cos(t-j*.6)));
+ }
  at(root,0,()=>{
   // Pitch the wrist independently of the shoulder as the membrane
   // sweeps from behind the back through a foreshortened edge-on pose.
   const sweep=far?q.left:q.right;
-  if(sweep){
+  if(q.cross&&far)c.scale(.74+.26*q.cross,1);
+  else if(sweep){
    const [spread,pitch]=sweep;
    c.rotate(pitch);
    c.scale(spread,1);
@@ -307,8 +320,19 @@ function draw(q){
  leg(q,true);
  torso(q);
  leg(q,false);
+ if(q.cross>.48)arm(q,false);
  wing(q,false);
- arm(q,false);
+ if(!(q.cross>.48))arm(q,false);
+ if(q.glint){
+  const eye=local(q.hip,q.body,23,-133);
+  at(local(eye,q.head,9,-1),-.17,()=>{
+   c.globalAlpha=q.glint;
+   const g=c.createRadialGradient(0,0,0,0,0,19);
+   g.addColorStop(0,white);g.addColorStop(.35,'#93ffffac');g.addColorStop(1,'#62eaff00');
+   dot(0,0,19,19,g);
+   svg('M-26 0 L-3 -2 L0 -11 L2 -2 L29 0 L3 2 L0 10 L-3 2Z',white,null);
+  });
+ }
 }
 
 // Key poses are specified about the midline. Character travel between cells
@@ -379,6 +403,30 @@ function pose(name,i){
   q.arm=[.3+.67*a-1.88*b,-.71+1.5*a-.72*b,-.52+1.4*a-.68*b];
   q.farArm=[-.51-1.2*a+1.61*b,-1.38-.22*a+1.96*b,-1.1-.59*a+1.5*b];
   q.open=1;
+ }else if(name.startsWith('counter')){
+  const catchHit=name==='counterCatch',drop=name==='counterDrop',hold=name==='counterHold';
+  const slash=name==='counterRiposte';
+  const brace=catchHit?[.12,.54,.9,1,.96,.87,.72,.55,.39,.28,.19,.13][i]:0;
+  const u=i/11,r=drop?1-u:u;
+  const cross=slash?[1,.98,.88,.6,.27,0,0,0,0,0,0,0][i]:
+   catchHit||hold?1:r*r*(3-2*r);
+  const blow=slash?[0,0,.08,.21,.48,.81,1,.93,.69,.4,.15,0][i]:0;
+  const lift=drop?sin(PI*u):0;
+  q.cross=cross;q.brace=brace;q.glint=cross*(.54+.4*cos(t)+.05*wave);
+  q.hip=[3-4*cross-13*brace+17*blow,-182+14*cross+7*brace+11*blow+8*lift+2*wave];
+  q.body=.13-.11*cross-.14*brace+.51*blow+.18*lift;
+  q.head=.07+.02*cross-.21*brace+.18*blow+.27*lift;
+  q.beat=.73-.6*cross-.2*brace-1.3*blow-1.03*lift+.12*wave;
+  q.fold=.06+.19*cross+.49*lift;
+  q.mouth=.24*blow+.08*brace;
+  q.front=[43+11*cross+15*blow,72-24*cross+5*wave+8*brace,.16+.16*blow,-.19];
+  q.back=[-43+19*cross-21*blow,42+4*brace+4*wave,.37+.1*blow,.25];
+  q.arm=[.36-.99*cross+.58*blow,-.71-.92*cross+.66*blow,-.62-1.35*cross+.4*blow];
+  q.farArm=[-.48-.66*cross+.77*blow,-1.4-1.06*cross+.63*blow,-1.12-1.15*cross+.63*blow];
+  if(slash){
+   q.left=[.74-1.48*blow,.2*blow];
+   q.right=[[-1,-1,-1,-1,-.61,.45,.83,.83,.57,-.22,-.81,-1][i],.36*blow];
+  }
  }else if(name==='wingHop'){
   const h=[0,0,15,68,112,136,132,108,59,16,0,0][i];
   const tuck=h/136;
@@ -472,6 +520,23 @@ function slash(name,i){
  }
  c.restore();
 }
+function ringingSpark(i){
+ const u=i/11;
+ at([135-10*sin(PI*u),-161],0,()=>{
+  const size=9+74*u;
+  c.globalAlpha=1-.94*u;
+  c.beginPath();c.ellipse(0,0,size*.56,size,-.19,0,tau);
+  c.lineWidth=4-3*u;c.strokeStyle='#fffbd0';c.stroke();
+  for(let j=0;j<14;j++)at([0,0],j*tau/14+.18,()=>{
+   const l=(j%2?61:95)*(1-.87*u);
+   c.translate(3+u*64,0);c.scale(l/70,1-u*.7);
+   svg('M0 0 L16 -4 L70 0 L15 4Z',j%2?'#8cfff6':'#ffd061',white,.85);
+  });
+  const g=c.createRadialGradient(0,0,1,0,0,47);
+  g.addColorStop(0,white);g.addColorStop(.4,'#fff198cd');g.addColorStop(1,'#ffbc3900');
+  dot(0,0,47,47,g);
+ });
+}
 function leaves(i){
  const u=i/11;
  if(i<3)return;
@@ -499,10 +564,10 @@ function paintSheet(key,fx=false){
   c.save();c.scale(2,2);c.translate(CX,FLOOR);c.lineJoin=c.lineCap='round';
   const q=pose(key,i);
   if(fx){
-   if(key==='defeat')leaves(i);else gust(key,i);
+   if(key==='defeat')leaves(i);else if(key==='counterCatch')ringingSpark(i);else gust(key,i);
   }else{
    draw(q);
-   if(key==='clawRush'||key.startsWith('wing')&&key!=='wingHop')slash(key,i);
+   if(key==='counterRiposte'||key==='clawRush'||key.startsWith('wing')&&key!=='wingHop')slash(key,i);
   }
   c.restore();
   const x=i%6*W,y=Math.floor(i/6)*H;
@@ -534,5 +599,14 @@ for(const key of ['wingLeft','wingRight','wingBoth','gather','dash','skid','claw
  if(key==='skid')m.recover=[0,11];
  if(key==='clawRush')Object.assign(m,{tell:[0,1],active:[2,9],hits:[3,8],recover:[10,11]});
  if(['gather','dash','skid'].includes(key))paintSheet(key,true);
+}
+for(const key of ['counterCross','counterHold','counterCatch','counterRiposte','counterDrop']){
+ paintSheet(key);
+ const m=data.moves[key];
+ if(key==='counterCross')m.tell=[0,11];
+ if(key==='counterHold')m.loop=true;
+ if(key==='counterCatch')paintSheet(key,true);
+ if(key==='counterRiposte')Object.assign(m,{tell:[0,4],active:[5,7],hit:6,recover:[8,11]});
+ if(key==='counterDrop')m.recover=[0,11];
 }
 fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify(data,null,2)+'\n');

@@ -255,8 +255,8 @@ test('The renderer uses the original Step 1 cells, mirrors at one scale and pair
   }finally{delete emreldonArt.manifest;emreldonArt.images={};}
 });
 
-function duel(gap=160,side=1){
-  const a=room(),{p,e,r}=a;
+function duel(gap=160,side=1,gem='normal'){
+  const a=room(3,gem),{p,e,r}=a;
   r.protected=0;
   p.x=X(side===1?650:470);p.y=p.floorY=0;p.face=-side;
   e.x=p.x-side*gap;e.face=side;e.y=30;e.floorY=0;
@@ -425,4 +425,169 @@ test('Autonomous decisions step into wing range, dash at distance, and abandon t
     assert.equal(other.d.state,'galeDash');
     other.tick(42);assert.equal(other.d.state,'clawRush');
   }finally{math.random=random;}
+});
+
+function pressure(a,count=3){
+  for(let n=0;n<count;n++)
+    assert.ok(a.g.applyDamage(a.e,5,0,-a.e.face,'Blade',0,'normal'));
+}
+
+test('Counter art uses five distinct 12-drawing poses with the same pivot and a synchronized spark',()=>{
+  const keys=['counterCross','counterHold','counterCatch','counterRiposte','counterDrop'];
+  assert.equal(new Set(keys.map(key=>moves[key].file)).size,5);
+  for(const key of keys){
+    const m=moves[key];
+    assert.equal(m.frames,12);assert.equal(m.cols,6);
+    assert.equal(m.loop,key==='counterHold');
+    assert.deepEqual(m.airborne,flight);
+    assert.equal(m.bounds.length,12);
+    checkPng(m.file,m);
+  }
+  checkPng(moves.counterCatch.fx,moves.counterCatch);
+  assert.deepEqual(moves.counterRiposte.active,[5,7]);
+  assert.equal(moves.counterRiposte.hit,6);
+});
+
+test('Only three landed hits within two seconds trigger the stance. The cooldown starts at entry',()=>{
+  const a=duel(),{g,d,tick}=a;
+  d.next=Infinity;
+  pressure(a,2);tick(121);pressure(a,1);
+  assert.equal(d.state,'hit');
+  d.hurt(0,'normal');
+  d.hurt(3,'storm',{galeTurn:true});
+  pressure(a,1);assert.equal(d.state,'hit');
+  pressure(a,1);assert.equal(d.state,'counterStance');
+  const entry=g.frame;
+  assert.equal(d.counterReady,entry+360);
+  // Advance the wall clock without rolling attacks unrelated to this test.
+  tick(120);tick(40);d.next=Infinity;tick(180);
+  pressure(a,3);tick(19);
+  assert.equal(g.frame,entry+359);assert.notEqual(d.state,'counterStance');
+  tick();assert.equal(d.state,'counterStance');
+  assert.equal(d.counterReady,entry+720);
+});
+
+test('The hold locks facing and position, then leaves 30 fully vulnerable ticks before Wing Hop',()=>{
+  const a=duel(),{g,p,e,d,tick}=a;
+  pressure(a);
+  const x=e.x;
+  assert.equal(d.pose()[0],'counterCross');
+  tick(12);assert.equal(d.pose()[0],'counterHold');
+  tick(77);assert.equal(e.x,x);assert.equal(e.face,1);assert.equal(d.counterActive,true);
+  tick();assert.equal(d.pose()[0],'counterDrop');
+  for(let i=0;i<30;i++){
+    assert.equal(d.state,'counterDrop');
+    if(i===0||i===29)assert.ok(g.applyDamage(e,7,0,-1,'Blade',0,'normal'));
+    tick();
+  }
+  assert.equal(e.hp,e.max-29);assert.equal(p.hp,p.max);assert.equal(d.state,'wingHop');
+});
+
+test('A real four-press sword string triggers one catch and one unguardable 12% riposte',()=>{
+  for(const side of [-1,1]){
+    const {g,d,p,e,tick}=duel(154,side);
+    const phases=new Set();
+    for(let i=0;i<102;i++){
+      if([0,21,42,63].includes(i))g.command('attack');
+      if(d.state==='counterCatch')g.input.guard=true;
+      tick();phases.add(d.pose()[0]);
+      if(i===49)assert.equal(e.hp,e.max-34);
+    }
+    for(const phase of ['counterCross','counterHold','counterCatch','counterRiposte'])
+      assert.ok(phases.has(phase),phase);
+    assert.equal(e.hp,e.max-34);assert.equal(p.hp,88);
+    assert.equal(d.state,'hover');assert.equal(p.guardState.counter??null,null);
+  }
+});
+
+test('A parry window cannot guard the slash. The counter checks actual reach, direction and knockdown',()=>{
+  for(const action of ['guard','behind','away','down']){
+    const a=duel(),{g,p,d,e,tick}=a;pressure(a);tick(20);
+    const hp=e.hp,x=p.x;
+    assert.equal(g.applyDamage(e,30,0,-1,'Blade',0,'normal'),false);
+    assert.equal(e.hp,hp);assert.equal(d.pose()[0],'counterCatch');
+    tick(8);assert.equal(d.pose()[0],'counterRiposte');
+    if(action==='behind')p.x=e.x-160;
+    if(action==='away')p.x=e.x+220;
+    if(action==='guard')g.input.guard=true;
+    if(action==='down')p.down=g.frame+45;
+    tick(6);
+    if(action==='guard'){
+      assert.equal(d.pose()[1],moves.counterRiposte.hit);
+      assert.equal(p.hp,88);
+      tick(8);assert.equal(p.x,x+120);
+    }else assert.equal(p.hp,100);
+  }
+});
+
+test('A rear strike bypasses the crossed wings and a real Earth blow breaks them for 60 frames',()=>{
+  const rear=duel();pressure(rear);rear.tick(15);
+  rear.p.x=rear.e.x-160;rear.tick();
+  assert.equal(rear.e.face,1);
+  assert.ok(rear.g.applyDamage(rear.e,10,0,1,'Blade',0,'normal'));
+  assert.equal(rear.d.state,'hit');assert.equal(rear.e.hp,rear.e.max-25);
+  for(const action of ['attack','shot']){
+    const a=duel(action==='attack'?154:330,1,'earth'),{d,p,e,g,tick}=a;
+    pressure(a);tick(15);const hp=e.hp;
+    g.command(action);
+    for(let i=0;i<40&&d.state==='counterStance';i++)tick();
+    assert.equal(d.state,'groundedHit');
+    assert.equal(hp-e.hp,1.5*(action==='attack'?13.5:6.5));
+    const x=e.x;
+    tick(59);assert.equal(d.state,'groundedHit');assert.equal(e.x,x);
+    assert.equal(d.pose()[0],'stagger');
+    tick();assert.equal(d.state,'grounded');assert.equal(e.y,e.floorY);
+    assert.equal(p.hp,p.max);
+  }
+});
+
+test('Real launcher shots bounce away from either wing without damage, status or a riposte',()=>{
+  for(const gem of ['normal','fire','ice','storm','magnetic'])for(const side of [1,-1]){
+    const a=duel(330,side,gem),{p,g,e,d,tick}=a;
+    pressure(a);tick(17);
+    const hp=e.hp;
+    g.command('shot');
+    let bounced=false;
+    for(let i=0;i<61;i++){
+      tick();
+      const q=g.projectiles.find(q=>q.emreldonBounce);
+      if(q){
+        bounced=true;assert.equal(q.damage,0);
+        assert.equal(q.dir,side);assert.ok(q.vx*side>0);
+      }
+      assert.equal(d.state,'counterStance');
+    }
+    assert.ok(bounced,gem+' '+side);
+    assert.equal(g.projectiles.length,0);
+    assert.equal(e.hp,hp);assert.equal(p.hp,p.max);
+    assert.ok(!(e.frozenUntil>g.frame));assert.ok(!e.tenraiShock);
+    assert.equal(d.recent.length,0);
+  }
+});
+
+test('Arrival protection and knockdown take priority over three rapid contacts',()=>{
+  for(const down of [true,false]){
+    const a=duel(),{d,p,tick,r}=a;
+    if(down)p.down=45;else r.protected=75;
+    pressure(a);tick(74);
+    assert.equal(d.counterReady,0);assert.equal(d.counterActive,false);
+    tick();assert.equal(d.counterActive,true);
+  }
+});
+
+test('Standing sword strikes in all five non-Earth forms are caught from either facing',()=>{
+  for(const gem of ['normal','fire','ice','storm','magnetic'])for(const side of [1,-1]){
+    const a=duel(154,side,gem),{p,g,e,d,tick}=a;
+    pressure(a);tick(17);
+    const hp=e.hp;
+    g.command('attack');
+    let catches=0,prior=d.state;
+    for(let t=0;t<54;t++){
+      tick();
+      if(prior!==d.state&&d.state==='counterCatch')catches++;
+      prior=d.state;
+    }
+    assert.equal(catches,1,gem+' '+side);
+    assert.equal(p.hp,88);assert.equal(e.hp,hp);
+  }
 });
