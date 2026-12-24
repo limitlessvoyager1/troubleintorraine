@@ -21,21 +21,21 @@ Its Charge hits hard but is easy to see coming; its Horn Buck is fast but only w
 
 | Attack | Tell | Range | Damage | Effect | How to avoid | Opening after |
 | --- | --- | --- | --- | --- | --- | --- |
-| Charge | Head down, snorts, paws the ground, 30 frames | Runs across the screen | 0.14 | Sent flying across the screen, knocked down | Dodge through, or be out of its line | Skids and turns for 50 frames if it misses |
-| Horn Buck | Quick head toss, 10 frames | Within 140 px in front | 0.10 | Launched into the air | Guard (pushed back, not launched), or keep your distance | 35 frames |
+| Charge | Head down, snorts, paws the ground, 30 frames | Runs across the screen | 0.14 | Sent flying across the screen, knocked down | Dodge through, or be out of its line | Skids for 50 frames if it misses |
+| Horn Buck | Quick head toss, 10 frames | Within 218 px in front | 0.10 | Launched into the air | Guard (pushed back, not launched), or keep your distance | 35 frames |
 | Air Buck | Catches her on the way down | Close, while she’s airborne | 0.08 | Knocked down | Dodge in the air, or drift away | 40 frames |
 
 ### Charge
 
 - It runs at 8 px a frame in a straight line, as far as the screen edge or 250 px past her, and doesn’t steer.
 - A hit flings Reina 450 px along its path and knocks her down. It can’t be guarded.
-- A miss: it skids and turns slowly, open for 50 frames.
+- A miss: it stays open for 50 frames but turns after 6 frames with Reina behind it.
 
 ### Horn Buck and Air Buck
 
-- **Horn Buck:** only when Reina is within 140 px in front of it. A fast head toss launches her about 180 px into the air.
+- **Horn Buck:** only when Reina is within 218 px in front of it. A fast head toss launches her about 180 px into the air.
 - **Guarding:** a guarded buck pushes her back 80 px with half damage but doesn’t launch her, so there’s no follow-up.
-- **Air Buck:** while she’s in the air from the buck and within 160 px, it bucks her once more for extra damage and knocks her down. Only one follow-up, never a juggle.
+- **Air Buck:** while she’s in the air from the buck and within 238 px, it bucks her once more for extra damage and knocks her down. Only one follow-up, never a juggle.
 
 ### Knocked out
 
@@ -66,7 +66,7 @@ He’s a defensive fighter: his shield stops everything from the front and he an
 
 - Every hit and projectile from the front is blocked with a spark and does no damage.
 - Right after blocking a melee hit, he counter-slashes with a 6-frame tell: 0.08. It can be guarded; a guarded counter leaves him open for 30 frames.
-- He turns slowly (20 frames to face about), so dodging through him or jumping over him gets Reina behind his shield. Hits from behind land normally.
+- He turns after 10 frames with Reina behind him. Rear hits land normally and do not restart the turn timer. He can turn while tired without restoring his guard. A committed swing keeps its direction through contact.
 
 ### Guard fatigue
 
@@ -88,11 +88,11 @@ The mount fights at range with its Charge and up close with its Buck; on foot, t
 
 ### Mounted
 
-The mount decides every 45 frames, with 30 frames of rest after each opening:
+The mount has 210 HP and the warrior has 165 HP. Keep Reina 202 px from the mount center when standing, with a 156 px melee allowance for her sword. The mount decides every 20 frames while walking and rests 12 frames after each opening.
 
-1. Reina is within 140 px in front → Horn Buck (60%), otherwise back away.
-2. Reina is 300 px or more away and on its level → Charge (50%), otherwise walk closer.
-3. Otherwise → walk to 300 px for a Charge, or close in for a Buck.
+1. Reina is within 218 px in front → Horn Buck (90%), otherwise back away.
+2. Reina is 300 px or more away and on its level → Charge (80%), otherwise walk closer.
+3. Otherwise → close in for a Buck. After two Bucks, it can start a Charge from closer range with the usual 30-frame warning.
 
 - The rider’s anti-air swipe is a reaction and doesn’t use the mount’s turn.
 - Never the same mount attack three times in a row.
@@ -105,7 +105,7 @@ The warrior decides every 36 frames. Reactions come first:
 
 1. A melee hit lands on his shield → counter-slash.
 2. Reina is guarding within 120 px for more than 1 second → Shield Bash.
-3. Reina is behind him → turn to face her (20 frames).
+3. Reina is behind him → turn to face her (10 frames).
 
 **Normal choices**
 
@@ -164,7 +164,7 @@ Add `tests/battle-elves.test.cjs` and run `node --test tests/*.test.cjs` before 
 
 - Every form does normal damage to both; neither has an elemental strength or weakness.
 - The Charge can’t be guarded, flings her 450 px on a hit, and leaves a 50-frame opening on a miss.
-- The Horn Buck only starts within 140 px; a guarded buck pushes her back without launching her; the Air Buck follows at most once.
+- The Horn Buck only starts within 218 px; a guarded buck pushes her back without launching her; the Air Buck follows at most once.
 - While mounted, frontal hits on the rider are blocked, the anti-air swipe answers jumps over the mount, and a jump attack from behind puts him off balance.
 - When the mount is knocked out, the warrior dismounts; the mount never wakes up again.
 - On foot, frontal hits are blocked and countered; hits from behind land; five blocks in 3 seconds drop his guard for 60 frames.
