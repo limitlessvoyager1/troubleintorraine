@@ -136,7 +136,7 @@ class SkyscaleRun extends RuinsRun {
   this.emreldon=null;
   this.waitEmreldon=a.spawns.find(s=>s.active&&s.kind==='emreldon');
   if(this.waitEmreldon){
-   void loadEmreldonArt();
+   void loadEmreldonArt(g.currentGem());
    this.checkEmreldon(g,false);
   }
   g.options.skyscaleArea=index;
@@ -369,6 +369,7 @@ class SkyscaleRun extends RuinsRun {
   g.ruins=new VolcanoRun(g,true);
  }
  tick(g,update){
+  if(this.emreldon?.paired){this.emreldon.tick();return}
   if(this.drake?.pinned){this.drake.tick();return}
   const p=g.p,f=g.frame;
   if(this.respawn?.kind==='pit'){this.recoverPit(g);return}
@@ -506,10 +507,17 @@ function steppeSky(c,g){
  // One continuous panorama per area. Pan through its overscan, never wrap it.
  const {scene,horizon}=r.areaInfo;
  const base=horizon??[.772,.79,.785,.75,.773,.783,.742][i];
+ const lift=r.emreldon?.liftCamera??0;
  const skyHeight=scene?Math.ceil(Math.max(678,(H-FLOOR+2)/(1-base))):[676,666,670,640,652,660,651][i];
  const skyWidth=skyHeight*im.width/im.height;
  const sx=r.camera*(skyWidth-W)/(w-W),sy=FLOOR+(i===0?34:i===2?16:0)-base*skyHeight;
- c.drawImage(im,-sx,sy,skyWidth,skyHeight);
+ // During the lift reveal additional sky, keeping the skyline registered
+ // to the same world line and the gameplay layer at its original scale.
+ const zoom=Math.max(1,1+(lift+sy)/(base*skyHeight));
+ if(lift&&zoom>1){
+  const pivot=sy+base*skyHeight;
+  c.drawImage(im,W/2-(sx+W/2)*zoom,pivot-base*skyHeight*zoom,skyWidth*zoom,skyHeight*zoom);
+ }else c.drawImage(im,-sx,sy,skyWidth,skyHeight);
  if(scene)steppeDetails(c,scene,f,sx,sy,skyWidth,skyHeight);
  // Flat crossings need only the original unbroken painting, including its floor.
  if(scene&&!r.areaInfo.ground)return;
@@ -606,6 +614,7 @@ function paintSteppeGap(c,r,left,right,index,t){
 }
 function paintSkyscale(c,g){
  const r=g.ruins,f=g.frame,v=g.visualFrame,i=r.area,Y=x=>FLOOR-r.ground(x);
+ if(r.emreldon?.liftCamera)c.translate(0,r.emreldon.liftCamera);
  c.save();steppeSky(c,g);c.translate(-r.camera,0);
  r.areaInfo.gaps.forEach(([left,right],n)=>paintSteppeGap(c,r,left,right,n,v));
  const gust=r.wind(g),warn=f>=r.gustAt-STEPPE.warning&&f<r.gustAt&&r.areaInfo.wind;
@@ -749,13 +758,13 @@ function paintSteppeFront(c,g){
 }
 function paintSteppeHUD(c,g){
  const r=g.ruins,a=r.areaInfo,p=g.p,k=g.currentGem(),x=ruinsLocal(p.x),stone=a.gems?.find(([at])=>Math.abs(at-x)<28);
- c.save();round(c,20,18,260,71,10,'#18182be6');round(c,366,18,388,71,10,'#18182be6');
+ c.save();round(c,20,18,260,71,10,'#18182be6');if(!r.emreldon?.liftCamera)round(c,366,18,388,71,10,'#18182be6');
  text(c,'REINA',38,42,15,'#fff6db','left',true);text(c,GEM[k].name,262,42,14,GEM[k].color,'right',true);
  bar(c,38,52,224,p.hp/p.max,'#aadc83');
  text(c,Math.ceil(p.hp)+' / '+p.max+' HP',38,77,12,'#ede7d6','left',true);
  if(k==='storm')text(c,'Storm  '+Math.floor(p.stormEnergy),262,77,13,'#aeffe6','right',true);
- text(c,'SKYSCALE STEPPE   /   '+String(a.screen).padStart(2,'0')+'    •    '+a.time.toUpperCase(),560,42,13,'#f3c37b','center',true);
- text(c,a.name,560,72,24,'#fff5e0','center',true);
+ if(!r.emreldon?.liftCamera)text(c,'SKYSCALE STEPPE   /   '+String(a.screen).padStart(2,'0')+'    •    '+a.time.toUpperCase(),560,42,13,'#f3c37b','center',true);
+ if(!r.emreldon?.liftCamera)text(c,a.name,560,72,24,'#fff5e0','center',true);
  let hint=a.hint;
  if(r.wind(g))hint=k==='storm'&&!r.used&&p.stormEnergy>=OTATSU.cost?'R2  /  E     Gale Turn':r.windDir>0?'Wind gust   →':'←   Wind gust';
  else if(stone)hint='↑   Take the '+GEM[stone[1]].name+' Stone';

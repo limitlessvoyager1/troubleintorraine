@@ -2930,6 +2930,7 @@ class Glade{
  activate(type){
   if(this.underwaterTest?.wet)return;
   if(this.underwaterTest?.isMagnus)return;
+  if(this.ruins?.emreldon?.paired)return;
   if(type!=='normal'&&this.p?.eliminatorCancelled>this.frame)return;
   if(['storm','magnetic'].includes(type)&&this.p?.jackCancelledUntil>this.frame)return;
   const previous=this.gem?.type,previousActive=this.gem&&this.currentGem()!=='normal';
@@ -2955,6 +2956,7 @@ class Glade{
   this.p.leap=null;this.p.normalLandAt=undefined;
   if(this.eliminator?.actor&&typeof loadEliminatorAssets==='function'&&art.eliminator)void loadEliminatorAssets(this.eliminator.actor.eliminator.final?'final':'standard',type);
   if(type==='magnetic'&&this.p.chromaDisarm>this.frame)this.p.chromaDisarm=0;
+  if(this.ruins?.emreldon||this.ruins?.waitEmreldon)void loadEmreldonArt(type);
   this.gem={type,begun:this.frame,limit:type==='normal'?0:this.options.gemTime==='unlimited'?Infinity:GEM[type].duration*HZ};
   if(this.p.infernal>this.frame)this.p.soenReady=this.frame+SOEN.cooldown;
   if(isSoen(this.p.move)||type!=='fire'&&isEngetsu(this.p.move))this.p.move=null;
@@ -2974,6 +2976,8 @@ class Glade{
   // Do not change the stored gem or reset its resources: the existing timer already
   // supplies Normal at expiry, and pickups may replenish the same gem later.
   gem.expiryShown=true;
+  if(this.ruins?.emreldon||this.ruins?.waitEmreldon)void loadEmreldonArt('normal');
+  if(this.ruins?.emreldon?.paired)return;
   if(p.transform?.kind==='activate')p.transform=null;
   if(reinaCanTransform(this)&&!this.ruins?.mud&&art[gem.type]?.revert0)
    p.transform={kind:'revert',form:gem.type,start:this.frame};
@@ -3039,7 +3043,7 @@ class Glade{
   }else if((s.phase==='pending'||f>=s.until)&&p.down<=f&&p.stagger<=f&&onFloor(p)&&p.vy<=0)this.beginSneeze(s);
  }
  jump(){
-  if(this.ruins?.drake?.pinned||this.ruins?.pack?.input('jump'))return false;
+  if(this.ruins?.emreldon?.paired||this.ruins?.drake?.pinned||this.ruins?.pack?.input('jump'))return false;
   if(this.ruins?.frog?.input('jump'))return false;
   if(guardStopsAction(this,"jump"))return false;
   if(this.ruins?.possession||this.ruins?.respawn||this.p.spiritFall||this.p.spiritFrozen>this.frame||this.ruins?.climb(this,true))return;
@@ -3111,7 +3115,7 @@ class Glade{
   this.sound?.('stormGustBurst');
  }
  actionInput(kind,pressed,source='keyboard'){
-  if(this.ruins?.drake?.pinned||this.ruins?.pack?.input(pressed?kind:''))return false;
+  if(this.ruins?.emreldon?.paired||this.ruins?.drake?.pinned||this.ruins?.pack?.input(pressed?kind:''))return false;
   if(this.ruins?.frog?.input(pressed?kind:''))return false;
   if(this.p.chromaDisarm>this.frame&&!['jump','dodge'].includes(kind))return;
   if(this.ruins?.bound&&morwenInput(this,kind,pressed))return;
@@ -3336,7 +3340,7 @@ class Glade{
   }
  }
  command(cmd){
-  if(this.ruins?.drake?.pinned||this.ruins?.pack?.input(cmd))return false;
+  if(this.ruins?.emreldon?.paired||this.ruins?.drake?.pinned||this.ruins?.pack?.input(cmd))return false;
   if(this.ruins?.frog?.input(cmd))return false;
   if(this.ruins?.bound)return;
   if(guardStopsAction(this,cmd))return;
@@ -3467,7 +3471,7 @@ class Glade{
   }
  }
  playerMove(id,power=1){
-  if(this.ruins?.drake?.pinned||this.ruins?.pack?.input(id))return false;
+  if(this.ruins?.emreldon?.paired||this.ruins?.drake?.pinned||this.ruins?.pack?.input(id))return false;
   if(this.ruins?.frog?.input(id))return false;
   if(this.p.chromaDisarm>this.frame&&id!=='dodge')return false;
   if(guardStopsAction(this,id)||id==='flying'&&this.p.isBleeding)return false;
@@ -18678,7 +18682,7 @@ function paintGame(c,g,settings={}){
    c.translate(x,y-t*21);c.scale(1-.52*t,1-.52*t);c.translate(-x,-y);c.globalAlpha*=1-t*t;
   }
   const drawHero=()=>{
-   if(g.ruins?.drake?.state==='slam'||g.ruins?.pack?.hold||g.ruins?.shadeHold||g.ruins?.frog?.paired())return;
+   if(g.ruins?.emreldon?.paired||g.ruins?.drake?.state==='slam'||g.ruins?.pack?.hold||g.ruins?.shadeHold||g.ruins?.frog?.paired())return;
    c.save();
    if(g.ruins?.mines){const status=mineStatusOutline(g);if(status){c.shadowColor=status.color;c.shadowBlur=status.blur;}}
    if(g.p.blight?.until>g.frame&&g.frame%32<10)c.filter='brightness(0)';
@@ -20307,7 +20311,7 @@ function loadAltairisAssets(){if(!art.altairis)return Promise.resolve();return a
 async function loadSprites(){
  if(g.ruins?.drake||g.ruins?.waitDrake)await loadStoneDrake(g.currentGem());
  if(g.ruins?.wyvern||g.ruins?.wyvernQueue?.length)await loadGildedWyvernArt();
- if(g.ruins?.emreldon||g.ruins?.waitEmreldon)await loadEmreldonArt();
+ if(g.ruins?.emreldon||g.ruins?.waitEmreldon)await loadEmreldonArt(g.currentGem());
  if(g.ruins?.pack)await loadRunnerArt(g.currentGem());
  if(g.underwaterTest?.isMultromnus)return Promise.all([loadUnderwaterArt(),loadMultromnusArt()]);
  for(const form of Object.keys(ASSETS))art[form]={};

@@ -6,6 +6,13 @@ const EMRELDON=Object.freeze({
  hover:30,amplitude:10,beat:60,margin:249,
  hop:40,clearance:216,landing:200,arrival:30,trigger:470,
  footwork:30,
+ // Paired cels advance every three ticks during the throw. Heights are
+ // relative to the capture surface, including the single ground bounce.
+ grab:{tell:20,travel:16,distance:220,grip:100,rise:40,height:260,damage:.16,
+  impact:5,land:10,landGap:80,open:40,strain:30,letGo:18,stagger:60,
+  dragon:[260,260,255,245,224,194,159,117,70,26,0,0],
+  reina:[260,254,225,176,103,0,27,38,27,0,0,0],
+  gap:[100,100,100,100,99,97,94,90,86,82,80,80]},
  counter:{window:120,cooldown:360,cross:12,hold:90,catch:8,slash:18,hit:6,
   reach:205,damage:.12,push:120,open:30,broken:60},
  wing:{tell:16,reach:170,damage:[.06,.06,.10],interval:14,pause:20,open:35,parried:30,push:120},
@@ -23,12 +30,12 @@ class Emreldon {
    emreldon:this,meleeBody:k.meleeBody,metalArmor:false,hasAxe:false};
   this.groundedUntil=this.safeUntil=this.resistUntil=0;
   this.next=g.frame+k.decision;
-  this.recent=[];this.counterReady=0;
+  this.recent=[];this.counterReady=0;this.guarded=0;
   this.approach=true;this.forward=true;this.closeUntil=0;
   this.set(arriving?'arrive':'hover',arriving?k.arrival:Infinity);
   this.e.floorY=this.floor(x);
   this.e.y=this.e.floorY+(arriving?k.clearance:this.lift());
-  void loadEmreldonArt();
+  void loadEmreldonArt(g.currentGem());
  }
  get frame(){return this.g.frame}
  get age(){return this.frame-this.start}
@@ -168,6 +175,8 @@ class Emreldon {
    this.recent.push(this.frame);
    if(this.recent.length>3)this.recent.shift();
   }
+  // Finish a latched throw even when a projectile was already in flight.
+  if(this.paired)return true;
   if(!e.hp)this.die();
   else if(breaking){
    this.groundedUntil=this.frame+k.noHover;
@@ -198,13 +207,109 @@ class Emreldon {
   const p=this.g.p,e=this.e,k=EMRELDON;
   if(p.move?.id==='dodge'||p.y>e.floorY+125||e.floorY>p.y+105)return;
   const side=Math.sign(p.x-e.x)||e.face;
-  if(Math.abs(p.x-e.x)>=k.body)return;
+  // Ease out of the two close paired poses without teleporting either actor.
+  const distance=this.clearanceUntil>this.frame?
+   k.body-4*(this.clearanceUntil-this.frame):k.body;
+  if(Math.abs(p.x-e.x)>=distance)return;
   // Give ground before moving Reina. No other enemy's footprint is involved.
-  if(!anchored)e.x=clamp(p.x-side*k.body,this.left,this.right);
-  if((p.x-e.x)*side<k.body){
-   const next=e.x+side*k.body;
+  if(!anchored)e.x=clamp(p.x-side*distance,this.left,this.right);
+  if((p.x-e.x)*side<distance){
+   const next=e.x+side*distance;
    p.x=this.run.travel(this.g,p,next);
   }
+ }
+ get paired(){return this.state==='grabHold'||this.state==='grabRelease'}
+ get liftCamera(){
+  if(!this.paired||this.grip.form==='earth')return 0;
+  const u=clamp((this.e.y-this.grip.floor)/EMRELDON.grab.height,0,1);
+  return u*(93+this.grip.floor+46*u*u);
+ }
+ grabTick(){
+  const k=EMRELDON.grab,e=this.e,g=this.g,p=g.p;
+  const t=this.age-k.tell;
+  if(this.safe){this.resume();return}
+  if(t<0){
+   e.x=clamp(e.x,this.left,this.right);
+   this.separate();
+   e.y=e.floorY=this.floor(e.x);
+   this.origin=e.x;
+   return;
+  }
+  if(!t)g.sound?.('hienSwing');
+  // Lunge only in the telegraphed direction. Stop when the palms reach
+  // the target, not when the centre of the duelist passes through her.
+  const dir=e.face;
+  e.x=clamp(this.origin+dir*k.distance*t/k.travel,this.left,this.right);
+  e.y=e.floorY=this.floor(e.x);
+  const gap=(p.x-e.x)*dir;
+  if(gap>=0&&gap<=k.grip&&Math.abs(p.y-e.y)<=64&&p.move?.id!=='dodge'&&
+     onFloor(p)&&p.vy<=0&&!p.leap&&emreldonPairReady(g.currentGem())){
+   this.grip={x:p.x,floor:p.floorY,form:g.currentGem(),dir};
+   e.x=p.x-dir*k.grip;
+   e.y=e.floorY=p.floorY;
+   p.move=p.leap=p.transform=g.chargeGesture=g.comboLink=null;
+   p.recoil=p.vy=p.speed=0;p.face=-dir;
+   lowerGuard(g,true);
+   this.set('grabHold',this.grip.form==='earth'?k.strain:k.rise);
+   g.sound?.('guardThud');
+   return;
+  }
+  if(t>=k.travel)this.set('grabMiss',12);
+ }
+ pairTick(){
+  const k=EMRELDON.grab,g=this.g,p=g.p,e=this.e;
+  const {x,floor,dir,form}=this.grip,heavy=form==='earth';
+  p.x=x;p.face=-dir;p.floorY=floor;p.vy=p.recoil=p.speed=0;
+  e.face=dir;e.floorY=floor;
+  if(this.state==='grabHold'){
+   const u=this.age/this.duration;
+   e.y=p.y=floor+(heavy?0:k.height*u*u*(3-2*u));
+   if(this.age<this.duration)return;
+   this.set('grabRelease',heavy?k.letGo:33);
+   g.sound?.(heavy?'guardBreak':'statueSwing');
+  }
+  if(heavy){
+   e.y=p.y=floor;
+   if(this.age>=this.duration){
+    this.set('punished',k.stagger);
+    this.clearanceUntil=this.frame+(EMRELDON.body-k.grip)/4;
+    this.grip=null;
+   }
+   return;
+  }
+  // Both trajectories share the same clock as the paired drawings.
+  const phase=this.age/3,i=Math.min(10,Math.floor(phase)),u=phase-i;
+  const track=values=>values[i]+(values[i+1]-values[i])*u;
+  p.y=floor+track(k.reina);
+  e.y=floor+track(k.dragon);
+  e.x=x-dir*track(k.gap);
+  if(this.age===3*k.impact){
+   this.run.damage(g,k.damage);
+   p.downStart=this.frame;p.down=this.frame+54;p.downDir=dir;p.downLanded=true;
+   g.fx('dust',x,floor,{life:22});
+   g.sound?.('ringoBoom');
+  }
+  if(this.age>=this.duration){
+   // The last three ticks of the paired fall already show the landing.
+   p.reinaImpact={impact:p.downStart,at:p.downStart};
+   this.set('grabRecovery',k.open-(this.duration-3*k.land));
+   this.clearanceUntil=this.frame+this.duration+(EMRELDON.body-k.landGap)/4;
+   this.grip=null;
+  }
+ }
+ grabPose(){
+  const t=this.age,k=EMRELDON.grab,m=emreldonArt.manifest?.moves.grabLunge;
+  const phase=(key,from,to,u)=>{
+   const [a,b]=m?.[key]??[from,to];
+   return ['grabLunge',a+(b-a)*clamp(u,0,1)];
+  };
+  if(this.state==='shoulderGrab'){
+   if(t<k.tell)return phase('tell',0,4,t/(k.tell-1));
+   return phase('active',5,8,(t-k.tell)/k.travel);
+  }
+  if(this.state==='grabMiss')return phase('recover',9,11,t/(this.duration-1));
+  if(this.state==='grabRecovery')return ['groundedHit',7+4*t/(this.duration-1)];
+  return [this.state,11*t/this.duration];
  }
  get attacking(){return ['wingCombo','galeDash','clawRush'].includes(this.state)}
  get telling(){
@@ -220,22 +325,30 @@ class Emreldon {
   const roll=Math.random(),k=EMRELDON;
   if(gap<=k.wing.reach){
    if(roll<.45)this.attack('wingCombo');
+   else if(roll<.70)this.attack('shoulderGrab');
   }else if(roll<(gap>400?.5:.35)){
    this.attack('galeDash');
   }else if(gap<=400&&roll<.6){
    this.closeUntil=this.frame+80;
+  }else if(gap<=400&&roll<.85){
+   this.attack('shoulderGrab');
   }
  }
  attack(name,string){
   if(this.state!=='hover'||this.safe||this.frame<this.groundedUntil)return false;
   const k=EMRELDON,e=this.e;
   if(this.lastAttack===name&&this.repeats>=2)return false;
-  if(name!=='wingCombo'&&name!=='galeDash')return false;
+  if(!['wingCombo','galeDash','shoulderGrab'].includes(name))return false;
+  if(name==='shoulderGrab'&&!emreldonPairReady(this.g.currentGem()))return false;
   this.repeats=this.lastAttack===name?this.repeats+1:1;
   this.lastAttack=name;
   this.closeUntil=0;
   e.face=Math.sign(this.g.p.x-e.x)||e.face;
-  if(name==='wingCombo'){
+  if(name==='shoulderGrab'){
+   this.guarded=0;this.origin=e.x;
+   this.set(name,k.grab.tell+k.grab.travel);
+   warnGuard(this.g,e,{unblockable:true});
+  }else if(name==='wingCombo'){
    const w=k.wing;
    string??=Math.floor(Math.random()*3)+1;
    if(e.hp<e.max*k.low&&string===2)string=1;
@@ -263,6 +376,7 @@ class Emreldon {
   const gap=(p.x-e.x)*dir;
   if(this.safe||p.move?.id==='dodge'||gap<0||gap>reach||p.y>e.y+156||p.y+150<e.y)return false;
   const defense=unblockable?null:defendReina(g,p.max*rate,dir,name,e);
+  this.guarded=defense==='block'?this.guarded+1:0;
   if(defense==='parry'){
    // The generic guard path grants 45 ticks. This duelist has a shorter
    // opening and the counter bonus must expire with it.
@@ -332,7 +446,7 @@ class Emreldon {
    const cornered=e.x<=this.left+k.speed/HZ||e.x>=this.right-k.speed/HZ;
    if(cornered&&gap<=k.far&&this.wingHop())return;
    this.choose(gap);
-   if(this.attacking)return;
+   if(this.state!=='hover')return;
   }
   if(this.frame<this.closeUntil){
    if(gap<=k.wing.reach){
@@ -356,6 +470,7 @@ class Emreldon {
  }
  tick(){
   const e=this.e,p=this.g.p,k=EMRELDON;
+  if(this.paired){this.pairTick();return}
   if(!e.hp)this.die();
   if(p.down>this.frame||p.getupUntil>this.frame)this.safeUntil=Math.max(p.down,p.getupUntil||0)+k.wake;
   e.vy=e.recoil=e.stagger=0;
@@ -364,7 +479,13 @@ class Emreldon {
    return;
   }
   this.push();
+  if(this.state==='shoulderGrab'){this.grabTick();return}
+  if(this.state==='grabRecovery'||this.state==='grabMiss'){
+   if(this.age>=this.duration)this.resume();
+   return;
+  }
   this.readPressure();
+  if(this.state==='hover'&&this.guarded>=2&&Math.abs(p.x-e.x)<=k.grab.distance&&this.attack('shoulderGrab'))return;
   if(this.state.startsWith('counter')){
    this.counterTick();
    return;
@@ -410,7 +531,7 @@ class Emreldon {
    e.x=this.jump.x+(this.jump.to-this.jump.x)*u*u*(3-2*u);
   }else if(this.state==='hover'||this.state==='grounded'&&this.backingOff)this.step();
   e.x=clamp(e.x,this.left,this.right);
-  if(!hopping&&!arriving)this.separate();
+  if(!hopping&&!arriving&&p.down<=this.frame)this.separate();
   const floor=this.floor(e.x);
   e.floorY=floor;
   if(hopping){
@@ -452,6 +573,7 @@ class Emreldon {
  }
  pose(){
   const k=EMRELDON;
+  if(this.state==='shoulderGrab'||this.state.startsWith('grab'))return this.grabPose();
   if(this.attacking||this.state==='skid')return this.attackPose();
   switch(this.state){
    case 'counterStance':return this.age<k.counter.cross?
@@ -475,25 +597,38 @@ class Emreldon {
  }
 }
 
-const emreldonArt={root:'assets/emreldon/',images:{}};
-async function loadEmreldonArt(){
+const emreldonArt={root:'assets/emreldon/',images:{},pairs:{}};
+function emreldonPairReady(form){
+ return typeof Image==='undefined'||emreldonArt.pairs[form]?.ready===true;
+}
+async function loadEmreldonArt(form='normal'){
  if(typeof Image==='undefined')return;
  const a=emreldonArt;
- return a.ready??=fetch(a.root+'manifest.json').then(r=>r.json()).then(async manifest=>{
-  const files=Object.values(manifest.moves).flatMap(d=>d.fx?[d.file,d.fx]:[d.file]);
-  await Promise.all(files.map(file=>new Promise((resolve,reject)=>{
-   const im=a.images[file]=new Image();
-   im.onload=resolve;im.onerror=()=>reject(new Error('Emreldon '+file));
+ function image(file){
+  return new Promise((resolve,reject)=>{
+   const im=new Image();
+   im.onload=()=>{a.images[file]=im;resolve()};
+   im.onerror=()=>reject(new Error('Emreldon '+file));
    im.src=a.root+file;
-  })));
-  a.manifest=manifest;
- });
+  });
+ }
+ // Load only the two paired sheets for the current form. A subsequent
+ // change of stone preloads its pair without reloading the base atlas.
+ const m=await (a.data??=fetch(a.root+'manifest.json').then(r=>r.json()));
+ const moves=Object.values(m.moves);
+ a.ready??=Promise.all(moves.filter(d=>!d.paired).flatMap(d=>d.fx?[d.file,d.fx]:[d.file]).map(image))
+  .then(()=>{a.manifest=m});
+ const pair=a.pairs[form]??={};
+ pair.load??=Promise.all(moves.filter(d=>d.paired).map(d=>image(d.file.replace('{form}',form))))
+  .then(()=>{pair.ready=true});
+ await Promise.all([a.ready,pair.load]);
 }
 
 function paintEmreldon(c,e,offset){
  const d=e.emreldon,a=emreldonArt,m=a.manifest;
  if(!m||d.done)return;
- const [key,time]=d.pose(),move=m.moves[key],[w,h]=m.cell;
+ const [key,time]=d.pose(),move=m.moves[key],[w,h]=move.cell??m.cell;
+ const file=move.paired?move.file.replace('{form}',d.grip.form):move.file;
  const scale=m.drawHeight/m.idleHeight,x=e.x-offset;
  const lift=Math.max(0,e.y-e.floorY);
  const low=clamp(1-lift/EMRELDON.clearance,0,1);
@@ -503,12 +638,13 @@ function paintEmreldon(c,e,offset){
  // so an airborne pose never doubles the hover or hop height.
  const foot=n=>m.baseline-move.bounds[n][3],u=time%1;
  const baked=(foot(i)*(1-u)+foot(j)*u)*scale;
- const y=FLOOR-e.y+(key==='groundedHit'?0:baked);
+ const y=key==='grabRelease'?FLOOR-d.grip.floor:
+  FLOOR-e.y+(key==='groundedHit'||move.paired?0:baked);
  c.save();c.translate(x,y);c.scale(e.face*scale,scale);
  function draw(n,alpha){
   c.globalAlpha=alpha;
-  for(const file of [move.file,move.fx]){
-   if(file)c.drawImage(a.images[file],n%move.cols*w,Math.floor(n/move.cols)*h,w,h,-m.centerX,-m.baseline,w,h);
+  for(const src of [file,move.fx]){
+   if(src)c.drawImage(a.images[src],n%move.cols*w,Math.floor(n/move.cols)*h,w,h,-m.centerX,-(move.baseline??m.baseline),w,h);
   }
  }
  const fade=key==='defeat'?clamp((d.duration-d.age)/8,0,1):1;

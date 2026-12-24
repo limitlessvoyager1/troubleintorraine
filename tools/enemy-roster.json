@@ -8,7 +8,7 @@
     {"id": "roost-boss", "name": "The Roost boss", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."}
   ],
   "enemies": [
-    {"id":"emreldon","name":"Emreldon","where":"Skyscale Steppe · Windswept Steppe, Steaming Fields, Bone Hollow and Ashrise Ridge","note":"Dragon faction","code":"dist/emreldon.js","brief":"art-briefs/emreldon.md","manifest":"dist/assets/emreldon/manifest.json"},
+    {"id":"emreldon","name":"Emreldon","where":"Skyscale Steppe · Windswept Steppe, Steaming Fields, Bone Hollow and Ashrise Ridge","note":"Dragon faction","code":"dist/emreldon.js","brief":"art-briefs/emreldon.md","manifest":"dist/assets/emreldon/manifest.json","paired":["grabHold","grabRelease"]},
     {"id":"gilded-wyvern","name":"Gilded Wyvern","where":"Skyscale Steppe · Cloudshadow Flats, Steaming Fields and Nesting Crags","note":"Dragon faction","code":"dist/gilded-wyvern.js","brief":"art-briefs/gilded-wyvern.md","manifest":"dist/assets/gilded-wyvern/manifest.json"},
     {"id":"stone-drake","name":"Stone Drake","where":"Skyscale Steppe and Volcano","note":"Dragon faction","code":"dist/stone-drake.js","brief":"art-briefs/stone-drake.md","manifest":"dist/assets/stone-drake/manifest.json","paired":["slam"]},
     {"id":"steppe-runner","name":"Steppe Runner","where":"Skyscale Steppe · Windswept Steppe and Ashrise Ridge","note":"Dragon faction","code":"dist/steppe-runner.js","manifest":"dist/assets/steppe-runner/manifest.json","brief":"art-briefs/steppe-runner.md","paired":["maul","escape"]},

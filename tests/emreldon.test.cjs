@@ -12,7 +12,8 @@ function checkPng(file,move) {
   const image = fs.readFileSync(path.join(dir,file));
   assert.equal(image.toString('hex',0,8),'89504e470d0a1a0a',file);
   assert.equal(image[25],6,'Expected RGBA in '+file);
-  const w=width*move.cols, h=height*Math.ceil(move.frames/move.cols);
+  const [cw,ch]=move.cell??art.cell;
+  const w=cw*move.cols, h=ch*Math.ceil(move.frames/move.cols);
   assert.ok(Math.max(w,h)<=4096);
   assert.equal(image.readUInt32BE(16),w,file);
   assert.equal(image.readUInt32BE(20),h,file);
@@ -451,7 +452,7 @@ test('Counter art uses five distinct 12-drawing poses with the same pivot and a 
 test('Only three landed hits within two seconds trigger the stance. The cooldown starts at entry',()=>{
   const a=duel(),{g,d,tick}=a;
   d.next=Infinity;
-  pressure(a,2);tick(121);pressure(a,1);
+  pressure(a,2);tick(14);d.next=Infinity;tick(107);pressure(a,1);
   assert.equal(d.state,'hit');
   d.hurt(0,'normal');
   d.hurt(3,'storm',{galeTurn:true});
@@ -590,4 +591,133 @@ test('Standing sword strikes in all five non-Earth forms are caught from either 
     assert.equal(catches,1,gem+' '+side);
     assert.equal(p.hp,88);assert.equal(e.hp,hp);
   }
+});
+
+const liftForms=['normal','fire','ice','storm','magnetic'];
+test('Shoulder Grab keeps all six pairs on the same scale and places the landing at 80 px',()=>{
+  checkPng(moves.grabLunge.file,moves.grabLunge);
+  assert.deepEqual(moves.grabLunge.tell,[0,4]);
+  assert.deepEqual(moves.grabLunge.active,[5,8]);
+  assert.deepEqual(moves.grabLunge.recover,[9,11]);
+  const offset=x=>Math.round((x-art.centerX)*art.drawHeight/art.idleHeight);
+  for(const m of [moves.grabHold,moves.grabRelease]){
+    assert.equal(m.paired,true);
+    assert.equal(m.frames,12);
+    assert.equal(offset(m.reinaX),100);
+    for(const gem of [...liftForms,'earth'])checkPng(m.file.replace('{form}',gem),m);
+  }
+  assert.equal(offset(moves.grabRelease.releaseX),80);
+  assert.equal(moves.grabRelease.impact,k.grab.impact);
+  assert.equal(moves.grabRelease.landing,k.grab.land);
+});
+
+test('Shoulder Grab telegraphs for 20 ticks and lunges 220 px in 16, even through an Earth hit',()=>{
+  const {e,d,tick}=duel(350);
+  const x=e.x;
+  assert.ok(d.attack('shoulderGrab'));
+  tick(10);d.hurt(5,'earth');tick(10);
+  assert.equal(d.state,'shoulderGrab');
+  assert.equal(e.x,x);
+  tick(8);assert.equal(e.x,x+110);
+  tick(8);assert.equal(e.x,x+220);
+  assert.equal(d.state,'grabMiss');
+  tick(12);assert.equal(d.state,'hover');
+});
+
+test('Two consecutive blocks at close range prompt an unblockable grab',()=>{
+  const {p,d,g,tick}=duel();
+  d.attack('wingCombo',2);
+  g.input.guard=true;
+  tick(66);
+  assert.equal(d.guarded,2);
+  assert.equal(p.hp,94);
+  tick();assert.equal(d.state,'shoulderGrab');
+  assert.equal(d.guarded,0);
+  tick(25);assert.equal(d.state,'grabHold');
+  tick(55);assert.equal(p.hp,78);
+});
+
+test('Jump and cartwheel both escape an active lunge from either side',()=>{
+  for(const side of [-1,1])for(const move of ['jump','dodge']){
+    const {p,d,g,tick}=duel(260,side);
+    d.attack('shoulderGrab');
+    tick(21);
+    if(move==='dodge')g.input.x=-side;
+    g.command(move);g.input.x=0;
+    tick(15);assert.equal(d.state,'grabMiss');
+    tick(12);assert.equal(d.state,'hover');
+    assert.equal(p.hp,p.max);
+  }
+});
+
+test('All liftable forms stay paired from both sides through the rise, one impact and a bounce',()=>{
+  for(const gem of liftForms)for(const side of [-1,1]){
+    const {p,e,d,g,tick}=duel(260,side,gem);
+    const x=p.x;
+    assert.ok(d.attack('shoulderGrab'));
+    g.input.guard=true;
+    tick(32);
+    assert.equal(d.state,'grabHold');
+    assert.equal(d.grip.form,gem);
+    assert.equal((x-e.x)*side,100);
+    g.input.guard=false;
+    g.command('dodge');g.command('jump');g.activate('earth');
+    tick(20);
+    assert.equal(g.currentGem(),gem);
+    assert.equal(p.x,x);assert.equal(p.y,130);assert.equal(e.y,130);
+    tick(20);assert.equal(d.state,'grabRelease');
+    assert.equal(p.y,260);assert.equal(e.y,260);
+    assert.ok(d.liftCamera>0);
+    tick(14);assert.equal(p.hp,100);
+    tick();assert.equal(p.hp,84);assert.equal(p.y,0);assert.ok(p.down>g.frame);
+    tick(6);assert.equal(p.y,38);
+    tick(9);assert.equal(p.y,0);assert.equal(e.y,0);
+    assert.equal((x-e.x)*side,80);
+    tick(39);assert.equal(d.state,'grabRecovery');
+    assert.equal((x-e.x)*side,80);assert.equal(p.hp,84);
+    tick();assert.equal(d.state,'hover');
+    assert.equal((x-e.x)*side,80);
+    tick();assert.ok((x-e.x)*side<=84);
+  }
+});
+
+test('Earth never leaves the ground and receives a 60-tick punish window after release',()=>{
+  for(const side of [-1,1]){
+    const {d,p,e,tick}=duel(260,side,'earth');
+    d.attack('shoulderGrab');
+    tick(32);
+    for(let i=0;i<48;i++){
+      assert.equal(d.state,i<30?'grabHold':'grabRelease');
+      assert.equal(p.y,0);assert.equal(e.y,0);assert.equal(d.liftCamera,0);
+      tick();
+    }
+    assert.equal(d.state,'punished');assert.equal(p.hp,p.max);
+    const x=e.x;
+    tick();assert.ok(Math.abs(x-e.x)<=4);
+    tick(58);assert.equal(d.state,'punished');
+    assert.equal(Math.abs(p.x-e.x),k.body);
+    tick();assert.equal(d.state,'hover');
+  }
+});
+
+test('A lethal hit already in flight cannot cut a captured throw short',()=>{
+  const {p,d,tick}=duel(260);
+  d.attack('shoulderGrab');tick(32);
+  d.hurt(10000,'normal');
+  assert.equal(d.state,'grabHold');
+  tick(55);assert.equal(p.hp,84);
+  tick(19);assert.equal(d.state,'defeat');
+});
+
+test('A gem expiring mid-grab keeps the captured pose until release',()=>{
+  const {g,d,p,tick}=duel(260,1,'earth');
+  g.gem.limit=40;
+  d.attack('shoulderGrab');
+  tick(45);
+  assert.equal(g.currentGem(),'normal');
+  assert.equal(d.grip.form,'earth');
+  assert.equal(p.y,0);
+  tick(35);
+  assert.equal(d.state,'punished');
+  assert.equal(p.hp,p.max);
 });

@@ -278,14 +278,20 @@ function hand(a,r,open){
 function arm(q,far){
  const shoulder=local(q.hip,q.body,far?15:-17,-84);
  const [r,s,wrist]=far?q.farArm:q.arm;
- const elbow=local(shoulder,r,0,56),palm=local(elbow,s,0,52);
+ let elbow=local(shoulder,r,0,56),palm=local(elbow,s,0,52);
+ if(q.grip){
+  palm=add(q.grip,far?-20:5,far?-4:0);
+  const d=hypot(palm[0]-shoulder[0],palm[1]-shoulder[1]);
+  const bend=sqrt(max(9,55**2-d*d/4));
+  elbow=local(blend(shoulder,palm,.5),dir(shoulder,palm),0,bend);
+ }
  bone(shoulder,elbow,far?13:16,10,far);
  bone(elbow,palm,13,8,far,true);
  at(shoulder,r*.42,()=>{
   plate(-3,2,.24,19,20);plate(-5,-6,.63,16,15);
   horn(-12,-9,.35,17,4);
  });
- hand(palm,wrist,q.open);
+ hand(palm,q.grip?(q.partner?-.15:-1.28):wrist,q.open);
 }
 function leg(q,far){
  const top=add(q.hip,far?10:-8,1);
@@ -322,6 +328,7 @@ function draw(q){
  leg(q,false);
  if(q.cross>.48)arm(q,false);
  wing(q,false);
+ q.partner?.();
  if(!(q.cross>.48))arm(q,false);
  if(q.glint){
   const eye=local(q.hip,q.body,23,-133);
@@ -554,15 +561,111 @@ function leaves(i){
 }
 const data={creature:'emreldon',facing:'right',cell:[W,H],baseline:FLOOR,centerX:CX,
  idleHeight:324,drawHeight:249,motionCheck:true,moves:{}};
+// Reina's authored reaction cels share Emreldon's 1.3x grid. Reuse the
+// original equipment, silhouette and falling poses from each form.
+const forms=['normal','fire','ice','storm','magnetic','earth'];
+const grab=require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname,'../dist/emreldon.js'),'utf8')+'\nEMRELDON.grab');
+const scaleToArt=data.idleHeight/data.drawHeight;
+function shoulderPose(q,key,i,form,hero){
+ const t=i*tau/N,u=i/11,beat=cos(2*t),wave=sin(t);
+ const heavy=form==='earth',release=key==='grabRelease',wind=key==='grabLunge';
+ const contact=!wind&&(!release||i<3);
+ const strain=heavy?(release?max(0,1-i/4):sin(PI*u)*(.73+.27*wave*wave)):0;
+ const load=wind?[0,.16,.4,.7,1,.95,.8,.63,.55,.42,.18,0][i]:0;
+ const drive=wind?[0,0,.04,.1,.23,.63,.91,1,1,.73,.3,0][i]:0;
+ const throwDown=release&&!heavy?[0,.26,.84,1,.91,.84,.65,.53,.45,.36,.25,.18][i]:0;
+ const strainBack=release&&heavy?sin(PI*u):0;
+ const landing=release&&!heavy?max(0,1-Math.abs(10-i)*.52):0;
+ const y=release&&!heavy?grab.dragon[i]:0;
+ const air=wind?0:heavy?0:release?min(1,y/80):min(1,i/3);
+ const lean=wind?.14+.48*drive+.18*load:.55+.045*wave+.13*throwDown-.32*strain-.65*strainBack;
+ const bend=wind?40*load+15*drive:17+4*wave+29*landing+6*throwDown-15*strain;
+ q.hip=[3+10*drive-8*strainBack,-148+bend];
+ q.body=lean;q.head=.05+.2*drive+.23*throwDown-.27*strain+.41*landing-.33*strainBack;
+ q.beat=wind?.54+.42*load-.7*drive:heavy?.42+.53*beat-.74*strainBack:
+   release?.75*cos(1.5*t)-.31*throwDown:.9*beat;
+ q.fold=wind?.08+.26*drive:.08+.24*throwDown+.31*landing+.24*strainBack;
+ q.left=[-.81+.16*wave,.23-.22*wave];q.right=[-.96,-.08+.17*wave];
+ if(wind)q.left=[.74-.68*drive,.15*load];
+ q.front=[44+17*load+17*drive+13*wave,air*(35+13*wave),air*.26,-.2];
+ q.back=[-37-27*drive-8*strainBack,air*(10+6*beat),air*.37,.32];
+ q.arm=[.3-.6*drive+.38*strainBack,-.58-.94*drive+.59*throwDown,-.47-.7*drive+.61*strainBack];
+ q.farArm=[-.4-.35*drive,-1.5+.88*throwDown,-1.04+.59*throwDown];
+ q.open=contact?.12:1;q.mouth=.25*strain+.18*throwDown+.12*load;
+ if(wind){
+  const reach=drive;
+  q.grip=[mix(34,137,reach),-162+43*load-23*reach];
+  q.open=1;
+  return;
+ }
+ const heroY=release&&!heavy?grab.reina[i]:0;
+ const gap=(release&&!heavy?grab.gap[i]:grab.grip)*scaleToArt;
+ // Tilt around the shoulder line, not the sword or the cell centre.
+ let id,atlas,angle=0;
+ if(heavy){
+  id=release?[1,1,2,3,3,2,2,1,1,0,5,5][i]:[0,1,1,2,2,1,1,2,2,1,1,1][i];
+  atlas=hero.hurt;
+ }else if(release){
+  id=[1,2,2,3,4,5,6,7,7,8,9,10][i];atlas=hero.down;
+ }else{
+  id=[0,0,1,1,2,2,1,1,2,2,1,1][i];atlas=hero.down;
+  angle=.085*wave-.04*sin(2*t);
+ }
+ const foot=atlas===hero.down?hero.lift[id]:0;
+ const pivot=atlas===hero.down&&id===2?144:165;
+ // A swinging sword can extend below a tucked foot, especially in Storm.
+ const height=(y-heroY)*scaleToArt-(angle?Math.ceil(126*Math.abs(sin(angle)))+1:0);
+ q.partner=()=>{
+  c.save();c.translate(gap,height);
+  c.translate(0,-pivot);c.rotate(angle);c.scale(-1,1);
+  c.drawImage(atlas,id%6*448,Math.floor(id/6)*448,448,448,-224,-432+pivot+foot,448,448);
+  c.restore();
+ };
+ if(contact)q.grip=[gap+(heavy?-5:10),height-pivot-14];
+ c.translate(0,-y*scaleToArt);
+}
+
+async function pairs(){
+ const {loadImage}=require('@napi-rs/canvas');
+ const poseKeys=['grabHold','grabRelease'];
+ for(const form of forms){
+  const dir=path.resolve(out,'../reina',form);
+  const hero={down:await loadImage(path.join(dir,'knockdown.png')),hurt:await loadImage(path.join(dir,'hurt-torso.png')),lift:[]};
+  const sample=createCanvas(448,448).getContext('2d');
+  for(let i=0;i<N;i++){
+   sample.clearRect(0,0,448,448);
+   sample.drawImage(hero.down,-i%6*448,-Math.floor(i/6)*448);
+   const pixels=sample.getImageData(0,0,448,448).data;
+   let j=pixels.length-1;
+   while(j>0&&pixels[j]<=32)j-=4;
+   hero.lift.push(431-Math.floor(j/1792));
+  }
+  for(const key of poseKeys){
+   const release=key==='grabRelease';
+   const m=paintSheet(key,false,form,hero);
+   if(form==='normal'){
+    Object.assign(m,{paired:true,reinaX:CX+grab.grip*scaleToArt,shifts:true,
+     file:key+'-{form}.png',earth:release?'letGo':'strain'});
+    if(release)Object.assign(m,{impact:grab.impact,landing:grab.land,releaseX:CX+grab.landGap*scaleToArt});
+   }
+  }
+ }
+ fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify(data,null,2)+'\n');
+}
+
 const frame=createCanvas(W*2,H*2);
-const sheet=createCanvas(W*6,H*2),ctx=sheet.getContext('2d');
-function paintSheet(key,fx=false){
- ctx.clearRect(0,0,W*6,H*2);
+const sheet=createCanvas(W*6,H*2);
+const tallFrame=createCanvas(W*2,864*2),tallSheet=createCanvas(W*6,864*2);
+function paintSheet(key,fx=false,form,hero){
+ const high=key==='grabRelease',height=high?864:H,line=height-16;
+ const cell=high?tallFrame:frame,atlas=high?tallSheet:sheet,ctx=atlas.getContext('2d');
+ ctx.clearRect(0,0,W*6,height*2);
  const bounds=[],airborne=[];
  for(let i=0;i<N;i++){
-  c=frame.getContext('2d');c.resetTransform();c.clearRect(0,0,W*2,H*2);
-  c.save();c.scale(2,2);c.translate(CX,FLOOR);c.lineJoin=c.lineCap='round';
+  c=cell.getContext('2d');c.resetTransform();c.clearRect(0,0,W*2,height*2);
+  c.save();c.scale(2,2);c.translate(CX,line);c.lineJoin=c.lineCap='round';
   const q=pose(key,i);
+  if(key.startsWith('grab'))shoulderPose(q,key,i,form,hero);
   if(fx){
    if(key==='defeat')leaves(i);else if(key==='counterCatch')ringingSpark(i);else gust(key,i);
   }else{
@@ -570,23 +673,25 @@ function paintSheet(key,fx=false){
    if(key==='counterRiposte'||key==='clawRush'||key.startsWith('wing')&&key!=='wingHop')slash(key,i);
   }
   c.restore();
-  const x=i%6*W,y=Math.floor(i/6)*H;
+  const x=i%6*W,y=Math.floor(i/6)*height;
   ctx.globalAlpha=fx?1:q.alpha;
-  ctx.drawImage(frame,x,y,W,H);
+  ctx.drawImage(cell,x,y,W,height);
   if(fx)continue;
-  const rgba=ctx.getImageData(x,y,W,H).data;
-  let left=W,top=H,right=0,bottom=0;
+  const rgba=ctx.getImageData(x,y,W,height).data;
+  let left=W,top=height,right=0,bottom=0;
   for(let a=3;a<rgba.length;a+=4)if(rgba[a]>32){
    const n=a>>2,u=n%W,v=(n/W)|0;
    left=min(left,u);top=min(top,v);right=max(right,u+1);bottom=max(bottom,v+1);
   }
   bounds.push([left,top,right,bottom]);
-  if(bottom<FLOOR-4)airborne.push(i);
+  if(bottom<line-4)airborne.push(i);
  }
- const file=key+(fx?'-fx':'')+'.png';
- fs.writeFileSync(path.join(out,file),sheet.toBuffer('image/png'));
+ const file=key+(form?'-'+form:fx?'-fx':'')+'.png';
+ fs.writeFileSync(path.join(out,file),atlas.toBuffer('image/png'));
  if(fx)data.moves[key].fx=file;
- else data.moves[key]={file,frames:N,cols:6,loop:['hoverForward','hoverBack','stagger'].includes(key),airborne,bounds};
+ else if(!form||form==='normal')data.moves[key]={file,frames:N,cols:6,
+  ...(high?{cell:[W,height],baseline:line}:{}),loop:['hoverForward','hoverBack','stagger'].includes(key),airborne,bounds};
+ return data.moves[key];
 }
 for(const name of ['hoverForward','hoverBack','wingHop','hit','stagger','groundedHit','defeat'])paintSheet(name);
 paintSheet('defeat',true);
@@ -609,4 +714,6 @@ for(const key of ['counterCross','counterHold','counterCatch','counterRiposte','
  if(key==='counterRiposte')Object.assign(m,{tell:[0,4],active:[5,7],hit:6,recover:[8,11]});
  if(key==='counterDrop')m.recover=[0,11];
 }
-fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify(data,null,2)+'\n');
+const lunge=paintSheet('grabLunge');
+Object.assign(lunge,{tell:[0,4],active:[5,8],recover:[9,11]});
+pairs().catch(e=>{console.error(e);process.exitCode=1;});
