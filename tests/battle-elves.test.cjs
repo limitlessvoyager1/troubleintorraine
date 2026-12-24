@@ -578,3 +578,22 @@ test('Only opted-in Terror-dactyls hand off to the shared warrior on landing', (
     }
   }
 });
+
+test('Battle Elves are registered once as unplaced faction enemies with their own art', () => {
+  const roster = require('../tools/enemy-roster.json');
+  for (const id of ['battle-elf-warrior', 'bulwark-hippo']) {
+    const entries = roster.enemies.filter(enemy => enemy.id === id);
+    assert.equal(entries.length, 1, id);
+    assert.ok(!roster.planned.some(enemy => enemy.id === id));
+    const [entry] = entries;
+    assert.equal(entry.faction, true);
+    assert.equal(entry.factionName, 'Battle Elves');
+    assert.equal(entry.placed, false);
+    assert.equal(entry.code, 'dist/' + id + '.js');
+    assert.equal(entry.brief, 'art-briefs/battle-elf-warrior.md');
+    assert.equal(entry.manifest, 'dist/assets/' + id + '/manifest.json');
+    for (const file of [entry.code, entry.brief, entry.manifest]) {
+      assert.ok(fs.existsSync(path.join(__dirname, '..', file)), file);
+    }
+  }
+});
