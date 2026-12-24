@@ -37,7 +37,7 @@ function battleElfTrial(seed=24, delay=27) {
     g.input.x=0;g.input.run=false;g.input.guard=false;
     if(p.y>0||p.vy>0||!p.hp||p.down>f||p.stagger>f||r.e.hp<=0||r.state==='dismount'||p.move) return;
     if(rider && !footAt)footAt=f;
-    if(!rider && h.e.hp>0 && !h.woke && h.e.hp<125 && !retreat)retreat=f+74;
+    if(!rider && h.e.hp>0 && h.e.hp<125 && !retreat)retreat=f+74;
     if(!rider && f<retreat && h.state!=='charge'){
       g.input.x=-dir;g.input.run=true;return;
     }
