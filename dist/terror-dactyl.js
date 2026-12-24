@@ -192,7 +192,7 @@ function terrorReaction(g,e,dir){
   a.breakAt=f;a.home=terrorLanding(g.ruins,e.x,g.p.floorY);
   e.vy=-60;e.recoil=dir*130;
   const spot=terrorLanding(g.ruins,g.p.x+dir*96,g.p.floorY);
-  const rider={...freshActor(e.x,108,-dir),kind:'Elven Warrior',floorY:spot.y,y:e.y+83,vy:290,elementRules:true,
+  const rider={...freshActor(e.x,a.battleElf ? BATTLE_ELF_WARRIOR.hp : 108,-dir),kind:'Elven Warrior',floorY:spot.y,y:e.y+83,vy:290,elementRules:true,
    hasAxe:e.hasAxe,weaknesses:[],resistances:[]};
   rider.terror={mounted:false,battleElf:a.battleElf,spawnAt:f,next:f+55,action:null,cycle:0,arrival:spot,dismount:true};
   g.ruins.terrorEnemies.push(rider);

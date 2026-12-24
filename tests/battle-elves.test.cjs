@@ -36,8 +36,9 @@ const read = file => fs.readFileSync(path.join(__dirname, '../dist', file), 'utf
 const html = read('index.html');
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => read(m[1]));
 scripts.push(html.split('<script>')[1].split('const $=q=>')[0], read('bulwark-hippo.js'),
-  '({Glade, BulwarkHippo, bulwarkPose, BULWARK_HIPPO, freshActor, bulwarkArt, paintBulwarkHippo, BattleElfWarrior, makeTerrorDactyl, terrorReaction, tickTerrorRider})');
-const {Glade, BulwarkHippo, bulwarkPose, BULWARK_HIPPO: k, freshActor, bulwarkArt, paintBulwarkHippo, BattleElfWarrior, makeTerrorDactyl, terrorReaction, tickTerrorRider} = vm.runInNewContext(scripts.join('\n'));
+  fs.readFileSync(path.join(__dirname, 'fixtures/battle-elf-arena.js'), 'utf8'),
+  '({battleElfTrial, Glade, BulwarkHippo, bulwarkPose, BULWARK_HIPPO, freshActor, bulwarkArt, paintBulwarkHippo, BattleElfWarrior, makeTerrorDactyl, terrorReaction, tickTerrorRider})');
+const {battleElfTrial, Glade, BulwarkHippo, bulwarkPose, BULWARK_HIPPO: k, freshActor, bulwarkArt, paintBulwarkHippo, BattleElfWarrior, makeTerrorDactyl, terrorReaction, tickTerrorRider} = vm.runInNewContext(scripts.join('\n'));
 
 function setup(dx, random = () => 0) {
   const g = new Glade(), p = g.p, events = [];
@@ -127,7 +128,7 @@ test('Losing reach cancels the buck and its follow-up', () => {
   for (const before of [true,false]) {
     const {h,p,tick} = setup(130);
     tick(before ? 10 : 11);
-    p.x = 1161;
+    p.x = h.e.x + k.airBuck.reach + 1;
     tick(55);
     assert.equal(p.hp, before ? 100 : 90);
     assert.notEqual(h.state, 'airBuck');
@@ -143,12 +144,14 @@ test('A missed charge ends 250 beyond the target or at the boundary, then skids 
     tick(30 + Math.ceil((Math.min(edge,1550)-1000)/8) - 1);
     assert.equal(h.e.x, Math.min(edge,1550));
     assert.equal(h.state, 'skid');
-    tick(49);
+    tick(7);
+    assert.equal(h.e.face,-1);
+    tick(42);
     assert.equal(h.state, 'skid');
     tick();
     assert.equal(h.state, 'rest');
     assert.equal(h.e.face, -1);
-    tick(29);
+    tick(k.rest-1);
     assert.equal(h.state, 'rest');
     assert.equal(p.hp, 100);
   }
@@ -165,19 +168,20 @@ test('Checkpoint protection and get-up grace interrupt attack tells', () => {
   assert.equal(p.hp, 100);
 });
 
-test('Decisions respect probabilities, 45-frame spacing and the two-repeat limit', () => {
-  for (const [distance, chance, attack] of [[130,.6,'hornBuck'],[300,.5,'paw']]) {
+test('Decisions respect probabilities, 20-frame spacing and the two-repeat limit', () => {
+  for (const [distance, chance, attack] of [[202,.9,'hornBuck'],[300,.8,'paw']]) {
     const {h,p,tick} = setup(distance, () => chance);
-    tick(45);
+    tick(20);
     assert.equal(h.state,'walk');
     h.random = () => chance - .001;
     p.x = h.e.x + distance;
     tick();
     assert.equal(h.state,attack);
+    h.random = () => 0;
     h.decide();
     assert.equal(h.state,attack);
     h.decide();
-    assert.equal(h.state,'walk');
+    assert.equal(h.state,attack==='hornBuck'?'paw':'walk');
   }
 });
 
@@ -472,9 +476,9 @@ test('Five recent blocks lower the shield for 60 frames, old blocks expire', () 
   assert.equal(elf.state,'counter');
 });
 
-test('Turning takes twenty frames and rear damage is neutral in every form', () => {
+test('Turning takes ten frames and rear damage is neutral in every form', () => {
   const {e,advance,strike,elf}=onFoot(-80);
-  advance(20);
+  advance(10);
   assert.equal(elf.state,'turn');
   assert.equal(e.face,1);
   advance();
@@ -575,6 +579,7 @@ test('Only opted-in Terror-dactyls hand off to the shared warrior on landing', (
       g.applyDamage(rider,10,0,-rider.face,'Sword',0,'normal');
       assert.equal(rider.battleElf.state,'counter');
       assert.equal(rider.hp,rider.max);
+      assert.equal(rider.max,165);
     }
   }
 });
@@ -597,3 +602,63 @@ test('Battle Elves are registered once as unplaced faction enemies with their ow
     }
   }
 });
+
+test('Scripted battle lasts 35–45 seconds from full health through both defeats', () => {
+  const {g,h,r,step,events,hits} = battleElfTrial();
+  assert.equal(g.p.hp,g.p.max);
+  assert.equal(h.e.hp,210);
+  assert.equal(r.e.hp,165);
+  while (!h.done && g.p.hp > 0 && g.frame < 45*60) {
+    step();
+    if (h.e.hp && h.state !== 'charge' && g.p.move?.id !== 'dodge' && h.height < 90)
+      assert.ok(Math.abs(h.dx) >= k.body - 1e-6, 'standing overlap on frame '+g.frame);
+  }
+  const attacks = events.filter(([,name]) => /^(paw|hornBuck)\/mounted$/.test(name));
+  assert.ok(attacks.length >= 8, 'mounted attacks '+attacks.length);
+  const at = name => events.find(event => event[1] === name)?.[0];
+  const mounted = at('knockedOut')/60;
+  const onFoot = (at('fade/defeat')-at('landed'))/60;
+  assert.ok(mounted >= 18 && mounted <= 22, 'mounted seconds '+mounted);
+  assert.ok(onFoot >= 15 && onFoot <= 25, 'on-foot seconds '+onFoot);
+  assert.ok(h.done && g.frame >= 35*60 && g.frame <= 45*60);
+  assert.ok(g.p.hp > 0 && h.e.hp === 0 && r.e.hp === 0);
+  assert.ok(at('shieldSpark') < at('knockedOut'));
+  assert.ok(at('down/tired') > at('landed'));
+  for (const id of ['Hippo','Warrior','Reina']) {
+    assert.ok(hits.some(hit => hit[1] === id), id);
+  }
+});
+
+test('Repeated rear hits and shield fatigue cannot keep the elf facing away', () => {
+  for (const tired of [false,true]) {
+    const {elf,e,p,strike,advance}=onFoot(90);
+    if(tired) for(let i=0;i<5;i++) strike(-1,true);
+    p.x=e.x-90;
+    strike(1);
+    advance(6);
+    strike(1);
+    advance(5);
+    assert.equal(e.face,-1);
+    assert.equal(elf.exposed,tired);
+    p.x=e.x+90;
+    advance(11);
+    assert.equal(e.face,1);
+  }
+});
+
+for (const dir of [-1,1]) {
+  test('Hippo leaves head clearance at a wall and stays in sword range '+dir, () => {
+    const {h,p,g}=setup(dir*130);
+    p.x+=600;
+    h.place(h.e.x+600);
+    h.set('skid');
+    h.separateHero(1450,1750);
+    assert.equal(h.dx,dir*202);
+    p.move={dir:-dir};
+    assert.ok(g.near(p,h.e,{reach:90,height:110}));
+    p.move.id='dodge';
+    p.x=h.e.x;
+    h.separateHero(1450,1750);
+    assert.equal(h.dx,0);
+  });
+}

@@ -1,11 +1,11 @@
 // World coordinates, positive y up. One tick per 60 Hz combat frame.
 // The encounter supplies its bounds, ground height and the rider's status.
 const BULWARK_HIPPO = Object.freeze({
-  hp: 320, body: 136, meleeBody: 90, scale: .8, walk: 1.6,
-  decision: 45, rest: 30, grace: 30, far: 300,
+  hp: 210, body: 202, meleeBody: 156, scale: .8, walk: 1.6,
+  decision: 20, rest: 12, turn: 6, grace: 30, far: 300,
   charge: { tell: 30, speed: 8, past: 250, damage: .14, fling: 450, skid: 50 },
-  hornBuck: { tell: 10, reach: 140, damage: .10, push: 80, height: 180, opening: 35 },
-  airBuck: { reach: 160, damage: .08, opening: 40 },
+  hornBuck: { tell: 10, reach: 218, damage: .10, push: 80, height: 180, opening: 35 },
+  airBuck: { reach: 238, damage: .08, opening: 40 },
   slump: 24, sleep: 1200, stir: 60, rise: 30, fade: 30
 });
 
@@ -35,6 +35,16 @@ class BulwarkHippo {
     this.e.x = Math.max(this.left, Math.min(this.right, x));
     this.e.floorY = this.e.y = this.ground(this.e.x);
   }
+  // Resolve standing contact after movement. Dodges and airborne crossings
+  // can pass through. At an arena wall the mount yields the remaining space.
+  separateHero(left, right) {
+    const p = this.g.p, body = BULWARK_HIPPO.body;
+    if (!this.e.hp || this.state === 'charge' || p.move?.id === 'dodge' || this.height >= 90) return;
+    const side = Math.sign(this.dx) || this.e.face;
+    if (Math.abs(this.dx) >= body) return;
+    p.x = Math.max(left, Math.min(right, this.e.x + side * body));
+    if (Math.abs(this.dx) < body) this.place(p.x - side * body);
+  }
   set(state) {
     this.state = state;
     this.start = this.g.frame;
@@ -48,9 +58,12 @@ class BulwarkHippo {
   decide() {
     const k = BULWARK_HIPPO, d = Math.abs(this.dx);
     this.e.face = Math.sign(this.dx) || this.e.face;
-    const near = d <= k.hornBuck.reach;
-    const move = near ? 'hornBuck' : d >= k.far && Math.abs(this.height) <= 12 ? 'charge' : null;
-    if (move && !(move === this.last && this.repeats >= 2) && this.random() < (near ? .6 : .5)) {
+    // After two bucks, use a short run-up rather than retreating forever
+    // when Reina follows us into a corner.
+    const rush = this.last === 'hornBuck' && this.repeats >= 2;
+    const near = !rush && d <= k.hornBuck.reach;
+    const move = near ? 'hornBuck' : (rush || d >= k.far) && Math.abs(this.height) <= 12 ? 'charge' : null;
+    if (move && !(move === this.last && this.repeats >= 2) && this.random() < (near ? .9 : .8)) {
       this.repeats = this.last === move ? this.repeats + 1 : 1;
       this.last = move;
       this.set(near ? 'hornBuck' : 'paw');
@@ -60,7 +73,7 @@ class BulwarkHippo {
         if (typeof warnGuard === 'function') warnGuard(this.g, this.e, this.source);
       }
     } else {
-      this.goal = near || (d < k.far && this.random() < .5) ? k.far : k.body;
+      this.goal = near || rush ? k.far : k.body;
       this.approach(this.goal);
       this.set('walk');
     }
@@ -129,7 +142,7 @@ class BulwarkHippo {
     this.set('rest');
     return true;
   }
-  attachRider(warrior) {
+  attachRider(warrior = freshActor(this.e.x, BATTLE_ELF_WARRIOR.hp, this.e.face)) {
     this.rider = new BulwarkRider(this, warrior);
     return this.rider;
   }
@@ -203,6 +216,11 @@ class BulwarkHippo {
       this.goal = k.far;
       return this.approach(this.goal);
     }
+    // Face the new side during the opening, without shortening vulnerability.
+    if (['skid','recover','rest','airBuck'].includes(this.state) && this.forward < 0) {
+      this.behindSince ??= frame;
+      if (frame - this.behindSince >= k.turn) this.e.face *= -1;
+    } else this.behindSince = null;
     switch (this.state) {
       case 'idle': return this.decide();
       case 'walk':
@@ -236,7 +254,7 @@ class BulwarkHippo {
 // advance on the same clock but do not borrow each other's action timers.
 const BULWARK_RIDER = Object.freeze({
   block: 12, offBalance: 30, tell: 12, active: 3, recovery: 12,
-  cooldown: 120, damage: .07, force: 350, reach: 150, minY: 110, maxY: 320,
+  cooldown: 120, damage: .07, force: 350, reach: 216, minY: 110, maxY: 320,
   jump: 36, landing: 150, arc: 165, run: 5, climb: 40
 });
 

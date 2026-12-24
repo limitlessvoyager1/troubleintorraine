@@ -1,6 +1,7 @@
 // Shared ground controller. Mounts own arrival, return and remount.
 const BATTLE_ELF_WARRIOR = Object.freeze({
-  decision: 36, turn: 20, fatigue: 60, window: 180, limit: 5, guardHold: 60,
+  hp: 165,
+  decision: 36, turn: 10, fatigue: 60, window: 180, limit: 5, guardHold: 60,
   grace: 30, speed: 1.6, body: 62, near: 120, mid: 220, defeat: 30,
   counter: { name: 'Counter Slash', tell: 6, rate: .08, reach: 150, force: 220, opening: 30 },
   bash: { name: 'Shield Bash', tell: 14, rate: .06, reach: 120, force: 340, opening: 35 },
@@ -110,11 +111,21 @@ class BattleElfWarrior {
     if (guardingClose) this.guardSince ??= f;
     else this.guardSince = null;
     if (this.state === 'tired' && !this.exposed) this.set('guard');
-    if (this.state === 'turn') {
-      if (this.age < k.turn) return;
-      e.face = Math.sign(this.g.p.x - e.x) || e.face;
-      this.set('guard');
+    // Track the crossing independently of hit stun and shield fatigue.
+    // A committed swing keeps its original direction until contact.
+    const windingUp = ['counter','swipe','bash'].includes(this.state) && !this.struck;
+    if (this.gap < 0) {
+      this.behindSince ??= f;
+      if (!windingUp && f - this.behindSince >= k.turn) {
+        e.face *= -1;
+        this.behindSince = null;
+        if (this.state === 'turn') this.set('guard');
+      }
+    } else {
+      this.behindSince = null;
+      if (this.state === 'turn') this.set('guard');
     }
+    if (this.state === 'turn') return;
     if (['hit','block'].includes(this.state)) {
       if (this.age < 12) return;
       this.set('guard');
