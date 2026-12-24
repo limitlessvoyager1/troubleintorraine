@@ -446,6 +446,28 @@ function pose(name,i){
   q.arm=[.38+.6*wave,-.58+.62*wave,-.39+.5*wave];
   q.farArm=[-.43-.4*wave,-1.4-.8*tuck,-1.4-.49*tuck];
   q.fold=.23*tuck;q.open=1;
+ }else if(name.startsWith('vortex')){
+  const u=i/11,spread=name==='vortexSpread',blast=name==='vortexBlast',drop=name==='vortexDrop';
+  const flare=spread?u*u*(3-2*u):drop?1-u:1;
+  const sweep=blast?[0,.27,.71,1,.94,.8,.63,.4,.2,.07,0,0][i]:0;
+  const drawIn=name==='vortexPull'?.5-.5*beat:0;
+  const tired=drop?sin(u*PI):0;
+  const h=41-8*tired+4*wave;
+  q.hip=[12*sweep-6*drawIn,-146-h+13*tired];
+  q.body=.14-.23*flare+.56*sweep+.45*tired-.1*drawIn;
+  q.head=.06-.19*flare+.36*sweep+.5*tired+.09*wave;
+  q.beat=.44+.36*flare-1.46*sweep-1.07*drawIn-1.17*tired;
+  q.fold=.13*(1-flare)+.44*tired;
+  q.drag=.77;q.open=.51+.48*flare;
+  // Lift both wrists, then cup the near wing inward or drive the far
+  // wing forward across the plane of the torso to discharge the gust.
+  q.left=[.74+.27*flare-.12*sweep,-.04*flare+.39*sweep+.09*drawIn];
+  q.right=[-1+.49*sweep+.24*drawIn,.06*flare-.48*sweep-.19*drawIn];
+  q.front=[42+25*flare-14*sweep,h+20+25*sweep+14*wave,.18+.51*sweep,-.2];
+  q.back=[-42-16*flare+10*wave,h+5+16*drawIn,.27+.22*wave,.22];
+  q.arm=[.31-.87*flare-.98*sweep+.85*drawIn,-.68-.78*flare-.26*sweep-.83*drawIn,-.62-.78*flare];
+  q.farArm=[-.45-.66*flare-.58*sweep+.95*drawIn,-1.4-.48*flare+.46*sweep-.49*drawIn,-1.1-.38*flare];
+  q.mouth=.05+.27*sweep+.08*drawIn;
  }else if(name==='hit'){
   const r=[.08,.56,.92,1,.93,.75,.53,.36,.2,.08,.015,0][i];
   q.hip=[-19*r,-182+11*r];q.body=.13-.45*r;q.head=.09-.76*r;
@@ -484,6 +506,56 @@ function pose(name,i){
  return q;
 }
 // Effects share the pose clock. Travel direction is mirrored by the game.
+// Ribbon tips and debris travel in the same direction as the force.
+// The wide field starts at the breast, with its own pivot on the grid.
+function vortexAir(key,i){
+ const t=tau*i/N,spread=key==='vortexSpread',push=key==='vortexBlast';
+ if(spread){
+  c.globalAlpha=.22+.78*i/11;
+  for(let j=0;j<9;j++){
+   const a=t+j*tau/9,r=190-90*i/11+15*sin(j);
+   at([22,-250],a,()=>{
+    svg(`M${r} 0 Q${r*.77} -48 14 0 Q${r*.68} -34 ${r} 0`,
+     grad(14,0,r,0,'#fffce400','#aefff2db','#c9fcff00'),null);
+    dot(r*.8,-13,4,1.8,'#fffac2');
+   });
+  }
+  return;
+ }
+ c.translate(24-CX,0);
+ // A corkscrew of elliptical wave fronts growing away from the chest.
+ for(let j=0;j<5;j++){
+  const u=(i/N+j*.2)%1,a=push?u:1-u;
+  c.save();c.translate(39+548*a,-237+82*a);
+  c.globalAlpha=.69*sin(PI*u);
+  c.scale(.33+.60*a,.55+.6*a);
+  const arc=new Path2D();
+  arc.ellipse(0,0,43,116,.12,t*2+j,t*2+j+4.65);
+  c.strokeStyle='#b0fffcaa';c.lineWidth=9;c.stroke(arc);
+  c.strokeStyle='#f1ffff';c.lineWidth=2;c.stroke(arc);
+  c.restore();
+ }
+ for(let j=0;j<20;j++){
+  const a=(i/N+.618*j)%1,u=push?a:1-a;
+  const x=60+487*u,phase=j*2.4+t,y=-237+88*u+(46+76*u)*sin(phase);
+  const bend=cos(phase)*32;
+  c.save();c.globalAlpha=.84*sin(PI*a);c.translate(x,y);c.scale(push?1:-1,1);
+  svg(`M-71 ${bend} Q-8 -11 40 0 Q-3 -3 -71 ${bend}`,
+   grad(-71,0,40,0,'#74e6ff00','#a4f8ffbb','#fffeee'),null);
+  c.restore();
+ }
+ for(let j=0;j<48;j++){
+  const a=(i/N+.382*j)%1,u=push?a:1-a;
+  const x=37+588*u,y=-16-207*(1-u)**2-(17+(j%7)*26)*sin(PI*a);
+  c.save();c.globalAlpha=sin(PI*a);
+  if(j%3===0)dot(x,y,6+j%7,3+j%3,'#efc99299');
+  else at([x,y],t+j*1.83,()=>{
+   svg('M-12 0 Q-5 -7 12 -2 Q1 4 -12 0',j%2?'#cded67':'#ffd46d','#65532f',.85);
+   stroke('M-11 0L9 -2','#fffbc2',.92);
+  });
+  c.restore();
+ }
+}
 function gust(name,i){
  const t=i*tau/N,u=i/11;
  const gather=name==='gather',skid=name==='skid';
@@ -625,12 +697,44 @@ function shoulderPose(q,key,i,form,hero){
  c.translate(0,-y*scaleToArt);
 }
 
+// Reuse Reina's articulated armor, sword arm and boots. She plants the
+// front foot and scrapes the trailing boot back into a low counterlean.
+function windLean(source,form){
+ const {rig,layers,segment,plate,pivot,sheet}=require('./build-reina-injury.cjs');
+ const r=rig[form],heavy=form==='earth';
+ const base=createCanvas(448,448);
+ base.getContext('2d').drawImage(source,heavy?-448:-896,0);
+ const parts=layers(base,r,form);
+ const bytes=sheet((ctx,i)=>{
+  const t=i*tau/N,wave=sin(t),load=.5-.5*cos(t);
+  const cx=heavy?227:218,cy=327,lean=(heavy?-.14:-.27)-.095*wave;
+  const dx=-7-8*load,dy=6+4*wave;
+  plate(ctx,[cx-24+dx,330+dy,cx+20+dx,325+dy,cx+22+dx,339+dy,cx-17+dx,347+dy],heavy?'#604638':'#303043');
+  for(const j of [1,0]){
+   const {thigh,shin,foot}=parts.legs[j];
+   const [hx,hy,kx,ky,ax,ay]=r.legs[j];
+   const x=j?266:176+14*load,y=ay-(j?0:7*max(0,-wave));
+   const u=hx+dx-lean*(hy-cy),v=hy+dy+lean*(hx-cx);
+   const knee=u+(x-u)*.46+(j?7:17)+4*sin(t+.2),bend=v+(y-v)*.38;
+   segment(ctx,shin,kx,ky,ax,ay,knee,bend,x,y);
+   segment(ctx,thigh,hx,hy,kx,ky,u,v,knee,bend);
+   ctx.drawImage(foot,x-ax,y-ay);
+  }
+  ctx.save();ctx.translate(dx,dy);pivot(ctx,cx,cy,lean);
+  ctx.drawImage(parts.top,0,0);
+  pivot(ctx,...r.arm,.37+.14*sin(t-.6));
+  ctx.drawImage(parts.arm,0,0);ctx.restore();
+ });
+ fs.writeFileSync(path.join(out,'windLean-'+form+'.png'),bytes);
+}
 async function pairs(){
  const {loadImage}=require('@napi-rs/canvas');
  const poseKeys=['grabHold','grabRelease'];
  for(const form of forms){
   const dir=path.resolve(out,'../reina',form);
   const hero={down:await loadImage(path.join(dir,'knockdown.png')),hurt:await loadImage(path.join(dir,'hurt-torso.png')),lift:[]};
+  const source=form==='earth'?await loadImage(path.join(dir,'stagger.png')):hero.hurt;
+  windLean(source,form);
   const sample=createCanvas(448,448).getContext('2d');
   for(let i=0;i<N;i++){
    sample.clearRect(0,0,448,448);
@@ -667,7 +771,7 @@ function paintSheet(key,fx=false,form,hero){
   const q=pose(key,i);
   if(key.startsWith('grab'))shoulderPose(q,key,i,form,hero);
   if(fx){
-   if(key==='defeat')leaves(i);else if(key==='counterCatch')ringingSpark(i);else gust(key,i);
+   if(key.startsWith('vortex'))vortexAir(key,i);else if(key==='defeat')leaves(i);else if(key==='counterCatch')ringingSpark(i);else gust(key,i);
   }else{
    draw(q);
    if(key==='counterRiposte'||key==='clawRush'||key.startsWith('wing')&&key!=='wingHop')slash(key,i);
@@ -716,4 +820,13 @@ for(const key of ['counterCross','counterHold','counterCatch','counterRiposte','
 }
 const lunge=paintSheet('grabLunge');
 Object.assign(lunge,{tell:[0,4],active:[5,8],recover:[9,11]});
+for(const key of ['vortexSpread','vortexPull','vortexBlast','vortexDrop']){
+ const m=paintSheet(key);
+ if(key==='vortexSpread')m.tell=[0,11];
+ else if(key==='vortexDrop')m.recover=[0,11];
+ else Object.assign(m,{loop:true,active:[0,11],fxPivot:[24,FLOOR]});
+ if(key!=='vortexDrop')paintSheet(key,true);
+}
+data.moves.windLean={file:'windLean-{form}.png',hero:true,cell:[448,448],centerX:224,baseline:432,
+ frames:12,cols:6,loop:true,drawHeight:166,idleHeight:216};
 pairs().catch(e=>{console.error(e);process.exitCode=1;});

@@ -264,7 +264,7 @@ class SkyscaleRun extends RuinsRun {
    const bottom=e.wyvern?.galeBottom??e.y;
    if(q.hit.has(e)||Math.abs(ruinsLocal(e.x)-q.x)>42||bottom>q.y+STEPPE.galeHeight||e.y+enemyHeight(e)<q.y)continue;
    q.hit.add(e);
-   if(e.emreldon){e.emreldon.hurt(.12*e.max,'storm',{galeTurn:true});continue}
+   if(e.emreldon){e.emreldon.turnWind(q.dir);continue}
    if(e.wyvern){e.wyvern.hurt(.12*e.max,'storm','Gale Turn');continue}
    if(e.drake){e.drake.hurt(.12*e.max,'storm');continue}if(e.runner)e.runner.hurt(.12*e.max,'Gale Turn','storm');else e.hp=Math.max(0,e.hp-.12*e.max);
    if(e.flyer){e.y=this.ground(ruinsLocal(e.x));e.groundedUntil=g.frame+120;e.vy=0;}

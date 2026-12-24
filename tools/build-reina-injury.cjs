@@ -190,7 +190,8 @@ async function buildWater(){
  }
  fs.writeFileSync(path.join(dir,'injury.json'),JSON.stringify(m,null,2)+'\n');
 }
-(async()=>{
+module.exports={rig,layers,segment,plate,pivot,sheet};
+if(require.main===module)(async()=>{
  for(const [form,r] of Object.entries(rig))await buildLand(form,r);
  await buildWater();
 })().catch(err=>{console.error(err);process.exitCode=1;});

@@ -12080,6 +12080,7 @@ function paintHero(c,g,offset){
  return paintReinaBody(c,g,offset);
 }
 function paintReinaBody(c,g,offset){
+ if(g.ruins?.emreldon&&paintEmreldonLean(c,g,offset))return;
  if(g.ruins?.morwen&&morwenBoundPaint(c,g,offset))return;
  if(paintPoisonPlantHeldHero(c,g,offset)||paintCarnivorousPlantHeldHero(c,g,offset))return;
  if(ramPinVisible(g))return;

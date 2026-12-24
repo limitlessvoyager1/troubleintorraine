@@ -221,7 +221,7 @@ test('Rib support follows the current solid ledges, even when a cracked rib fall
 test('The tail and wing tips fit inside both edges of the moving camera',()=>{
   const {e,d,r,p,tick}=room();
   const scale=art.drawHeight/art.idleHeight;
-  for(const m of Object.values(moves))for(const [x,,right] of m.bounds){
+  for(const m of Object.values(moves).filter(move=>!move.hero))for(const [x,,right] of m.bounds){
     assert.ok(Math.max(art.centerX-x,right-art.centerX)*scale<=k.margin);
   }
   for(const side of [-1,1]){
@@ -720,4 +720,181 @@ test('A gem expiring mid-grab keeps the captured pose until release',()=>{
   tick(35);
   assert.equal(d.state,'punished');
   assert.equal(p.hp,p.max);
+});
+
+test('Vortex has four 12-cel phases, synchronized wind and a grounded lean for every form',()=>{
+  for(const key of ['vortexSpread','vortexPull','vortexBlast','vortexDrop']){
+    const m=moves[key];
+    assert.equal(m.frames,12);
+    assert.deepEqual(m.airborne,flight);
+    checkPng(m.file,m);
+    if(key!=='vortexDrop')checkPng(m.fx,m);
+    if(key==='vortexPull'||key==='vortexBlast'){
+      assert.equal(m.loop,true);
+      assert.deepEqual(m.fxPivot,[24,art.baseline]);
+    }
+  }
+  const m=moves.windLean;
+  assert.equal(m.frames,12);assert.equal(m.baseline,432);
+  assert.equal(m.loop,true);
+  for(const form of [...liftForms,'earth'])checkPng(m.file.replace('{form}',form),m);
+});
+
+test('Wind Vortex survives Earth hits and pulls for 60 ticks before a 40-tick opening',()=>{
+  for(const side of [-1,1])for(const gem of ['earth','normal']){
+    const {d,p,g,e,tick}=duel(380,side,gem);
+    const x=p.x,rate=gem==='earth'?1.5:3;
+    assert.ok(d.attack('windVortex','pull'));
+    tick(23);assert.equal(p.x,x);assert.equal(d.pose()[0],'vortexSpread');
+    d.hurt(4,'earth');assert.equal(e.hp,k.hp-6);
+    for(let i=1;i<=60;i++){
+      tick();
+      assert.equal(d.pose()[0],'vortexPull');
+      assert.equal(p.x,x-side*rate*i);
+      assert.equal(d.pulledAt,g.frame);
+      assert.equal(p.hp,p.max);
+    }
+    tick();assert.equal(d.state,'vortexDrop');
+    tick(39);assert.equal(d.state,'vortexDrop');
+    tick();assert.equal(d.state,'hover');
+    assert.equal(d.next,g.frame+30);
+  }
+});
+
+test('Blast hits once and pushes 300 px, halved by each of Earth and an active guard',()=>{
+  for(const side of [-1,1])for(const gem of ['earth','normal'])for(const block of [true,false]){
+    const {d,p,g,tick}=duel(160,side,gem);
+    g.input.guard=block;
+    const x=p.x;
+    assert.ok(d.attack('windVortex','blast'));
+    tick(23);assert.equal(p.hp,100);assert.equal(p.x,x);
+    tick();assert.equal(d.state,'vortexBlast');
+    assert.equal(p.hp,block?98:96);
+    d.hurt(1,'earth');
+    tick(60);
+    assert.equal(d.state,'vortexDrop');
+    assert.equal(p.hp,block?98:96);
+    assert.equal(p.x,x+side*300*(block?.5:1)*(gem==='earth'?.5:1));
+  }
+});
+
+test('The 500 px front boundary is inclusive. Passing behind, evasion and downed states prevent dragging',()=>{
+  for(const gap of [500,501]){
+    const {d,p,e,tick}=duel(gap,-1);
+    p.x=X(250);e.x=p.x+gap;
+    const x=p.x;
+    d.attack('windVortex','pull');tick(24);
+    assert.equal(p.x,x+(gap===500?3:0));
+  }
+  for(const escape of ['back','dodge','walk','down']){
+    const {g,p,e,d,tick}=duel(320);
+    d.attack('windVortex','pull');tick(28);
+    if(escape==='back')p.x=e.x-180;
+    if(escape==='down')p.down=g.frame+24;
+    if(escape==='dodge'||escape==='walk')g.input.x=1;
+    if(escape==='dodge')g.command('dodge');
+    const x=p.x;tick(9);
+    if(escape==='walk')assert.ok(p.x>x&&p.x-x<9);
+    else if(escape==='dodge')assert.ok(p.x>x+20);
+    else assert.equal(p.x,x);
+    if(escape==='down')assert.equal(d.state,'hover');
+  }
+});
+
+test('Pull hands off at 170 px and favors a grab against a blocking Reina',()=>{
+  const random=math.random;
+  try{
+    math.random=()=>.8;
+    for(const block of [false,true]){
+      const {d,p,e,g,tick}=duel(230);
+      g.input.guard=block;
+      d.attack('windVortex','pull');tick(42);
+      assert.equal(d.state,'vortexPull');
+      tick();assert.equal(p.x-e.x,170);
+      assert.equal(d.state,block?'shoulderGrab':'wingCombo');
+    }
+  }finally{math.random=random}
+});
+
+test('Vortex decisions read vents, steam jets, burning grass and actual drops behind Reina',()=>{
+  const random=math.random;
+  try{
+    math.random=()=>.3;
+    for(const hazard of ['vent','jet','fire','pit','ledge','opposite','far','none']){
+      const {d,r,p}=duel();
+      const x=650;
+      Object.defineProperty(r,'areaInfo',{value:{...r.areaInfo}});
+      if(hazard==='vent')r.areaInfo.vents=[x+190];
+      if(hazard==='jet')r.jets.push({x:x+205});
+      if(hazard==='fire')r.fire.push({x:x+170,state:'burning'});
+      if(hazard==='pit')r.areaInfo.gaps=[[x+130,x+220]];
+      if(hazard==='ledge')p.floorY=p.y=160;
+      if(hazard==='opposite')r.areaInfo.vents=[x-120];
+      if(hazard==='far')r.areaInfo.vents=[x+301];
+      const aim=!['opposite','far','none'].includes(hazard);
+      assert.equal(d.hazardBehind(),aim,hazard);
+      d.choose(160);
+      assert.equal(d.state,aim?'vortexSpread':'wingCombo');
+      if(aim)assert.equal(d.vortexMode,'blast');
+    }
+    const {d}=duel();
+    math.random=()=>.65;d.choose(430);
+    assert.equal(d.state,'vortexSpread');assert.equal(d.vortexMode,'pull');
+  }finally{math.random=random}
+});
+
+test('Wind scales the actual hover stride in both directions and extends only a downwind dash',()=>{
+  for(const wind of [-1,1]){
+    for(const approaching of [false,true]){
+      const {r,e,tick,d}=duel(approaching?360:210,1,'earth');
+      d.next=Infinity;
+      r.windDir=wind;r.gustAt=0;
+      const x=e.x,dir=approaching?1:-1;
+      tick();
+      assert.ok(Math.abs(e.x-x-dir*205/60*(1+.3*dir*wind))<1e-6);
+    }
+    const {d,e,r,p,tick}=duel(351,1,'earth');
+    r.windDir=wind;r.gustAt=0;
+    p.x=X(600);e.x=X(249);
+    d.attack('galeDash');tick(14);
+    const x=e.x;
+    assert.equal(d.dashTravel,wind===1?630:420);
+    tick(14);
+    assert.equal(e.x-x,d.dashTravel/2);
+    tick(14);
+    assert.equal(e.x,Math.min(d.right,x+d.dashTravel));
+  }
+});
+
+test('Gale Turn redirects only this gust for Emreldon and never stacks its damage',()=>{
+  const {d,e,r,g,tick}=duel(260,1,'storm');
+  r.gustAt=0;r.windDir=1;d.next=Infinity;
+  assert.equal(d.wind,1);
+  assert.ok(r.galeTurn(g));
+  for(let i=0;i<75&&d.wind===1;i++)tick();
+  assert.equal(d.wind,-1);
+  assert.equal(r.wind(g),1);
+  tick(5);assert.equal(e.hp,e.max*.94);
+  r.gustAt=g.frame+1;tick();assert.equal(d.wind,1);
+});
+
+test('A timed parry deflects the whole blast without ending the vortex early',()=>{
+  const {g,p,d,tick}=duel();
+  const x=p.x;
+  d.attack('windVortex','blast');
+  tick(20);g.input.guard=true;tick(4);
+  assert.equal(d.state,'vortexBlast');assert.equal(d.brace,0);
+  g.input.guard=false;tick(59);
+  assert.equal(p.x,x);assert.equal(p.hp,p.max);
+  tick();assert.equal(d.state,'vortexDrop');
+});
+
+test('Both vortex modes count as one attack for repeat limits and honor arrival protection',()=>{
+  const {d,r,tick}=duel(370);
+  r.protected=5;assert.equal(d.attack('windVortex','pull'),false);
+  r.protected=0;
+  assert.ok(d.attack('windVortex','pull'));tick(124);
+  assert.ok(d.attack('windVortex','blast'));tick(124);
+  assert.equal(d.attack('windVortex','pull'),false);
+  assert.ok(d.attack('galeDash'));
 });

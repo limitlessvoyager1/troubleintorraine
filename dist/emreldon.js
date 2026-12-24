@@ -6,6 +6,8 @@ const EMRELDON=Object.freeze({
  hover:30,amplitude:10,beat:60,margin:249,
  hop:40,clearance:216,landing:200,arrival:30,trigger:470,
  footwork:30,
+ wind:{ride:.3,dash:.5},
+ vortex:{tell:24,active:60,open:40,reach:500,pull:3,blast:300,damage:.04},
  // Paired cels advance every three ticks during the throw. Heights are
  // relative to the capture surface, including the single ground bounce.
  grab:{tell:20,travel:16,distance:220,grip:100,rise:40,height:260,damage:.16,
@@ -319,32 +321,100 @@ class Emreldon {
  get safe(){
   return this.protected||this.backingOff||!this.g.p.hp||reinaTransforming(this.g);
  }
- // Until the rest of the kit is available, unused choices remain footwork.
+ // Gale Turn redirects only the current gust for this duelist. It must
+ // not change the terrain wind or the next gust for the entire area.
+ get wind(){
+  const dir=this.run.wind(this.g);
+  return dir&&this.turnedAt===this.run.gustAt?this.turnedDir:dir;
+ }
+ turnWind(dir){
+  this.turnedAt=this.run.gustAt;
+  this.turnedDir=dir;
+  this.hurt(.12*this.e.max,'storm',{galeTurn:true});
+ }
+ stride(dir){
+  return EMRELDON.speed/HZ*(1+EMRELDON.wind.ride*dir*this.wind);
+ }
+ get windWeight(){return this.g.currentGem()==='earth'?.5:1}
+ hazardBehind(){
+  const r=this.run,p=this.g.p,x=ruinsLocal(p.x);
+  const dir=Math.sign(p.x-this.e.x)||this.e.face;
+  const reach=EMRELDON.vortex.blast*this.windWeight;
+  const behind=u=>(u-x)*dir>0&&(u-x)*dir<=reach;
+  if(r.jets.some(q=>behind(q.x))||r.areaInfo.vents?.some(behind))return true;
+  if(this.g.currentGem()!=='fire'&&r.fire.some(q=>q.state==='burning'&&behind(q.x)))return true;
+  if(r.areaInfo.gaps.some(([l,h])=>behind(dir>0?l:h)))return true;
+  return r.solids(this.g).some(s=>s.kind!=='plateau'&&x>=s.left&&x<=s.right&&
+   Math.abs(p.floorY-s.top)<1&&behind(dir>0?s.right:s.left));
+ }
+ vortexTick(){
+  const g=this.g,p=g.p,e=this.e,k=EMRELDON.vortex;
+  if(this.protected||this.backingOff||!p.hp){this.resume();return}
+  e.x=clamp(e.x,this.left,this.right);
+  this.separate(true);
+  e.floorY=this.floor(e.x);e.y=e.floorY+this.lift();
+  if(this.age>=this.duration){
+   if(this.state==='vortexDrop'){this.resume();return}
+   if(this.state==='vortexSpread'){
+    this.set(this.vortexMode==='pull'?'vortexPull':'vortexBlast',k.active);
+    g.sound?.('otatsuRelease');
+   }else this.set('vortexDrop',k.open);
+  }
+  if(this.state==='vortexSpread'||this.state==='vortexDrop')return;
+  const dir=e.face,gap=(p.x-e.x)*dir;
+  if(reinaTransforming(g)||p.move?.id==='dodge'||gap<0||gap>k.reach||p.y>e.y+EMRELDON.height||p.y+156<e.y)return;
+  if(this.state==='vortexPull'){
+   const dx=Math.min(k.pull*this.windWeight,Math.max(0,gap-EMRELDON.wing.reach));
+   p.x=this.run.travel(g,p,p.x-dir*dx);
+   this.pulledAt=this.frame;
+   if((p.x-e.x)*dir<=EMRELDON.wing.reach){
+    this.resume();
+    const grab=this.guarded>=2||guarding(g)||Math.random()<.5;
+    if(!grab||!this.attack('shoulderGrab'))this.attack('wingCombo');
+   }
+   return;
+  }
+  // Resolve the burst once. Holding guard braces against the remaining
+  // wind, while a timed parry deflects it without cancelling the cast.
+  if(this.brace===undefined){
+   const defense=defendReina(g,p.max*k.damage,dir,'Wind Vortex',e);
+   this.brace=defense==='parry'?0:defense==='block'?REINA_GUARD.push:1;
+   this.guarded=defense==='block'?this.guarded+1:0;
+   if(this.brace)this.run.damage(g,k.damage*(defense==='block'?REINA_GUARD.damage:1));
+  }
+  p.x=this.run.travel(g,p,p.x+dir*k.blast/k.active*this.brace*this.windWeight);
+ }
  choose(gap){
   if(this.safe)return;
   const roll=Math.random(),k=EMRELDON;
   if(gap<=k.wing.reach){
-   if(roll<.45)this.attack('wingCombo');
-   else if(roll<.70)this.attack('shoulderGrab');
-  }else if(roll<(gap>400?.5:.35)){
-   this.attack('galeDash');
-  }else if(gap<=400&&roll<.6){
-   this.closeUntil=this.frame+80;
-  }else if(gap<=400&&roll<.85){
-   this.attack('shoulderGrab');
-  }
+   // Take the extra 25% for a hazard blast from the combo share.
+   if(roll<(this.hazardBehind()?.4:.15))this.attack('windVortex','blast');
+   else if(roll<.6)this.attack('wingCombo');
+   else if(roll<.85)this.attack('shoulderGrab');
+  }else if(gap>400){
+   if(roll<.5)this.attack('galeDash');
+   else if(roll<.8)this.attack('windVortex','pull');
+  }else if(roll<.35)this.attack('galeDash');
+  else if(roll<.6)this.closeUntil=this.frame+80;
+  else if(roll<.85)this.attack('shoulderGrab');
  }
  attack(name,string){
   if(this.state!=='hover'||this.safe||this.frame<this.groundedUntil)return false;
   const k=EMRELDON,e=this.e;
   if(this.lastAttack===name&&this.repeats>=2)return false;
-  if(!['wingCombo','galeDash','shoulderGrab'].includes(name))return false;
+  if(!['wingCombo','galeDash','shoulderGrab','windVortex'].includes(name))return false;
   if(name==='shoulderGrab'&&!emreldonPairReady(this.g.currentGem()))return false;
   this.repeats=this.lastAttack===name?this.repeats+1:1;
   this.lastAttack=name;
   this.closeUntil=0;
   e.face=Math.sign(this.g.p.x-e.x)||e.face;
-  if(name==='shoulderGrab'){
+  if(name==='windVortex'){
+   this.vortexMode=string??(Math.abs(this.g.p.x-e.x)<=k.wing.reach?'blast':'pull');
+   this.brace=undefined;
+   this.set('vortexSpread',k.vortex.tell);
+   this.g.sound?.('otatsuSpin1');
+  }else if(name==='shoulderGrab'){
    this.guarded=0;this.origin=e.x;
    this.set(name,k.grab.tell+k.grab.travel);
    warnGuard(this.g,e,{unblockable:true});
@@ -414,10 +484,11 @@ class Emreldon {
    if(t<d.tell)return;
    if(t===d.tell){
     this.origin=e.x;
+    this.dashTravel=d.distance*(this.wind===e.face?1+k.wind.dash:1);
     this.g.sound?.('hienSwing');
    }
    const elapsed=t-d.tell;
-   e.x=clamp(this.origin+e.face*d.distance*elapsed/d.travel,this.left,this.right);
+   e.x=clamp(this.origin+e.face*this.dashTravel*elapsed/d.travel,this.left,this.right);
    e.floorY=this.floor(e.x);e.y=e.floorY+k.hover;
    if(!this.connected)this.connected=this.contact('Gale Dash',k.body,d.damage,d.push);
    if(this.state==='punished'||elapsed<d.travel)return;
@@ -454,7 +525,7 @@ class Emreldon {
     if(this.attack('wingCombo'))return;
    }else{
     this.forward=true;
-    e.x+=e.face*k.speed/HZ;
+    e.x+=e.face*this.stride(e.face);
     return;
    }
   }
@@ -465,7 +536,7 @@ class Emreldon {
   // end of a retreat rather than chasing a permanently receding target.
   if(!this.backingOff&&gap<=k.body+30&&p.move?.id==='combo')return;
   this.forward=gap>target;
-  const speed=k.speed/HZ;
+  const speed=this.stride(this.forward?e.face:-e.face);
   e.x+=e.face*clamp(gap-target,-speed,speed);
  }
  tick(){
@@ -479,6 +550,7 @@ class Emreldon {
    return;
   }
   this.push();
+  if(this.state.startsWith('vortex')){this.vortexTick();return}
   if(this.state==='shoulderGrab'){this.grabTick();return}
   if(this.state==='grabRecovery'||this.state==='grabMiss'){
    if(this.age>=this.duration)this.resume();
@@ -573,6 +645,10 @@ class Emreldon {
  }
  pose(){
   const k=EMRELDON;
+  if(this.state.startsWith('vortex')){
+   const loop=this.state==='vortexPull'||this.state==='vortexBlast';
+   return [this.state,loop?this.age/2.5:11*this.age/(this.duration-1)];
+  }
   if(this.state==='shoulderGrab'||this.state.startsWith('grab'))return this.grabPose();
   if(this.attacking||this.state==='skid')return this.attackPose();
   switch(this.state){
@@ -612,14 +688,14 @@ async function loadEmreldonArt(form='normal'){
    im.src=a.root+file;
   });
  }
- // Load only the two paired sheets for the current form. A subsequent
+ // Load the paired sheets and bracing loop for the current form. A subsequent
  // change of stone preloads its pair without reloading the base atlas.
  const m=await (a.data??=fetch(a.root+'manifest.json').then(r=>r.json()));
  const moves=Object.values(m.moves);
- a.ready??=Promise.all(moves.filter(d=>!d.paired).flatMap(d=>d.fx?[d.file,d.fx]:[d.file]).map(image))
+ a.ready??=Promise.all(moves.filter(d=>!d.paired&&!d.hero).flatMap(d=>d.fx?[d.file,d.fx]:[d.file]).map(image))
   .then(()=>{a.manifest=m});
  const pair=a.pairs[form]??={};
- pair.load??=Promise.all(moves.filter(d=>d.paired).map(d=>image(d.file.replace('{form}',form))))
+ pair.load??=Promise.all(moves.filter(d=>d.paired||d.hero).map(d=>image(d.file.replace('{form}',form))))
   .then(()=>{pair.ready=true});
  await Promise.all([a.ready,pair.load]);
 }
@@ -644,7 +720,9 @@ function paintEmreldon(c,e,offset){
  function draw(n,alpha){
   c.globalAlpha=alpha;
   for(const src of [file,move.fx]){
-   if(src)c.drawImage(a.images[src],n%move.cols*w,Math.floor(n/move.cols)*h,w,h,-m.centerX,-(move.baseline??m.baseline),w,h);
+   if(!src)continue;
+   const [cx,cy]=src===move.fx&&move.fxPivot||[m.centerX,move.baseline??m.baseline];
+   c.drawImage(a.images[src],n%move.cols*w,Math.floor(n/move.cols)*h,w,h,-cx,-cy,w,h);
   }
  }
  const fade=key==='defeat'?clamp((d.duration-d.age)/8,0,1):1;
@@ -667,4 +745,22 @@ function paintEmreldon(c,e,offset){
   const y=FLOOR-e.y-230-(d.frame-d.resistUntil+32);
   c.strokeText('RESIST',x,y);c.fillText('RESIST',x,y);c.restore();
  }
+}
+
+// The pull changes the grounded reaction only. Never hide an input,
+// including a guard, jump, cartwheel, transformation or sword attack.
+function paintEmreldonLean(c,g,offset){
+ const d=g.ruins?.emreldon,p=g.p,a=emreldonArt;
+ if(d?.pulledAt!==g.frame||d.state!=='vortexPull'||p.move||p.leap||p.transform||
+    !onFloor(p)||p.down>g.frame||p.stagger>g.frame||!p.hp||guarding(g))return false;
+ const m=a.manifest?.moves.windLean;
+ if(!m)return false;
+ const src=a.images[m.file.replace('{form}',g.currentGem())];
+ if(!src)return false;
+ const i=Math.floor(d.age/2.5)%m.frames,[w,h]=m.cell,scale=m.drawHeight/m.idleHeight;
+ ellipse(c,p.x-offset,FLOOR-p.floorY+2,30,4,'#29352764');
+ c.save();c.translate(p.x-offset,FLOOR-p.y);c.scale(-d.e.face*scale,scale);
+ c.drawImage(src,i%m.cols*w,Math.floor(i/m.cols)*h,w,h,-m.centerX,-m.baseline,w,h);
+ c.restore();
+ return true;
 }
