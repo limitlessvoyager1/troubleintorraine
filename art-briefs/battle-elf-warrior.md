@@ -11,7 +11,7 @@ The Battle Elf Warrior rides into the fight on a mount; when the mount is knocke
 - **Look:** the concept art is `art-briefs/battle-elf-warrior/concept.png`.
   - **Warrior:** a dark-skinned elf with long white hair in a high ponytail and braids, pointed ears and a gold circlet, in green leaf-pattern armour edged in gold over dark leather, a ragged red scarf, a green kite shield with a golden branch emblem and a red gem, and a gold-hilted longsword.
   - **Mount:** a broad grey-violet hippo with a single curved ivory horn on its snout, big tusks, small ears and amber eyes, plated hide, a leather harness with gold buckles, a saddle and a green-and-gold saddle cloth.
-- **The rider is shared:** any battle elf (this warrior or the Battle Mage) can be riding any battle-elf mount (the Bulwark Hippo, the Terror-dactyl or the Aether Hawk), chosen at random when the encounter starts. The mount uses its own attacks; the rider attacks from its back with his or her own weapon. On foot he fights the same way whatever he rode in on. The Terror-dactyl’s existing on-foot “Elven Warrior” (`dist/terror-dactyl.js`) becomes this warrior.
+- **The rider is shared:** any battle elf (this warrior, the Battle Mage, or the Battle Elf Archer) can be riding any battle-elf mount (the Bulwark Hippo, the Terror-dactyl or the Aether Hawk), chosen at random when the encounter starts. The mount uses its own attacks; the rider attacks from its back with his or her own weapon. On foot he fights the same way whatever he rode in on. The Terror-dactyl’s existing rider is a different battle elf: the Battle Elf Archer (placeholder name), a female elf with a bow and a sword who keeps her own moves (`dist/terror-dactyl.js`).
 - **Role:** a regular faction enemy fought as one encounter: mount first, then the warrior. Tune it so the whole encounter takes about 35 to 45 seconds: about 20 for the mount and 15 to 25 for the warrior.
 - **Elements:** none. Every form does normal damage to both the mount and the warrior, and their attacks have no element.
 
@@ -154,7 +154,7 @@ Both wait for the faction system: build and test them, but don’t place them in
 1. **Art:** the mount’s idle, walk and knocked-out sheets with the rider, and the warrior’s guard stance, walk and block sheets. Pass `python3 tools/check-sprite-sheet.py <manifest>`.
 2. **The mount:** `dist/bulwark-hippo.js` with a `BULWARK_HIPPO` table and the Charge, Horn Buck, Air Buck and knock-out (it stays down).
 3. **The rider:** shield, anti-air swipe, off balance and dismount, on any battle-elf mount (shared mount system with the Battle Mage).
-4. **The warrior on foot:** `dist/battle-elf-warrior.js` with a `BATTLE_ELF_WARRIOR` table: shield guard and counter, guard fatigue, Shield Bash, Sword Swipe. Make the Terror-dactyl’s rider use it when he dismounts.
+4. **The warrior on foot:** `dist/battle-elf-warrior.js` with a `BATTLE_ELF_WARRIOR` table: shield guard and counter, guard fatigue, Shield Bash, Sword Swipe.
 5. **Roster:** add `battle-elf-warrior` and `bulwark-hippo` to `tools/enemy-roster.json` as faction enemies (battle elves), not placed.
 6. **Tuning:** a test-only arena, then check the encounter times with a scripted fight.
 
