@@ -4133,7 +4133,8 @@ function clockworkFixture(gem='normal',practiceEnemy='guard'){
 test('Normal Clockwork Guard has medium weight HP, canonical damage affinities and shorter ice and fire timers',()=>{
  const g=clockworkFixture();
  assert.equal(g.d.slideWeight,'standard');assert.equal(g.d.max,292);
- for(const [element,expected] of [['normal',10],['magnetic',15],['lightning',15],['wind',5],['fire',5],['ice',5],['earth',5],['storm',10]]){
+ // Weak only to magnetism; resists every other element.
+ for(const [element,expected] of [['normal',10],['magnetic',15],['lightning',5],['wind',5],['fire',5],['ice',5],['earth',5],['storm',5]]){
   const before=g.d.hp;
   g.applyDamage(g.d,10,0,1,'Guard affinity probe',0,element,0,{earthMove:element==='earth'});
   assert.equal(before-g.d.hp,expected,element);

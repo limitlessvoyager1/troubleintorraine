@@ -1385,7 +1385,8 @@ const MOTH={
 const CLOCKWORK_GUARD={
  height:CLOCKWORK_VISUAL_HEIGHT,radius:31,decision:30,idle:.20,advance:112,retreat:128,spacing:W/6,minRange:W/3,maxRange:W/2,
  close:W/5,corner:40,far:W*2/3,recentPunchRetreat:50,
- weak:['magnetic','lightning'],resist:['fire','ice','wind','earth'],statusFactor:.5,
+ // Clockwork: weak only to magnetism, resists every other element.
+ weak:['magnetic'],resist:['fire','ice','storm','wind','lightning','earth'],statusFactor:.5,
  saw:{name:'Ground Saw',tell:20,active:6,recovery:16,cooldown:150,speed:W/.6,damage:.08,max:2,spacing:20,embed:120},
  laser:{name:'Eye Laser',tell:12,active:21,recovery:14,cooldown:120,speed:W/.4,damage:.03,length:W/6,spacing:10,low:86,high:166},
  punch:{name:'Piston Punch',tell:24,active:6,recovery:18,cooldown:180,reach:W/10,cornerReach:W/6,damage:.07,force:1330},
@@ -1400,7 +1401,7 @@ const CLOCKWORK_GUARD={
 const CLOCKWORK_HEAVY={
  height:246,radius:57,defense:.75,decision:36,idle:.15,advance:80,close:W/8,
  keepAway:W/3,resetAt:W/6,scoreLimit:4,scoreHit:2,missileRange:W/2,
- weak:['magnetic'],resist:['fire','ice','wind','earth','lightning'],statusFactor:.5,
+ weak:['magnetic'],resist:['fire','ice','storm','wind','lightning','earth'],statusFactor:.5,
  tokens:2,jam:480,grab:120,reflectStagger:42,death:60,hammerLock:40,
  missiles:{name:'Homing Missiles',tell:30,active:13,recovery:24,cooldown:300,interval:12,
   speed:W/1.5,turn:.024,life:240,limit:4,damage:.10,blast:58},
