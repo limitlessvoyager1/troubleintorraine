@@ -755,3 +755,156 @@ test('The wall margin holds on both sides without making a corner immune to eith
     assert.equal(p.hp,id==='bite'?74:70);
   }
 });
+
+function webRoom(){
+  const room=fight();
+  room.d.nextTrap=0;
+  assert.ok(room.d.attack('trap'));
+  return {...room,q:room.d.trap};
+}
+
+test('The four Web Trap poses, sacs and five strand effects each have a complete sheet',()=>{
+  for(const key of ['weave','ascend','powerSlash','dazed','eggSac','strand-still',
+      'strand-vibrating','strand-frozen','strand-burning','strand-shattering']){
+    const m=moves[key]??art.projectiles[key], [w,h]=m.cell??art.cell;
+    assert.equal(m.frames,12,key);
+    const png=fs.readFileSync(path.join(dir,m.file));
+    assert.equal(png[25],6,key);
+    assert.equal(png.readUInt32BE(16),w*m.cols,key);
+    assert.equal(png.readUInt32BE(20),h*Math.ceil(12/m.cols),key);
+  }
+});
+
+test('Web Trap needs a 40 s cooldown, a grounded 20% roll, and an intervening move',()=>{
+  const {d,g}=fight();
+  assert.equal(d.nextTrap,g.frame+2400);
+  assert.equal(d.attack('trap'),false);
+  g.frame=d.nextTrap;
+  const math=vm.runInNewContext('Math',context), random=math.random;
+  try{
+    math.random=()=>.1999;
+    assert.equal(d.chooseAttack(),'trap');
+    assert.notEqual(d.chooseAttack(true),'trap');
+    math.random=()=>.2;
+    assert.notEqual(d.chooseAttack(),'trap');
+    d.last='trap';
+    assert.equal(d.attack('trap'),false);
+    d.last='slash';
+    assert.ok(d.attack('trap'));
+    assert.equal(d.nextTrap,g.frame+2400);
+    assert.equal(d.attack('trap'),false);
+  }finally{math.random=random;}
+});
+
+test('Every Web Trap layout spans the room and leaves a standing lane across the sloping floor',()=>{
+  for(let i=0;i<48;i++){
+    const {q,place}=webRoom();
+    assert.ok(q.lines.length>=6&&q.lines.length<=8);
+    for(const l of q.lines){
+      assert.ok(l.dx&&l.dy);
+      assert.ok(Math.abs(l.dx)===W||Math.max(l.y,l.y+l.dy)===FLOOR-105);
+    }
+    for(let x=36;x<=W-29;x++){
+      place(x);q.contact();
+      assert.ok(!q.touched,'blocked at '+x);
+    }
+  }
+});
+
+test('Detesta leaves through the ceiling, becomes untargetable and drops real mine enemies from separate sacs',()=>{
+  const {g,r,d,e,q,tick}=webRoom();
+  assert.equal(d.pose()[0],'weave');
+  tick(60);assert.equal(d.pose()[0],'ascend');
+  tick(48);assert.equal(q.stage,'wave');
+  assert.ok(d.absent&&!g.enemies().includes(e));
+  g.applyDamage(e,5000,0,1,'strike');
+  assert.equal(e.hp,e.max);
+  assert.equal(q.wave.length,1);
+  assert.ok(q.wave[0].hatch);
+  assert.ok([3,4].includes(q.remaining));
+  g.command('shot');tick(30);
+  assert.ok(!q.touched);
+  assert.equal(new Set(q.wave.map(v=>v.hatch.slot)).size,q.count);
+  tick(37);
+  assert.equal(q.wave.length,q.count);
+  assert.equal(q.wave.filter(v=>v.hollow).length,1);
+  assert.equal(q.wave.filter(v=>v.weaver).length,q.count-1);
+  assert.ok(q.wave.every(v=>!v.hatch&&r.mineEnemies.includes(v)&&g.enemies().includes(v)));
+});
+
+function pluck({q,p,place}){
+  const l=q.lines.find(l=>Math.abs(l.dx)===W);
+  p.y=l.y+(p.x-l.x)*l.dy/l.dx-80;
+  q.contact();
+  place(530);
+}
+
+test('Body contact twangs once, hits through guard or dodge exactly 40 ticks later, and keeps survivors',()=>{
+  for(const defense of ['guard','dodge']){
+    const room=webRoom(),{g,d,e,p,q,tick}=room,sounds=[];
+    g.sound=cue=>sounds.push(cue);
+    tick(108);pluck(room);
+    assert.equal(q.stage,'signal');
+    assert.equal(q.lines.filter(l=>l.mode==='vibrating').length,1);
+    tick(31);
+    if(defense==='guard')g.input.guard=true;
+    else g.command('dodge');
+    tick(8);
+    if(defense==='dodge')assert.equal(p.move?.id,'dodge');
+    assert.equal(p.hp,p.max);
+    assert.equal(d.pose()[0],'powerSlash');
+    tick(1);
+    assert.equal(p.hp,p.max*.8);
+    assert.equal(q.stage,'return');
+    assert.equal(sounds.filter(v=>v==='detestaTwang').length,1);
+    assert.equal(q.wave.length,q.count);
+    tick(24);
+    assert.equal(d.trap,null);
+    assert.equal(d.state,'stalk');
+    assert.ok(q.wave.every(v=>v.hp>0&&g.enemies().includes(v)));
+    d.nextTrap=0;d.last='pincers';
+    assert.equal(d.trapReady,false);
+    g.applyDamage(e,9000,0,1,'strike');
+    assert.equal(d.state,'defeat');
+    assert.ok(q.wave.filter(v=>v.weaver).every(v=>v.scatter===g.frame&&!v.hp));
+    assert.ok(q.wave.find(v=>v.hollow).hp>0);
+  }
+});
+
+test('Clearing untouched gives 90 dazed frames and a legal standing sword hit on either side',()=>{
+  for(const x of [420,700]){
+    const {q,d,g,e,p,tick,place}=webRoom();
+    tick(175);
+    for(const v of q.wave)g.applyDamage(v,10000,0,1,'strike',0,'normal');
+    place(x);tick(1);
+    assert.equal(q.stage,'return');
+    assert.ok(!q.touched);
+    tick(24);
+    assert.equal(q.stage,'dazed');
+    assert.equal(q.lines.length,0);
+    assert.equal(d.distance,275);
+    assert.equal(e.meleeBody,182);
+    p.face=Math.sign(e.x-p.x);
+    assert.equal(p.face,x===420?1:-1);
+    g.command('attack');tick(38);
+    assert.ok(e.hp<e.max);
+    tick(51);assert.equal(d.pose()[0],'dazed');
+    tick(1);assert.equal(d.trap,null);
+    assert.equal(d.state,'stalk');
+  }
+});
+
+test('Frozen silk shatters silently, burning silk never signals, and paused clocks stay aligned',()=>{
+  const room=webRoom(),{q,tick,g}=room;
+  tick(108);
+  const l=q.lines[2];
+  for(const v of q.lines)q.change(v,v===l?'frozen':'burning');
+  g.options.ai='idle';tick(55);
+  assert.equal(q.age,0);assert.equal(q.wave.length,1);
+  assert.equal(l.at,g.frame);
+  g.options.ai='live';pluck(room);
+  assert.equal(l.mode,'shattering');
+  assert.ok(!q.touched);
+  tick(10);assert.equal(q.wave.length,2);
+  assert.equal(q.stage,'wave');
+});

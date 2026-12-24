@@ -143,6 +143,8 @@ class MineRun extends RuinsRun{
  tickEnemies(g){
   const p=g.p,f=g.frame;
   for(const e of this.mineEnemies){
+   if(e.scatter!==undefined){e.x+=e.face*10;e.mine.travel+=10;continue;}
+   if(e.hatch&&detestaHatch(g,this,e))continue;
    if(e.hollow){hollowStep(g,this,e);continue;}
    if(e.hunter){hunterStep(g,this,e);continue;}
    if(e.weaver){weaverStep(g,this,e);continue;}
@@ -279,6 +281,7 @@ function minePaintBackdrop(c,g){
  mineRail(c,a);
  if(a.id==='silkfall'||a.boss)for(const w of r.webs){
   const u=clamp((r.time-w.burnAt)/45,0,1);if(u>=1)continue;c.save();c.globalAlpha=1-u;mineWeb(c,w.x,280,112,t);c.restore();if(u>0)mineGlow(c,w.x,280+u*100,80,w.breakForm==='ice'?'138,230,255':'255,128,40',.5*(1-u));}
+ if(r.detesta)paintDetestaTrap(c,g,r.detesta);
  for(const q of r.lights)mineLantern(c,q,t);
  if(a.id==='aqueduct'){
   // Overpaint the concept wheel with an independently rotating foreground wheel.
@@ -343,13 +346,13 @@ function minePaintHUD(c,g,dive=null){
  if(p.mineWeb){round(c,300,17,346,45,7,'#25272ce8');text(c,'MASH ATTACK '+p.mineWeb.presses+' / '+WEAVER.escapePresses+' · ↑ FIRE / ↓ ICE',473,35,12,'#edf5e6','center',true);bar(c,318,43,310,clamp(p.mineWeb.presses/WEAVER.escapePresses,0,1),'#d7e3d8');}
  hollowPaintHUD(c,g);
  if(p.spiderVenomUntil>g.frame&&p.snakeVenom)text(c,'VENOM · '+Math.ceil((p.spiderVenomUntil-g.frame)/60)+'s',32,114,13,'#dca0f9','left',true);
- if(a.boss){const b=r.mineEnemies[0];round(c,300,17,346,45,7,'#281a30e8');text(c,'DETESTA',473,35,12,'#efcae8','center',true);
+ if(a.boss&&!p.mineWeb){const b=r.mineEnemies[0];round(c,300,17,346,45,7,'#281a30e8');text(c,'DETESTA',473,35,12,'#efcae8','center',true);
   const second=b?.detesta?.phase===2;
   text(c,second?'II':'I',618,35,12,'#ffd5aa','center',true);
   bar(c,318,43,310,b?b.hp/b.max:0,second?'#e45570':'#c470ae');
   const mark=318+310*DETESTA.threshold;stroke(c,mark,42,mark,54,'#f8d6ad',2);}
  if(dive){round(c,832,91,270,43,6,'#12171deb');text(c,'DIVE PROGRESS',967,107,10,'#b7dbea','center',true);bar(c,850,117,235,clamp(dive.x/(MOON_DIVE_SPAN-100),0,1),'#82c2d7');}
- const hint=r.flash?.until>g.frame?r.flash.text:a.hint;round(c,70,579,980,35,7,'#12171deb');text(c,hint,W/2,601,14,'#efe5cf','center',true);
+ const hint=detestaTrapHint(r.detesta)??(r.flash?.until>g.frame?r.flash.text:a.hint);round(c,70,579,980,35,7,'#12171deb');text(c,hint,W/2,601,14,'#efe5cf','center',true);
  if(r.detesta)paintDetestaStatusHUD(c,g);
  if(!dive&&!r.detesta?.envenomed&&!r.detesta?.wrapped&&ruinsLocal(p.x)<175){round(c,18,104,235,29,5,'#12171de0');text(c,'↑  Cycle power stone',136,123,12,'#e1cf9e','center',true);}
  if(g.chargeGesture&&!g.metalLift)paintChargeMeter(c,g,g.chargeGesture);

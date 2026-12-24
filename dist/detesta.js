@@ -9,6 +9,7 @@ const DETESTA=Object.freeze({
  grab:{tell:26,travel:126,frames:9,reach:214,hold:48,ticks:3,hit:6,damage:.30,opening:60},
  venom:{cooldown:480,duration:600,rate:.015,factor:.70,floor:10},
  silk:{duration:120,press:6,fire:30,release:24},
+ trap:{cooldown:2400,chance:.2,weave:60,ascend:48,interval:10,hatch:36,warning:40,damage:.20,fall:24,daze:90},
  stalkAfter:30,
  pincers:{tell:18,step:30,interval:16,damage:[.05,.05,.05,.07],reach:278,opening:40},
  slash:{tell:24,range:450,flight:24,arc:106,blade:177,radius:87,damage:.12,opening:45},
@@ -16,6 +17,191 @@ const DETESTA=Object.freeze({
  acid:{duration:480,factor:1.25,tell:24,nozzle:156,length:300,damage:.08,push:260,pushTime:13,
        spray:12,poolTime:180,radius:103,poolDamage:.01,opening:40}
 });
+
+// Web Trap uses world coordinates (positive y up), like the Mines actors.
+// The two corner lines hug the walls. All other threads cross above a
+// standing Reina, even on the highest point of the Cathedral floor.
+function detestaStrands(area){
+ const count=6+Math.floor(Math.random()*3),lines=[];
+ function add(x,y,X,Y){
+  if(Math.random()<.5)[x,y,X,Y]=[X,Y,x,y];
+  lines.push({x,y,dx:X-x,dy:Y-y,mode:'still'});
+ }
+ for(const side of [-1,1]){
+  const x=side<0?W:2*W;
+  add(x,mineTop(area,ruinsLocal(x)),x-side*(8+Math.random()*11),FLOOR-105);
+ }
+ const n=count-2;
+ // A cyclic shift guarantees slopes even when two random samples agree.
+ const shift=1+Math.floor(Math.random()*(n-1));
+ const lane=i=>166+(i+Math.random()*.54)*191/n;
+ for(let i=0;i<n;i++)add(W,lane(i),2*W,lane((i+shift)%n));
+ return lines;
+}
+const DETESTA_SACS=[123,255,865,997];
+class DetestaTrap {
+ constructor(queen){
+  this.d=queen;this.g=queen.g;this.e=queen.e;
+  this.lines=detestaStrands(queen.run.areaInfo);
+  this.wave=[];this.count=3+Math.floor(Math.random()*2);
+  this.order=Math.random()<.5?[0,3,1,2]:[3,0,2,1];
+  this.set('weave');
+ }
+ get age(){return this.g.frame-this.start}
+ get hidden(){return this.stage==='wave'||this.stage==='signal'&&this.age<24}
+ get remaining(){return this.count-this.wave.length+this.wave.filter(e=>e.hp>0).length}
+ set(stage){this.stage=stage;this.start=this.g.frame}
+ pose(){
+  const k=DETESTA.trap;
+  switch(this.stage){
+   case 'weave':return ['weave',this.age/k.weave];
+   case 'ascend':return ['ascend',this.age/24];
+   case 'signal':return ['powerSlash',clamp((this.age-24)/32,0,.5)];
+   case 'return':return this.touched?['powerSlash',Math.min(.999,.5+this.age/32)]:['drop',this.age/k.fall*8/12];
+   case 'dazed':return ['dazed',this.age/48];
+   default:return ['idle',0];
+  }
+ }
+ pause(){
+  this.start++;
+  for(const l of this.lines)if(l.at!==undefined)l.at++;
+  for(const e of this.wave)e.mine.born++;
+ }
+ hatch(){
+  const g=this.g,r=this.d.run,i=this.wave.length;
+  const slot=this.order[i],x=DETESTA_SACS[slot];
+  const e=i===2?makeHollowScorpion(g,r,x):makeSilkWeaver(g,r,x,true);
+  e.face=Math.sign(g.p.x-e.x)||1;
+  e.brood=true;
+  e.y=FLOOR-198;
+  e.hatch={start:g.frame,x:e.x,y:e.y,slot};
+  if(e.weaver)e.weaver.ambushAt=g.frame;
+  this.wave.push(e);r.mineEnemies.push(e);
+ }
+ // Only bodies set off a live strand. Fire and brittle silk use the
+ // same state transitions whether a tool or a body removes the strand.
+ change(line,mode){
+  if(line.mode!=='still'&&!(line.mode==='frozen'&&mode==='shattering'))return;
+  line.mode=mode;line.at=this.g.frame;
+ }
+ contact(){
+  const p=this.g.p;
+  if(!this.d.canAfflict())return;
+  for(const q of this.lines){
+   if(q.mode==='frozen'&&this.g.frame-q.at>=300)this.change(q,'shattering');
+   if(q.mode!=='still'&&q.mode!=='frozen')continue;
+   const at=segmentBoxEntry(q.x,q.y,q.dx,q.dy,p.x-20,p.x+20,p.y+4,p.y+158);
+   if(at===null)continue;
+   if(q.mode==='frozen'){this.change(q,'shattering');continue;}
+   this.change(q,'vibrating');
+   this.touched=q;
+   const dir=q.dy>0?-1:1;
+   this.mark={x:q.x+at*q.dx,y:q.y+at*q.dy,from:dir===1?0:1,to:at};
+   this.e.face=Math.sign(q.dx)*dir||1;
+   this.d.action.dir=this.e.face;
+   this.g.sound?.('detestaTwang');
+   this.set('signal');
+   return;
+  }
+ }
+ signal(){
+  const e=this.e,q=this.touched,a=this.mark;
+  if(this.age<24)return;
+  const u=(this.age-24)/(DETESTA.trap.warning-24);
+  const t=a.from+(a.to-a.from)*u;
+  // The blades travel along the plucked strand and reach the marked
+  // point on tick 40. The queen's abdomen trails the crossing blades.
+  e.x=clamp(q.x+t*q.dx-e.face*165,W+135,2*W-135);
+  e.floorY=this.d.floor;
+  e.y=Math.max(e.floorY,q.y+t*q.dy-85+225*(1-u)**2);
+  if(this.age<DETESTA.trap.warning)return;
+  const g=this.g,p=g.p,hold=spiderPaired(g);
+  if(hold?.weaver)weaverReleasePair(g,this.d.run,hold,true);
+  if(hold?.hollow)hollowRelease(g,this.d.run,hold,false,true);
+  if(p.mineWeb)silkBreak(g,'escape');
+  // This is the consequence of the original contact, not a second
+  // collision check. A subsequent dodge or parry cannot undo it.
+  this.impact={x:p.x,y:p.y+96};
+  this.d.stopHero();
+  this.d.hitHero('Web Trap Power Slash',DETESTA.trap.damage,440,{unblockable:true});
+  g.sound?.('hienSwing');
+  this.beginReturn();
+ }
+ beginReturn(){
+  const e=this.e,p=this.g.p,k=DETESTA;
+  this.set('return');
+  if(!this.touched){
+   e.face=p.x<W*1.5?-1:1;
+   e.x=clamp(p.x-e.face*k.body,W+k.margin,2*W-k.margin);
+   e.y=FLOOR;
+  }
+  this.origin=e.x;this.height=e.y;
+  const side=Math.sign(e.x-p.x)||-e.face;
+  const legal=x=>x>=W+k.margin&&x<=2*W-k.margin;
+  const safe=[p.x+side*k.body,p.x-side*k.body].find(legal);
+  this.land=Math.abs(e.x-p.x)<k.body?safe:clamp(e.x,W+k.margin,2*W-k.margin);
+ }
+ finish(){
+  const d=this.d;
+  d.trap=null;d.action=d.e.mine.attack=null;
+  d.set('stalk');d.nextDecision=d.frame+DETESTA.stalkAfter;d.checkPhase();
+ }
+ tick(){
+  const d=this.d,e=this.e,k=DETESTA.trap;
+  switch(this.stage){
+   case 'weave':
+    if(this.age>=k.weave){this.base=e.y;this.set('ascend');}
+    break;
+   case 'ascend':{
+    const u=Math.min(1,this.age/k.ascend);
+    e.y=this.base+(FLOOR+55-this.base)*u*u;
+    d.angle=-e.face*.58*Math.sin(Math.PI*u);
+    if(u===1){d.angle=0;this.set('wave');this.hatch();}
+    break;
+   }
+   case 'wave':
+    if(this.wave.length<this.count&&this.age>=this.wave.length*k.interval)this.hatch();
+    this.contact();
+    if(!this.touched&&!this.remaining)this.beginReturn();
+    break;
+   case 'signal':
+    // A quick jump must not cancel any still-opening egg sacs.
+    if(this.wave.length<this.count&&this.g.frame-this.wave[0].mine.born>=this.wave.length*k.interval)this.hatch();
+    this.signal();break;
+   case 'return':{
+    const u=Math.min(1,this.age/k.fall);
+    e.x=this.origin+(this.land-this.origin)*u*u*(3-2*u);
+    e.floorY=d.floor;e.y=this.height+(e.floorY-this.height)*u*u;
+    if(u===1){
+     d.ground();d.separate();
+     if(this.touched)this.finish();
+     else{this.lines=[];this.set('dazed');this.g.sound?.('guardThud');}
+    }
+    break;
+   }
+   case 'dazed':
+    d.separate();
+    if(this.age>=k.daze)this.finish();
+  }
+ }
+}
+
+function detestaHatch(g,r,e){
+ const h=e.hatch;
+ if(e.hp<=0){delete e.hatch;return false;}
+ if(g.options.ai==='idle'){h.start++;return true;}
+ const u=clamp((g.frame-h.start)/DETESTA.trap.hatch,0,1);
+ e.x=h.x+(h.slot===1?119:h.slot===2?-119:0)*u;
+ e.floorY=mineTop(r.areaInfo,ruinsLocal(e.x));
+ e.y=h.y+(e.floorY-h.y)*u*u;
+ if(u===1){
+  delete e.hatch;
+  if(e.weaver){
+   e.weaver.landed=true;e.weaver.perch=null;e.weaver.phase='recover';e.mine.next=g.frame+18;
+  }else e.hollow.ready=g.frame+18;
+ }
+ return true;
+}
 
 class Detesta {
  constructor(g,run,local){
@@ -28,6 +214,7 @@ class Detesta {
   this.phase=1;this.angle=0;this.hitAt=-Infinity;
   this.nextDecision=g.frame+k.decision[0];
   this.nextClimb=g.frame+k.climbInterval[0];
+  this.nextTrap=g.frame+k.trap.cooldown;
   this.nextVenom=0;this.safeUntil=0;this.pools=[];this.climbs=0;
   this.set('stalk');
  }
@@ -67,7 +254,7 @@ class Detesta {
  }
  applyWrap(){
   const g=this.g,p=g.p,k=DETESTA.silk;
-  if(!this.canAfflict()||this.wrapped||p.move?.id==='dodge'||p.move?.id==='evade')return false;
+  if(!this.canAfflict()||this.paired||spiderPaired(g)||p.mineWeb||this.wrapped||p.move?.id==='dodge'||p.move?.id==='evade')return false;
   this.wrap={start:this.frame,until:this.frame+k.duration,keys:new Set(),guard:g.input.guard};
   this.breakout=null;
   this.burnWrap(g.currentGem());
@@ -198,8 +385,13 @@ class Detesta {
   e.mine.travel+=Math.abs(s);
   if(s)e.face=Math.sign(s);
  }
+ get absent(){return !!this.trap?.hidden}
+ get trapReady(){
+  return !this.trap&&this.last!=='trap'&&this.frame>=this.nextTrap&&
+   !this.run.mineEnemies.some(e=>e.brood&&e.hp>0);
+ }
  get ready(){
-  return this.canAfflict()&&this.g.p.down<=this.frame&&this.frame>=this.safeUntil;
+  return this.canAfflict()&&!spiderPaired(this.g)&&this.g.p.down<=this.frame&&this.frame>=this.safeUntil;
  }
  get distance(){return Math.abs(this.g.p.x-this.e.x)}
  // Measure near decisions from the front of the body. Centre-to-centre,
@@ -208,6 +400,7 @@ class Detesta {
  chooseAttack(above=false){
   const gap=this.gap;
   if(!above&&this.wrapped)return gap<=200?'pincers':this.venomReady?'bite':null;
+  if(!above&&this.trapReady&&Math.random()<DETESTA.trap.chance)return 'trap';
   const options=above?[['slash',55],['web',45]]:
    gap<=220?[['pincers',40],['grab',20],['acid',20],['bite',20]]:
    gap<=450?[['slash',35],['bite',25],['web',25],['acid',15]]:
@@ -223,8 +416,14 @@ class Detesta {
   for(const [id,weight] of choices)if((roll-=weight)<0)return id;
  }
  attack(id,above=false){
-  if(!id||this.paired||!this.ready||this.last===id&&this.previous===id)return false;
+  if(!id||this.trap||this.paired||!this.ready||this.last===id&&this.previous===id)return false;
   if(above&&id!=='slash'&&id!=='web')return false;
+  if(id==='trap'){
+   if(!this.trapReady||this.state!=='stalk')return false;
+   this.nextTrap=this.frame+DETESTA.trap.cooldown;
+   this.trap=new DetestaTrap(this);
+   this.run.mineEnemies=this.run.mineEnemies.filter(v=>!v.brood||v.hp>0);
+  }
   if(id==='bite'||id==='grab'){
    if(!this.venomReady)return false;
    this.nextVenom=this.frame+DETESTA.venom.cooldown;
@@ -477,7 +676,7 @@ class Detesta {
    const end=e.x>=p.x?2*W-k.margin:W+k.margin;
    const travel=Math.ceil(Math.abs(e.x-end)/k.speed);
    const choice=this.ready?this.chooseAttack():null;
-   if(this.ready&&(this.frame+travel>=this.nextClimb||
+   if(this.ready&&choice!=='trap'&&(this.frame+travel>=this.nextClimb||
       choice==='climb'&&this.frame+travel+k.decision[this.phase-1]>=this.nextClimb)){
     // Use the unobstructed wall. No running through Reina to get there.
     this.side=e.x>=p.x?1:-1;
@@ -580,6 +779,14 @@ class Detesta {
   if(this.state==='defeat'||this.paired)return;
   this.base=this.e.y;this.turn=this.angle;
   this.action=this.e.mine.attack=this.ball=this.shove=null;this.pools=[];
+  this.trap=null;
+  if(this.g.p.mineWeb?.source?.brood)silkBreak(this.g,'escape');
+  this.run.weaverShots=this.run.weaverShots.filter(q=>!q.source?.brood);
+  for(const e of this.run.mineEnemies){
+   if(!e.brood||!e.weaver||!e.hp)continue;
+   if(e.weaver.pair)weaverReleasePair(this.g,this.run,e,true);
+   e.scatter=this.frame;e.face=e.x<W*1.5?-1:1;e.hp=0;e.mine.attack=null;
+  }
   this.e.defeatAt=this.frame;
   this.set('defeat');
  }
@@ -597,6 +804,8 @@ class Detesta {
   if(this.g.options.ai==='idle'){
    // A paused encounter must not skip a takeoff, release or contact frame.
    this.start++;this.nextDecision++;this.nextClimb++;
+   if(this.trap)this.trap.pause();
+   if(this.nextTrap>=this.frame)this.nextTrap++;
    if(this.nextVenom>=this.frame)this.nextVenom++;
    if(this.ball)this.ball.at++;
    for(const q of this.pools)q.start++;
@@ -604,6 +813,7 @@ class Detesta {
   }
   this.tickAcid();this.tickBall();
   switch(this.state){
+   case 'trap':this.trap.tick();break;
    case 'bite':case 'grab':this.rush();break;
    case 'pin':case 'lift':this.hold();break;
    case 'pincers':this.pincers();break;
@@ -627,6 +837,7 @@ class Detesta {
  }
  pose(){
   const k=DETESTA,e=this.e,age=this.age;
+  if(this.trap)return this.trap.pose();
   if(this.paired){
    const [key,i]=this.pairCel();return [key,i/12];
   }
@@ -670,8 +881,12 @@ class Detesta {
 // and await the same promise when booting directly at checkpoint six.
 const detestaArt={};
 const DETESTA_SHEETS=['idle','stalk','climb','ceiling','drop','hit','defeat',
- 'snap1','snap2','snap3','snap4','crouch','leap','dive','cross','web','acid','rush','lunge'];
+ 'snap1','snap2','snap3','snap4','crouch','leap','dive','cross','web','acid','rush','lunge',
+ 'weave','ascend','powerSlash','dazed'];
 const DETESTA_EFFECTS={
+ eggSac:{cell:[152,162],pivot:[76,79]},
+ ...Object.fromEntries(['still','vibrating','burning','frozen','shattering'].map(id=>
+  ['strand-'+id,{cell:[336,96],pivot:[8,48]}])),
  silkBall:{cell:[112,112],pivot:[56,56]},
  acidCone:{cell:[328,186],pivot:[12,18]},
  acidPool:{cell:[244,96],pivot:[122,72]}
@@ -691,7 +906,7 @@ const DETESTA_LOCAL={
  moves:Object.fromEntries([...DETESTA_SHEETS,...Object.keys(DETESTA_PAIRS)].map(key=>{
   const reinaX=DETESTA_PAIRS[key];
   return [key,{file:key+(reinaX?'-{form}':'')+'.png',paired:!!reinaX,reinaX,cols:6,
-    frames:key==='defeat'?24:12,loop:['idle','stalk','climb','ceiling'].includes(key)}];
+    frames:key==='defeat'?24:12,loop:['idle','stalk','climb','ceiling','ascend','dazed'].includes(key)}];
  }))
 };
 function detestaPairReady(form){
@@ -736,6 +951,90 @@ function paintDetestaEffect(c,key,x,y,dir,frame){
  c.save();c.translate(x,FLOOR-y);c.scale(dir,1);
  c.drawImage(detestaArt.images[key],i%fx.cols*w,Math.floor(i/fx.cols)*h,w,h,-fx.pivot[0],-fx.pivot[1],w,h);
  c.restore();
+}
+
+// The room still needs its silk and sacs while the boss is offscreen.
+function paintDetestaTrap(c,g,d){
+ const m=detestaArt.manifest;
+ if(!m||d.done)return;
+ const q=d.trap,k=DETESTA.trap,age=q?.age;
+ for(let i=0;i<DETESTA_SACS.length;i++){
+  const x=DETESTA_SACS[i],y=i===0||i===3?143:124;
+  const opened=q?.wave[q.order.indexOf(i)];
+  const t=opened?g.frame-opened.mine.born:-1;
+  const crumble=d.state==='defeat'?Math.min(1,d.age/42):0;
+  c.save();c.globalAlpha=(1-crumble)*clamp(1-(t-18)/32,0,1);
+  c.translate(x,y+crumble*crumble*106);
+  const tremble=q?.stage==='ascend'?4:1;
+  c.rotate(.035*tremble*Math.sin(g.frame*.083+i*2));
+  for(const sign of [-1,1])stroke(c,0,-26,sign*41,-150,'#e6d5f792',1.3);
+  const sc=i===0||i===3?.66:.53;
+  c.scale(sc,sc);
+  paintDetestaEffect(c,'eggSac',0,FLOOR,1,Math.min(11,Math.max(0,t)*.82));
+  c.restore();
+ }
+ if(!q)return;
+ if(q.stage==='ascend'){
+  const x=ruinsLocal(q.e.x),y=FLOOR-q.e.y;
+  for(let j=-2;j<=2;j++)stroke(c,x+j*63,0,x+j*16,y-212,'#e8e1ffbb',1.7);
+ }
+ const fall=q.stage==='return'?clamp(age/k.fall,0,1):0;
+ for(let j=0;j<q.lines.length;j++){
+  const l=q.lines[j],mode=l.mode;
+  const emerge=q.stage==='weave'?clamp((age-15-j*4)/13,0,1):1;
+  if(!emerge)continue;
+  const event=g.frame-l.at,burn=mode==='burning',broken=mode==='shattering',alarm=mode==='vibrating';
+  if((burn||broken)&&event>=24)continue;
+  const key='strand-'+mode,s=m.projectiles[key],[w,h]=s.cell;
+  const i=Math.floor(burn||broken?event/2:alarm?event/2%12:(g.frame/4+3*j)%12);
+  const x=ruinsLocal(l.x),Y=FLOOR-l.y;
+  const a=ruinsLocal(q.e.x)+q.e.face*119,b=FLOOR-q.e.y-145;
+  const X1=a+(x-a)*emerge,Y1=b+(Y-b)*emerge;
+  const L=Math.hypot(l.dx,l.dy)*emerge;
+  c.save();
+  c.globalAlpha=(1-fall)*(burn||broken?1-event/24:alarm?1:.83);
+  c.translate(X1,Y1+fall*fall*355);c.rotate(Math.atan2(-l.dy,l.dx)+fall*(j%2?1:-1)*.21);
+  c.scale(L/320,1);
+  c.drawImage(detestaArt.images[key],i%6*w,Math.floor(i/6)*h,w,h,-s.pivot[0],-s.pivot[1],w,h);
+  c.restore();
+  if(!fall&&emerge<1)mineGlow(c,X1,Y1,21,'210,208,255',.86);
+ }
+ if(q.touched&&(q.stage==='signal'||q.stage==='return'&&age<10)){
+  const a=q.mark,l=q.touched,x=ruinsLocal(a.x),y=FLOOR-a.y;
+  const u=q.stage==='return'?1:age/k.warning;
+  const t=a.from+(a.to-a.from)*u;
+  const tx=ruinsLocal(l.x+l.dx*t),ty=FLOOR-l.y-l.dy*t;
+  c.save();c.globalAlpha=q.stage==='return'?1-age/10:1;
+  stroke(c,x,y,tx,ty,'#ff466e99',6);
+  stroke(c,x,y,tx,ty,'#fff4e1',1.6);
+  mineGlow(c,tx,ty,43,'255,90,144',.95);
+  mineGlow(c,x,y,44+16*Math.sin(age*.62),'255,66,118',.86);
+  if(q.impact){
+   // The plucked thread stays attached even if Reina lands before the slash.
+   const px=ruinsLocal(q.impact.x),py=FLOOR-q.impact.y;
+   for(const sign of [-1,1]){
+    stroke(c,x-53*sign,y-62,px+39*sign,py+46,'#fd3c68bf',10);
+    stroke(c,x-53*sign,y-62,px+39*sign,py+46,'#fff9ca',3);
+   }
+  }
+  const r=q.stage==='return'?78:30-18*u;
+  for(const sign of [-1,1]){
+   stroke(c,x-r,y-r*sign,x+r,y+r*sign,'#fd3c68',9);
+   stroke(c,x-r,y-r*sign,x+r,y+r*sign,'#fff8c9',2.6);
+  }
+  c.restore();
+ }
+}
+function detestaTrapHint(d){
+ const q=d?.trap;
+ if(!q)return;
+ switch(q.stage){
+  case 'weave':case 'ascend':return 'WEB TRAP  ·  Stay below the strands. Your shots pass through.';
+  case 'wave':return 'WEB TRAP  ·  '+q.remaining+' remaining  ·  Clear the wave without touching the silk';
+  case 'signal':return 'STRAND TRIGGERED  ·  POWER SLASH';
+  case 'return':return q.touched?'POWER SLASH':'SILK CLEARED  ·  Detesta is falling';
+  case 'dazed':return 'DETESTA DAZED  ·  Strike now';
+ }
 }
 
 function paintDetesta(c,g,offset,e){
@@ -796,6 +1095,15 @@ function paintDetesta(c,g,offset,e){
    stroke(c,X-71,Y-71*sign,X+71,Y+71*sign,'#fff1be',3);
   }
   c.restore();
+ }
+ if(d.trap?.stage==='dazed'){
+  for(let j=0;j<4;j++){
+   const t=g.frame*.11+j*Math.PI*.5;
+   const ax=x+e.face*115+Math.cos(t)*59,ay=y-97+Math.sin(t)*12;
+   mineGlow(c,ax,ay,14,'255,221,118',.87);
+   stroke(c,ax-5,ay,ax+5,ay,'#fff1a8',2);
+   stroke(c,ax,ay-6,ax,ay+6,'#fff1a8',2);
+  }
  }
  if(d.state==='shriek'){
   for(let j=0;j<3;j++){

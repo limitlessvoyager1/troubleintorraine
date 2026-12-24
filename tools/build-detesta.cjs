@@ -556,7 +556,22 @@ function drawCaptive(q){
 }
 function attackPose(key,i,u){
  const a={raise:0,strike:0,cast:0,web:0,spray:0,tuck:0,sink:0,tilt:0};
- if(key.startsWith('snap')){
+ if(key==='weave'){
+  const spread=sin(PI*u);
+  a.raise=.84*spread;a.web=spread;a.sink=-18*spread;
+  a.tilt=-.34*spread+.17*sin(TAU*u);a.high=true;
+ }else if(key==='ascend'){
+  a.tuck=.42+.25*sin(TAU*u);a.raise=.46+.36*sin(2*TAU*u);
+  a.tilt=-.36+.18*cos(TAU*u);a.sink=6*sin(2*TAU*u);
+  a.web=.43+.25*cos(2*TAU*u);
+ }else if(key==='powerSlash'){
+  a.tuck=.55+.29*sin(PI*u);a.raise=1-smooth((i-5)/5);
+  a.high=true;a.cross=true;a.strike=smooth((i-3)/3)*(1-smooth((i-7)/4));
+  a.tilt=-.24+.96*a.strike;a.sink=12+22*a.strike;
+ }else if(key==='dazed'){
+  a.sink=44+7*cos(TAU*i/12);a.tilt=.48+.16*sin(TAU*i/12);
+  a.cast=.83+.17*cos(TAU*i/12);a.clear=.51+.15*sin(TAU*i/12);
+ }else if(key.startsWith('snap')){
   const n=Number(key.at(-1));
   a.high=n%2===0;
   a.step=u;
@@ -613,7 +628,7 @@ function pose(key,i,n){
   .92*fold-.17*shriek+1.16*roll+impact*.26+attack.tilt;
  const neck=offset(torso,tilt,6,-146);
  return {key,i,attack,t,walk,climb,ceiling,hit,shriek,fold,slip,silk,fade,roll,flail,drop,impact,
-  sink,pelvis,bulb,torso,neck,tilt,blink:idle&&i===8};
+  sink,pelvis,bulb,torso,neck,tilt,blink:idle&&i===8||key==='dazed'&&i<8};
 }
 const moves={
  idle:{loop:true},stalk:{loop:true,stride:88},
@@ -634,6 +649,11 @@ Object.assign(moves,{
 Object.assign(moves,{
  rush:{tell:[0,4],active:[5,8],recover:[9,11]},
  lunge:{tell:[0,4],active:[5,8],recover:[9,11]}
+});
+Object.assign(moves,{
+ weave:{tell:[0,3],active:[4,9],recover:[10,11]},
+ ascend:{...air,loop:true},powerSlash:{...air,tell:[0,4],active:[5,7],hit:6,recover:[8,11]},
+ dazed:{loop:true}
 });
 const captures={
  pin:{paired:true,reinaX:517},bite:{paired:true,reinaX:517,hit:6},
@@ -691,8 +711,78 @@ function effect(key,cell,pivot,loop,drawFrame){
  fs.writeFileSync(path.join(OUT,file),atlas.toBuffer('image/png'));
  manifest.projectiles[key]={frames:12,cols:6,cell,pivot,loop,file};
 }
+// One continuous silk filament. Both endpoints stay pinned as the wave
+// propagates, while smaller fibres oscillate independently around it.
+function trapEffects(){
+ for(const mode of ['still','vibrating','burning','frozen','shattering']){
+  const fire=mode==='burning',ice=mode==='frozen',split=mode==='shattering',pluck=mode==='vibrating';
+  effect('strand-'+mode,[336,96],[8,48],!fire&&!split,(t,i)=>{
+   const u=i/11,phase=pluck?2*t:t;
+   const wave=x=>sin(PI*x/320)*((pluck?19:ice?1:3)*sin(phase+x/67)+2*cos(x/41-phase));
+   if(!split){
+    for(let j=0;j<4;j++){
+     const strand=[];
+     for(let x=0;x<=320;x+=4){
+      const y=wave(x)+(j===0?0:sin(x/12+j*2+t)*(j+.5)*sin(PI*x/320));
+      strand.push([x,y]);
+     }
+     const d='M'+strand.join('L');
+     if(!j)line(d,'#1f1736ac',5);
+     line(d,j===0?'#fffdf8':ice?'#99eaff':pluck?'#ff7186':fire?'#ffa721':'#c8c7ff',j===0?2.3:1.1);
+    }
+   }
+   for(let j=0;j<22;j++){
+    const x=10+j*14+3*cos(t+j),y=wave(x);
+    if(ice||split){
+     const sign=j%2?-1:1;
+     at([x,y+(split?sign*22*u+7*u*u:0)],(split?j+u*7:sin(j+t)*.35),()=>{
+      const size=split?1-.82*u:1;
+      c.scale(size,size*sign);
+      pathFill('M-6 -1L-1 -6L6 0L1 11Z',grad(-4,-1,5,2,'#69b2ff','#ffffff','#65dcff'),'#d8fcff',.9);
+     });
+    }else if(fire){
+     const h=8+18*(.5+.5*sin(t*2+j*38));
+     const bend=6*cos(j+t);
+     at([x,y],0,()=>{
+      pathFill(`M-7 2Q-7 -7 ${bend} ${-h}Q${bend+9} -4 7 2Q0 7 -7 2`,grad(0,3,0,-h,'#fff9ab','#ff7c08','#e21635a0'));
+      oval(bend,-h-4,1.1,2.4,'#ffdc65');
+     });
+    }else{
+     const r=1.5+1.15*sin(j*4+t);
+     oval(x,y,r,1.3*r,'#fffef7');
+     if(j%4===i%4)light([x,y],9,pluck?'#ff4747':'#e4faff');
+    }
+   }
+  });
+ }
+ // Opening sacs. Separate silk strands pull apart as the hatchling falls.
+ effect('eggSac',[152,162],[76,79],false,(t,i)=>{
+  const u=smooth((i-1)/10);
+  for(const side of [-1,1]){
+   at([0,-58],-side*.38*u,()=>{
+    c.scale(side,1);c.translate(0,58);
+    const shell=grad(0,0,38,8,'#361933','#876486','#dfd1ed','#634e70');
+    pathFill('M0 -64Q8 -42 24 -29C52 4 39 55 0 61Z',shell,'#b9accc',1.3);
+    for(let j=0;j<14;j++){
+     const y=-44+j*7;
+     line(`M0 ${y+7*sin(j)} Q${35-abs(y)*.43} ${y+17*cos(j)} ${max(6,42-abs(y)*.61)} ${y+9}`,'#f8ecff99',1.2);
+    }
+    for(let j=0;j<5;j++){
+     const y=j*17-37;
+     const x=10+11*sin(j*.8);
+     oval(x,y,6,9,'#42354b9c');oval(x-2,y-3,2,3,'#ffe1e69a');
+    }
+   });
+  }
+  for(let j=0;j<8;j++){
+   const y=j*11-29,w=(y+58)*u*.34+9;
+   line(`M${-w} ${y} Q0 ${y+18*cos(t+j)} ${w} ${y-8}`,'#fff2fcac',1.2);
+  }
+ });
+}
 function effects(){
  manifest.projectiles={};
+ trapEffects();
  effect('silkBall',[112,112],[56,56],true,t=>{
   light([0,0],48,'#8b8eff');
   oval(0,0,22+3*cos(t),21,'#7c74b8');
