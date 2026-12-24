@@ -176,9 +176,11 @@ test('Storm resists once, Earth forces 50 frames of stagger and 180 frames on fo
     assert.equal(d.pose()[0],'groundedHit');assert.equal(e.y,e.floorY);
     tick(20);assert.equal(d.pose()[0],'stagger');
     d.hurt(4,'earth');tick(29);assert.equal(d.state,'groundedHit');assert.equal(e.x,x);
-    tick();assert.equal(d.state,'grounded');assert.equal(d.wingHop(),false);
-    tick(129);assert.equal(e.y,e.floorY);assert.equal(d.hovering,false);
-    tick();assert.equal(d.hovering,true);assert.ok(e.y>e.floorY);
+    // After the stagger it fights on foot (it can attack) until it may hover again.
+    tick();assert.equal(d.state,'hover');assert.ok(d.onFoot);assert.equal(d.wingHop(),false);
+    assert.equal(d.lift(),0);
+    d.next=Infinity;tick(129);assert.equal(e.y,e.floorY);assert.ok(d.onFoot);
+    tick(12);assert.ok(!d.onFoot);assert.ok(e.y>e.floorY);
   }
 });
 
@@ -537,7 +539,7 @@ test('A rear strike bypasses the crossed wings and a real Earth blow breaks them
     const x=e.x;
     tick(59);assert.equal(d.state,'groundedHit');assert.equal(e.x,x);
     assert.equal(d.pose()[0],'stagger');
-    tick();assert.equal(d.state,'grounded');assert.equal(e.y,e.floorY);
+    tick();assert.equal(d.state,'hover');assert.ok(d.onFoot);assert.equal(e.y,e.floorY);
     assert.equal(p.hp,p.max);
   }
 });
@@ -874,7 +876,7 @@ test('Gale Turn redirects only this gust for Emreldon and never stacks its damag
   for(let i=0;i<75&&d.wind===1;i++)tick();
   assert.equal(d.wind,-1);
   assert.equal(r.wind(g),1);
-  tick(5);assert.equal(e.hp,e.max*.94);
+  tick(5);assert.ok(Math.abs(e.hp-e.max*.94)<1e-9);
   r.gustAt=g.frame+1;tick();assert.equal(d.wind,1);
 });
 
@@ -906,4 +908,21 @@ test('Bone Hollow checkpoint to knockout meets both median fight-time targets at
     assert.equal(result.wins,result.count);
     assert.ok(result.median>=min&&result.median<=max,JSON.stringify(result));
   }
+});
+
+// Every landed hit shows (flash and jolt); a flinch pushes it back and tilts it.
+// Earth grounds it once; after the stagger it fights on foot instead of freezing,
+// and it can't be pinned in hit stun forever.
+test('Hits always show, earth grounding never freezes it, and flinch stun has a limit',()=>{
+  {const {d,e,g,tick}=duel(160,1);d.next=Infinity;const x=e.x;
+   assert.ok(d.hurt(10,'normal'));assert.equal(d.hitAt,g.frame);assert.equal(d.state,'hit');
+   tick(k.recoil.frames);assert.ok(Math.abs(Math.abs(e.x-x)-k.recoil.distance)<1,'moved '+(e.x-x)+' state '+d.state);}
+  {const {d,e,g,tick}=duel(160,1,'earth');d.next=Infinity;
+   d.hurt(4,'earth');assert.equal(d.state,'groundedHit');tick(k.grounding);
+   assert.equal(d.state,'hover');assert.ok(d.onFoot);
+   d.hurt(4,'earth');assert.equal(d.state,'hit','a second earth hit while grounded only flinches');
+   tick(k.flinch);d.next=0;tick(2);assert.notEqual(d.state,'grounded');}
+  {const {d,e,g,tick}=duel(160,1);d.next=Infinity;d.counterReady=g.frame+1e6;
+   for(let i=0;i<k.burst.flinches;i++){d.hurt(4,'normal');tick(10);}
+   assert.ok(d.state.startsWith('vortex'),d.state);}
 });

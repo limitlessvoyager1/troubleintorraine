@@ -1,6 +1,6 @@
 // Skyscale Steppe's upright duelist. World pixels and 60 Hz game frames.
 const EMRELDON=Object.freeze({
- hp:550,body:148,meleeBody:50,radius:55,height:205,
+ hp:490,body:148,meleeBody:50,radius:55,height:205,
  near:250,far:350,backOff:300,speed:205,decision:36,urgent:28,low:.3,
  // Reserve the longest tail and wing extent in the original sheets.
  hover:30,amplitude:10,beat:60,margin:249,
@@ -20,6 +20,9 @@ const EMRELDON=Object.freeze({
  wing:{tell:16,reach:170,damage:[.06,.06,.10],interval:14,pause:20,open:35,parried:30,push:120},
  gale:{tell:14,distance:420,travel:28,damage:.08,push:80,skid:30},
  claws:{reach:160,hits:[5,13],duration:20,damage:.05},
+ // A flinch jolts it back 16 px over its first 8 frames and tilts it away.
+ recoil:{distance:16,frames:8,tilt:.16,flash:6,shake:7},
+ burst:{flinches:8,window:240},
  wake:30,flinch:14,grounding:50,noHover:180,earth:1.5,storm:.5,defeat:60
 });
 
@@ -53,8 +56,11 @@ class Emreldon {
  set(state,duration=Infinity){
   this.state=state;this.start=this.frame;this.duration=duration;
  }
+ // Grounded by earth: it keeps fighting on foot until it can hover again.
+ get onFoot(){return this.frame<this.groundedUntil}
  lift(){
   const k=EMRELDON;
+  if(this.onFoot)return 0;
   return k.hover-k.amplitude*Math.cos(2*Math.PI*this.frame/k.beat);
  }
  floor(x){
@@ -170,6 +176,9 @@ class Emreldon {
   }
   e.hp=Math.max(0,e.hp-raw*(earth?k.earth:storm?k.storm:1));
   this.closeUntil=0;
+  // Every landed hit shows: a white flash and a jolt away from Reina, even
+  // during an attack it can't be knocked out of.
+  this.hitAt=this.frame;this.hitSide=Math.sign(e.x-this.g.p.x)||-e.face;
   if(storm)this.resistUntil=this.frame+32;
   if(!source?.galeTurn){
    // Successful contacts only. The three most recent times are sufficient
@@ -185,12 +194,23 @@ class Emreldon {
    this.set('groundedHit',k.counter.broken);
    e.y=e.floorY;
    this.g.sound?.('guardBreak');
-  }else if(earth&&(this.hovering||this.state==='counterDrop')){
+  }else if(earth&&!this.onFoot&&(this.hovering||this.state==='counterDrop')){
    this.groundedUntil=this.frame+k.noHover;
    this.set('groundedHit',k.grounding);
    e.y=e.floorY;
   }else if(this.telling)this.set('punished',k.flinch);
-  else if((this.hovering&&!this.attacking)||this.countering)this.set('hit',k.flinch);
+  else if((this.hovering&&!this.attacking)||this.countering){
+   this.set('hit',k.flinch);
+   // No endless stun: after eight flinches in 4 seconds it bursts free with a
+   // Wind Vortex blast (if the Counter Stance isn't about to answer instead).
+   // Not while earth has it grounded: that window is Earth form's reward.
+   this.flinches=(this.flinches??[]).filter(t=>this.frame-t<k.burst.window);
+   this.flinches.push(this.frame);
+   if(this.flinches.length>=k.burst.flinches&&this.frame<this.counterReady&&!this.onFoot){
+    this.flinches=[];this.set('hover');this.repeats=0;
+    if(!this.attack('windVortex','blast'))this.set('hit',k.flinch);
+   }
+  }
   this.readPressure();
   return true;
  }
@@ -332,8 +352,9 @@ class Emreldon {
   this.turnedDir=dir;
   this.hurt(.12*this.e.max,'storm',{galeTurn:true});
  }
+ // Grounded by earth it walks at 60% speed, so Reina can catch it.
  stride(dir){
-  return EMRELDON.speed/HZ*(1+EMRELDON.wind.ride*dir*this.wind);
+  return EMRELDON.speed/HZ*(1+EMRELDON.wind.ride*dir*this.wind)*(this.onFoot?.6:1);
  }
  get windWeight(){return this.g.currentGem()==='earth'?.5:1}
  hazardBehind(){
@@ -583,7 +604,7 @@ class Emreldon {
    return;
   }
   if(this.age>=this.duration){
-   if(this.state==='groundedHit')this.set('grounded',this.groundedUntil-this.frame);
+   if(this.state==='groundedHit')this.resume();
    else{
     const landing=this.state==='wingHop';
     if(this.attacking||this.state==='skid'||this.state==='punished')this.resume();
@@ -597,6 +618,7 @@ class Emreldon {
     }
    }
   }
+  if(this.state==='hit'&&this.age<=k.recoil.frames)e.x+=this.hitSide*k.recoil.distance/k.recoil.frames;
   const hopping=this.state==='wingHop',arriving=this.state==='arrive';
   if(hopping){
    const u=this.age/k.hop;
@@ -709,6 +731,12 @@ function paintEmreldon(c,e,offset){
  const lift=Math.max(0,e.y-e.floorY);
  const low=clamp(1-lift/EMRELDON.clearance,0,1);
  ellipse(c,x,FLOOR-e.floorY,57+30*low,6+4*low,'rgba(15,23,36,'+(.15+.28*low)+')');
+ // Reina is part of the paired drawing during the throw: give her a ground
+ // shadow too, so she reads as lying on the floor when she lands.
+ if(d.paired&&d.grip.form!=='earth'){
+  const p=d.g.p,near=clamp(1-(p.y-d.grip.floor)/120,0,1);
+  ellipse(c,d.grip.x-offset,FLOOR-d.grip.floor+2,34+26*near,4+3*near,'rgba(15,23,36,'+(.1+.3*near)+')');
+ }
  const i=Math.floor(time)%move.frames,j=move.loop?(i+1)%move.frames:Math.min(i+1,move.frames-1);
  // The sheets already contain foot lift. Subtract it from the world arc
  // so an airborne pose never doubles the hover or hop height.
@@ -716,7 +744,12 @@ function paintEmreldon(c,e,offset){
  const baked=(foot(i)*(1-u)+foot(j)*u)*scale;
  const y=key==='grabRelease'?FLOOR-d.grip.floor:
   FLOOR-e.y+(key==='groundedHit'||move.paired?0:baked);
- c.save();c.translate(x,y);c.scale(e.face*scale,scale);
+ const r=EMRELDON.recoil,since=d.frame-(d.hitAt??-Infinity);
+ const jolt=since<r.shake?d.hitSide*(r.shake-since)*1.5:0;
+ c.save();c.translate(x+jolt,y);
+ if(d.state==='hit')c.rotate(d.hitSide*r.tilt*Math.sin(Math.PI*Math.min(1,d.age/EMRELDON.flinch)));
+ if(since<r.flash)c.filter='brightness('+(1+1.4*(1-since/r.flash))+')';
+ c.scale(e.face*scale,scale);
  function draw(n,alpha){
   c.globalAlpha=alpha;
   for(const src of [file,move.fx]){
@@ -725,10 +758,10 @@ function paintEmreldon(c,e,offset){
    c.drawImage(a.images[src],n%move.cols*w,Math.floor(n/move.cols)*h,w,h,-cx,-cy,w,h);
   }
  }
+ // One solid cel at a time: cross-fading two cels showed a doubled,
+ // see-through dragon whenever the pose changed quickly.
  const fade=key==='defeat'?clamp((d.duration-d.age)/8,0,1):1;
- const blend=clamp((u-.75)*4,0,1);
- draw(i,fade*(1-blend));
- if(blend)draw(j,fade*blend);
+ draw(i,fade);
  c.restore();
  // Use a smaller version of the contact spark at the actual deflection.
  const deflect=d.deflection;

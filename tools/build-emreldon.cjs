@@ -683,12 +683,18 @@ function shoulderPose(q,key,i,form,hero){
   id=[0,0,1,1,2,2,1,1,2,2,1,1][i];atlas=hero.down;
   angle=.085*wave-.04*sin(2*t);
  }
- const foot=atlas===hero.down?hero.lift[id]:0;
+ // Once she's back on the ground after the throw, rest her body on it: her back
+ // sits 6 px above that lowest solid row where she arches, so drop that too.
+ const foot=atlas!==hero.down?0:release&&!heavy&&heroY===0&&i>=5?hero.body[id]+6:hero.lift[id];
  const pivot=atlas===hero.down&&id===2?144:165;
  // A swinging sword can extend below a tucked foot, especially in Storm.
  const height=(y-heroY)*scaleToArt-(angle?Math.ceil(126*Math.abs(sin(angle)))+1:0);
+ const resting=release&&!heavy&&heroY===0&&i>=5;
  q.partner=()=>{
-  c.save();c.translate(gap,height);
+  c.save();
+  // Lying flat, the sword under her goes behind her body: keep it above the floor line.
+  if(resting){c.beginPath();c.rect(-2000,-3000,4000,3000+y*scaleToArt);c.clip();}
+  c.translate(gap,height);
   c.translate(0,-pivot);c.rotate(angle);c.scale(-1,1);
   c.drawImage(atlas,id%6*448,Math.floor(id/6)*448,448,448,-224,-432+pivot+foot,448,448);
   c.restore();
@@ -732,7 +738,7 @@ async function pairs(){
  const poseKeys=['grabHold','grabRelease'];
  for(const form of forms){
   const dir=path.resolve(out,'../reina',form);
-  const hero={down:await loadImage(path.join(dir,'knockdown.png')),hurt:await loadImage(path.join(dir,'hurt-torso.png')),lift:[]};
+  const hero={down:await loadImage(path.join(dir,'knockdown.png')),hurt:await loadImage(path.join(dir,'hurt-torso.png')),lift:[],body:[]};
   const source=form==='earth'?await loadImage(path.join(dir,'stagger.png')):hero.hurt;
   windLean(source,form);
   const sample=createCanvas(448,448).getContext('2d');
@@ -743,6 +749,15 @@ async function pairs(){
    let j=pixels.length-1;
    while(j>0&&pixels[j]<=32)j-=4;
    hero.lift.push(431-Math.floor(j/1792));
+   // Where her back or hips touch: the lowest row with more than 25 solid
+   // pixels, so a sword lying under her doesn't hold her off the ground.
+   let row=447;
+   for(;row>0;row--){
+    let solid=0;
+    for(let x=0;x<448;x++)if(pixels[(row*448+x)*4+3]>32)solid++;
+    if(solid>25)break;
+   }
+   hero.body.push(431-row);
   }
   for(const key of poseKeys){
    const release=key==='grabRelease';
