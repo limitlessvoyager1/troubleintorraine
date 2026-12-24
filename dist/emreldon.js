@@ -1,6 +1,6 @@
 // Skyscale Steppe's upright duelist. World pixels and 60 Hz game frames.
 const EMRELDON=Object.freeze({
- hp:360,body:148,meleeBody:50,radius:55,height:205,
+ hp:550,body:148,meleeBody:50,radius:55,height:205,
  near:250,far:350,backOff:300,speed:205,decision:36,urgent:28,low:.3,
  // Reserve the longest tail and wing extent in the original sheets.
  hover:30,amplitude:10,beat:60,margin:249,

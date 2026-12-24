@@ -898,3 +898,12 @@ test('Both vortex modes count as one attack for repeat limits and honor arrival 
   assert.equal(d.attack('windVortex','pull'),false);
   assert.ok(d.attack('galeDash'));
 });
+
+test('Bone Hollow checkpoint to knockout meets both median fight-time targets at normal game speed',()=>{
+  const {benchmark}=require('./emreldon-fight.cjs');
+  for(const [form,min,max] of [['normal',18,22],['earth',12,14]]){
+    const result=benchmark(form,8);
+    assert.equal(result.wins,result.count);
+    assert.ok(result.median>=min&&result.median<=max,JSON.stringify(result));
+  }
+});
