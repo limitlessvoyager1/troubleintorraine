@@ -74,9 +74,11 @@ vm.runInNewContext(source.split('const $=q=>')[0] +
 const {Glade, DETESTA: k, Detesta, mineTop, ruinsWorld, ruinsLocal, enemyRadius,
   enemyHeight, W, FLOOR} = context.api;
 
-function cathedral(gem = 'normal') {
+function cathedral(gem = 'normal', combat = true) {
   const g = new Glade({start:'mines', minesArea:5, ai:'live', gem, gemTime:'unlimited'});
   const r = g.ruins, d = r.detesta, e = d.e, p = g.p;
+  // Isolate traversal and status clocks from random attack selection.
+  if (!combat) d.chooseAttack = () => null;
   const tick = n => { for (let i=0; i<n; i++) g.tick(); };
   const place = x => {
     const y = mineTop(r.areaInfo,x);
@@ -133,7 +135,7 @@ test('All six standing attacks reach the legal body edge on either side of Detes
 
 test('Both walls take 40 frames, with a stationary hold, vaulted crossing, warning and grounded return', () => {
   for(const side of [-1,1]){
-    const {g,d,e,p,tick,place,until}=cathedral();
+    const {g,d,e,p,tick,place,until}=cathedral('normal',false);
     if(side<0)place(1010);
     until('climb',1250);
     assert.ok(g.frame>=1200 && g.frame<=1242);
@@ -169,7 +171,7 @@ test('Both walls take 40 frames, with a stationary hold, vaulted crossing, warni
 
 test('The 40% transition pushes once for 200 px without damage and speeds up climbs', () => {
   for(const side of [-1,1]){
-    const {g,d,e,p,tick,place,until}=cathedral();
+    const {g,d,e,p,tick,place,until}=cathedral('normal',false);
     tick(40);place(550);e.x=p.x-side*k.body;d.ground();
     const x=p.x;
     g.applyDamage(e,10,0,side,'hit',0,'normal');
@@ -192,7 +194,7 @@ test('The 40% transition pushes once for 200 px without damage and speeds up cli
 });
 
 test('A lethal hit on the ceiling lands, dissolves once and releases the room', () => {
-  const {g,r,d,e,tick,place,until}=cathedral();
+  const {g,r,d,e,tick,place,until}=cathedral('normal',false);
   until('ceiling',1400);
   assert.ok(g.applyDamage(e,e.max,0,1,'hit',0,'normal'));
   assert.equal(e.hp,0);assert.equal(d.pose()[0],'defeat');
@@ -205,7 +207,7 @@ test('A lethal hit on the ceiling lands, dissolves once and releases the room', 
 });
 
 test('A clear ceiling crossing goes wall to wall and a late dodge changes the landing side safely', () => {
-  const {d,e,p,place,until}=cathedral();
+  const {d,e,p,place,until}=cathedral('normal',false);
   until('ceiling',1400);
   const start=e.x;
   place(700);
@@ -219,7 +221,7 @@ test('A clear ceiling crossing goes wall to wall and a late dodge changes the la
 
 // Apply the effects at contact, independently of later attack choreography.
 function statusRoom(form) {
-  const room = cathedral(form);
+  const room = cathedral(form,false);
   room.tick(40);
   return room;
 }
@@ -400,4 +402,214 @@ test('Venom reports fractional drain, and never affects an environmental prop or
   assert.equal(r.detesta,null);
   g.activate('ice');assert.equal(g.currentGem(),'ice');
   const left=p.hp;tick(120);assert.equal(p.hp,left);
+});
+
+function fight(distance=275, dir=-1) {
+  const room=cathedral('normal',true);
+  const {r,d,p,e,place}=room;
+  r.protected=0;
+  e.x=ruinsWorld(dir===1?315:805);e.face=dir;d.ground();
+  place(ruinsLocal(e.x)+dir*distance);p.face=-dir;
+  d.nextDecision=Infinity;
+  return room;
+}
+
+test('All ten attack sheets and three independent effects have twelve drawings',()=>{
+  const names=['snap1','snap2','snap3','snap4','crouch','leap','dive','cross','web','acid'];
+  for(const id of [...names,'silkBall','acidCone','acidPool']){
+    const m=moves[id]??art.projectiles[id];
+    const [w,h]=m.cell??art.cell;
+    const png=fs.readFileSync(path.join(dir,m.file));
+    assert.equal(m.frames,12);
+    assert.equal(png.readUInt32BE(16),w*m.cols);
+    assert.equal(png.readUInt32BE(20),h*2);
+    assert.equal(png[25],6);
+    if(m.bounds)for(const [x,y,r,b] of m.bounds){
+      assert.ok(x>=4&&y>=4&&r<=w-4);
+      if(['leap','dive'].includes(id))assert.ok(b<baseline);
+      else assert.equal(b,baseline);
+    }
+  }
+});
+
+test('Pincers steps 30 pixels four times with 16 frames between contacts, even under attack',()=>{
+  for(const dir of [-1,1]){
+    const {g,p,d,e,tick}=fight(275,dir);
+    const x=e.x;
+    assert.ok(d.attack('pincers'));
+    tick(17);assert.equal(p.hp,100);
+    for(let i=0;i<4;i++){
+      g.applyDamage(e,1,0,-dir,'Sword',0,'normal');
+      assert.equal(d.pose()[0],'snap'+(i+1));
+      tick(1);
+      assert.equal((e.x-x)*dir,30*(i+1));
+      assert.equal(p.hp,[95,90,85,78][i]);
+      if(i<3)tick(15);
+    }
+    assert.ok(p.recoil*dir>0);
+    assert.equal(d.state,'open');
+    tick(39);assert.equal(d.state,'open');tick(1);
+    assert.equal(d.state,'stalk');
+    assert.equal(d.nextDecision,g.frame+30);
+    assert.ok(d.distance>=k.body);
+    assert.equal(e.meleeBody,182);
+  }
+});
+
+test('A held guard halves three snaps then breaks on the fourth, from either side',()=>{
+  for(const dir of [-1,1]){
+    const {g,p,d,tick}=fight(275,dir);
+    g.input.guard=true;d.attack('pincers');
+    tick(50);
+    assert.equal(p.hp,92.5);
+    assert.ok(p.guardEnergy>0);
+    tick(16);
+    assert.equal(p.hp,85.5);
+    assert.equal(p.guardEnergy,0);
+    assert.ok(p.guardState.brokenUntil>g.frame);
+  }
+});
+
+test('Leaping Slash locks on takeoff, caps floor range, lands once and gives 45 frames to counter',()=>{
+  for(const distance of [410,600]){
+    const {p,d,e,tick,place}=fight(distance);
+    d.attack('slash');tick(23);assert.equal(d.pose()[0],'crouch');
+    tick(1);assert.equal(d.action.mark,e.x-Math.min(distance,450));
+    tick(23);assert.equal(d.pose()[0],'leap');assert.equal(p.hp,100);
+    tick(1);assert.equal(d.pose()[0],'cross');
+    assert.equal(p.hp,distance===410?88:100);
+    assert.equal(e.y,e.floorY);
+    place(170);tick(44);assert.equal(d.state,'open');tick(1);
+    assert.equal(d.state,'stalk');
+  }
+  const {p,d,tick,place}=fight(400);
+  d.attack('slash');tick(25);place(190);tick(23);assert.equal(p.hp,100);
+});
+
+test('Leaping Slash can be blocked or dodged at landing',()=>{
+  for(const guard of [true,false]){
+    const {g,p,d,tick}=fight(350);
+    g.input.guard=guard;
+    d.attack('slash');tick(41);
+    if(!guard)g.command('dodge');
+    tick(7);assert.equal(p.hp,guard?94:100);
+  }
+});
+
+test('Silk flies at nine pixels per frame, beats guard without damage and starts a close follow-up',()=>{
+  const {p,d,g,tick}=fight();
+  g.input.guard=true;d.attack('web');
+  tick(21);assert.ok(!d.ball);
+  tick(1);
+  const {x,y}=d.ball;tick(1);
+  assert.ok(Math.abs(Math.hypot(d.ball.x-x,d.ball.y-y)-9)<.0001);
+  for(let i=0;!d.wrapped&&i<30;i++)tick(1);
+  assert.ok(d.wrapped);
+  assert.equal(p.hp,100);
+  assert.equal(d.wrap.until-g.frame,120);
+  assert.equal(d.state,'pincers');
+  tick(18);assert.equal(p.hp,95);
+});
+
+test('A dodged silk ball gives a 30 frame opening and never snares from behind',()=>{
+  const {p,d,g,tick}=fight();
+  d.attack('web');tick(27);
+  g.command('dodge');tick(24);
+  assert.equal(d.state,'open');
+  assert.ok(!d.wrapped);tick(1);
+  assert.equal(d.state,'stalk');
+  tick(10);assert.equal(p.hp,100);
+  assert.ok(!d.wrapped);
+});
+
+test('The wall and vault both support a locked dive or a downward silk shot followed by a drop',()=>{
+  for(const id of ['slash','web'])for(const wall of [true,false]){
+    const {p,d,e,tick,until}=fight(645);
+    d.climbs=wall?1:0;
+    d.side=1;d.set('approach');
+    d.chooseAttack=above=>above?id:null;
+    until('cling',100);tick(49);
+    if(!wall)until('ceiling',30);
+    until(id,52);
+    assert.equal(d.action.above,true);
+    if(id==='slash'){
+      tick(24);assert.equal(d.action.mark,p.x);
+      assert.equal(d.pose()[0],'dive');
+      tick(24);assert.equal(p.hp,88);
+    }else{
+      tick(22);assert.ok(d.ball.vy<0&&d.ball.vx<0);
+      assert.equal(d.state,'drop');
+      tick(100);assert.ok(d.wrapped);
+    }
+    assert.equal(d.angle,0);assert.equal(e.y,e.floorY);
+  }
+});
+
+test('Acid Spray ignores guard, hits once, pushes 260 px and corrodes for eight seconds',()=>{
+  for(const dir of [-1,1]){
+    const {g,p,d,tick}=fight(275,dir);
+    g.input.guard=true;
+    const x=p.x;
+    d.attack('acid');tick(23);
+    assert.ok(!d.corroded);tick(1);
+    assert.equal(p.hp,92);
+    assert.equal(d.acidUntil-g.frame,480);
+    tick(13);
+    assert.equal((p.x-x)*dir,260);
+    assert.equal(p.hp,92);
+    tick(38);assert.equal(d.state,'open');tick(1);
+    assert.equal(d.state,'stalk');
+  }
+});
+
+test('Acid misses outside its cone and through a dodge, leaving three one-percent puddle ticks',()=>{
+  for(const dodge of [true,false]){
+    const {g,p,d,e,tick,place}=fight(dodge?275:500);
+    d.attack('acid');tick(19);
+    if(dodge)g.command('dodge');
+    tick(21);assert.equal(p.hp,100);assert.ok(!d.corroded);
+    if(dodge)continue;
+    const pool=d.pools[0];
+    place(ruinsLocal(pool.x));
+    d.nextDecision=Infinity;
+    tick(43);assert.equal(p.hp,100);
+    tick(1);assert.equal(p.hp,99);
+    place(80);e.x=pool.x;d.ground();
+    d.nextDecision=Infinity;tick(60);
+    assert.equal(e.hp,e.max*.99);
+    tick(60);assert.equal(e.hp,e.max*.98);
+    assert.equal(d.pools.length,0);
+  }
+});
+
+test('Combat decisions respect protection, the get-up buffer, phase changes and the repeat limit',()=>{
+  const {g,r,p,d,e,tick}=fight();
+  r.protected=20;d.nextDecision=0;
+  tick(16);assert.equal(d.state,'stalk');
+  p.down=30;tick(43);assert.equal(d.state,'stalk');
+  assert.ok(!d.attack('web'));tick(1);
+  d.nextDecision=g.frame;tick(1);
+  assert.ok(['pincers','acid'].includes(d.state));
+  g.applyDamage(e,1500,0,1,'Sword',0,'normal');
+  assert.equal(d.phase,1);
+  for(let i=0;i<70&&d.phase===1;i++)tick(1);
+  assert.equal(d.state,'shriek');assert.equal(d.phase,2);
+  d.previous=d.last='web';
+  assert.equal(d.chooseAttack(true),'slash');
+  assert.ok(!d.attack('web'));
+});
+
+test('Pausing the AI during a tell preserves each attack and its scheduled contact',()=>{
+  for(const id of ['pincers','slash','web','acid']){
+    const {g,d,tick}=fight();
+    d.attack(id);tick(8);
+    g.options.ai='idle';tick(90);
+    assert.equal(d.age,8);
+    assert.ok(moves[d.pose()[0]]);
+    g.options.ai='live';tick(k[id].tell-8);
+    if(id==='slash')assert.ok(Number.isFinite(d.action.mark));
+    if(id==='web')assert.ok(d.ball);
+    if(id==='acid')assert.ok(d.corroded);
+    if(id==='pincers')assert.equal(g.p.hp,95);
+  }
 });

@@ -1,4 +1,4 @@
-// Rebuild the Step 1 sheets with node tools/build-detesta.cjs (@napi-rs/canvas 0.1.100).
+// Rebuild the Detesta sheets with node tools/build-detesta.cjs (@napi-rs/canvas 0.1.100).
 // All pose coordinates are in the same surface-local space: +x forward, y=0 at contact.
 const fs=require('node:fs'),path=require('node:path');
 const {createCanvas,loadImage,Path2D}=require('@napi-rs/canvas');
@@ -114,6 +114,15 @@ function leg(q,j,far){
  let toe=[x+dx,-1-lift];
  const kx=(far?[-180,-55,138,219]:[-222,-121,64,157])[j];
  let knee=[kx+dx*.46,-[179,143,162,186][j]+lift*-.56+(far?16:0)+q.sink*.55];
+ if(q.attack.step){
+  const lead=(j+Number(far))%2===Number(q.attack.high);
+  const u=q.attack.step;
+  const swing=lead?sin(PI*norm(u*1.45)):sin(PI*norm((u-.43)*1.76));
+  toe[0]+=lead?25*swing:-19*swing;
+  toe[1]-=43*swing;
+  knee[0]+=lead?19*swing:-13*swing;
+  knee[1]-=20*swing;
+ }
  if(climb||ceiling){
   knee[1]+=climb?22:32;
   toe[0]+=side*min(8,abs(dx*.23));
@@ -152,6 +161,14 @@ function tail(q){
  const f=lerp([-151+11*h,-435+8*w-20*shriek],[-262,-221],down);
  const tip=lerp([-121+12*h-25*hit,-400+11*w+6*hit-26*shriek],[-195,-184+14*w],down);
  const joint=lerp([-130+12*h,-421+11*w-26*shriek],[-228,-214],down);
+ if(q.attack.spray){
+  const u=q.attack.spray,arc=sin(PI*u);
+  for(const [p,target] of [[d,[-241,-485]],[e,[43,-469]],[f,[146,-457]],
+    [joint,[190,-359]],[tip,[193,-266]]]){
+   p[0]=mix(p[0],target[0],u);
+   p[1]=mix(p[1],target[1],u)-arc*60;
+  }
+ }
  const point=u=>u<.71?curve(a,b,d,e,u/.71):curve(e,f,joint,tip,(u-.71)/.29);
  for(let j=0;j<10;j++){
   const u=j/10,A=point(u),B=point(u+.1);
@@ -164,12 +181,13 @@ function tail(q){
    line(`M1 0L${n*.38} ${-r*.31} L${n*.56} -4`,'#ff8c97',1);
   });
  }
- const turn=.56+.19*sin(t-.5)+q.hit*.39-.67*down;
+ const turn=mix(.56+.19*sin(t-.5)+q.hit*.39-.67*down,.58,q.attack.spray);
  at(tip,turn,()=>{
   sprite('barb');
   const u=(t/TAU+.28)%1;
   const p=[68,58];
   light([51,31],35,'#c4ff10');
+  if(q.attack.spray)light(p,44*q.attack.spray,'#caff19');
   if(down<.64){
    const falling=max(0,(u-.72)/.28);
    const a=offset(p,-turn+(q.ceiling?PI:0),0,4+falling*falling*38);
@@ -264,12 +282,32 @@ function pincer(q,far){
  wrist=lerp(wrist,add(elbow,(far?18:-40)+20*w,far?-72:-95),roll);
  elbow=lerp(elbow,[far?122:57,-20],fold);
  wrist=lerp(wrist,[far?159:101,-44],fold);
- shell(base,elbow,22,17,far,2);shell(elbow,wrist,19,15,far,1);
+
  let turn=(far?-.11:.13)+.11*w-.31*shriek-.42*hit;
  turn=mix(turn,(far?-1:-1.94)+.25*h,roll);turn=mix(turn,-.09,fold);
+ const {raise,strike,high,cross,cast}=q.attack;
+ const sign=far?-1:1;
+ let gape=-.17+.17*h+.18*shriek;
+ if(raise||strike){
+  const lead=far===high;
+  elbow=lerp(elbow,[lead?101:50,-187+sign*41],raise);
+  wrist=lerp(wrist,[lead?176:112,-248+sign*44],raise);
+  turn=mix(turn,lead?-.85:-.57,raise);
+  gape=mix(gape,.54,raise);
+  elbow=lerp(elbow,[lead?153:113,-146+sign*55],strike);
+  wrist=lerp(wrist,[lead?222:192,-122+(q.attack.level||0)+(cross?-1:1)*sign*(cross?64:42)],strike);
+  turn=mix(turn,sign*(cross?.66:-.17),strike);
+  gape=mix(gape,-.26,strike);
+ }
+ if(cast){
+  elbow=lerp(elbow,[56,-92+sign*24],cast);
+  wrist=lerp(wrist,[122,-105+sign*43],cast);
+  turn=mix(turn,.21+sign*.11,cast);
+ }
+ shell(base,elbow,22,17,far,2);shell(elbow,wrist,19,15,far,1);
  at(wrist,turn,()=>{
   sprite('jaw');
-  at([22,6],-.17+.17*h+.18*shriek,()=>sprite('mandible'));
+  at([22,6],gape,()=>sprite('mandible'));
  });
 }
 function face(q){
@@ -335,6 +373,19 @@ function draw(q){
  arm(q,false,false);const nearHigh=arm(q,false,true);
  silk(q,nearHigh,add(q.bulb,40,-40),add(q.pelvis,-28,-13),false);
  pincer(q,false);
+ if(q.attack.web){
+  c.save();c.globalAlpha*=q.attack.web;
+  const knot=[168,-202];
+  light(knot,71,'#b9dfff');
+  for(let j=0;j<10;j++){
+   const h=sin(j*3+t),r=12+8*sin(j+t);
+   const start=add(bulb,-38+8*j,-18+17*h);
+   light(start,23,'#c3bdff');
+   line('M'+start+' Q-24 '+(-119+53*h)+' '+add(knot,r*h,12*cos(j+t)),'#edeaffb0',1.8);
+   at(knot,j+.4*t,()=>line('M-25 0 Q0 '+(r*2)+' 25 0Q0 '+(-2*r)+' -25 0','#fffaff',1.7));
+  }
+  c.restore();
+ }
  if(q.silk)silkHeap(q);
 }
 function silkHeap(q){
@@ -358,6 +409,39 @@ function silkHeap(q){
  }
  c.restore();
 }
+function attackPose(key,i,u){
+ const a={raise:0,strike:0,cast:0,web:0,spray:0,tuck:0,sink:0,tilt:0};
+ if(key.startsWith('snap')){
+  const n=Number(key.at(-1));
+  a.high=n%2===0;
+  a.step=u;
+  a.level=[0,-16,26,-8][n-1];
+  a.raise=smooth(i/3)*(1-smooth((i-5)/5));
+  a.strike=smooth((i-3)/2)*(1-smooth((i-6)/5));
+  a.sink=-19*a.raise+(n===4?44:27)*a.strike;
+  a.tilt=[.38,.27,.48,.54][n-1]*a.strike-.24*a.raise;
+ }else if(key==='crouch'){
+  a.tuck=.24*smooth(u);a.sink=48*smooth(u);a.tilt=.46*smooth(u);
+  a.raise=smooth(u)*.55;
+ }else if(key==='leap'||key==='dive'){
+  const dive=key==='dive';
+  a.tuck=.28+.58*sin(PI*u);a.raise=.55+.45*sin(PI*u);
+  a.sink=32-37*sin(PI*u);
+  a.tilt=dive?.37+.38*sin(PI*u):.42-.65*sin(PI*u);
+  a.cross=true;a.strike=.83*smooth((u-.67)/.33);
+ }else if(key==='cross'){
+  a.cross=true;a.strike=1-smooth((i-3)/8);
+  a.sink=44*a.strike;a.tilt=.51*a.strike;
+ }else if(key==='web'||key==='acid'){
+  const wind=smooth(i/5)*(1-smooth((i-8)/3));
+  a.cast=wind;
+  if(key==='web')a.web=wind*(1-smooth((i-5)/2));
+  else a.spray=wind;
+  a.sink=(key==='web'?-27:12)*wind;
+  a.tilt=key==='web'?-.39*wind+.52*sin(PI*norm((i-5)/5)):-.26*wind;
+ }
+ return a;
+}
 function pose(key,i,n){
  const u=i/(n-1),idle=key==='idle',climb=key==='climb',ceiling=key==='ceiling',walk=key==='stalk'||climb||ceiling;
  // Loop phases omit the repeated endpoint.
@@ -370,18 +454,19 @@ function pose(key,i,n){
  const silk=defeat?smooth((u-.43)/.31):0;
  const fade=defeat?smooth((u-.70)/.3):0;
  const roll=turn?smooth((u-.07)/.68):flail;
+ const attack=attackPose(key,i,u);
  const falling=key==='drop';
- const drop=falling?smooth(u/.26)*(1-smooth((u-.43)/.29)):0;
+ const drop=falling?smooth(u/.26)*(1-smooth((u-.43)/.29)):attack.tuck;
  const impact=falling?max(0,sin((u-.69)*PI/.31))*(u>.69):0;
  const sink=(walk?5*sin(t*2):4*sin(t))+22*hit+67*fold-23*shriek+
-  (climb?27:ceiling?40:0)+impact*48;
+  (climb?27:ceiling?40:0)+impact*48+attack.sink;
  const pelvis=lerp([36-29*hit,-130+sink],[0,-116+5*sin(t)],roll);
  const bulb=lerp(add(pelvis,-145,-66+9*sin(t-.85)+fold*10),[-114,-108+3*sin(t)],roll);
  const torso=add(pelvis,20,-26);
  const tilt=.092+.04*sin(t-.34)+.18*walk+.20*climb+.31*ceiling-.36*hit+
-  .92*fold-.17*shriek+1.16*roll+impact*.26;
+  .92*fold-.17*shriek+1.16*roll+impact*.26+attack.tilt;
  const neck=offset(torso,tilt,6,-146);
- return {t,walk,climb,ceiling,hit,shriek,fold,slip,silk,fade,roll,flail,drop,impact,
+ return {attack,t,walk,climb,ceiling,hit,shriek,fold,slip,silk,fade,roll,flail,drop,impact,
   sink,pelvis,bulb,torso,neck,tilt,blink:idle&&i===8};
 }
 const moves={
@@ -393,6 +478,13 @@ const moves={
  flail:{loop:true,surface:'back'},
  defeat:{frames:24,buckle:5,collapse:13,dissolve:[17,23]}
 };
+const snap={tell:[0,4],active:[5,6],hit:5,recover:[7,11]};
+const air={airborne:Array.from({length:12},(_,i)=>i)};
+Object.assign(moves,{
+ snap1:snap,snap2:snap,snap3:snap,snap4:snap,
+ crouch:{tell:[0,11]},leap:air,dive:air,cross:{hit:0,active:[0,1],recover:[2,11]},
+ web:{tell:[0,5],release:6,recover:[7,11]},acid:{tell:[0,4],active:[5,8],recover:[9,11]}
+});
 const manifest={creature:'detesta',facing:'right',cell:[W,H],centerX:CX,baseline:BASE,
  idleHeight:432,drawHeight:332,motionCheck:true,moves:{}};
 const cell=createCanvas(W*SS,H*SS),sample=createCanvas(W,H),small=sample.getContext('2d');
@@ -420,10 +512,10 @@ function sheet(key,opts){
   small.clearRect(0,0,W,H);small.drawImage(cell,0,0,W,H);
   const [l,a,r,b]=bounds(small,0,0);
   const air=opts.airborne?.includes(i);
-  const lift=air?Math.round((key==="drop"?46:66)*sin(i*PI/opts.land))+max(0,BASE-58-b):0;
+  const lift=air?(opts.land?Math.round((key==="drop"?46:66)*sin(i*PI/opts.land)):12)+max(0,BASE-58-b):0;
   const x=i%cols*W,y=Math.floor(i/cols)*H;
   // Keep the edge antialiasing, excluding faint matte residue below contact.
-  if(l<5||r>W-5||a+BASE-b-lift<5||a===0||b===H)throw Error(key+" exceeds cell at "+i);
+  if(l<5||r>W-5||a+BASE-b-lift<5||a===0||b===H)throw Error(key+" exceeds cell at "+i+" "+[l,a,r,b,lift]);
   ctx.save();ctx.beginPath();ctx.rect(x+4,y+4,W-8,BASE-lift);ctx.clip();
   ctx.drawImage(sample,x,y+BASE-b-lift);ctx.restore();
   const box=bounds(ctx,x,y);
@@ -434,9 +526,57 @@ function sheet(key,opts){
  fs.writeFileSync(path.join(OUT,file),atlas.toBuffer('image/png'));
  manifest.moves[key]={file,frames,cols,loop:false,...opts,bounds:boundsList};
 }
+function effect(key,cell,pivot,loop,drawFrame){
+ const [w,h]=cell,atlas=createCanvas(w*6,h*2);
+ c=atlas.getContext('2d');c.lineCap='round';
+ for(let i=0;i<12;i++){
+  at(add(pivot,i%6*w,Math.floor(i/6)*h),0,()=>drawFrame(TAU*i/12,i));
+ }
+ const file=key+'.png';
+ fs.writeFileSync(path.join(OUT,file),atlas.toBuffer('image/png'));
+ manifest.projectiles[key]={frames:12,cols:6,cell,pivot,loop,file};
+}
+function effects(){
+ manifest.projectiles={};
+ effect('silkBall',[112,112],[56,56],true,t=>{
+  light([0,0],48,'#8b8eff');
+  oval(0,0,22+3*cos(t),21,'#7c74b8');
+  for(let j=0;j<20;j++){
+   at([0,0],t+j*2.4,()=>{
+    const r=19+6*sin(t+j),b=12+9*cos(t*2+j*1.7);
+    line(`M${-r} 0Q3 ${2*b} ${r} 0Q0 ${-2*b} ${-r} 0`,j%3?'#ffffff':'#b7bcff',1.7);
+    if(j%4===0)line(`M-11 -13 Q-40 9 -31 ${21+8*sin(t+j)}`,'#dbe7ff',1.5);
+   });
+  }
+  light([-4,-4],20,'#ffffff');
+ });
+ effect('acidCone',[328,186],[12,18],false,(t,i)=>{
+  const fill=grad(0,0,299,109,'#eaff8f','#aef824cb','#479c05a8','#97dd3611');
+  pathFill('M0 -5 Q169 13 299 33 L292 133 Q161 117 0 5Z',fill);
+  for(let j=0;j<56;j++){
+   const u=(i/8+j*.618)%1,v=.08+.91*(.5+.5*sin(j*78));
+   const x=295*u,y=(31+101*v)*u+6*sin(t+j)*u;
+   const r=1.5+3.7*v;
+   line(`M${max(0,x-32*u)} ${y*.89}L${x} ${y}`,j%2?'#dbff6899':'#76c212cc',r);
+   oval(x,y,r,r,'#9bdc1b');oval(x-1,y-1,r*.6,r*.46,'#f2ff94');
+  }
+  light([13,6],18,'#ecff4a');
+ });
+ effect('acidPool',[244,96],[122,72],true,t=>{
+  oval(0,0,103+4*cos(t),12,'#477514');
+  oval(0,-2,99+4*cos(t),9,grad(0,-11,0,8,'#b0f131','#50940b','#d3ff3b'));
+  for(let j=0;j<25;j++){
+   const u=(t/TAU+j*.37)%1,x=92*sin(73*j)+5*sin(t+j),y=4*cos(j)-3-u*u*(18+25*sin(j)**2);
+   const r=(1+7*sin(PI*u))*(1-.5*(j%2));
+   oval(x,y,r,r,'#7ac115cd');oval(x-.3*r,y-.3*r,.48*r,.38*r,'#e9ff72');
+   oval(x,4*cos(j)-3,9*(1-u),1.4,'#bcff42');
+  }
+ });
+}
 (async()=>{
  fs.mkdirSync(OUT,{recursive:true});
  textures(await loadImage(path.join(__dirname,'art/detesta/parts.png')));
  for(const [key,options] of Object.entries(moves))sheet(key,options);
+ effects();
  fs.writeFileSync(path.join(OUT,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
 })().catch(e=>{console.error(e);process.exitCode=1;});

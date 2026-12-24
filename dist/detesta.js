@@ -7,7 +7,12 @@ const DETESTA=Object.freeze({
  shriek:36,push:200,hit:18,defeat:96,ceiling:52,vault:60,
  venom:{duration:600,rate:.015,factor:.70,floor:10},
  silk:{duration:120,press:6,fire:30,release:24},
- acid:{duration:480,factor:1.25}
+ stalkAfter:30,
+ pincers:{tell:18,step:30,interval:16,damage:[.05,.05,.05,.07],reach:278,opening:40},
+ slash:{tell:24,range:450,flight:24,arc:106,blade:177,radius:87,damage:.12,opening:45},
+ web:{tell:22,speed:9,opening:30},
+ acid:{duration:480,factor:1.25,tell:24,nozzle:156,length:300,damage:.08,push:260,pushTime:13,
+       spray:12,poolTime:180,radius:103,poolDamage:.01,opening:40}
 });
 
 class Detesta {
@@ -21,7 +26,7 @@ class Detesta {
   this.phase=1;this.angle=0;this.hitAt=-Infinity;
   this.nextDecision=g.frame+k.decision[0];
   this.nextClimb=g.frame+k.climbInterval[0];
-  this.safeUntil=0;
+  this.safeUntil=0;this.pools=[];this.climbs=0;
   this.set('stalk');
  }
  get frame(){return this.g.frame}
@@ -187,21 +192,204 @@ class Detesta {
   e.mine.travel+=Math.abs(s);
   if(s)e.face=Math.sign(s);
  }
+ get ready(){
+  return this.canAfflict()&&this.g.p.down<=this.frame&&this.frame>=this.safeUntil;
+ }
+ get distance(){return Math.abs(this.g.p.x-this.e.x)}
+ // Measure near decisions from the front of the body. Centre-to-centre,
+ // even the closest legal stand would be outside the 220 px band.
+ get gap(){return Math.max(0,this.distance-DETESTA.radius)}
+ chooseAttack(above=false){
+  const gap=this.gap;
+  if(!above&&this.wrapped)return gap<=200?'pincers':null;
+  // Keep the relative weights of the moves available in this step.
+  const options=above?[['slash',55],['web',45]]:
+   gap<=220?[['pincers',40],['acid',20]]:
+   gap<=450?[['slash',35],['web',25],['acid',15]]:
+   [['web',40],['climb',20],[null,40]];
+  const choices=options.filter(([id])=>{
+   if(id==='acid'&&this.distance>DETESTA.acid.nozzle+DETESTA.acid.length)return false;
+   if(id==='pincers'&&this.distance>DETESTA.pincers.step+DETESTA.pincers.reach)return false;
+   return !id||this.last!==id||this.previous!==id;
+  });
+  if(!choices.length)return null;
+  let roll=Math.random()*choices.reduce((n,[,weight])=>n+weight,0);
+  for(const [id,weight] of choices)if((roll-=weight)<0)return id;
+ }
+ attack(id,above=false){
+  if(!id||!this.ready||this.last===id&&this.previous===id)return false;
+  if(above&&id!=='slash'&&id!=='web')return false;
+  const e=this.e,dir=Math.sign(this.g.p.x-e.x)||e.face;
+  this.previous=this.last;this.last=id;
+  if(!above)e.face=dir;
+  this.action=e.mine.attack={id,dir,above,start:this.frame,unblockable:id==='web'||id==='acid'};
+  this.set(id);
+  return true;
+ }
+ finish(){
+  this.recovery=this.action;
+  this.action=this.e.mine.attack=null;
+  this.set('open');
+  this.checkPhase();
+ }
+ recover(){
+  const e=this.e,p=this.g.p,k=DETESTA;
+  // Ease out of a lunge, leaving room for a standing sword counter.
+  if(this.distance<k.body){
+   const dir=Math.sign(p.x-e.x)||this.recovery.dir;
+   e.x=clamp(e.x-dir*Math.min(10,k.body-this.distance),W+k.margin,2*W-k.margin);
+   this.ground();
+  }
+  if(this.age>=k[this.recovery.id].opening){
+   this.separate();
+   this.set('stalk');this.nextDecision=this.frame+k.stalkAfter;
+   this.checkPhase();
+  }
+ }
+ hitHero(name,fraction,force,flags={}){
+  const g=this.g,p=g.p;
+  if(!this.canAfflict())return false;
+  g.applyDamage('hero',p.max*fraction,force,this.action.dir,name,0,'normal',0,{owner:this.e,...flags});
+  return p.hurtAt===this.frame;
+ }
+ pincers(){
+  const e=this.e,p=this.g.p,k=DETESTA.pincers,a=this.action;
+  const t=this.age-k.tell,n=Math.max(0,Math.ceil(t/k.interval)),left=n*k.interval-t;
+  if(left<5){
+   e.x=clamp(e.x+a.dir*k.step/5,W+DETESTA.margin,2*W-DETESTA.margin);
+   this.ground();
+  }
+  if(left!==0)return;
+  const dx=(p.x-e.x)*a.dir;
+  if(dx>=58&&dx<=k.reach&&p.y<e.y+145&&p.y+155>e.y+37){
+   this.hitHero('Claw Pincers',k.damage[n],n===3?440:0,{breakGuard:n===3});
+  }
+  if(n===3)this.finish();
+ }
+ slash(){
+  const k=DETESTA.slash,a=this.action,e=this.e,p=this.g.p;
+  const t=this.age-k.tell;
+  if(t<0)return;
+  if(t===0){
+   a.x=e.x;a.y=e.y;a.angle=this.angle;
+   a.dir=Math.sign(p.x-e.x)||a.dir;
+   a.mark=a.above?p.x:e.x+clamp(p.x-e.x,-k.range,k.range);
+   // The crossed blades, not the centre of the abdomen, land on the mark.
+   a.end=clamp(a.mark-a.dir*k.blade,W+DETESTA.margin,2*W-DETESTA.margin);
+   a.floor=mineTop(this.run.areaInfo,ruinsLocal(a.end));
+  }
+  const u=t/k.flight;
+  if(a.above){
+   // Unroll in the direction of the dive, keeping the face towards the target.
+   const flip=e.face!==a.dir;
+   this.angle=a.angle*(1-u);
+   if(u>=.5&&flip)e.face=a.dir;
+  }else e.face=a.dir;
+  e.x=a.x+(a.end-a.x)*u;
+  e.y=a.y+(a.floor-a.y)*u+(a.above?0:4*k.arc*u*(1-u));
+  e.floorY=this.floor;
+  if(u<1)return;
+  this.ground();
+  if(Math.abs(p.x-a.mark)<=k.radius&&p.y<e.y+162&&p.y+155>e.y){
+   this.hitHero('Leaping Slash',k.damage,455);
+  }
+  this.finish();
+ }
+ web(){
+  if(this.age!==DETESTA.web.tell)return;
+  const e=this.e,p=this.g.p,k=DETESTA.web,h=DETESTA.height/2;
+  // Rotate the spinneret knot with her body on walls and the vault.
+  const angle=this.angle,dx=e.face*121,dy=h-145;
+  const x=e.x+dx*Math.cos(angle)-dy*Math.sin(angle);
+  const y=e.y+h-dx*Math.sin(angle)-dy*Math.cos(angle);
+  const aim=Math.atan2(p.y+80-y,p.x-x);
+  this.ball={x,y,vx:k.speed*Math.cos(aim),vy:k.speed*Math.sin(aim),at:this.frame};
+  if(this.action.above)this.beginDrop();
+  else this.finish();
+ }
+ tickBall(){
+  const q=this.ball,p=this.g.p;
+  if(!q)return;
+  q.x+=q.vx;q.y+=q.vy;
+  if(Math.abs(q.x-p.x)<43&&q.y>p.y-16&&q.y<p.y+170){
+   this.ball=null;
+   if(this.applyWrap()&&this.state==='open')this.followWrap();
+  }else if(q.x<W||q.x>2*W||q.y<mineTop(this.run.areaInfo,ruinsLocal(q.x))||
+           q.y>FLOOR||this.frame-q.at>135)this.ball=null;
+ }
+ followWrap(){
+  if(!this.wrapped||!this.ready)return false;
+  if(this.gap<=200)return this.attack('pincers');
+  // Until the paired bite is available, close the distance on foot.
+  this.set('stalk');
+  this.nextDecision=this.frame;
+  return true;
+ }
+ acid(){
+  const k=DETESTA.acid,a=this.action,e=this.e,p=this.g.p;
+  const t=this.age-k.tell;
+  if(t<0)return;
+  if(t===0){
+   a.x=e.x+k.nozzle*a.dir;a.y=e.y+129;
+   const x=clamp(a.x+(k.length-55)*a.dir,W+12,2*W-12);
+   this.pools.push({x,y:mineTop(this.run.areaInfo,ruinsLocal(x)),start:this.frame});
+   this.g.sound?.('detestaHiss');
+  }
+  const dx=(p.x-a.x)*a.dir,u=dx/k.length;
+  if(!a.hit&&u>=0&&u<=1&&p.y<a.y-27*u+6&&p.y+155>a.y-135*u-6&&
+     p.move?.id!=='dodge'&&p.move?.id!=='evade'&&this.hitHero('Acid Spray',k.damage,0,{unblockable:true})){
+   a.hit=true;this.applyCorrosion();p.recoil=0;
+   this.shove={dir:a.dir,left:k.pushTime};
+  }
+  if(t>=k.spray)this.finish();
+ }
+ tickAcid(){
+  const k=DETESTA.acid,p=this.g.p,e=this.e,g=this.g;
+  if(this.shove&&this.canAfflict()){
+   const x=clamp(p.x+this.shove.dir*k.push/k.pushTime,W+36,2*W-29);
+   const floor=mineTop(this.run.areaInfo,ruinsLocal(x));
+   if(onFloor(p))p.y=floor;
+   p.floorY=floor;p.x=x;
+   if(!--this.shove.left)this.shove=null;
+  }
+  for(const q of this.pools){
+   const age=this.frame-q.start;
+   if(!age||age%HZ)continue;
+   this.g.sound?.('detestaHiss');
+   for(const target of [p,e]){
+    if(!this.canAfflict()||Math.abs(target.x-q.x)>k.radius||!onFloor(target))continue;
+    // Environmental damage has no flinch, guard cost or elemental multiplier.
+    const hero=target===p,loss=target.max*k.poolDamage;
+    if(hero?g.options.heroHP:g.options.trollHP)continue;
+    target.hp=Math.max(0,Math.round((target.hp-loss)*100)/100);
+    mineNumber(g,target,loss,hero?'hero':g.enemyKey(e));
+    if(!target.hp){
+     if(hero){p.defeatAt=this.frame;p.defeatForm=g.currentGem();}
+     else this.die();
+    }
+   }
+  }
+  this.pools=this.pools.filter(q=>this.frame-q.start<k.poolTime);
+ }
  stalk(){
   const e=this.e,k=DETESTA,p=this.g.p;
   this.checkPhase();
   if(this.state!=='stalk')return;
+  if(this.ready&&this.wrapped&&this.gap<=200&&this.attack(this.chooseAttack()))return;
   if(this.frame>=this.nextDecision){
    this.nextDecision=this.frame+k.decision[this.phase-1];
    // Count the run-up toward the climb interval, even at the far wall.
    const end=e.x>=p.x?2*W-k.margin:W+k.margin;
    const travel=Math.ceil(Math.abs(e.x-end)/k.speed);
-   if(!this.protected&&this.frame+travel>=this.nextClimb){
+   const choice=this.ready?this.chooseAttack():null;
+   if(this.ready&&(this.frame+travel>=this.nextClimb||
+      choice==='climb'&&this.frame+travel+k.decision[this.phase-1]>=this.nextClimb)){
     // Use the unobstructed wall. No running through Reina to get there.
     this.side=e.x>=p.x?1:-1;
     this.set('approach');
     return;
    }
+   if(choice&&choice!=='climb'&&this.attack(choice))return;
   }
   e.face=Math.sign(p.x-e.x)||e.face;
   if(Math.abs(p.x-e.x)>k.body){
@@ -217,7 +405,7 @@ class Detesta {
   if(e.x!==end)return;
   this.base=this.floor;
   this.nextClimb=this.frame+this.interval;
-  this.set('climb');
+  this.climbs++;this.set('climb');
  }
  climb(){
   const e=this.e,k=DETESTA,h=k.height/2,u=Math.min(1,this.age/k.wall);
@@ -261,6 +449,7 @@ class Detesta {
   const dist=Math.min(k.speed,Math.abs(this.destination-e.x));
   e.x-=this.side*dist;e.mine.travel+=dist;e.speed=-this.side*dist*HZ;
   e.y=FLOOR-this.vault(e.x)-DETESTA.height;e.floorY=this.floor;
+  if((this.age>=k.cling||e.x===this.destination)&&this.ready&&this.attack(this.chooseAttack(true),true))return;
   if(e.x===this.destination)this.set('warning');
  }
  beginDrop(){
@@ -282,6 +471,12 @@ class Detesta {
   e.floorY=this.floor;e.y=this.base+(this.floor-this.base)*u*u;
   if(u===1){this.ground();this.separate();}
   if(this.age>=k.drop){
+   if(this.action?.id==='web'){
+    e.face=Math.sign(this.g.p.x-e.x)||this.action.dir;
+    this.finish();
+    if(this.state==='open')this.followWrap();
+    return;
+   }
    this.nextDecision=this.frame+k.decision[this.phase-1];
    this.set('stalk');this.checkPhase();
   }
@@ -289,6 +484,7 @@ class Detesta {
  die(){
   if(this.state==='defeat')return;
   this.base=this.e.y;this.turn=this.angle;
+  this.action=this.e.mine.attack=this.ball=this.shove=null;this.pools=[];
   this.e.defeatAt=this.frame;
   this.set('defeat');
  }
@@ -303,13 +499,26 @@ class Detesta {
   }
   const p=this.g.p;
   if(p.down>this.frame)this.safeUntil=Math.max(this.safeUntil,p.down+30);
-  if(this.g.options.ai==='idle'){e.speed=0;return;}
+  if(this.g.options.ai==='idle'){
+   // A paused encounter must not skip a takeoff, release or contact frame.
+   this.start++;this.nextDecision++;this.nextClimb++;
+   if(this.ball)this.ball.at++;
+   for(const q of this.pools)q.start++;
+   e.speed=0;return;
+  }
+  this.tickAcid();this.tickBall();
   switch(this.state){
+   case 'pincers':this.pincers();break;
+   case 'slash':this.slash();break;
+   case 'web':this.web();break;
+   case 'acid':this.acid();break;
+   case 'open':this.recover();break;
    case 'stalk':this.stalk();break;
    case 'shriek':this.shriek();break;
    case 'approach':this.approach();break;
    case 'climb':this.climb();break;
    case 'cling':
+    if(this.age>=k.cling&&this.climbs%2===0&&this.ready&&this.attack(this.chooseAttack(true),true))break;
     if(this.age>=k.cling){this.origin=e.x;this.base=e.y;this.set('corner');}
     break;
    case 'corner':this.cross();break;
@@ -320,6 +529,21 @@ class Detesta {
  }
  pose(){
   const k=DETESTA,e=this.e,age=this.age;
+  if(this.state==='pincers'){
+   const t=age-k.pincers.tell,i=Math.max(0,Math.floor((t+9)/k.pincers.interval));
+   const local=t-i*k.pincers.interval;
+   return ['snap'+(i+1),(local<0?5+5*local/(i?9:k.pincers.tell):5+local)/12];
+  }
+  if(this.state==='slash')return age<k.slash.tell?['crouch',age/k.slash.tell]:
+   [this.action.above?'dive':'leap',(age-k.slash.tell)/k.slash.flight];
+  if(this.state==='web')return ['web',age/k.web.tell*.5];
+  if(this.state==='acid')return ['acid',age<k.acid.tell?age/k.acid.tell*5/12:
+   (5+4*(age-k.acid.tell)/k.acid.spray)/12];
+  if(this.state==='open'&&this.hitAt<=this.start&&!(this.recovery.above&&this.recovery.id==='web')){
+   const [key,first,ticks]={pincers:['snap4',5,14],slash:['cross',0,24],
+    web:['web',6,12],acid:['acid',9,9]}[this.recovery.id];
+   if(age<ticks)return [key,(first+(12-first)*age/ticks)/12];
+  }
   if(this.state==='defeat')return ['defeat',age/k.defeat];
   // The opening cry of the defeat sheet returns to idle before the buckle.
   if(this.state==='shriek')return ['defeat',4*Math.sin(Math.PI*Math.min(1,age/k.shriek))/24];
@@ -336,7 +560,13 @@ class Detesta {
 // Only the Mines route needs these large sheets. Preload in the Bone Pits
 // and await the same promise when booting directly at checkpoint six.
 const detestaArt={};
-const DETESTA_SHEETS=['idle','stalk','climb','ceiling','drop','hit','defeat'];
+const DETESTA_SHEETS=['idle','stalk','climb','ceiling','drop','hit','defeat',
+ 'snap1','snap2','snap3','snap4','crouch','leap','dive','cross','web','acid'];
+const DETESTA_EFFECTS={
+ silkBall:{cell:[112,112],pivot:[56,56]},
+ acidCone:{cell:[328,186],pivot:[12,18]},
+ acidPool:{cell:[244,96],pivot:[122,72]}
+};
 function loadDetestaArt(){
  if(typeof Image==='undefined')return;
  const dir='assets/detesta/',a=detestaArt;
@@ -344,6 +574,8 @@ function loadDetestaArt(){
   const local=typeof location!=='undefined'&&location.protocol==='file:';
   const m=local?{
    cell:[680,600],centerX:340,baseline:576,idleHeight:432,drawHeight:332,
+   projectiles:Object.fromEntries(Object.entries(DETESTA_EFFECTS).map(([key,v])=>
+    [key,{...v,file:key+'.png',cols:6,frames:12}])),
    moves:Object.fromEntries(DETESTA_SHEETS.map(key=>
     [key,{file:key+'.png',cols:6,frames:key==='defeat'?24:12,loop:['idle','stalk','climb','ceiling'].includes(key)}]))
   }:await fetch(dir+'manifest.json').then(r=>{
@@ -351,15 +583,22 @@ function loadDetestaArt(){
    return r.json();
   });
   const images={};
-  await Promise.all(DETESTA_SHEETS.map(key=>
+  await Promise.all([...DETESTA_SHEETS,...Object.keys(DETESTA_EFFECTS)].map(key=>
    new Promise((resolve,reject)=>{
     const im=images[key]=new Image();
     im.onload=resolve;im.onerror=()=>reject(Error('Missing Detesta '+key));
-    im.src=dir+m.moves[key].file;
+    im.src=dir+(m.moves[key]??m.projectiles[key]).file;
    })));
   MINE_MANIFESTS.detesta=m;
   a.manifest=m;a.images=images;
  })();
+}
+
+function paintDetestaEffect(c,key,x,y,dir,frame){
+ const fx=detestaArt.manifest.projectiles[key],[w,h]=fx.cell,i=Math.floor(frame)%fx.frames;
+ c.save();c.translate(x,FLOOR-y);c.scale(dir,1);
+ c.drawImage(detestaArt.images[key],i%fx.cols*w,Math.floor(i/fx.cols)*h,w,h,-fx.pivot[0],-fx.pivot[1],w,h);
+ c.restore();
 }
 
 function paintDetesta(c,g,offset,e){
@@ -372,7 +611,16 @@ function paintDetesta(c,g,offset,e){
  const warning=d.state==='warning'?d.age/k.warning:d.state==='drop'?1:0;
  const shade=clamp(1-(e.y-e.floorY)/190,0,1);
  ellipse(c,x,ground,70+75*Math.max(warning,shade),7,'rgba(13,5,22,'+(.24+.36*Math.max(shade,warning))*fade+')');
- if(['climb','cling','corner','ceiling','warning'].includes(d.state)){
+ for(const q of d.pools)paintDetestaEffect(c,'acidPool',q.x-offset,q.y,1,(g.frame-q.start)/3);
+ if(d.state==='slash'){
+  const mark=d.action.mark??e.x+clamp(g.p.x-e.x,-k.slash.range,k.slash.range);
+  const X=mark-offset,Y=FLOOR-mineTop(d.run.areaInfo,ruinsLocal(mark));
+  const u=clamp(d.age/(k.slash.tell+k.slash.flight),0,1);
+  ellipse(c,X,Y,34+74*u,5+7*u,'rgba(14,2,18,'+(.35+.54*u)+')');
+  for(const sign of [-1,1])stroke(c,X-37,Y-7-sign*6,X+37,Y-7+sign*6,'#ffadb3',2);
+ }
+ if(['climb','cling','corner','ceiling','warning'].includes(d.state)||
+    d.action?.above&&(d.state==='web'||d.state==='slash'&&d.age<k.slash.tell)){
   // Threads and grit trace the point of attachment, falling in world space.
   const ax=x-k.height/2*Math.sin(d.angle),ay=y+k.height/2*Math.cos(d.angle);
   for(let i=0;i<12;i++){
@@ -393,10 +641,24 @@ function paintDetesta(c,g,offset,e){
   c.globalAlpha=alpha;
   c.drawImage(im,n%move.cols*w,Math.floor(n/move.cols)*h,w,h,-m.centerX,-m.baseline,w,h);
  }
- const blend=clamp((frame-i-.72)/.28,0,1);
+ const blend=move.loop?clamp((frame-i-.72)/.28,0,1):0;
  draw(i,1-blend);
  if(blend)draw(i+1,blend);
  c.restore();
+ if(d.ball)paintDetestaEffect(c,'silkBall',d.ball.x-offset,d.ball.y,1,g.frame-d.ball.at);
+ if(d.state==='acid'&&d.action.x!==undefined){
+  const a=d.action;
+  paintDetestaEffect(c,'acidCone',a.x-offset,a.y,a.dir,d.age-k.acid.tell);
+ }
+ if(key==='cross'&&d.age<10){
+  const X=d.recovery.mark-offset,Y=ground-89;
+  c.save();c.globalAlpha=1-d.age/10;
+  for(const sign of [-1,1]){
+   stroke(c,X-71,Y-71*sign,X+71,Y+71*sign,'#ed2b6b9c',11);
+   stroke(c,X-71,Y-71*sign,X+71,Y+71*sign,'#fff1be',3);
+  }
+  c.restore();
+ }
  if(d.state==='shriek'){
   for(let j=0;j<3;j++){
    const t=(d.age-j*5)/25;

@@ -138,7 +138,7 @@ function defendReina(g,damage,dir,move,source){
  if(s.pressUntil>g.frame){
   parryReina(g,source,dir,guardProjectile(source,move));return 'parry';
  }
- const cost=guardCost(p,Math.max(k.minimum,damage*k.cost));
+ const cost=source?.breakGuard?p.guardEnergy:guardCost(p,Math.max(k.minimum,damage*k.cost));
  p.guardEnergy=Math.max(0,p.guardEnergy-cost);
  if(!p.guardEnergy){
   lowerGuard(g,true);s.brokenUntil=g.frame+k.breakTime;
