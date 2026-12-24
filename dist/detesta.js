@@ -1,7 +1,7 @@
 // The Silk Cathedral. Distances are world pixels and durations are 60 Hz ticks.
 'use strict';
 const DETESTA=Object.freeze({
- name:'Detesta',hp:2400,height:332,radius:107,body:275,meleeBody:182,
+ name:'Detesta',hp:2000,height:332,radius:107,body:275,meleeBody:182,
  speed:2.8,margin:252,wall:40,cling:50,corner:24,warning:30,drop:32,land:8,
  threshold:.4,decision:[40,32],climbInterval:[1200,720],
  ice:{radius:300,brittle:300,fall:24,flail:90},
@@ -10,7 +10,7 @@ const DETESTA=Object.freeze({
  grab:{tell:26,travel:126,frames:9,reach:214,hold:48,ticks:3,hit:6,damage:.30,opening:60},
  venom:{cooldown:480,duration:600,rate:.015,factor:.70,floor:10},
  silk:{duration:120,press:6,fire:30,release:24},
- trap:{cooldown:2400,chance:.2,weave:60,ascend:48,interval:10,hatch:36,warning:40,damage:.20,fall:24,daze:90},
+ trap:{weaverHP:15,scorpionHP:40,cooldown:2400,chance:.2,weave:60,ascend:48,interval:10,hatch:36,warning:40,damage:.20,fall:24,daze:90},
  stalkAfter:30,
  pincers:{tell:18,step:30,interval:16,damage:[.05,.05,.05,.07],reach:278,opening:40},
  slash:{tell:24,range:450,flight:24,arc:106,blade:177,radius:87,damage:.12,opening:45},
@@ -73,6 +73,8 @@ class DetestaTrap {
   const slot=this.order[i],x=DETESTA_SACS[slot];
   const e=i===2?makeHollowScorpion(g,r,x):makeSilkWeaver(g,r,x,true);
   e.face=Math.sign(g.p.x-e.x)||1;
+  // Hatchlings keep the mine enemies’ moves and spacing, with shorter lives.
+  e.hp=e.max=e.hollow?DETESTA.trap.scorpionHP:DETESTA.trap.weaverHP;
   e.brood=true;
   e.y=FLOOR-198;
   e.hatch={start:g.frame,x:e.x,y:e.y,slot};

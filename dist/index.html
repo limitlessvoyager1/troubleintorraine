@@ -18979,7 +18979,7 @@ function paintGame(c,g,settings={}){
  }
 }
 
-const SAKURA_SOUNDS={detestaTwang:.69,detestaHiss:.48,drakeGrowl:.55,runnerCall:.48,runnerHiss:.30,morwenCharge:3,morwenBolt:.32,morwenMiss:.16,bleedHeartbeat:.38,guardThud:.22,guardParry:.88,guardBreak:.52,guardWarning:.38,riptideSting:1.25,iceBodyCrash:1.22,...SNAKE_SOUNDS,...MARSH_SOUNDS,statueWake:.68,statueClang:.29,statueTurn:.39,statueStep:.24,statueRumble:.54,statueWind:.25,statueCrack:.45,statueSwing:.32,statueFall:.67,spiritCharge:.36,spiritPossess:.45,spiritDrain:.44,spiritFade:.39,spiritWhisper:.59,spiritEngulf:.68,spiritRepel:.28,spiritAbsorb:.38,spiritRush:.31,spiritShot:.25,spiritImpact:.33,spiritDeath:.82,ruinsClick:.18,ruinsGrip:.19,ruinsBreath:.52,ruinsGrind:.48,ruinsSlab:.61,ruinsSpear:.26,ruinsArrow:.26,ruinsFlame:.62,ruinsFall:.42,ruinsGate:.69,ringoRattle:.42,ringoPluck:.32,ringoBubble:.34,ringoWind:.44,
+const SAKURA_SOUNDS={detestaTwang:.69,detestaHiss:.48,iceCrack:.22,earthGuard:.29,drakeGrowl:.55,runnerCall:.48,runnerHiss:.30,morwenCharge:3,morwenBolt:.32,morwenMiss:.16,bleedHeartbeat:.38,guardThud:.22,guardParry:.88,guardBreak:.52,guardWarning:.38,riptideSting:1.25,iceBodyCrash:1.22,...SNAKE_SOUNDS,...MARSH_SOUNDS,statueWake:.68,statueClang:.29,statueTurn:.39,statueStep:.24,statueRumble:.54,statueWind:.25,statueCrack:.45,statueSwing:.32,statueFall:.67,spiritCharge:.36,spiritPossess:.45,spiritDrain:.44,spiritFade:.39,spiritWhisper:.59,spiritEngulf:.68,spiritRepel:.28,spiritAbsorb:.38,spiritRush:.31,spiritShot:.25,spiritImpact:.33,spiritDeath:.82,ruinsClick:.18,ruinsGrip:.19,ruinsBreath:.52,ruinsGrind:.48,ruinsSlab:.61,ruinsSpear:.26,ruinsArrow:.26,ruinsFlame:.62,ruinsFall:.42,ruinsGate:.69,ringoRattle:.42,ringoPluck:.32,ringoBubble:.34,ringoWind:.44,
  ringoDaze:.43,ringoCrack:.32,ringoDeath:.80,ringoSwing:.20,ringoThrow:.24,ringoSpit:.23,
  ringoSpear:.31,ringoStick:.19,ringoBat:.24,ringoBoom:.51,jacketDrone:.40,jacketPollen:.54,jacketWindup:.26,jacketLast:.26,
  jacketSting:.13,jacketStrafe:.27,sneezeInhale:.18,sneezeA:.25,sneezeB:.20,sneezeC:.16,sneezeSniff:.13,
@@ -19220,7 +19220,7 @@ function sakuraSoundSample(cue,t){
  if(cue==='hyochuThrust')return Math.sin(Math.PI*u)**2*(noise*.41+.30*Math.sin(tau*(401*t-420*t*t)));
  if(cue==='hyochuFreeze')return fade*(noise*.49+.58*Math.sin(tau*(162*t-124*t*t))+.15*Math.sin(tau*1033*t));
  if(cue==='hyochuCreak')return Math.sin(Math.PI*u)**2*noise*.31+fade*.22*Math.sin(tau*(154*t+151*t*t));
- if(cue==='hyochuShatter'||cue==='hyochuChip')return fade*(noise*.65+.23*Math.sin(tau*1843*t)+.21*Math.sin(tau*2510*t));
+ if(cue==='hyochuShatter'||cue==='hyochuChip'||cue==='iceCrack')return fade*(noise*.65+.23*Math.sin(tau*1843*t)+.21*Math.sin(tau*2510*t));
  if(cue==='hyokaSwing')return Math.sin(Math.PI*u)**2*(noise*.24+.21*Math.sin(tau*(1113*t-621*t*t)));
  if(cue==='hyokaFrost'||cue==='hyokaIcicles')return fade*(noise*.37+.28*Math.sin(tau*(1731*t-950*t*t))+.17*Math.sin(tau*2520*t));
  if(cue==='hyokaLock')return fade*(noise*.28+.46*Math.sin(tau*(172*t-145*t*t)));

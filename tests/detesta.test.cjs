@@ -912,7 +912,7 @@ test('Frozen silk shatters silently, burning silk never signals, and paused cloc
 test('The first phase-two sweep catches all six outfits on either side and always finishes',()=>{
  for(const form of ['normal','fire','ice','storm','magnetic','earth'])for(const dir of [-1,1]){
   const {g,d,e,p,place,tick,r}=cathedral(form);
-  r.protected=0;e.hp=930;e.x=ruinsWorld(dir===1?315:805);d.ground();
+  r.protected=0;e.hp=e.max*k.threshold-1;e.x=ruinsWorld(dir===1?315:805);d.ground();
   place(dir===1?610:510);
   tick(1);assert.equal(d.state,'shriek');
   tick(k.shriek+1);assert.equal(d.state,'execution');
@@ -1120,5 +1120,32 @@ test('Step 8: a low launcher on sloped ground aims up only at an attached queen 
    speed:1050,damage:10,name:'Ice Arrow',hits:new Set(),life:60};
   while(q.life>0)g.updateIceArrow(q);
   assert.equal(d.state,'knockdown');assert.equal(e.hp,e.max-15);
+ }
+});
+
+test('The tuned boss and hatchlings use encounter health without changing ordinary mine enemies',()=>{
+ const {q,d,g,r,tick}=webRoom();
+ assert.equal(d.e.hp,2000);assert.equal(d.e.max,2000);
+ assert.equal(d.e.meleeBody,182);assert.equal(k.body,275);
+ tick(k.trap.weave+k.trap.ascend+2*k.trap.interval);
+ assert.equal(q.wave.length,3);
+ for(const hatchling of q.wave){
+  const expected=hatchling.hollow?40:15;
+  assert.equal(hatchling.max,expected);assert.equal(hatchling.hp,expected);
+ }
+ const make=vm.runInNewContext('(g,r)=>[makeSilkWeaver(g,r,270),makeHollowScorpion(g,r,720)]',context);
+ const [weaver,scorpion]=make(g,r);
+ assert.equal(weaver.max,70);assert.equal(scorpion.max,285);
+ assert.equal(scorpion.meleeBody,q.wave[2].meleeBody);
+});
+
+test('The Cathedral ice break and scorpion guard cues produce finite, audible buffers',()=>{
+ const {durations,sample}=vm.runInNewContext('({durations:SAKURA_SOUNDS,sample:sakuraSoundSample})',context);
+ for(const cue of ['iceCrack','earthGuard']){
+  const n=Math.ceil(durations[cue]*44100);
+  assert.ok(n>0&&n<44100);
+  let peak=0;
+  for(let i=0;i<n;i+=17)peak=Math.max(peak,Math.abs(sample(cue,i/44100)));
+  assert.ok(Number.isFinite(peak)&&peak>.01);
  }
 });
