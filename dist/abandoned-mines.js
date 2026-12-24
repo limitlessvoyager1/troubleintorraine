@@ -7,7 +7,7 @@ const MINE_SECTIONS=[
  {id:'fungal',name:'The Fungal Warren',light:.27,profile:[[0,544],[230,537],[510,538],[770,440],[1120,400]],lamps:[[510,190,0],[890,230,0]],props:[['ore',350],['cart',760]],enemies:[[930,'cave-spider']],spores:[360,730],hint:'Spore clouds swell and disperse · Storm R2 clears them; Fire burns fungus.'},
  {id:'silkfall',name:'Silkfall Galleries',light:.38,profile:[[0,520],[250,508],[510,504],[820,511],[1120,492]],lamps:[[237,218,0],[915,190,0]],props:[['cart',658],['ore',350]],enemies:[[720,'venom-hunter'],[920,'cave-spider',1]],webs:[315,660,890],hint:'Sticky silk slows Reina · Fire R2 burns a passage; spiders descend from above.'},
  {id:'bone',name:'The Bone Pits',light:.35,profile:[[0,533],[200,530],[460,505],[700,460],[1120,429]],lamps:[[945,144,1],[311,226,0]],props:[['track',495],['ore',300],['cart',740]],enemies:[[745,'venom-hunter'],[1000,'hollow-scorpion']],hint:'Magnetic R2 tears loose damaged rail, ore or carts · Earth R2 shakes down rocks.'},
- {id:'cathedral',name:'The Silk Cathedral',light:.32,profile:[[0,519],[350,500],[690,502],[1120,506]],lamps:[[148,273,1],[976,259,1]],props:[['ore',280],['cart',195]],enemies:[],webs:[370,970],boss:true,hint:'The queen’s lair. Webs choke the vaulted ceiling.'},
+ {id:'cathedral',name:'The Silk Cathedral',light:.32,profile:[[0,519],[350,500],[690,502],[1120,506]],lamps:[[148,273,1],[976,259,1]],props:[['ore',280],['cart',195]],enemies:[[775,'detesta']],webs:[370,970],boss:true,hint:'Detesta · watch for falling silk and the shadow beneath her.'},
  {id:'aqueduct',name:'Aqueduct & Waterwheel Galleries',light:.23,profile:[[0,532],[270,526],[560,513],[850,509],[1120,493]],lamps:[[207,151,1],[767,182,1]],props:[['cart',395],['ore',680]],enemies:[[904,'hollow-scorpion']],water:[440,740],hint:'Watch the turning wheel and timed sluice spray · Ice R2 freezes the flow; Storm powers the motor.'},
  {id:'drowned',name:'The Drowned Shaft',light:.86,dive:true,profile:[[0,477],[1120,477]],lamps:[],props:[],enemies:[],hint:'Swim through the submerged workings · surface at the far opening.'},
  {id:'crystal',name:'Crystal Veins',light:.21,profile:[[0,430],[250,444],[470,447],[1120,322]],gap:[455,810],lamps:[[193,232,0],[925,134,0]],props:[['ore',320],['track',405],['ore',900]],enemies:[],crystals:[220,650,925],hint:'Jump the crystal ravine using the stepping ledges · Storm R2 resonates; Magnetic R2 moves ore.'},
@@ -16,18 +16,18 @@ const MINE_SECTIONS=[
  {id:'deepest',name:'Deepest Reaches',light:.22,profile:[[0,469],[230,462],[540,463],[820,465],[1120,457]],lamps:[[236,260,1],[585,186,0],[940,214,1]],props:[['cart',760],['ore',430],['track',905]],enemies:[[660,'hollow-scorpion'],[969,'cave-spider']],final:true,hint:'Lost civilization · moving lift and ancient machinery. Clear the last guardians and reach the far arch.'}
 ].map((a,i)=>({...a,screen:i+1,stone:[],exit:0}));
 const MINE_CREATURES={
- 'cave-spider':{name:'Silk Weaver',hp:45,height:118,radius:79,speed:2.1,reach:94,damage:9,tell:24,active:12,recover:23}
+ 'cave-spider':{name:'Silk Weaver',hp:45,height:118,radius:79,speed:2.1,reach:94,damage:9,tell:24,active:12,recover:23},
+ detesta:DETESTA
 };
 const MINE_ART=Object.fromEntries(MINE_SECTIONS.map(a=>[a.id,{src:'assets/abandoned-mines/'+a.id+'.webp'}]));
-for(const id of Object.keys(MINE_CREATURES))for(const move of id==='cave-spider'?['idle','walk','hurt','defeat']:['idle','walk','attack','hurt','defeat'])MINE_ART[id+'-'+move]={src:'assets/'+id+'/'+move+'.png'};
+for(const move of ['idle','walk','hurt','defeat'])MINE_ART['cave-spider-'+move]={src:'assets/cave-spider/'+move+'.png'};
 MINE_ART['cart-prop']={src:'assets/abandoned-mines/cart-prop.webp'};
 const MINE_MANIFESTS={};
-async function loadMineManifests(){
- await Promise.all(Object.keys(MINE_CREATURES).map(async id=>{
-  const idleHeight=id==='silk-queen'?124:121;
-  const fallback=id==='cave-spider'?{cell:[680,432],baseline:408,centerX:282,idleHeight:201,moves:Object.fromEntries(['idle','walk','rush','web','wall','ambush','ceiling-ambush','claw-left','claw-right','bite','hurt','defeat','web-bite'].map(n=>[n,{frames:n==='hurt'?6:12,cols:6,tell:[0,4],active:[5,7],recover:[8,11],...(n==='web-bite'?{paired:true,reinaX:433}:{})}]))}:{cell:[384,270],baseline:248,centerX:192,idleHeight,moves:Object.fromEntries(['idle','walk','attack','hurt','defeat'].map(n=>[n,{frames:n==='hurt'?6:12,cols:6}]))};
-  MINE_MANIFESTS[id]=typeof location!=='undefined'&&location.protocol==='file:'?fallback:await fetch('assets/'+id+'/manifest.json').then(r=>{if(!r.ok)throw Error('Missing mine atlas '+id);return r.json();});
- }));
+async function loadMineManifests(cathedral=false,form='normal'){
+ if(cathedral)await loadDetestaArt(form);
+ const fallback={cell:[680,432],baseline:408,centerX:282,idleHeight:201,moves:Object.fromEntries(['idle','walk','rush','web','wall','ambush','ceiling-ambush','claw-left','claw-right','bite','hurt','defeat','web-bite'].map(n=>[n,{frames:n==='hurt'?6:12,cols:6,tell:[0,4],active:[5,7],recover:[8,11],...(n==='web-bite'?{paired:true,reinaX:433}:{})}]))};
+ MINE_MANIFESTS['cave-spider']=typeof location!=='undefined'&&location.protocol==='file:'?fallback:
+  await fetch('assets/cave-spider/manifest.json').then(r=>{if(!r.ok)throw Error('Missing mine atlas cave-spider');return r.json();});
 }
 const mineRand=n=>{const a=Math.sin(n*127.1+67.3)*43758.5453;return a-Math.floor(a);};
 function mineTop(a,x){
@@ -49,7 +49,16 @@ class MineRun extends RuinsRun{
   if(a.id==='crystal')this.stone.push(ruinsStone(450,590,26,'mineStep',-46),ruinsStone(580,710,64,'mineStep',17),ruinsStone(700,835,103,'mineStep',40));
   if(a.final){this.lift={left:460,right:636,top:mineTop(a,548)+5,bottom:0,kind:'mineLift'};this.stone.push(this.lift);}
   for(const [kind,local] of a.props)g.looseObjects.push({kind:'metal',mineProp:kind,metal:true,x:ruinsWorld(local),y:mineTop(a,local),vx:0,vy:0,spin:0,angle:0});
-  if(!this.cleared.has(i))for(const [local,id,drop] of a.enemies){if(id==='hollow-scorpion'){this.mineEnemies.push(makeHollowScorpion(g,this,local));continue;}if(id==='venom-hunter'){this.mineEnemies.push(makeVenomHunter(g,this,local));continue;}if(id==='cave-spider'){this.mineEnemies.push(makeSilkWeaver(g,this,local,drop));continue;}const cfg=MINE_CREATURES[id],y=mineTop(a,local),e={...freshActor(ruinsWorld(local),cfg.hp,-1),kind:id,mine:{id,cfg,drop:drop?0:1,ceiling:Boolean(drop),born:g.frame,next:g.frame+90,attack:null,travel:0},floorY:y,y:drop?y+250:y,elementRules:true,weaknesses:['ice'],resistances:id.includes('spider')?['earth']:[],metal:false};this.mineEnemies.push(e);}
+  this.detesta=null;
+  if(a.id==='bone'||a.id==='cathedral')void loadDetestaArt(g.currentGem());
+  if(!this.cleared.has(i))for(const [local,id,drop] of a.enemies){
+   if(id==='detesta'){
+    this.detesta=new Detesta(g,this,local);
+    this.mineEnemies.push(this.detesta.e);
+   }else if(id==='hollow-scorpion')this.mineEnemies.push(makeHollowScorpion(g,this,local));
+   else if(id==='venom-hunter')this.mineEnemies.push(makeVenomHunter(g,this,local));
+   else if(id==='cave-spider')this.mineEnemies.push(makeSilkWeaver(g,this,local,drop));
+  }
   g.p.y=g.p.floorY=mineTop(a,x);this.entry=this.safe={x:g.p.x,y:g.p.y};this.protected=g.frame+36;g.p.transform=null;
   if(a.dive)g.underwaterTest=new MineDive(g,this);
  }
@@ -59,7 +68,7 @@ class MineRun extends RuinsRun{
  floor(g,p){if(p!==g.p)return;const x=ruinsLocal(p.x),s=this.surfaceAt(x,p.y);p.floorY=s?this.ledgeTop(s,x):-340;}
  travel(g,p,next){
   if(p!==g.p)return next;
-  if(p.mineWeb)return p.x;
+  if(p.mineWeb||this.detesta?.wrapped)return p.x;
   let x=ruinsLocal(p.x),delta=next-p.x;
   if(onFloor(p)){for(const w of this.webs.filter(w=>Math.abs(x-w.x)<75&&this.time-w.burnAt<45)){if(weaverImmune(g)){if(w.burnAt===Infinity){w.burnAt=this.time;w.breakForm=g.currentGem();silkFX(g,ruinsWorld(w.x),p.y+70,g.currentGem());}}else delta*=.49;}}
   if(this.areaInfo.water&&x>this.areaInfo.water[0]&&x<this.areaInfo.water[1]&&this.iceUntil<g.frame)delta*=.78;
@@ -79,12 +88,14 @@ class MineRun extends RuinsRun{
  }
  notice(g,msg){this.flash={until:g.frame+145,text:msg,color:'#f2da98'};this.events.push({frame:g.frame,msg});g.log(msg);}
  action(g,k,pressed){
+  if(this.detesta?.wrapped)return true;
   if(k!=='unique'||!pressed)return false;
   const p=g.p,f=g.frame,form=g.currentGem(),x=ruinsLocal(p.x);
   if(this.respawn||p.hp<=0||p.stagger>f||p.down>f||p.move||this.cast||f-this.lastR2<40)return true;
   if(form==='normal')return false;
   if(form==='earth'&&!onFloor(p))return true;
   this.lastR2=f;this.cast={form,start:f,x,dir:p.face};
+  if(this.detesta&&(form==='fire'||form==='ice'))this.detesta.silkPulse(form);
   if(form==='fire'){
    let n=0;for(const l of this.lights)if(!l.lit&&Math.abs(l.x-x)<420){l.lit=true;l.ignited=f;n++;}
    for(const w of this.webs)if(Math.abs(w.x-x)<290)w.burnAt=this.time;
@@ -108,7 +119,7 @@ class MineRun extends RuinsRun{
    this.notice(g,this.areaInfo.id==='aqueduct'?'STORM · SLUICE MOTOR POWERED':this.areaInfo.id==='crystal'?'STORM · CRYSTAL RESONANCE':'STORM · AIR CLEARED');
   }else if(form==='ice'){
    this.iceUntil=f+420;for(const q of this.barrels)if(!q.spent&&Math.abs(q.x-x)<440){q.frozenUntil=f+420;q.fuse=Infinity;}
-   this.notice(g,this.areaInfo.id==='vault'?'ICE · VOLATILE BARRELS STABILIZED':'ICE · WATER AND HAZARDS FROZEN');
+   this.notice(g,this.detesta?'ICE · NEARBY SILK TURNED BRITTLE':this.areaInfo.id==='vault'?'ICE · VOLATILE BARRELS STABILIZED':'ICE · WATER AND HAZARDS FROZEN');
   }
   g.sound?.(form==='earth'?'earthCrash':'ruinsGate');return true;
  }
@@ -133,32 +144,12 @@ class MineRun extends RuinsRun{
  tickEnemies(g){
   const p=g.p,f=g.frame;
   for(const e of this.mineEnemies){
+   if(e.scatter!==undefined){e.x+=e.face*10;e.mine.travel+=10;continue;}
+   if(e.hatch&&detestaHatch(g,this,e))continue;
    if(e.hollow){hollowStep(g,this,e);continue;}
    if(e.hunter){hunterStep(g,this,e);continue;}
    if(e.weaver){weaverStep(g,this,e);continue;}
-   const m=e.mine,cfg=m.cfg,dx=p.x-e.x,abs=Math.abs(dx),floor=mineTop(this.areaInfo,ruinsLocal(e.x));
-   e.floorY=floor;
-   if(e.hp<=0){m.attack=null;continue;}
-   if(e.frozenUntil>f||e.magneticCarry||e.tornadoCarry||e.manipulated){continue;}
-   if(m.ceiling&&m.drop<1){if(abs<270||m.drop>0){m.drop=Math.min(1,m.drop+.025);e.y=floor+250*(1-m.drop*m.drop);if(m.drop===1)m.next=f+28;}continue;}
-   e.y=floor;
-   if(e.down>f||e.stagger>f||e.reel>f){m.attack=null;e.x=clamp(e.x+e.recoil/60,W+50,2*W-50);e.recoil*=.82;continue;}
-   if(g.options.ai==='idle'||this.protected>f)continue;
-   if(m.attack){
-    const q=m.attack,age=f-q.start;
-    if(age===cfg.tell&&q.ranged){this.silk.push({x:e.x,y:e.y+cfg.height*.55,dir:q.dir,at:f,hit:false});}
-    if(age>=cfg.tell&&age<cfg.tell+cfg.active&&!q.ranged){
-     if(age===cfg.tell)e.x=clamp(e.x+q.dir*18,W+55,2*W-55);
-     if(!q.hit&&Math.abs(e.x-p.x)<cfg.reach&&p.y<e.y+cfg.height*.84&&p.y+100>e.y){q.hit=true;g.applyDamage('hero',cfg.damage,215,q.dir,m.id==='silk-queen'?'Queen lunge':'Spider bite',0,'normal',0,e);}
-    }
-    if(age>=cfg.tell+cfg.active+cfg.recover){m.attack=null;m.next=f+35;}
-    continue;
-   }
-   e.face=Math.sign(dx)||e.face;
-   if(f>=m.next&&(abs<cfg.reach+22||m.id==='silk-queen'&&abs<430)){m.attack={start:f,dir:e.face,ranged:m.id==='silk-queen'&&abs>cfg.reach+22,hit:false};continue;}
-   if(abs>cfg.reach*.73&&abs<630){const step=e.face*cfg.speed*(e.slow>f?.5:1);const nx=clamp(e.x+step,W+48,2*W-48);
-    if(this.surfaceAt(ruinsLocal(nx))){e.x=nx;m.travel+=Math.abs(step);e.speed=step*60;}
-   }
+   if(e.detesta)e.detesta.tick();
   }
   for(const q of this.silk){q.x+=q.dir*7;if(!q.hit&&Math.abs(q.x-p.x)<43&&q.y>p.y&&q.y<p.y+150){q.hit=true;if(weaverImmune(g)){silkFX(g,p.x,p.y+70,g.currentGem());this.notice(g,g.currentGem()==='fire'?'FIRE · SILK BURNED':'ICE · SILK SHATTERED');}else g.applyDamage('hero',10,130,q.dir,'Queen silk volley',0,'normal');}}
   this.silk=this.silk.filter(q=>!q.hit&&f-q.at<125&&q.x>W&&q.x<2*W);
@@ -170,7 +161,7 @@ class MineRun extends RuinsRun{
   if(this.lift){const before=this.lift.top;this.lift.top=mineTop(a,548)+64+58*Math.sin(this.time*.022);if(ruinsLocal(p.x)>this.lift.left&&ruinsLocal(p.x)<this.lift.right&&onFloor(p)&&Math.abs(p.y-before)<2)p.y=p.floorY=this.lift.top;}
   const up=g.input.y<-.5,down=g.input.y>.5;
   if(p.mineWeb&&!spiderPaired(g)){if(up&&!this.up)g.activate('fire');else if(down&&!this.webDown)g.activate('ice');}
-  else if(up&&!this.up&&!spiderPaired(g)&&onFloor(p)&&ruinsLocal(p.x)<175){const forms=['normal','fire','ice','storm','magnetic','earth'];g.activate(forms[(forms.indexOf(g.currentGem())+1)%forms.length]);this.notice(g,'POWER STONE · '+g.currentGem().toUpperCase());}this.up=up;this.webDown=down;silkTickRestraint(g,this);
+  else if(up&&!this.up&&!this.detesta?.paired&&!this.detesta?.envenomed&&!spiderPaired(g)&&onFloor(p)&&ruinsLocal(p.x)<175){const forms=['normal','fire','ice','storm','magnetic','earth'];g.activate(forms[(forms.indexOf(g.currentGem())+1)%forms.length]);this.notice(g,'POWER STONE · '+g.currentGem().toUpperCase());}this.up=up;this.webDown=down;silkTickRestraint(g,this);
   if(!this.climb(g))update();if(p.move?.id==='dodge'&&!this.hang)p.x=clamp(p.x,W+60,2*W-60);if(!this.hang)this.catchLedge(g);
   const x=ruinsLocal(p.x);if(p.y<-220){this.startFall(g,'pit');return;}
   if(onFloor(p)&&this.surfaceAt(x,p.y)?.kind==='mineGround')this.safe={x:p.x,y:p.y};
@@ -186,7 +177,7 @@ class MineRun extends RuinsRun{
   this.rocks=this.rocks.filter(q=>f-q.land<40);this.bursts=this.bursts.filter(q=>f-q.at<42);
   if(a.water&&this.iceUntil<f&&this.powerUntil<f&&this.time%180>125&&this.time%180<151&&x>520&&x<665&&onFloor(p)&&f%24===0)g.applyDamage('hero',5,105,1,'Sluice spray',0,'normal',0,{unblockable:true});
   const alive=this.mineEnemies.some(e=>e.hp>0);
-  if(x>=1054&&!this.hang&&!spiderPaired(g)&&!p.mineWeb&&p.down<=f&&p.y>=mineTop(a,x)-32){
+  if(x>=1054&&!this.hang&&!spiderPaired(g)&&!p.mineWeb&&!this.detesta?.wrapped&&!this.detesta?.paired&&p.down<=f&&p.y>=mineTop(a,x)-32){
    if((a.boss||a.final)&&alive&&g.options.ai!=='idle'){if(!this.flash||this.flash.until<f)this.notice(g,'DEFEAT THE REMAINING GUARDIANS');}
    else if(a.final){if(!this.done){this.done=true;this.cleared.add(this.area);this.notice(g,'ABANDONED MINES CLEARED');}}
    else{this.cleared.add(this.area);this.enter(g,this.area+1);}
@@ -276,20 +267,7 @@ function minePaintEnemy(c,g,offset,e){
  if(e.hollow){paintHollowScorpion(c,g,offset,e);return;}
  if(e.hunter){paintVenomHunter(c,g,offset,e);return;}
  if(e.weaver){paintSilkWeaver(c,g,offset,e);return;}
- const m=e.mine,cfg=m.cfg,man=MINE_MANIFESTS[m.id];if(!man)return;
- const f=g.frame,age=m.attack?f-m.attack.start:0,q=m.attack;
- let move=e.hp<=0?'defeat':e.hurtAt>=f-18?'hurt':q?'attack':Math.abs(e.speed)>1?'walk':'idle';
- let i=move==='defeat'?clamp(Math.floor((f-(e.defeatAt??f))/4),0,11):move==='hurt'?clamp(Math.floor((f-e.hurtAt)/3),0,5):move==='walk'?Math.floor(m.travel/5)%12:move==='idle'?Math.floor((f-m.born)/6)%12:age<cfg.tell?Math.min(4,Math.floor(age/cfg.tell*5)):age<cfg.tell+cfg.active?5+Math.min(2,Math.floor((age-cfg.tell)/cfg.active*3)):8+Math.min(3,Math.floor((age-cfg.tell-cfg.active)/cfg.recover*4));
- const im=art.mines?.[m.id+'-'+move]?.image;if(!im)return;
- const x=e.x-offset,y=FLOOR-e.y,scale=cfg.height/man.idleHeight;
- if(m.ceiling&&m.drop<1)stroke(c,x,0,x,y-70,'#d7e3ed97',1.5);
- if(q&&age<cfg.tell){mineGlow(c,x,y-cfg.height*.45,cfg.radius*1.35,'255,101,47',.19+.23*age/cfg.tell);ellipse(c,x,FLOOR-e.floorY+2,cfg.reach*.8,4,'#ed984844');}
- if(e.hp>0)ellipse(c,x,FLOOR-e.floorY+2,cfg.radius,5,'#090a0bb5');
- c.save();c.translate(x,y);c.scale(e.face,1);if(e.flash>f)c.filter='brightness(1.45)';
- if(e.hp<=0)c.globalAlpha=clamp(1-(f-(e.defeatAt??f)-44)/35,0,1);
- const [w,h]=man.cell;
- c.drawImage(im,(i%6)*w,Math.floor(i/6)*h,w,h,-man.centerX*scale,-man.baseline*scale,w*scale,h*scale);c.restore();
- if(e.hp>0&&(m.id==='silk-queen'||e.hp<e.max)){round(c,x-cfg.radius*.7,y-cfg.height-16,cfg.radius*1.4,6,2,'#281b21');round(c,x-cfg.radius*.7,y-cfg.height-16,cfg.radius*1.4*e.hp/e.max,6,2,'#da9a75');}
+ if(e.detesta)paintDetesta(c,g,offset,e);
 }
 function minePaintBackdrop(c,g){
  const r=g.ruins,a=r.areaInfo,t=g.visualFrame,im=art.mines?.[a.id]?.image;
@@ -304,6 +282,7 @@ function minePaintBackdrop(c,g){
  mineRail(c,a);
  if(a.id==='silkfall'||a.boss)for(const w of r.webs){
   const u=clamp((r.time-w.burnAt)/45,0,1);if(u>=1)continue;c.save();c.globalAlpha=1-u;mineWeb(c,w.x,280,112,t);c.restore();if(u>0)mineGlow(c,w.x,280+u*100,80,w.breakForm==='ice'?'138,230,255':'255,128,40',.5*(1-u));}
+ if(r.detesta)paintDetestaTrap(c,g,r.detesta);
  for(const q of r.lights)mineLantern(c,q,t);
  if(a.id==='aqueduct'){
   // Overpaint the concept wheel with an independently rotating foreground wheel.
@@ -368,23 +347,28 @@ function minePaintHUD(c,g,dive=null){
  if(p.mineWeb){round(c,300,17,346,45,7,'#25272ce8');text(c,'MASH ATTACK '+p.mineWeb.presses+' / '+WEAVER.escapePresses+' · ↑ FIRE / ↓ ICE',473,35,12,'#edf5e6','center',true);bar(c,318,43,310,clamp(p.mineWeb.presses/WEAVER.escapePresses,0,1),'#d7e3d8');}
  hollowPaintHUD(c,g);
  if(p.spiderVenomUntil>g.frame&&p.snakeVenom)text(c,'VENOM · '+Math.ceil((p.spiderVenomUntil-g.frame)/60)+'s',32,114,13,'#dca0f9','left',true);
- if(a.boss&&r.mineEnemies[0]){const b=r.mineEnemies[0];round(c,300,17,346,45,7,'#281a30e8');text(c,'DETESTA',473,35,12,'#efcae8','center',true);bar(c,318,43,310,b?b.hp/b.max:0,'#c470ae');}
+ if(a.boss&&r.detesta&&!p.mineWeb){const b=r.detesta.e;round(c,300,17,346,45,7,'#281a30e8');text(c,'DETESTA',473,35,12,'#efcae8','center',true);
+  const second=b?.detesta?.phase===2;
+  text(c,second?'II':'I',618,35,12,'#ffd5aa','center',true);
+  bar(c,318,43,310,b?b.hp/b.max:0,second?'#e45570':'#c470ae');
+  const mark=318+310*DETESTA.threshold;stroke(c,mark,42,mark,54,'#f8d6ad',2);}
  if(dive){round(c,832,91,270,43,6,'#12171deb');text(c,'DIVE PROGRESS',967,107,10,'#b7dbea','center',true);bar(c,850,117,235,clamp(dive.x/(MOON_DIVE_SPAN-100),0,1),'#82c2d7');}
- const hint=r.flash?.until>g.frame?r.flash.text:a.hint;round(c,70,579,980,35,7,'#12171deb');text(c,hint,W/2,601,14,'#efe5cf','center',true);
- if(!dive&&ruinsLocal(p.x)<175){round(c,18,104,235,29,5,'#12171de0');text(c,'↑  Cycle power stone',136,123,12,'#e1cf9e','center',true);}
+ const hint=detestaTrapHint(r.detesta)??(r.flash?.until>g.frame?r.flash.text:a.hint);round(c,70,579,980,35,7,'#12171deb');text(c,hint,W/2,601,14,'#efe5cf','center',true);
+ if(r.detesta)paintDetestaStatusHUD(c,g);
+ if(!dive&&!r.detesta?.envenomed&&!r.detesta?.wrapped&&ruinsLocal(p.x)<175){round(c,18,104,235,29,5,'#12171de0');text(c,'↑  Cycle power stone',136,123,12,'#e1cf9e','center',true);}
  if(g.chargeGesture&&!g.metalLift)paintChargeMeter(c,g,g.chargeGesture);
 }
 
 // Mine feedback is painted after every world and HUD health bar.
-function mineNumber(g,target,amount,which){
+function mineNumber(g,target,amount,which,label){
  const y=target.y+(which==='hero'?185:(target.mine?.cfg.height??135)+48);
  const near=g.effects.filter(q=>q.kind==='number'&&g.frame-q.start<19&&Math.abs(q.x-target.x)<95&&Math.abs(q.y-y)<100);
- const slot=near.length;g.fx('number',target.x,y,{amount,which,life:43,mineSlot:slot});
+ const slot=near.length;g.fx('number',target.x,y,{amount,which,life:43,mineSlot:slot,label});
 }
 function mineDamageLabel(amount){return '−'+Math.round(amount);}
 function mineDamagePoint(g,q,offset,slot=q.mineSlot??0){
  const age=clamp(effectAge(g,q)/q.life,0,1),x=clamp(q.x-offset+(slot%2?1:-1)*Math.ceil(slot/2)*22,30,W-30);
- return {x,y:clamp(FLOOR-q.y-24*age-slot*23,105,H-40),label:mineDamageLabel(q.amount)};
+ return {x,y:clamp(FLOOR-q.y-24*age-slot*23,105,H-40),label:q.label??mineDamageLabel(q.amount)};
 }
 function minePaintDamageNumbers(c,g,offset){
  c.save();c.font='bold 23px sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#16141b';

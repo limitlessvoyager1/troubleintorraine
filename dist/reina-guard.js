@@ -15,7 +15,7 @@ function resetReinaGuard(p){
 }
 function guardAllowed(g){
  if(g.ruins?.drake?.pinned||g.ruins?.emreldon?.paired)return false;
- if(g.ruins?.frog?.locked())return false;
+ if(g.ruins?.frog?.locked()||g.ruins?.detesta?.wrapped||g.ruins?.detesta?.paired)return false;
  if(g.p.chromaDisarm>g.frame)return false;
  const p=g.p,r=g.ruins,f=g.frame;
  if(g.cliff)return p.ground&&!p.hurt&&!p.dodge&&!p.swing&&!p.ledge&&!g.cliff.cast&&!g.latched&&p.guardState.brokenUntil<=f;
@@ -138,7 +138,7 @@ function defendReina(g,damage,dir,move,source){
  if(s.pressUntil>g.frame){
   parryReina(g,source,dir,guardProjectile(source,move));return 'parry';
  }
- const cost=guardCost(p,Math.max(k.minimum,damage*k.cost));
+ const cost=source?.breakGuard?p.guardEnergy:guardCost(p,Math.max(k.minimum,damage*k.cost));
  p.guardEnergy=Math.max(0,p.guardEnergy-cost);
  if(!p.guardEnergy){
   lowerGuard(g,true);s.brokenUntil=g.frame+k.breakTime;

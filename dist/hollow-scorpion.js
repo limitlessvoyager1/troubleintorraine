@@ -32,7 +32,7 @@ function hollowInput(g,kind,pressed){const e=spiderPaired(g),h=e?.hollow?.hold;i
  if(pressed&&kind==='attack'&&(h.stage==='hold-lift'||h.stage==='hold-squeeze')){h.presses++;if(h.presses>=HOLLOW_SCORPION.grab.presses+HOLLOW_SCORPION.grab.extra*h.squeezes){h.stage='hold-escape';h.at=g.frame;hollowNote(g,e,'escape reached');}}
  return true;
 }
-function hollowCanGrab(g,r,e){const p=g.p;return p.hp>0&&p.down<=g.frame&&!p.mineWeb&&!spiderPaired(g)&&!['dodge','evade'].includes(p.move?.id)&&Math.abs(p.y-e.floorY)<38&&(p.x-e.x)*e.face>=0&&(p.x-e.x)*e.face<=HOLLOW_SCORPION.grab.range+20;}
+function hollowCanGrab(g,r,e){const p=g.p;return !r.detesta?.paired&&!r.detesta?.wrapped&&p.hp>0&&p.down<=g.frame&&!p.mineWeb&&!spiderPaired(g)&&!['dodge','evade'].includes(p.move?.id)&&Math.abs(p.y-e.floorY)<38&&(p.x-e.x)*e.face>=0&&(p.x-e.x)*e.face<=HOLLOW_SCORPION.grab.range+20;}
 function hollowGrab(g,r,e){
  if(!hollowCanGrab(g,r,e))return false;
  const p=g.p,s=e.hollow,f=g.frame;

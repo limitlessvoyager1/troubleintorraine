@@ -639,7 +639,7 @@ function paintSnakeDebug(c,g,offset){
 // Purple wash over Reina's sprite while poisoned. It keeps her own colors
 // underneath (no hue shift) and only tints the pixels she covers.
 let venomTintLayer=null;
-function paintVenomTint(c,stacks,draw){
+function paintVenomTint(c,stacks,draw,color){
  const canvas=c.canvas;
  if(!canvas||typeof document==='undefined'||!c.getTransform){draw(c);return;}
  if(!venomTintLayer)venomTintLayer=document.createElement('canvas');
@@ -651,7 +651,7 @@ function paintVenomTint(c,stacks,draw){
  draw(t);
  t.setTransform(1,0,0,1,0,0);
  t.globalCompositeOperation='source-atop';
- t.fillStyle=stacks===2?'#9b3fe0':'#a44ee6';
+ t.fillStyle=color??(stacks===2?'#9b3fe0':'#a44ee6');
  t.fillRect(0,0,layer.width,layer.height);
  t.globalCompositeOperation='source-over';
  draw(c);
