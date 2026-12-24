@@ -185,7 +185,7 @@ test('Decisions respect probabilities, 20-frame spacing and the two-repeat limit
   }
 });
 
-test('All elements deal normal damage and knockout wakes once after 20 s plus warning and rise', () => {
+test('All elements deal normal damage and the hippo stays down at zero HP', () => {
   const {h,tick,events} = setup(400);
   for (const form of ['normal','fire','ice','storm','magnetic','earth']) {
     const hp = h.e.hp;
@@ -194,26 +194,16 @@ test('All elements deal normal damage and knockout wakes once after 20 s plus wa
   }
   h.hurt(h.e.hp);
   assert.equal(h.state, 'slump');
-  tick(1199);
+  tick(k.slump);
   assert.equal(h.state, 'down');
-  tick();
-  assert.equal(h.state, 'stir');
-  tick(59);
-  assert.equal(h.e.hp, 0);
-  assert.equal(h.state, 'stir');
-  tick(31);
-  assert.equal(h.e.hp, h.e.max / 3);
-  assert.equal(h.e.x, 1000);
-  assert.deepEqual(events, ['bellow','knockedOut','snort','readyToMount']);
-  assert.ok(h.remount());
-  h.hurt(h.e.hp);
-  tick(1400);
-  assert.equal(h.state,'down');
+  tick(60*60);
+  assert.equal(h.state, 'down');
   assert.equal(h.e.hp,0);
-  assert.equal(h.remount(),false);
+  assert.equal(h.e.x,1000);
+  assert.deepEqual(events,['bellow','knockedOut']);
 });
 
-test('A defeated rider cancels the wake-up', () => {
+test('A defeated rider ends the knockout loop with a fade', () => {
   const {h,tick} = setup(300);
   h.hurt(h.e.hp);
   tick(1220);
@@ -327,51 +317,29 @@ test('Swipe respects evasion, checkpoint protection, knockdown grace and rear in
   }
 });
 
-function climbing() {
-  const s = mounted();
-  s.h.hurt(k.hp);
-  s.tick(1290);
-  assert.equal(s.rider.state,'return');
-  const distance = Math.abs(s.rider.e.x - s.h.e.x);
-  s.tick(Math.ceil(Math.max(0, distance - 60) / 5) + 1);
-  assert.equal(s.rider.state,'remount');
-  return s;
-}
-
-test('Both remain vulnerable for all 40 climb frames and the mount cannot wake twice', () => {
-  const {h,rider,tick,events} = climbing();
-  for (let t=0;t<40;t++) {
-    assert.equal(rider.state,'remount');
-    assert.ok(h.hurt(1));
-    assert.ok(h.hurt(1,'normal',{target:rider.e}));
-    tick();
-  }
-  assert.equal(rider.e.hp,140);
-  assert.equal(h.e.hp,k.hp / 3 - 40);
-  assert.equal(rider.state,'mounted');
-  assert.equal(events.at(-1),'remounted');
-  h.hurt(k.hp);
-  tick(1400);
-  assert.equal(h.state,'down');
-  assert.equal(rider.state,'foot');
-  assert.equal(events.filter(e => e==='remounted').length,1);
-});
-
-test('Defeating either participant interrupts remount', () => {
-  for (const hitRider of [false,true]) {
-    const {h,rider,tick,events} = climbing();
-    tick(20);
-    h.hurt(500,'normal',{target:hitRider ? rider.e : h.e});
-    tick(40);
-    assert.ok(!events.includes('remounted'));
-    if (hitRider) assert.ok(h.done);
-    else {
+for (const dir of [-1,1]) {
+  test('Warrior stays on foot past the old wake timer, direction '+dir, () => {
+    const {h,rider,tick,events,p} = mounted(dir*400);
+    h.hurt(k.hp);
+    tick(36);
+    const elf = rider.e.battleElf;
+    assert.ok(elf instanceof BattleElfWarrior);
+    // Start Reina far away and let the warrior pursue without taking damage.
+    p.x = h.e.x + dir*900;
+    for (let frame=36; frame<60*60; frame++) {
+      tick();
       assert.equal(h.state,'down');
+      assert.equal(h.e.hp,0);
       assert.equal(rider.state,'foot');
-      assert.equal(rider.e.y,0);
+      assert.equal(rider.e.battleElf,elf);
     }
-  }
-});
+    assert.deepEqual(events,['bellow','knockedOut','landed']);
+    assert.equal(h.hurt(10),false);
+    assert.ok(h.hurt(rider.e.hp,'normal',{target:rider.e,dir:rider.e.face}));
+    tick(k.fade);
+    assert.ok(h.done && elf.done);
+  });
+}
 
 test('Explicit hitboxes distinguish a low mount hit from a shot aimed at the shield', () => {
   const {h,rider,p} = mounted();
@@ -385,7 +353,6 @@ test('Explicit hitboxes distinguish a low mount hit from a shot aimed at the shi
 
 test('Rider reaction layers use the correct saddle for every moving mount cell', () => {
   bulwarkArt.manifest = hippo;
-  bulwarkArt.elf = warrior;
   for (const [name,move] of Object.entries(hippo.moves)) bulwarkArt.images.set(name,move);
   const {h,rider,g} = mounted();
   const draws = [];

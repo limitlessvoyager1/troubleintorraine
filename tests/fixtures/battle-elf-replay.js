@@ -37,8 +37,8 @@ function drawTrial(){
  c.save();c.translate(0,68);hp(781,r.e,'BATTLE ELF WARRIOR','#ee96af');c.restore()
  c.fillStyle='#0e1b2aeb';c.beginPath();c.roundRect(405,21,310,47,9);c.fill()
  label('BATTLE ELVES   /   '+(r.seated?'MOUNTED':'ON FOOT'),560,51,16,'#f9e7b5','center')
- let msg=({paw:'Charge',hornBuck:'Horn Buck',airBuck:'Air Buck',slump:'Mount knocked out',stir:'Waking up'})[h.state]||
- ({shieldBlock:'Shield block',antiAir:'Anti-air swipe',dismount:'Dismount',remount:'Remount'})[r.state]||
+ let msg=({paw:'Charge',hornBuck:'Horn Buck',airBuck:'Air Buck',slump:'Mount knocked out'})[h.state]||
+ ({shieldBlock:'Shield block',antiAir:'Anti-air swipe',dismount:'Dismount'})[r.state]||
  ({counter:'Counter Slash',bash:'Shield Bash',swipe:'Sword Swipe',tired:'Shield fatigued',defeat:'Victory'})[elf?.state]
  if(msg){
   c.fillStyle='#0b162aea';c.beginPath();c.roundRect(428,555,264,45,9);c.fill()

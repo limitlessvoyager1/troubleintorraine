@@ -1,4 +1,4 @@
-// Shared ground controller. Mounts own arrival, return and remount.
+// Shared ground controller. Mounts handle the dismount before handing off to this controller.
 const BATTLE_ELF_WARRIOR = Object.freeze({
   hp: 165,
   decision: 36, turn: 10, fatigue: 60, window: 180, limit: 5, guardHold: 60,
