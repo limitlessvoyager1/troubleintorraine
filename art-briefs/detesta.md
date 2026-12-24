@@ -269,4 +269,4 @@ Add `tests/detesta.test.cjs` and run `node --test tests/*.test.cjs` before every
 - Venom: faster drain, 30% less attack and speed, and it cancels elemental forms.
 - Fire burns webs; Ice form’s Unique freezes them brittle.
 - She climbs walls and the ceiling and attacks from any angle with Leaping Slash and Web Shoot.
-- Suggested and open to change: the Silk Cathedral as her room, the form lock and health floor on the venom, mashing out of a wrap, the guard-breaking fourth snap, the acid puddle, fire burning silk balls, the ice knock-down from walls, the dazed return after an untouched Web Trap, the winded opening after a missed Cocoon Execution, the venom cooldown, the phase 2 shriek, and the specific numbers.
+- All suggestions are kept (the items marked suggested above are decided): the Silk Cathedral as her room, the form lock and health floor on the venom, mashing out of a wrap, the guard-breaking fourth snap, the acid puddle, fire burning silk balls, the ice knock-down from walls, the dazed return after an untouched Web Trap, the winded opening after a missed Cocoon Execution, the venom cooldown, the phase 2 shriek, and the specific numbers.
