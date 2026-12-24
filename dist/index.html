@@ -4001,7 +4001,7 @@ class Glade{
   const queen=this.ruins?.detesta;
   if(which==='hero'){
    if(queen)amount*=queen.incoming;
-   if(form==='earth'&&!queen?.wrapped){
+   if(form==='earth'&&!queen?.wrapped&&!source?.execution){
     if(!source?.spiritDrain)amount*=stoneSkin?.10:this.ruins&&element==='normal'?RUINS.earthDefense:EARTH.defense;
     force*=stoneSkin?0:.65;launch*=stoneSkin?0:.78;
    }

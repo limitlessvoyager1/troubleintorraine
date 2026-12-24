@@ -908,3 +908,82 @@ test('Frozen silk shatters silently, burning silk never signals, and paused cloc
   tick(10);assert.equal(q.wave.length,2);
   assert.equal(q.stage,'wave');
 });
+
+test('The first phase-two sweep catches all six outfits on either side and always finishes',()=>{
+ for(const form of ['normal','fire','ice','storm','magnetic','earth'])for(const dir of [-1,1]){
+  const {g,d,e,p,place,tick,r}=cathedral(form);
+  r.protected=0;e.hp=930;e.x=ruinsWorld(dir===1?315:805);d.ground();
+  place(dir===1?610:510);
+  tick(1);assert.equal(d.state,'shriek');
+  tick(k.shriek+1);assert.equal(d.state,'execution');
+  tick(63);assert.ok(!d.paired);
+  tick(1);assert.equal(d.state,'cocoon');assert.equal(d.grip.form,form);
+  assert.equal(g.command('attack'),false);
+  tick(83);assert.equal(p.hp,100);
+  for(let i=1;i<=8;i++){
+   tick(i===1?1:18);assert.equal(p.hp,100-3*i);
+  }
+  tick(42);assert.equal(d.state,'pin');
+  tick(60);assert.equal(p.hp,58);assert.ok(d.envenomed);
+  assert.equal(g.currentGem(),'normal');
+  tick(24);assert.ok(!d.paired);assert.equal(d.nextExecution-g.frame,1800);
+ }
+});
+
+test('Three gaps, shifting middle, sixty winded frames and shrinking timers',()=>{
+ const {d,g,tick,place}=fight();
+ d.chooseAttack=()=>null;d.nextClimb=Infinity;
+ let last;
+ for(const [index,seconds] of [30,24,18,12,12].entries()){
+  d.beginExecution();
+  assert.notEqual(d.gaps[1][0],last);last=d.gaps[1][0];
+  const [a,b]=d.gaps[index%3];place((a+b)/2);
+  tick(64);assert.equal(d.state,'open');assert.equal(d.snares.length,4);
+  assert.equal(d.nextExecution-g.frame,seconds*60);
+  tick(59);assert.equal(d.state,'open');tick(1);assert.equal(d.state,'stalk');
+  tick(359);assert.equal(d.snares.length,4,JSON.stringify([index,ruinsLocal(g.p.x),ruinsLocal(d.e.x),d.state,d.snares]));tick(1);assert.equal(d.snares.length,0);
+ }
+});
+test('Missed floor webs wrap on later contact without a second execution',()=>{
+ const {d,tick,place}=fight();place(100);d.beginExecution();tick(64);
+ place(300);tick(1);assert.ok(d.wrapped);assert.ok(!d.paired);assert.equal(d.snares.length,3);
+});
+test('Lethal executions deliver the bite before defeat and release the pair',()=>{
+ const {d,p,tick,place}=fight();place(310);p.hp=7;
+ d.beginExecution();tick(64+252+59);assert.ok(d.paired&&p.hp>0);
+ tick(1);assert.equal(p.hp,0);assert.ok(!d.paired);
+});
+test('A timed dodge clears the sweep but landing on silk still wraps Reina',()=>{
+ const {d,g,tick,place}=fight();place(285);d.beginExecution();tick(59);
+ g.command('dodge');tick(5);
+ assert.equal(d.state,'open');assert.ok(!d.paired&&!d.wrapped);
+ for(let i=0;i<50&&!d.wrapped;i++)tick(1);
+ assert.ok(d.wrapped);
+});
+
+test('Idle freezes the sweep, the suspended pair and the strand expiry clock',()=>{
+ for(const x of [108,293]){
+  const {d,g,place,tick}=fight();place(x);d.beginExecution();tick(25);
+  g.options.ai='idle';tick(100);assert.equal(d.age,25);
+  g.options.ai='live';tick(39);tick(24);
+  const remaining=d.snares[0]?.until-g.frame;
+  g.options.ai='idle';tick(90);assert.equal(d.age,24);
+  if(x===108)assert.equal(d.snares[0].until-g.frame,remaining);
+  else assert.ok(d.paired);
+ }
+});
+test('A lethal hit on the queen during suspension cannot cancel the bite',()=>{
+ const {d,g,p,e,place,tick}=fight();place(301);d.beginExecution();tick(170);
+ g.applyDamage(e,e.hp+100,0,1,'sword');
+ assert.equal(e.hp,0);assert.equal(d.state,'cocoon');
+ tick(230);assert.equal(d.state,'defeat');assert.ok(!d.paired);assert.equal(p.hp,58);
+});
+test('The new checkpoint starts without a grip, execution timer or missed silk',()=>{
+ for(const x of [108,301]){
+  const {d,g,place,tick}=fight();place(x);d.beginExecution();tick(90);
+  g.ruins.enter(g,5);
+  const fresh=g.ruins.detesta;
+  assert.notEqual(fresh,d);assert.equal(fresh.executions,0);
+  assert.equal(fresh.snares.length,0);assert.ok(!fresh.paired);
+ }
+});
