@@ -26,6 +26,98 @@
       "frames": 12,
       "cols": 6,
       "loop": true
+    },
+    "paw": {
+      "file": "paw.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "charge": {
+      "file": "charge.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "skid": {
+      "file": "skid.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "hornBuck": {
+      "file": "hornBuck.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6
+    },
+    "airBuck": {
+      "file": "airBuck.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6
+    },
+    "hit": {
+      "file": "hit.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "slump": {
+      "file": "slump.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "down": {
+      "file": "down.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "stir": {
+      "file": "stir.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "rise": {
+      "file": "rise.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "standing": {
+      "file": "standing.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
     }
   }
 }
