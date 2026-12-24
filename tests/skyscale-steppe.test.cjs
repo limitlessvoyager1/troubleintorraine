@@ -22,9 +22,9 @@ test('The Summit opens Skyscale and all fourteen checkpoints are selectable',()=
  assert.equal(areas.reduce((total,a)=>total+a.width-71-55,0),2*(15376-7*(71+55)));
  for(let i=0;i<areas.length;i++){
   const {g,r}=room(i);
-  const expected=[0,1,2,4].includes(i)?1:i===5?2:0;
+  const expected=[0,1,2,3,4].includes(i)?1:i===5?2:0;
   assert.equal(r.area,i);assert.equal(g.enemies().length,expected);
-  assert.ok(r.areaInfo.spawns.every(v=>v.active===(v.kind==='steppe-runner'||v.kind==='stone-drake'||v.kind==='gilded-wyvern')));
+  assert.ok(r.areaInfo.spawns.every(v=>v.active===(v.kind==='steppe-runner'||v.kind==='stone-drake'||v.kind==='gilded-wyvern'||v.kind==='emreldon')));
   assert.equal(r.areaInfo.screen,route.indexOf(i)+1);
   assert.equal(r.areaInfo.width,[1792,1792,1792,1792,2832,1792,3584,2064,2176,2192,2048,2384,2320,2192][i]);
   assert.ok(fs.statSync(path.join(dist,'assets/skyscale/'+(i+1)+'.webp')).size>100000);
@@ -164,7 +164,8 @@ test('The far end of every extended area is accessible and resetting restores it
   assert.equal(r.solids(g).filter(s=>s.kind==='plateau').at(-1).right,a.width);
   for(const e of g.enemies())e.hp=0;
   p.x=X(a.width-95);p.y=p.floorY=i===4?204:r.ground(a.width-95);
-  r.gustAt=Infinity;for(let f=0;f<300;f++){for(const e of g.enemies())e.hp=0;g.tick()}assert.ok(Math.abs(r.camera-(a.width-1120))<1);
+  // Allow the final Emreldon landing and fade after the Ashrise pack and Drake.
+  r.gustAt=Infinity;for(let f=0;f<360;f++){for(const e of g.enemies())e.hp=0;g.tick()}assert.ok(Math.abs(r.camera-(a.width-1120))<1);
   assert.equal(g.enemies().length,0);assert.equal(g.ruins,r);
   g.reset();assert.equal(g.ruins.camera,0);assert.equal(g.ruins.area,i);
  }

@@ -1,6 +1,6 @@
 // Heights are floor-relative. All area geometry uses local x, actors use world x.
 const stepShelf=(left,right,top,kind='shelf')=>ruinsStone(left,right,top,kind,top-22);
-const stepSpawns=(...points)=>points.map(([kind,x,y=0])=>({kind,x,y,active:kind==='steppe-runner'||kind==='stone-drake'||kind==='gilded-wyvern'}));
+const stepSpawns=(...points)=>points.map(([kind,x,y=0])=>({kind,x,y,active:kind==='steppe-runner'||kind==='stone-drake'||kind==='gilded-wyvern'||kind==='emreldon'}));
 // Keep checkpoint IDs, art filenames and encounter references stable. The HUD
 // and checkpoint menu follow the travel order, including the new crossings.
 const SKYSCALE_ROUTE=[0,7,1,8,2,9,3,10,4,11,5,12,13,6];
@@ -8,7 +8,7 @@ const SKYSCALE_AREAS=[
  {name:'Windswept Steppe',time:'Sunset',hint:'Take the Storm Stone with ↑. Press R2 or E during a gust to turn the wind.',
   ground:[[0,0],[142,0],[344,19],[552,19],[737,-34],[891,-34],[1145,20],[1388,20],[1584,0],[1792,0]],
   gems:[[134,'storm'],[352,'fire']],grass:[[210,438],[556,710],[902,1270],[1394,1640]],wind:.62,
-  spawns:stepSpawns(['drakeling',390],['drakeling',463],['drakeling',541],['steppe-runner',880])},
+  spawns:stepSpawns(['drakeling',390],['drakeling',463],['drakeling',541],['steppe-runner',880],['emreldon',1410])},
  {name:'Cloudshadow Flats',time:'Sunset',hint:'Watch the moving shadows. The three boulders provide cover.',
   rocks:[232,819,1485],shelves:[stepShelf(1015,1215,102)],wind:1,gems:[[116,'storm'],[378,'earth']],
   grass:[[285,495],[582,744],[914,1130],[1280,1420],[1520,1690]],spawns:stepSpawns(['gilded-wyvern',390,245],['gilded-wyvern',850,295],['drakeling',523],['drakeling',970])},
@@ -16,10 +16,10 @@ const SKYSCALE_AREAS=[
   ground:[[0,0],[180,0],[215,-12],[330,-12],[382,8],[546,8],[618,-16],[724,-16],[842,22],[972,22],[1078,-15],[1212,-15],[1290,5],[1524,5],[1640,0],[1792,0]],
   gems:[[103,'ice'],[165,'storm']],pits:[[215,330],[618,724],[1078,1212]],jets:[431,1372],wind:1,
   shelves:[stepShelf(386,566,186),stepShelf(1315,1510,193)],
-  spawns:stepSpawns(['fumarole-salamander',272],['fumarole-salamander',682],['gilded-wyvern',729,241])},
+  spawns:stepSpawns(['fumarole-salamander',272],['fumarole-salamander',682],['gilded-wyvern',729,241],['emreldon',1540])},
  {name:'Bone Hollow',time:'Night',hint:'Cracked ribs crumble underfoot. Look for a healing herb inside the skull.',
   shelves:[stepShelf(165,339,94,'rib'),stepShelf(356,499,160,'cracked'),stepShelf(515,697,160,'spine'),stepShelf(710,894,189,'spine'),stepShelf(908,1050,155,'cracked'),stepShelf(1076,1240,88,'rib')],
-  spawns:stepSpawns(['twin-headed-drake',741]),wind:.72,gems:[[115,'storm']]},
+  spawns:stepSpawns(['emreldon',300,94],['twin-headed-drake',741]),wind:.72,gems:[[115,'storm']]},
  {name:'Nesting Crags',time:'Pre-dawn',hint:'Climb the pillars to the high trail. Break glowing eggs for hidden pickups.',
   shelves:[stepShelf(200,372,62,'pillar'),stepShelf(419,598,124,'pillar'),stepShelf(648,846,186,'pillar'),stepShelf(895,1070,204,'pillar'),
    stepShelf(1116,1294,156,'pillar'),stepShelf(1340,1524,182,'pillar'),stepShelf(1572,1792,204,'pillar'),
@@ -32,7 +32,7 @@ const SKYSCALE_AREAS=[
  {name:'Ashrise Ridge',time:'Pre-dawn',hint:'Watch for glowing cracks. Fire form halves vent damage and resists grass fires.',
   ground:[[0,0],[188,0],[318,41],[478,41],[605,86],[1370,86],[1430,131],[1792,131]],
   vents:[351,683,1045,1300,1580],grass:[[160,396],[480,659],[756,932]],wind:1,gems:[[100,'fire'],[453,'ice'],[786,'storm']],
-  spawns:stepSpawns(['steppe-runner',252],['stone-drake',605,86],['steppe-runner',858],['cloud-serpent',745,345])},
+  spawns:stepSpawns(['steppe-runner',252],['stone-drake',605,86],['steppe-runner',858],['cloud-serpent',745,345],['emreldon',1496])},
  {name:'The Roost',time:'Sunrise',hint:'Cross the mesa to reach the Volcano. Strike the low outcrops to break them.',
   width:3584,rocks:[470,1710,2890],wind:0,spawns:stepSpawns(['roost-boss',2640,260])},
  {name:'Sunwind Terraces',time:'Sunset',width:2064,wind:.8,scene:'terraces',horizon:.762,
@@ -133,7 +133,24 @@ class SkyscaleRun extends RuinsRun {
    if(this.drake)void loadGildedWyvernArt();
    else this.nextWyvern(g);
   }
+  this.emreldon=null;
+  this.waitEmreldon=a.spawns.find(s=>s.active&&s.kind==='emreldon');
+  if(this.waitEmreldon){
+   void loadEmreldonArt();
+   this.checkEmreldon(g,false);
+  }
   g.options.skyscaleArea=index;
+ }
+ // Preserve each existing fight, including the full defeat animation.
+ // Later markers activate as Reina approaches, never on top of a pack.
+ checkEmreldon(g,arriving){
+  const point=this.waitEmreldon;
+  if(!point||this.pack?.actors.length||this.waitDrake||this.drake&&!this.drake.done||
+     this.wyvernQueue.length||this.wyvern&&!this.wyvern.done)return;
+  if(ruinsLocal(g.p.x)<point.x-EMRELDON.trigger||point.x>this.camera+W-EMRELDON.margin)return;
+  this.emreldon=new Emreldon(g,this,point,arriving);
+  this.waitEmreldon=null;
+  this.activeFight=true;
  }
  nextWyvern(g){
   this.wyvern=new GildedWyvern(g,this,this.wyvernQueue.shift());
@@ -247,6 +264,7 @@ class SkyscaleRun extends RuinsRun {
    const bottom=e.wyvern?.galeBottom??e.y;
    if(q.hit.has(e)||Math.abs(ruinsLocal(e.x)-q.x)>42||bottom>q.y+STEPPE.galeHeight||e.y+enemyHeight(e)<q.y)continue;
    q.hit.add(e);
+   if(e.emreldon){e.emreldon.hurt(.12*e.max,'storm');continue}
    if(e.wyvern){e.wyvern.hurt(.12*e.max,'storm','Gale Turn');continue}
    if(e.drake){e.drake.hurt(.12*e.max,'storm');continue}if(e.runner)e.runner.hurt(.12*e.max,'Gale Turn','storm');else e.hp=Math.max(0,e.hp-.12*e.max);
    if(e.flyer){e.y=this.ground(ruinsLocal(e.x));e.groundedUntil=g.frame+120;e.vy=0;}
@@ -387,6 +405,11 @@ class SkyscaleRun extends RuinsRun {
    this.drake=null;this.nextWyvern(g);
   }
   this.wyvern?.tick();
+  if(this.waitEmreldon)this.checkEmreldon(g,true);
+  if(this.emreldon){
+   this.emreldon.tick();
+   this.activeFight=!this.emreldon.done;
+  }
   if(x>=this.areaInfo.width-55&&onFloor(p)&&!this.activeFight&&(this.area!==4||p.y>=203))this.advance(g);
  }
 }
