@@ -141,12 +141,31 @@ function leg(q,j,far){
   knee=lerp(knee,[mix(root[0],x,.60),-42-5*j],fold);
   toe=lerp(toe,[mix(root[0],x,.43),-1],fold);
  }
+ const v=q.attack;
+ if(j===3&&v.spread){
+  const reach=v.spread;
+  knee=lerp(knee,[far?220:116,-243-57*reach],reach);
+  toe=lerp(toe,[far?324:102,far?-74:-98],reach);
+ }
+ if(j===3&&v.hook){
+  const target=offset(v.ankles,v.rotation,far?-35:33,0);
+  toe=lerp(toe,target,v.hook);
+  knee=lerp(knee,[(far?177:100)+25*cos(t),min(-180,target[1]-39)],v.hook);
+ }
+ if(v.press&&j>=2){
+  const front=j===3;
+  knee=lerp(knee,[front?182:49,front?-147:-133],v.press);
+  toe=lerp(toe,[front?238:78,front?-53:-8],v.press);
+ }
  const ankle=offset(lerp(knee,toe,.49),angle(knee,toe),0,
    -side*(15+10*walk*sin(phase*TAU)));
  ankle[1]=mix(ankle[1],-27-2*j,fold);
  shell(root,knee,far?14:18,11,far,2);
  shell(knee,ankle,far?12:16,10,far,3);
- foot(ankle,toe,far,climb||ceiling);
+ foot(ankle,toe,far,climb||ceiling||v.hook);
+ if(j===3&&v.hook>.5)at(toe,v.rotation,()=>{
+  pathFill('M-13 -11 Q-18 7 5 13 L14 4 Q-5 10 -8 -12Z',gold,black,2);
+ });
 }
 // Tail plates follow two continuous splines. Bending is distributed from
 // the bulb through the articulated metasoma, out to the independent hook.
@@ -169,6 +188,20 @@ function tail(q){
    p[1]=mix(p[1],target[1],u)-arc*60;
   }
  }
+ const v=q.attack;
+ if(v.arch){
+  for(const [p,target] of [[d,[-225,-497]],[e,[-31,-488]],[f,[74,-488]],
+     [joint,[100,-447]],[tip,[109,-416]]]){
+   [p[0],p[1]]=lerp(p,target,v.arch);
+  }
+  if(v.pierce){
+   const end=add(v.chest,-54,-71);
+   for(const [p,target] of [[e,[-15,-476]],[f,[119,-471]],
+       [joint,add(end,-33,-70)],[tip,end]]){
+    [p[0],p[1]]=lerp(p,target,v.pierce);
+   }
+  }
+ }
  const point=u=>u<.71?curve(a,b,d,e,u/.71):curve(e,f,joint,tip,(u-.71)/.29);
  for(let j=0;j<10;j++){
   const u=j/10,A=point(u),B=point(u+.1);
@@ -181,14 +214,16 @@ function tail(q){
    line(`M1 0L${n*.38} ${-r*.31} L${n*.56} -4`,'#ff8c97',1);
   });
  }
- const turn=mix(.56+.19*sin(t-.5)+q.hit*.39-.67*down,.58,q.attack.spray);
+ const turn=v.arch?mix(.56+.19*sin(t-.5),.22,v.arch):
+  mix(.56+.19*sin(t-.5)+q.hit*.39-.67*down,.58,q.attack.spray);
+ if(v.pierce)v.barb={tip,turn};
  at(tip,turn,()=>{
   sprite('barb');
   const u=(t/TAU+.28)%1;
   const p=[68,58];
   light([51,31],35,'#c4ff10');
   if(q.attack.spray)light(p,44*q.attack.spray,'#caff19');
-  if(down<.64){
+  if(down<.64&&!v.pierce){
    const falling=max(0,(u-.72)/.28);
    const a=offset(p,-turn+(q.ceiling?PI:0),0,4+falling*falling*38);
    at(a,-turn+(q.ceiling?PI:0),()=>{
@@ -241,6 +276,12 @@ function arm(q,far,high){
  elbow=lerp(elbow,[root[0]+bend*31,-39-(high?40:8)],fold);
  palm=lerp(palm,[elbow[0]+63,-24-(high?20:0)],fold);
  turn=mix(turn,-1.1+.69*w,roll);turn=mix(turn,.16,fold);
+ if(q.attack.press){
+  const weight=q.attack.press;
+  elbow=lerp(elbow,high?[ far?175:62,-136+13*w ]:[far?185:114,-151],weight);
+  palm=lerp(palm,high?[far?221:31,-71+10*h]:[far?204:192,-85+6*w],weight);
+  turn=mix(turn,high?1.67:1.15,weight);
+ }
  // Upper arms are violet skin between black and gilt armbands.
  at(root,angle(root,elbow),()=>{
   const l=hypot(root[0]-elbow[0],root[1]-elbow[1]);
@@ -253,7 +294,7 @@ function arm(q,far,high){
 }
 function silk(q,a,b,end,far){
  const w=sin(q.t+(far?PI:0));
- const alpha=(1-q.fold)*(1-q.roll)*(1-q.hit);
+ const alpha=(1-q.fold)*(1-q.roll)*(1-q.hit)*(1-(q.attack.clear||0));
  if(alpha<=.01)return;
  c.save();c.globalAlpha*=alpha;
  const side=far?1:-1;
@@ -304,6 +345,12 @@ function pincer(q,far){
   wrist=lerp(wrist,[122,-105+sign*43],cast);
   turn=mix(turn,.21+sign*.11,cast);
  }
+ if(q.attack.clear){
+  const u=q.attack.clear;
+  elbow=lerp(elbow,[far?74:-24,-128+14*w],u);
+  wrist=lerp(wrist,[far?144:-77,-107+14*h],u);
+  turn=mix(turn,far?-.21:-2.94,u);
+ }
  shell(base,elbow,22,17,far,2);shell(elbow,wrist,19,15,far,1);
  at(wrist,turn,()=>{
   sprite('jaw');
@@ -325,6 +372,12 @@ function face(q){
   }
   for(const [x,y] of [[12,-55],[17,-52],[20,-49],[23,-48]]){
    oval(x,y,2.35,2.05,'#a40021');oval(x-.65,y-.8,.9,.87,'#ffdfd2');
+  }
+  if(q.attack.fangs){
+   const gape=q.attack.fangs;
+   pathFill('M16 -23 Q25 -31 32 -23 Q26 -11 16 -23Z','#440c23',black,1.3);
+   for(const x of [20,28])pathFill(`M${x} -24 l5 0 q3 ${8+gape*9} -3 ${9+gape*11}Z`,pearl,black,.9);
+   light([29,-14],18*gape,'#bcff38');
   }
   if(hit+shriek>.21){
    const g=hit+shriek;
@@ -366,13 +419,33 @@ function draw(q){
   oval(-23,3,122,58,f);
   for(let j=0;j<5;j++)shell([-102+j*32,-26],[-86+j*34,33],24,13,false,1);
  });
+ if(q.attack.pin)leg(q,3,false);
  hair(q);
  at(torso,tilt,()=>sprite('armor'));
  face(q);
- for(let j=0;j<4;j++)leg(q,j,false);
+ if(q.hero&&q.attack.pin)drawCaptive(q);
+ for(let j=0;j<4;j++){
+  if(q.attack.pin&&j===3)continue;
+  if(q.hero&&q.attack.invert&&j===3)drawCaptive(q);
+  leg(q,j,false);
+ }
  arm(q,false,false);const nearHigh=arm(q,false,true);
  silk(q,nearHigh,add(q.bulb,40,-40),add(q.pelvis,-28,-13),false);
  pincer(q,false);
+ if(q.attack.barb){
+  const {tip,turn}=q.attack.barb;
+  at(tip,turn,()=>sprite('barb'));
+ }
+ if(q.attack.burst){
+  const v=q.attack;
+  at(v.chest,0,()=>{
+   c.globalAlpha*=v.burst;
+   light([0,0],51,'#c4ff19');
+   for(let n=0;n<11;n++)at([0,0],t+n*TAU/11,()=>{
+    pathFill(`M6 -2L${16+21*abs(sin(n*83))} 0L6 2Z`,n%2?'#fffcc3':'#c8ff46');
+   });
+  });
+ }
  if(q.attack.web){
   c.save();c.globalAlpha*=q.attack.web;
   const knot=[168,-202];
@@ -409,6 +482,78 @@ function silkHeap(q){
  }
  c.restore();
 }
+// Captures share the same rig as the floor moves. The two front feet
+// track the ankle sockets throughout the swing. The stinger uses the
+// captive's rotated chest, so neither contact depends on screen direction.
+function capturePose(key,i,u,a){
+ const wave=sin(TAU*u);
+ if(key==='rush'){
+  const wind=smooth(i/4)*(1-smooth((i-4)/3));
+  const run=smooth((i-4)/2)*(1-smooth((i-8)/3));
+  a.fangs=wind+run;a.sink=-21*wind+26*run;
+  a.tilt=-.31*wind+.64*run;a.clear=.82*run;a.step=u;
+ }else if(key==='lunge'){
+  a.spread=smooth(i/4)*(1-smooth((i-4)/3));
+  a.hook=smooth((i-4)/2)*(1-smooth((i-8)/3));
+  a.ankles=[282,-21];a.rotation=0;
+  a.arch=a.clear=smooth(i/4)*(1-smooth((i-8)/3));
+  a.tilt=-.18*a.spread+.27*a.hook;a.sink=-15*a.spread+29*a.hook;
+ }else if(key==='pin'||key==='bite'){
+  a.pin=true;
+  const bite=key==='bite',down=bite?1:smooth(i/6),release=bite?smooth((i-7)/4):0;
+  const lean=bite?smooth(i/6)*(1-release):0;
+  a.press=down*(1-release);
+  a.clear=(.82+.18*down)*(1-release);
+  a.tilt=(.61+.19*down+.61*lean+.054*wave)*(1-release);
+  a.sink=(28+12*down+8*lean+4*wave)*(1-release);
+  a.retreat=33*lean;a.fangs=(.62+.36*lean)*(1-release);
+  a.chest=[145,-48];a.burst=bite&&i>=6&&i<9?1-(i-6)/3:0;
+ }else if(key==='lift'||key==='stab'){
+  const stab=key==='stab',drop=stab?smooth((i-7)/4):0;
+  a.invert=true;
+  a.hook=1-(stab?smooth((i-7)/2):0);
+  a.arch=a.clear=1-drop;
+  a.tilt=stab?-.32*(1-drop)+.07*wave:.28-.6*smooth(u);
+  a.sink=stab?-14*(1-drop)+6*wave:29-43*smooth(u);
+  a.rotation=stab?-PI+.11*sin(2*TAU*u)+drop*PI/2:
+    [0,-.17,-.42,-.78,-1.15,-1.55,-1.98,-2.42,-2.86,-3.14,-3.23,-3.14][i];
+  a.ankles=stab?[211+wave*9+82*drop,-330+12*sin(2*TAU*u)+278*drop]:
+    [[282,-21],[277,-52],[267,-90],[263,-132],[256,-174],[244,-220],
+     [231,-269],[213,-307],[200,-326],[202,-338],[208,-334],[211,-330]][i];
+  a.chest=offset(a.ankles,a.rotation,0,-135);
+  a.pierce=stab?smooth((i-2)/4)*(1-smooth((i-7)/3)):0;
+  a.burst=stab&&i>=6&&i<9?1-(i-6)/3:0;
+ }
+}
+// Current Reina atlases are at the same 1.3x density. Use the actual
+// struggle and knockdown drawings, including each form's clothing and hair.
+function drawCaptive(q){
+ const {attack:v,hero,key,i}=q;
+ let source,n,origin,rotation=0,pivot;
+ if(v.pin||key==='stab'&&i>=9){
+  const falling=key==='pin'&&i<6,heavy=hero.form==='earth';
+  source=falling||heavy||key==='stab'?hero.down:hero.pin;
+  n=falling?i+1:key==='stab'?i:heavy?[6,7,6,5,6,7,6,8,7,8,9,10][i]:
+    (key==='pin'?[0,0,0,0,0,0,1,3,4,5,4,3]:[3,4,5,7,5,4,2,1,2,3,1,0])[i];
+  const y=falling?32*sin(PI*i/6):key==='stab'?(11-i)**2*18:0;
+  origin=[key==='stab'?202:190+(falling?60*(1-i/6)**1.7:0),-2-y];
+  pivot=[224,source===hero.down?hero.bottom[n]:432];
+ }else{
+  source=hero.bound;
+  n=key==='lift'?i:[11,9,7,5,3,2,1,3,5,7,8,9][i];
+  origin=v.ankles;rotation=v.rotation;pivot=[216,414];
+ }
+ const magnetic=hero.form==='magnetic',w=magnetic?358:448;
+ // Magnetic's independent sword keeps floating point down during the lift.
+ if(magnetic)at([316,-226+8*sin(q.t)],0,()=>{
+  c.scale(1/SCALE,1/SCALE);
+  c.drawImage(hero.bound,358,0,90,448,-32,-280,90,448);
+ });
+ at(origin,rotation,()=>{
+  c.scale(1/SCALE,1/SCALE);
+  c.drawImage(source,n%6*448,Math.floor(n/6)*448,w,448,-pivot[0],-pivot[1],w,448);
+ });
+}
 function attackPose(key,i,u){
  const a={raise:0,strike:0,cast:0,web:0,spray:0,tuck:0,sink:0,tilt:0};
  if(key.startsWith('snap')){
@@ -440,6 +585,7 @@ function attackPose(key,i,u){
   a.sink=(key==='web'?-27:12)*wind;
   a.tilt=key==='web'?-.39*wind+.52*sin(PI*norm((i-5)/5)):-.26*wind;
  }
+ capturePose(key,i,u,a);
  return a;
 }
 function pose(key,i,n){
@@ -460,13 +606,13 @@ function pose(key,i,n){
  const impact=falling?max(0,sin((u-.69)*PI/.31))*(u>.69):0;
  const sink=(walk?5*sin(t*2):4*sin(t))+22*hit+67*fold-23*shriek+
   (climb?27:ceiling?40:0)+impact*48+attack.sink;
- const pelvis=lerp([36-29*hit,-130+sink],[0,-116+5*sin(t)],roll);
+ const pelvis=lerp([36-29*hit-(attack.retreat||0),-130+sink],[0,-116+5*sin(t)],roll);
  const bulb=lerp(add(pelvis,-145,-66+9*sin(t-.85)+fold*10),[-114,-108+3*sin(t)],roll);
  const torso=add(pelvis,20,-26);
  const tilt=.092+.04*sin(t-.34)+.18*walk+.20*climb+.31*ceiling-.36*hit+
   .92*fold-.17*shriek+1.16*roll+impact*.26+attack.tilt;
  const neck=offset(torso,tilt,6,-146);
- return {attack,t,walk,climb,ceiling,hit,shriek,fold,slip,silk,fade,roll,flail,drop,impact,
+ return {key,i,attack,t,walk,climb,ceiling,hit,shriek,fold,slip,silk,fade,roll,flail,drop,impact,
   sink,pelvis,bulb,torso,neck,tilt,blink:idle&&i===8};
 }
 const moves={
@@ -485,6 +631,14 @@ Object.assign(moves,{
  crouch:{tell:[0,11]},leap:air,dive:air,cross:{hit:0,active:[0,1],recover:[2,11]},
  web:{tell:[0,5],release:6,recover:[7,11]},acid:{tell:[0,4],active:[5,8],recover:[9,11]}
 });
+Object.assign(moves,{
+ rush:{tell:[0,4],active:[5,8],recover:[9,11]},
+ lunge:{tell:[0,4],active:[5,8],recover:[9,11]}
+});
+const captures={
+ pin:{paired:true,reinaX:517},bite:{paired:true,reinaX:517,hit:6},
+ lift:{paired:true,reinaX:537},stab:{paired:true,reinaX:537,hit:6,releaseX:529}
+};
 const manifest={creature:'detesta',facing:'right',cell:[W,H],centerX:CX,baseline:BASE,
  idleHeight:432,drawHeight:332,motionCheck:true,moves:{}};
 const cell=createCanvas(W*SS,H*SS),sample=createCanvas(W,H),small=sample.getContext('2d');
@@ -498,7 +652,7 @@ function bounds(ctx,x,y){
  }
  return [l,a,r,b];
 }
-function sheet(key,opts){
+function sheet(key,opts,hero){
  const frames=opts.frames||12,cols=6,boundsList=[];
  const atlas=createCanvas(W*cols,H*(frames/cols)),ctx=atlas.getContext('2d');
  for(let i=0;i<frames;i++){
@@ -506,6 +660,7 @@ function sheet(key,opts){
   c.save();c.scale(SS,SS);c.translate(CX,BASE-58);c.scale(SCALE,SCALE);
   c.lineCap=c.lineJoin='round';
   const q=pose(key,i,frames);
+  q.hero=hero;
   c.globalAlpha=1-q.fade;
   draw(q);
   c.restore();
@@ -522,9 +677,9 @@ function sheet(key,opts){
   boundsList.push(box);
   if(process.env.DEBUG)console.log(key,i,[l,a,r,b],box);
  }
- const file=key+'.png';
- fs.writeFileSync(path.join(OUT,file),atlas.toBuffer('image/png'));
- manifest.moves[key]={file,frames,cols,loop:false,...opts,bounds:boundsList};
+ const file=key+(hero?'-{form}':'')+'.png';
+ fs.writeFileSync(path.join(OUT,file.replace('{form}',hero?.form)),atlas.toBuffer('image/png'));
+ if(!hero||hero.form==='normal')manifest.moves[key]={file,frames,cols,loop:false,...opts,bounds:boundsList};
 }
 function effect(key,cell,pivot,loop,drawFrame){
  const [w,h]=cell,atlas=createCanvas(w*6,h*2);
@@ -573,10 +728,27 @@ function effects(){
   }
  });
 }
+async function pairedSheets(form){
+ const dir=path.join(OUT,'../reina',form);
+ const load=key=>loadImage(path.join(dir,key+'.png'));
+ const hero={form,down:await load('knockdown'),bound:await load('bound'),bottom:[]};
+ if(form!=='earth')hero.pin=await load('pinned');
+ const sample=createCanvas(448,448).getContext('2d');
+ for(let n=0;n<12;n++){
+  sample.clearRect(0,0,448,448);
+  sample.drawImage(hero.down,-(n%6)*448,-Math.floor(n/6)*448);
+  const pixels=sample.getImageData(0,0,448,448).data;
+  let j=pixels.length-1;
+  while(j>0&&pixels[j]<=32)j-=4;
+  hero.bottom.push(Math.floor(j/1792)+1);
+ }
+ for(const [key,options] of Object.entries(captures))sheet(key,options,hero);
+}
 (async()=>{
  fs.mkdirSync(OUT,{recursive:true});
  textures(await loadImage(path.join(__dirname,'art/detesta/parts.png')));
  for(const [key,options] of Object.entries(moves))sheet(key,options);
  effects();
+ for(const form of ['normal','fire','ice','storm','magnetic','earth'])await pairedSheets(form);
  fs.writeFileSync(path.join(OUT,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
 })().catch(e=>{console.error(e);process.exitCode=1;});

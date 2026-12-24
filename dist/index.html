@@ -2931,7 +2931,7 @@ class Glade{
  activate(type){
   if(this.underwaterTest?.wet)return;
   if(this.underwaterTest?.isMagnus)return;
-  if(type!=='normal'&&this.ruins?.detesta?.envenomed)return;
+  if(type!=='normal'&&(this.ruins?.detesta?.envenomed||this.ruins?.detesta?.paired))return;
   if(this.ruins?.emreldon?.paired)return;
   if(type!=='normal'&&this.p?.eliminatorCancelled>this.frame)return;
   if(['storm','magnetic'].includes(type)&&this.p?.jackCancelledUntil>this.frame)return;
@@ -2958,6 +2958,7 @@ class Glade{
   this.p.leap=null;this.p.normalLandAt=undefined;
   if(this.eliminator?.actor&&typeof loadEliminatorAssets==='function'&&art.eliminator)void loadEliminatorAssets(this.eliminator.actor.eliminator.final?'final':'standard',type);
   if(type==='magnetic'&&this.p.chromaDisarm>this.frame)this.p.chromaDisarm=0;
+  if(this.ruins?.detesta)void loadDetestaArt(type);
   if(this.ruins?.emreldon||this.ruins?.waitEmreldon)void loadEmreldonArt(type);
   this.gem={type,begun:this.frame,limit:type==='normal'?0:this.options.gemTime==='unlimited'?Infinity:GEM[type].duration*HZ};
   if(this.p.infernal>this.frame)this.p.soenReady=this.frame+SOEN.cooldown;
@@ -2984,7 +2985,7 @@ class Glade{
   // supplies Normal at expiry, and pickups may replenish the same gem later.
   gem.expiryShown=true;
   if(this.ruins?.emreldon||this.ruins?.waitEmreldon)void loadEmreldonArt('normal');
-  if(this.ruins?.emreldon?.paired)return;
+  if(this.ruins?.emreldon?.paired||this.ruins?.detesta?.paired)return;
   if(p.transform?.kind==='activate')p.transform=null;
   if(reinaCanTransform(this)&&!this.ruins?.mud&&art[gem.type]?.revert0)
    p.transform={kind:'revert',form:gem.type,start:this.frame};
@@ -3051,7 +3052,7 @@ class Glade{
  }
  jump(){
   if(this.ruins?.detesta?.wrapped)return false;
-  if(this.ruins?.emreldon?.paired||this.ruins?.drake?.pinned||this.ruins?.pack?.input('jump'))return false;
+  if(this.ruins?.detesta?.paired||this.ruins?.emreldon?.paired||this.ruins?.drake?.pinned||this.ruins?.pack?.input('jump'))return false;
   if(this.ruins?.frog?.input('jump'))return false;
   if(guardStopsAction(this,"jump"))return false;
   if(this.ruins?.possession||this.ruins?.respawn||this.p.spiritFall||this.p.spiritFrozen>this.frame||this.ruins?.climb(this,true))return;
@@ -3124,7 +3125,7 @@ class Glade{
  }
  actionInput(kind,pressed,source='keyboard'){
   if(this.ruins?.detesta?.wrapInput(kind,pressed,source))return false;
-  if(this.ruins?.emreldon?.paired||this.ruins?.drake?.pinned||this.ruins?.pack?.input(pressed?kind:''))return false;
+  if(this.ruins?.detesta?.paired||this.ruins?.emreldon?.paired||this.ruins?.drake?.pinned||this.ruins?.pack?.input(pressed?kind:''))return false;
   if(this.ruins?.frog?.input(pressed?kind:''))return false;
   if(this.p.chromaDisarm>this.frame&&!['jump','dodge'].includes(kind))return;
   if(this.ruins?.bound&&morwenInput(this,kind,pressed))return;
@@ -3350,7 +3351,7 @@ class Glade{
  }
  command(cmd){
   if(this.ruins?.detesta?.wrapInput(cmd,true))return false;
-  if(this.ruins?.emreldon?.paired||this.ruins?.drake?.pinned||this.ruins?.pack?.input(cmd))return false;
+  if(this.ruins?.detesta?.paired||this.ruins?.emreldon?.paired||this.ruins?.drake?.pinned||this.ruins?.pack?.input(cmd))return false;
   if(this.ruins?.frog?.input(cmd))return false;
   if(this.ruins?.bound)return;
   if(guardStopsAction(this,cmd))return;
@@ -3482,7 +3483,7 @@ class Glade{
  }
  playerMove(id,power=1){
   if(this.ruins?.detesta?.wrapped)return false;
-  if(this.ruins?.emreldon?.paired||this.ruins?.drake?.pinned||this.ruins?.pack?.input(id))return false;
+  if(this.ruins?.detesta?.paired||this.ruins?.emreldon?.paired||this.ruins?.drake?.pinned||this.ruins?.pack?.input(id))return false;
   if(this.ruins?.frog?.input(id))return false;
   if(this.p.chromaDisarm>this.frame&&id!=='dodge')return false;
   if(guardStopsAction(this,id)||id==='flying'&&this.p.isBleeding)return false;
@@ -8235,6 +8236,7 @@ class Glade{
    this.physics(p,30,WORLD-30,this.jumpGravity());
    return;
   }
+  if(this.ruins?.detesta?.paired)return;
   if(this.ruins?.detesta?.wrapped){
    p.recoil=p.speed=0;
    this.physics(p,30,WORLD-30,this.jumpGravity());
@@ -18709,7 +18711,7 @@ function paintGame(c,g,settings={}){
    c.translate(x,y-t*21);c.scale(1-.52*t,1-.52*t);c.translate(-x,-y);c.globalAlpha*=1-t*t;
   }
   const drawHero=()=>{
-   if(g.ruins?.emreldon?.paired||g.ruins?.drake?.state==='slam'||g.ruins?.pack?.hold||g.ruins?.shadeHold||g.ruins?.frog?.paired())return;
+   if(g.ruins?.detesta?.paired||g.ruins?.emreldon?.paired||g.ruins?.drake?.state==='slam'||g.ruins?.pack?.hold||g.ruins?.shadeHold||g.ruins?.frog?.paired())return;
    c.save();
    if(g.ruins?.mines){const status=mineStatusOutline(g);if(status){c.shadowColor=status.color;c.shadowBlur=status.blur;}}
    if(g.p.blight?.until>g.frame&&g.frame%32<10)c.filter='brightness(0)';
@@ -20369,7 +20371,7 @@ async function loadSprites(){
   ...(prefs.factions||prefs.practiceEnemy==='dwarf'?[loadAxeDwarfArt()]:[]),
   ...(/^ruins/.test(prefs.start??'')||prefs.start==='volcano'?[loadRuinsSpiritArt('fire')]:[]),
   ...(/^ruins/.test(prefs.start??'')||prefs.start==='frost'?[loadRuinsSpiritArt('ice')]:[]),
-  ...(/^ruins/.test(prefs.start??'')?[loadStatueGuardianArt(),loadHollowArt(),loadRuinsSpiritArt('earth'),loadRuinsSpiritArt('storm')]:[]),...(prefs.start==='factory'||/^heavy/.test(prefs.practiceEnemy??'')?[loadClockworkHeavyArt()]:[]),loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadFrostWolverineManifest(),loadFrostBearManifest(),...(prefs.start==='frost'&&FROST_ROOMS[prefs.frostArea]?.boss?[loadIceGolemArt()]:[]),...(inCliffs||prefs.practiceEnemy==='oreman'?[loadOremanArt()]:[]),...(prefs.start==='factory'||['machine','guard','guardGroup','guardMixed','heavyMixed'].includes(prefs.practiceEnemy)?[loadClockworkGuardArt()]:[]),...(prefs.start==='arena'||['beetle','beetleGroup'].includes(prefs.practiceEnemy)?[loadVoltBeetleArt()]:[]),...(prefs.start==='arena'||prefs.start==='jungle'||['jacket','jacketSwarm','jacketSix','wild','ringoMixed'].includes(prefs.practiceEnemy)?[loadYellowJacketArt()]:[]),...(['ringo','ringoGroup'].includes(prefs.practiceEnemy)?[loadRingoOniArt()]:[]),...(prefs.start==='arena'||prefs.start==='entry'||prefs.start==='glade'||/mixed|moth/i.test(prefs.practiceEnemy??'')?[loadGladeMothArt()]:[]),loadSpitterArt(),...(/^(ruins|marsh|jungle)/.test(prefs.start??'')?[loadVenomSnakeArt()]:[]),...(prefs.start==='marsh'||prefs.start==='jungle'?[loadConstrictorArt(),loadMarshColossusArt(prefs.gem),loadCarnivorousPlantArt(prefs.gem)]:[]),loadPoisonPlantArt(),loadOptiEyeArt(),...(prefs.start==='factory'&&FACTORY_AREA[prefs.factoryArea]?.boss?[loadAssassinArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='flameBird'?[loadFlameBirdArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='caldera'?[loadCalderaArt()]:[]),loadMoonSpiritManifests(),loadMineManifests(prefs.start==='mines'&&prefs.minesArea===5),...(inCliffs||prefs.start==='frost'||prefs.practiceEnemy==='mountainRam'?[loadMountainRamManifest()]:[]),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),...(prefs.factions&&prefs.start==='treetops'?[loadTerrorArt()]:[]),loadWindcutterManifest(),loadEliminatorManifests(),loadJackManifests(),...Object.keys(JACK_TAYLOR_ART).map(k=>loadSprite('jackTaylor',k)),...Object.keys(JACK_DRONE_ART).map(k=>loadSprite('jackDrone',k)),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
+  ...(/^ruins/.test(prefs.start??'')?[loadStatueGuardianArt(),loadHollowArt(),loadRuinsSpiritArt('earth'),loadRuinsSpiritArt('storm')]:[]),...(prefs.start==='factory'||/^heavy/.test(prefs.practiceEnemy??'')?[loadClockworkHeavyArt()]:[]),loadImage('assets/kurogane-metal.png').then(image=>{art.kuroganeMetal=image;}),loadFrostWolverineManifest(),loadFrostBearManifest(),...(prefs.start==='frost'&&FROST_ROOMS[prefs.frostArea]?.boss?[loadIceGolemArt()]:[]),...(inCliffs||prefs.practiceEnemy==='oreman'?[loadOremanArt()]:[]),...(prefs.start==='factory'||['machine','guard','guardGroup','guardMixed','heavyMixed'].includes(prefs.practiceEnemy)?[loadClockworkGuardArt()]:[]),...(prefs.start==='arena'||['beetle','beetleGroup'].includes(prefs.practiceEnemy)?[loadVoltBeetleArt()]:[]),...(prefs.start==='arena'||prefs.start==='jungle'||['jacket','jacketSwarm','jacketSix','wild','ringoMixed'].includes(prefs.practiceEnemy)?[loadYellowJacketArt()]:[]),...(['ringo','ringoGroup'].includes(prefs.practiceEnemy)?[loadRingoOniArt()]:[]),...(prefs.start==='arena'||prefs.start==='entry'||prefs.start==='glade'||/mixed|moth/i.test(prefs.practiceEnemy??'')?[loadGladeMothArt()]:[]),loadSpitterArt(),...(/^(ruins|marsh|jungle)/.test(prefs.start??'')?[loadVenomSnakeArt()]:[]),...(prefs.start==='marsh'||prefs.start==='jungle'?[loadConstrictorArt(),loadMarshColossusArt(prefs.gem),loadCarnivorousPlantArt(prefs.gem)]:[]),loadPoisonPlantArt(),loadOptiEyeArt(),...(prefs.start==='factory'&&FACTORY_AREA[prefs.factoryArea]?.boss?[loadAssassinArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='flameBird'?[loadFlameBirdArt()]:[]),...(prefs.start==='volcano'||prefs.practiceEnemy==='caldera'?[loadCalderaArt()]:[]),loadMoonSpiritManifests(),loadMineManifests(prefs.start==='mines'&&prefs.minesArea===5,g.currentGem()),...(inCliffs||prefs.start==='frost'||prefs.practiceEnemy==='mountainRam'?[loadMountainRamManifest()]:[]),loadVenomHunterManifest(),loadHollowScorpionManifest(),loadKestrelManifests(),...(prefs.factions&&prefs.start==='treetops'?[loadTerrorArt()]:[]),loadWindcutterManifest(),loadEliminatorManifests(),loadJackManifests(),...Object.keys(JACK_TAYLOR_ART).map(k=>loadSprite('jackTaylor',k)),...Object.keys(JACK_DRONE_ART).map(k=>loadSprite('jackDrone',k)),...(prefs.eliminatorTest||prefs.start==='frost'?[loadEliminatorAssets(prefs.eliminatorEncounter===5?'final':'standard',prefs.gem)]:[]),...(prefs.start==='altairis'||prefs.start==='treetops'?[loadAltairisAssets()]:[])
  ]);
  // Never expose older art just because modern sheets are still decoding.
   await loadReinaStage1();

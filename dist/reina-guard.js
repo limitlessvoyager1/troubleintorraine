@@ -15,7 +15,7 @@ function resetReinaGuard(p){
 }
 function guardAllowed(g){
  if(g.ruins?.drake?.pinned||g.ruins?.emreldon?.paired)return false;
- if(g.ruins?.frog?.locked()||g.ruins?.detesta?.wrapped)return false;
+ if(g.ruins?.frog?.locked()||g.ruins?.detesta?.wrapped||g.ruins?.detesta?.paired)return false;
  if(g.p.chromaDisarm>g.frame)return false;
  const p=g.p,r=g.ruins,f=g.frame;
  if(g.cliff)return p.ground&&!p.hurt&&!p.dodge&&!p.swing&&!p.ledge&&!g.cliff.cast&&!g.latched&&p.guardState.brokenUntil<=f;

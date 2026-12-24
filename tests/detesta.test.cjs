@@ -589,10 +589,10 @@ test('Combat decisions respect protection, the get-up buffer, phase changes and 
   p.down=30;tick(43);assert.equal(d.state,'stalk');
   assert.ok(!d.attack('web'));tick(1);
   d.nextDecision=g.frame;tick(1);
-  assert.ok(['pincers','acid'].includes(d.state));
+  assert.ok(['pincers','acid','grab','bite'].includes(d.state));
   g.applyDamage(e,1500,0,1,'Sword',0,'normal');
   assert.equal(d.phase,1);
-  for(let i=0;i<70&&d.phase===1;i++)tick(1);
+  for(let i=0;i<200&&d.phase===1;i++)tick(1);
   assert.equal(d.state,'shriek');assert.equal(d.phase,2);
   d.previous=d.last='web';
   assert.equal(d.chooseAttack(true),'slash');
@@ -611,5 +611,147 @@ test('Pausing the AI during a tell preserves each attack and its scheduled conta
     if(id==='web')assert.ok(d.ball);
     if(id==='acid')assert.ok(d.corroded);
     if(id==='pincers')assert.equal(g.p.hp,95);
+  }
+});
+
+test('Rush and ankle lunge lead into four paired phases in each of the six outfits',()=>{
+  for(const id of ['rush','lunge','pin','bite','lift','stab']){
+    const m=moves[id];
+    assert.equal(m.frames,12);
+    assert.equal(m.cols,6);
+    assert.equal(m.loop,false);
+    if(['rush','lunge'].includes(id))continue;
+    assert.ok(m.paired&&m.reinaX>art.centerX&&m.reinaX<width);
+    for(const form of ['normal','fire','ice','storm','magnetic','earth']){
+      const png=fs.readFileSync(path.join(dir,m.file.replace('{form}',form)));
+      assert.equal(png[25],6);
+      assert.equal(png.readUInt32BE(16),width*6);
+      assert.equal(png.readUInt32BE(20),height*2);
+    }
+  }
+  assert.equal(moves.bite.hit,k.bite.hit);
+  assert.equal(moves.stab.hit,k.grab.hit);
+});
+
+test('Venom Rush has 20 tell frames, travels at most 360 px and respects guard and dodge',()=>{
+  for(const dir of [-1,1]){
+    const {d,e,tick,p}=fight(620,dir),x=e.x;
+    d.attack('bite');tick(19);
+    assert.equal(e.x,x);assert.equal(d.pose()[0],'rush');
+    tick(18);assert.equal((e.x-x)*dir,360);
+    assert.equal(d.state,'open');assert.equal(p.hp,100);
+    for(const guard of [true,false]){
+      const {g,p,d,tick}=fight(275,dir);
+      g.input.guard=guard;d.attack('bite');tick(18);
+      if(!guard)g.command('dodge');
+      tick(20);
+      assert.equal(p.hp,guard?96:100);
+      assert.ok(!d.paired&&!d.envenomed);
+      assert.equal(d.state,'open');
+    }
+  }
+});
+
+test('An unguarded rush knocks Reina down for a struggling pin, then bites once and releases on the ground',()=>{
+  for(const dir of [-1,1]){
+    const {g,p,d,tick,until,e}=fight(445,dir);
+    d.attack('bite');until('pin',38);
+    assert.equal(p.hp,92);assert.ok(p.down>g.frame);
+    assert.equal(d.pose()[0],'pin');assert.ok(!d.envenomed);
+    assert.equal(g.command('attack'),false);g.input.guard=true;
+    tick(36);assert.equal(d.pose()[0],'bite');
+    assert.ok(!p.move&&!p.guardState.active);
+    tick(23);assert.equal(p.hp,92);
+    tick(1);assert.equal(p.hp,74);assert.ok(d.envenomed);
+    assert.equal(d.venom.until-g.frame,600);
+    tick(24);assert.equal(d.state,'open');assert.ok(!d.paired);
+    assert.equal(p.y,p.floorY);
+    assert.ok(Math.abs((p.x-e.x)*dir-(moves.bite.reinaX-art.centerX)*332/432)<.001);
+    tick(49);assert.equal(d.state,'open');tick(1);
+    assert.equal(d.state,'stalk');
+    assert.ok(d.distance>=k.body);assert.equal(e.meleeBody,182);
+  }
+});
+
+test('Grab and Stab ignores guard, suspends Reina by the ankles, and completes through hits and input',()=>{
+  for(const dir of [-1,1]){
+    const {g,p,d,tick,until,e}=fight(275,dir);
+    g.input.guard=true;d.attack('grab');
+    tick(25);assert.ok(!d.paired);assert.equal(p.hp,100);
+    until('lift',10);assert.ok(d.paired);
+    tick(44);assert.ok(p.y-p.floorY>85);
+    g.applyDamage(e,130,0,-dir,'Returning projectile',0,'normal');
+    g.input.x=dir;g.activate('ice');
+    for(const action of ['jump','dodge','attack','power','shot'])g.command(action);
+    assert.ok(!p.move&&!p.leap);assert.equal(g.currentGem(),'normal');
+    tick(4);assert.equal(d.pose()[0],'stab');assert.equal(p.hp,100);
+    tick(17);assert.ok(!d.envenomed);tick(1);
+    assert.equal(p.hp,70);assert.ok(d.envenomed);
+    g.input.x=0;tick(18);
+    assert.equal(d.state,'open');assert.equal(p.y,p.floorY);
+    assert.ok(Math.abs((p.x-e.x)*dir-(moves.stab.releaseX-art.centerX)*332/432)<.001);
+    tick(59);assert.equal(d.state,'open');tick(1);
+    assert.equal(d.state,'stalk');
+    assert.ok(d.distance>=k.body);
+  }
+});
+
+test('Ankle catches miss a dodge or a jump, and stay committed to the tell direction',()=>{
+  for(const action of ['jump','dodge','cross']){
+    const {d,tick,g,p,place}=fight();
+    d.attack('grab');tick(21);
+    if(action==='cross')place(970);
+    else g.command(action);
+    tick(21);
+    assert.equal(d.state,'open',action);assert.equal(p.hp,100);
+    assert.ok(!d.paired&&!d.envenomed);
+  }
+});
+
+test('Both pairing sequences use the caught outfit until release and venom cancels all elemental forms',()=>{
+  for(const form of ['normal','fire','ice','storm','magnetic','earth'])for(const id of ['bite','grab']){
+    const {g,d,p,until,tick}=fight();
+    g.activate(form);p.transform=null;
+    assert.ok(d.attack(id));until(id==='bite'?'pin':'lift',40);
+    assert.equal(d.grip.form,form);
+    tick(k[id].hold+k[id].ticks*k[id].hit);
+    assert.equal(g.currentGem(),'normal');
+    assert.ok(d.envenomed);assert.equal(d.grip.form,form);
+    until('open',25);assert.ok(!d.grip&&p.hp<100);
+  }
+});
+
+test('Far silk contact leads straight into a bite, with an eight-second cooldown shared by both moves',()=>{
+  const {g,d,p,tick,until}=fight(458);
+  d.attack('web');until('bite',70);
+  assert.ok(d.wrapped);const start=g.frame;
+  until('pin',40);assert.equal(p.hp,92);assert.ok(!d.wrapped);
+  until('open',85);assert.ok(d.envenomed);
+  until('stalk',51);d.nextDecision=Infinity;d.nextClimb=Infinity;
+  tick(start+479-g.frame);
+  assert.ok(!d.attack('grab'));assert.ok(!d.attack('bite'));
+  tick(1);assert.ok(d.attack('grab'));
+});
+
+test('A lethal returning hit cannot cancel an ankle capture, and defeat leaves no hold behind',()=>{
+  const {g,d,p,e,tick,until}=fight();
+  d.attack('grab');until('lift',36);
+  g.applyDamage(e,e.max,0,1,'Returning shot',0,'normal');
+  tick(66);assert.equal(p.hp,70);assert.ok(d.envenomed);
+  tick(18);assert.equal(d.state,'defeat');assert.ok(!d.paired);
+  assert.equal(p.y,p.floorY);
+});
+
+test('The wall margin holds on both sides without making a corner immune to either capture',()=>{
+  for(const dir of [-1,1])for(const id of ['bite','grab']){
+    const {d,e,p,place,until}=fight(275,dir);
+    place(dir>0?W-29:36);
+    e.x=p.x-dir*k.body;d.ground();
+    d.attack(id);until(id==='bite'?'pin':'lift',40);
+    assert.ok(ruinsLocal(e.x)>=k.margin&&ruinsLocal(e.x)<=W-k.margin);
+    assert.equal(e.meleeBody,k.meleeBody);
+    assert.ok(!d.attack('pincers'));
+    until('open',85);
+    assert.equal(p.hp,id==='bite'?74:70);
   }
 });

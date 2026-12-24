@@ -23,8 +23,8 @@ const MINE_ART=Object.fromEntries(MINE_SECTIONS.map(a=>[a.id,{src:'assets/abando
 for(const move of ['idle','walk','hurt','defeat'])MINE_ART['cave-spider-'+move]={src:'assets/cave-spider/'+move+'.png'};
 MINE_ART['cart-prop']={src:'assets/abandoned-mines/cart-prop.webp'};
 const MINE_MANIFESTS={};
-async function loadMineManifests(cathedral=false){
- if(cathedral)await loadDetestaArt();
+async function loadMineManifests(cathedral=false,form='normal'){
+ if(cathedral)await loadDetestaArt(form);
  const fallback={cell:[680,432],baseline:408,centerX:282,idleHeight:201,moves:Object.fromEntries(['idle','walk','rush','web','wall','ambush','ceiling-ambush','claw-left','claw-right','bite','hurt','defeat','web-bite'].map(n=>[n,{frames:n==='hurt'?6:12,cols:6,tell:[0,4],active:[5,7],recover:[8,11],...(n==='web-bite'?{paired:true,reinaX:433}:{})}]))};
  MINE_MANIFESTS['cave-spider']=typeof location!=='undefined'&&location.protocol==='file:'?fallback:
   await fetch('assets/cave-spider/manifest.json').then(r=>{if(!r.ok)throw Error('Missing mine atlas cave-spider');return r.json();});
@@ -50,7 +50,7 @@ class MineRun extends RuinsRun{
   if(a.final){this.lift={left:460,right:636,top:mineTop(a,548)+5,bottom:0,kind:'mineLift'};this.stone.push(this.lift);}
   for(const [kind,local] of a.props)g.looseObjects.push({kind:'metal',mineProp:kind,metal:true,x:ruinsWorld(local),y:mineTop(a,local),vx:0,vy:0,spin:0,angle:0});
   this.detesta=null;
-  if(a.id==='bone'||a.id==='cathedral')void loadDetestaArt();
+  if(a.id==='bone'||a.id==='cathedral')void loadDetestaArt(g.currentGem());
   if(!this.cleared.has(i))for(const [local,id,drop] of a.enemies){
    if(id==='detesta'){
     this.detesta=new Detesta(g,this,local);
@@ -158,7 +158,7 @@ class MineRun extends RuinsRun{
   if(this.lift){const before=this.lift.top;this.lift.top=mineTop(a,548)+64+58*Math.sin(this.time*.022);if(ruinsLocal(p.x)>this.lift.left&&ruinsLocal(p.x)<this.lift.right&&onFloor(p)&&Math.abs(p.y-before)<2)p.y=p.floorY=this.lift.top;}
   const up=g.input.y<-.5,down=g.input.y>.5;
   if(p.mineWeb&&!spiderPaired(g)){if(up&&!this.up)g.activate('fire');else if(down&&!this.webDown)g.activate('ice');}
-  else if(up&&!this.up&&!this.detesta?.envenomed&&!spiderPaired(g)&&onFloor(p)&&ruinsLocal(p.x)<175){const forms=['normal','fire','ice','storm','magnetic','earth'];g.activate(forms[(forms.indexOf(g.currentGem())+1)%forms.length]);this.notice(g,'POWER STONE · '+g.currentGem().toUpperCase());}this.up=up;this.webDown=down;silkTickRestraint(g,this);
+  else if(up&&!this.up&&!this.detesta?.paired&&!this.detesta?.envenomed&&!spiderPaired(g)&&onFloor(p)&&ruinsLocal(p.x)<175){const forms=['normal','fire','ice','storm','magnetic','earth'];g.activate(forms[(forms.indexOf(g.currentGem())+1)%forms.length]);this.notice(g,'POWER STONE · '+g.currentGem().toUpperCase());}this.up=up;this.webDown=down;silkTickRestraint(g,this);
   if(!this.climb(g))update();if(p.move?.id==='dodge'&&!this.hang)p.x=clamp(p.x,W+60,2*W-60);if(!this.hang)this.catchLedge(g);
   const x=ruinsLocal(p.x);if(p.y<-220){this.startFall(g,'pit');return;}
   if(onFloor(p)&&this.surfaceAt(x,p.y)?.kind==='mineGround')this.safe={x:p.x,y:p.y};
@@ -174,7 +174,7 @@ class MineRun extends RuinsRun{
   this.rocks=this.rocks.filter(q=>f-q.land<40);this.bursts=this.bursts.filter(q=>f-q.at<42);
   if(a.water&&this.iceUntil<f&&this.powerUntil<f&&this.time%180>125&&this.time%180<151&&x>520&&x<665&&onFloor(p)&&f%24===0)g.applyDamage('hero',5,105,1,'Sluice spray',0,'normal',0,{unblockable:true});
   const alive=this.mineEnemies.some(e=>e.hp>0);
-  if(x>=1054&&!this.hang&&!spiderPaired(g)&&!p.mineWeb&&!this.detesta?.wrapped&&p.down<=f&&p.y>=mineTop(a,x)-32){
+  if(x>=1054&&!this.hang&&!spiderPaired(g)&&!p.mineWeb&&!this.detesta?.wrapped&&!this.detesta?.paired&&p.down<=f&&p.y>=mineTop(a,x)-32){
    if((a.boss||a.final)&&alive&&g.options.ai!=='idle'){if(!this.flash||this.flash.until<f)this.notice(g,'DEFEAT THE REMAINING GUARDIANS');}
    else if(a.final){if(!this.done){this.done=true;this.cleared.add(this.area);this.notice(g,'ABANDONED MINES CLEARED');}}
    else{this.cleared.add(this.area);this.enter(g,this.area+1);}
