@@ -1,6 +1,6 @@
 # Battle Elf Warrior and Bulwark Hippo — AI instructions
 
-Source: Claude Doc "Battle Elf Warrior and Bulwark Hippo — enemy brief" (https://claude.ai/artifact/MGRpRsBArhXHvNupptFgM2), 24 December 2026. Concept art: `art-briefs/battle-elf-warrior/concept.png`. Faction: battle elves (not placed until the faction system exists).
+Source: Claude Doc "Battle Elf Warrior and Bulwark Hippo — enemy brief" (https://claude.ai/artifact/MGRpRsBArhXHvNupptFgM2), 24 December 2026. Concept art: `art-briefs/battle-elf-warrior/concept.png`. Faction: battle elves (not placed until the faction system exists). See also `art-briefs/battle-mage.md`.
 
 ## Overview
 
@@ -11,7 +11,7 @@ The Battle Elf Warrior rides into the fight on a mount; when the mount is knocke
 - **Look:** the concept art is `art-briefs/battle-elf-warrior/concept.png`.
   - **Warrior:** a dark-skinned elf with long white hair in a high ponytail and braids, pointed ears and a gold circlet, in green leaf-pattern armour edged in gold over dark leather, a ragged red scarf, a green kite shield with a golden branch emblem and a red gem, and a gold-hilted longsword.
   - **Mount:** a broad grey-violet hippo with a single curved ivory horn on its snout, big tusks, small ears and amber eyes, plated hide, a leather harness with gold buckles, a saddle and a green-and-gold saddle cloth.
-- **The rider is shared:** he’s one random battle elf warrior who rides whichever battle-elf mount appears, the Bulwark Hippo or the Terror-dactyl. On foot he fights the same way whatever he rode in on. The Terror-dactyl’s existing on-foot “Elven Warrior” (`dist/terror-dactyl.js`) becomes this warrior.
+- **The rider is shared:** any battle elf (this warrior or the Battle Mage) can be riding any battle-elf mount (the Bulwark Hippo, the Terror-dactyl or the Aether Hawk), chosen at random when the encounter starts. The mount uses its own attacks; the rider attacks from its back with his or her own weapon. On foot he fights the same way whatever he rode in on. The Terror-dactyl’s existing on-foot “Elven Warrior” (`dist/terror-dactyl.js`) becomes this warrior.
 - **Role:** a regular faction enemy fought as one encounter: mount first, then the warrior. Tune it so the whole encounter takes about 35 to 45 seconds: about 20 for the mount and 15 to 25 for the warrior.
 - **Elements:** none. Every form does normal damage to both the mount and the warrior, and their attacks have no element.
 
@@ -40,7 +40,7 @@ Its Charge hits hard but is easy to see coming; its Horn Buck is fast but only w
 ### Knocked out
 
 - At zero health it bellows and slumps onto its belly, knocked out with its eyes closed, as in the concept art. It stays where it fell.
-- **Waking up:** if the warrior is still fighting 20 seconds later, the mount stirs (a 60-frame warning: it snorts, its ears twitch), gets up with a third of its health, and the warrior runs back and climbs on (40 frames, during which both can be hit). This happens at most once per encounter.
+- **Waking up:** never: a knocked-out battle-elf mount stays down for the rest of the encounter, and the rider fights on alone.
 - If the warrior is defeated first, the mount stays down and fades out with him.
 
 ## The rider while mounted
@@ -126,7 +126,7 @@ The warrior decides every 36 frames. Reactions come first:
 | Warrior: guarded counter-slash | 30 frames |
 | Warrior: guard fatigue | 60 frames |
 | Warrior: missed Shield Bash or Sword Swipe | 35 frames |
-| Remount | 40 frames |
+| Rider landing after the dismount | Hittable as soon as he lands |
 
 ### Fairness
 
@@ -142,8 +142,8 @@ Every move needs 12 or more drawings at one scale, feet on one baseline, with a 
 | Mount: idle and walk | With the rider (12 each) |
 | Mount: Charge | Head down and pawing (12), running (12 loop), skid and turn (12) |
 | Mount: Horn Buck and Air Buck | (12 each) |
-| Mount: hit and knocked out | Flinch (12), slumping (12), knocked out (12 loop), stirring and getting up (12) |
-| Rider on the mount | Shield block (12), anti-air swipe (12), off balance (12), the leap clear (12), climbing back on (12) |
+| Mount: hit and knocked out | Flinch (12), slumping (12), knocked out (12 loop) |
+| Rider on the mount | Shield block (12), anti-air swipe (12), off balance (12), the leap clear (12); one set per mount he can ride |
 | Warrior on foot | Guard stance (12 loop), walk behind the shield (12), block (12), counter-slash (12), Shield Bash (12), Sword Swipe (12), shield arm tired (12), turn (12), hit (12), defeat (12) |
 | Effects | Shield spark; Charge dust trail; hoof clods (as in the concept) |
 
@@ -152,8 +152,8 @@ Every move needs 12 or more drawings at one scale, feet on one baseline, with a 
 Both wait for the faction system: build and test them, but don’t place them in a level.
 
 1. **Art:** the mount’s idle, walk and knocked-out sheets with the rider, and the warrior’s guard stance, walk and block sheets. Pass `python3 tools/check-sprite-sheet.py <manifest>`.
-2. **The mount:** `dist/bulwark-hippo.js` with a `BULWARK_HIPPO` table and the Charge, Horn Buck, Air Buck, knock-out and wake-up.
-3. **The rider:** shield, anti-air swipe, off balance, dismount and remount.
+2. **The mount:** `dist/bulwark-hippo.js` with a `BULWARK_HIPPO` table and the Charge, Horn Buck, Air Buck and knock-out (it stays down).
+3. **The rider:** shield, anti-air swipe, off balance and dismount, on any battle-elf mount (shared mount system with the Battle Mage).
 4. **The warrior on foot:** `dist/battle-elf-warrior.js` with a `BATTLE_ELF_WARRIOR` table: shield guard and counter, guard fatigue, Shield Bash, Sword Swipe. Make the Terror-dactyl’s rider use it when he dismounts.
 5. **Roster:** add `battle-elf-warrior` and `bulwark-hippo` to `tools/enemy-roster.json` as faction enemies (battle elves), not placed.
 6. **Tuning:** a test-only arena, then check the encounter times with a scripted fight.
@@ -166,7 +166,7 @@ Add `tests/battle-elves.test.cjs` and run `node --test tests/*.test.cjs` before 
 - The Charge can’t be guarded, flings her 450 px on a hit, and leaves a 50-frame opening on a miss.
 - The Horn Buck only starts within 140 px; a guarded buck pushes her back without launching her; the Air Buck follows at most once.
 - While mounted, frontal hits on the rider are blocked, the anti-air swipe answers jumps over the mount, and a jump attack from behind puts him off balance.
-- When the mount is knocked out, the warrior dismounts; if he’s still fighting 20 seconds later, the mount wakes with a third of its health and he remounts, at most once.
+- When the mount is knocked out, the warrior dismounts; the mount never wakes up again.
 - On foot, frontal hits are blocked and countered; hits from behind land; five blocks in 3 seconds drop his guard for 60 frames.
 - The Shield Bash breaks Reina’s guard; the Sword Swipe reaches 200 px.
 - Neither attacks while she’s down or just getting up.
@@ -174,6 +174,6 @@ Add `tests/battle-elves.test.cjs` and run `node --test tests/*.test.cjs` before 
 ## Decided
 
 - Placeholder names until named; battle elves faction; no elements.
-- The warrior is a random battle elf who rides whichever mount appears, and fights the same on foot.
+- Any battle elf can ride any battle-elf mount, attacking from it with their own weapon; the warrior fights the same on foot whatever he rode in on. Mounts stay knocked out.
 - Waits for the faction system before being placed.
-- All suggestions kept: guarding the first buck, the rider’s anti-air swipe, the mount waking up, guard fatigue and the guard-breaking Shield Bash.
+- All suggestions kept: guarding the first buck, the rider’s anti-air swipe, guard fatigue and the guard-breaking Shield Bash.
