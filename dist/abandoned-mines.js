@@ -68,7 +68,7 @@ class MineRun extends RuinsRun{
  floor(g,p){if(p!==g.p)return;const x=ruinsLocal(p.x),s=this.surfaceAt(x,p.y);p.floorY=s?this.ledgeTop(s,x):-340;}
  travel(g,p,next){
   if(p!==g.p)return next;
-  if(p.mineWeb)return p.x;
+  if(p.mineWeb||this.detesta?.wrapped)return p.x;
   let x=ruinsLocal(p.x),delta=next-p.x;
   if(onFloor(p)){for(const w of this.webs.filter(w=>Math.abs(x-w.x)<75&&this.time-w.burnAt<45)){if(weaverImmune(g)){if(w.burnAt===Infinity){w.burnAt=this.time;w.breakForm=g.currentGem();silkFX(g,ruinsWorld(w.x),p.y+70,g.currentGem());}}else delta*=.49;}}
   if(this.areaInfo.water&&x>this.areaInfo.water[0]&&x<this.areaInfo.water[1]&&this.iceUntil<g.frame)delta*=.78;
@@ -88,6 +88,7 @@ class MineRun extends RuinsRun{
  }
  notice(g,msg){this.flash={until:g.frame+145,text:msg,color:'#f2da98'};this.events.push({frame:g.frame,msg});g.log(msg);}
  action(g,k,pressed){
+  if(this.detesta?.wrapped)return true;
   if(k!=='unique'||!pressed)return false;
   const p=g.p,f=g.frame,form=g.currentGem(),x=ruinsLocal(p.x);
   if(this.respawn||p.hp<=0||p.stagger>f||p.down>f||p.move||this.cast||f-this.lastR2<40)return true;
@@ -157,7 +158,7 @@ class MineRun extends RuinsRun{
   if(this.lift){const before=this.lift.top;this.lift.top=mineTop(a,548)+64+58*Math.sin(this.time*.022);if(ruinsLocal(p.x)>this.lift.left&&ruinsLocal(p.x)<this.lift.right&&onFloor(p)&&Math.abs(p.y-before)<2)p.y=p.floorY=this.lift.top;}
   const up=g.input.y<-.5,down=g.input.y>.5;
   if(p.mineWeb&&!spiderPaired(g)){if(up&&!this.up)g.activate('fire');else if(down&&!this.webDown)g.activate('ice');}
-  else if(up&&!this.up&&!spiderPaired(g)&&onFloor(p)&&ruinsLocal(p.x)<175){const forms=['normal','fire','ice','storm','magnetic','earth'];g.activate(forms[(forms.indexOf(g.currentGem())+1)%forms.length]);this.notice(g,'POWER STONE · '+g.currentGem().toUpperCase());}this.up=up;this.webDown=down;silkTickRestraint(g,this);
+  else if(up&&!this.up&&!this.detesta?.envenomed&&!spiderPaired(g)&&onFloor(p)&&ruinsLocal(p.x)<175){const forms=['normal','fire','ice','storm','magnetic','earth'];g.activate(forms[(forms.indexOf(g.currentGem())+1)%forms.length]);this.notice(g,'POWER STONE · '+g.currentGem().toUpperCase());}this.up=up;this.webDown=down;silkTickRestraint(g,this);
   if(!this.climb(g))update();if(p.move?.id==='dodge'&&!this.hang)p.x=clamp(p.x,W+60,2*W-60);if(!this.hang)this.catchLedge(g);
   const x=ruinsLocal(p.x);if(p.y<-220){this.startFall(g,'pit');return;}
   if(onFloor(p)&&this.surfaceAt(x,p.y)?.kind==='mineGround')this.safe={x:p.x,y:p.y};
@@ -173,7 +174,7 @@ class MineRun extends RuinsRun{
   this.rocks=this.rocks.filter(q=>f-q.land<40);this.bursts=this.bursts.filter(q=>f-q.at<42);
   if(a.water&&this.iceUntil<f&&this.powerUntil<f&&this.time%180>125&&this.time%180<151&&x>520&&x<665&&onFloor(p)&&f%24===0)g.applyDamage('hero',5,105,1,'Sluice spray',0,'normal',0,{unblockable:true});
   const alive=this.mineEnemies.some(e=>e.hp>0);
-  if(x>=1054&&!this.hang&&!spiderPaired(g)&&!p.mineWeb&&p.down<=f&&p.y>=mineTop(a,x)-32){
+  if(x>=1054&&!this.hang&&!spiderPaired(g)&&!p.mineWeb&&!this.detesta?.wrapped&&p.down<=f&&p.y>=mineTop(a,x)-32){
    if((a.boss||a.final)&&alive&&g.options.ai!=='idle'){if(!this.flash||this.flash.until<f)this.notice(g,'DEFEAT THE REMAINING GUARDIANS');}
    else if(a.final){if(!this.done){this.done=true;this.cleared.add(this.area);this.notice(g,'ABANDONED MINES CLEARED');}}
    else{this.cleared.add(this.area);this.enter(g,this.area+1);}
@@ -349,20 +350,21 @@ function minePaintHUD(c,g,dive=null){
   const mark=318+310*DETESTA.threshold;stroke(c,mark,42,mark,54,'#f8d6ad',2);}
  if(dive){round(c,832,91,270,43,6,'#12171deb');text(c,'DIVE PROGRESS',967,107,10,'#b7dbea','center',true);bar(c,850,117,235,clamp(dive.x/(MOON_DIVE_SPAN-100),0,1),'#82c2d7');}
  const hint=r.flash?.until>g.frame?r.flash.text:a.hint;round(c,70,579,980,35,7,'#12171deb');text(c,hint,W/2,601,14,'#efe5cf','center',true);
- if(!dive&&ruinsLocal(p.x)<175){round(c,18,104,235,29,5,'#12171de0');text(c,'↑  Cycle power stone',136,123,12,'#e1cf9e','center',true);}
+ if(r.detesta)paintDetestaStatusHUD(c,g);
+ if(!dive&&!r.detesta?.envenomed&&!r.detesta?.wrapped&&ruinsLocal(p.x)<175){round(c,18,104,235,29,5,'#12171de0');text(c,'↑  Cycle power stone',136,123,12,'#e1cf9e','center',true);}
  if(g.chargeGesture&&!g.metalLift)paintChargeMeter(c,g,g.chargeGesture);
 }
 
 // Mine feedback is painted after every world and HUD health bar.
-function mineNumber(g,target,amount,which){
+function mineNumber(g,target,amount,which,label){
  const y=target.y+(which==='hero'?185:(target.mine?.cfg.height??135)+48);
  const near=g.effects.filter(q=>q.kind==='number'&&g.frame-q.start<19&&Math.abs(q.x-target.x)<95&&Math.abs(q.y-y)<100);
- const slot=near.length;g.fx('number',target.x,y,{amount,which,life:43,mineSlot:slot});
+ const slot=near.length;g.fx('number',target.x,y,{amount,which,life:43,mineSlot:slot,label});
 }
 function mineDamageLabel(amount){return '−'+Math.round(amount);}
 function mineDamagePoint(g,q,offset,slot=q.mineSlot??0){
  const age=clamp(effectAge(g,q)/q.life,0,1),x=clamp(q.x-offset+(slot%2?1:-1)*Math.ceil(slot/2)*22,30,W-30);
- return {x,y:clamp(FLOOR-q.y-24*age-slot*23,105,H-40),label:mineDamageLabel(q.amount)};
+ return {x,y:clamp(FLOOR-q.y-24*age-slot*23,105,H-40),label:q.label??mineDamageLabel(q.amount)};
 }
 function minePaintDamageNumbers(c,g,offset){
  c.save();c.font='bold 23px sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#16141b';
