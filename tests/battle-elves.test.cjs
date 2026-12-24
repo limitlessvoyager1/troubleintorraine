@@ -36,8 +36,8 @@ const read = file => fs.readFileSync(path.join(__dirname, '../dist', file), 'utf
 const html = read('index.html');
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => read(m[1]));
 scripts.push(html.split('<script>')[1].split('const $=q=>')[0], read('bulwark-hippo.js'),
-  '({Glade, BulwarkHippo, bulwarkPose, BULWARK_HIPPO})');
-const {Glade, BulwarkHippo, bulwarkPose, BULWARK_HIPPO: k} = vm.runInNewContext(scripts.join('\n'));
+  '({Glade, BulwarkHippo, bulwarkPose, BULWARK_HIPPO, freshActor, bulwarkArt, paintBulwarkHippo})');
+const {Glade, BulwarkHippo, bulwarkPose, BULWARK_HIPPO: k, freshActor, bulwarkArt, paintBulwarkHippo} = vm.runInNewContext(scripts.join('\n'));
 
 function setup(dx, random = () => 0) {
   const g = new Glade(), p = g.p, events = [];
@@ -230,4 +230,174 @@ test('Charge cannot steer into a sidestep and never throws a dodging hero', () =
   assert.equal(h.e.x,1550);
   assert.equal(h.state,'skid');
   assert.equal(p.hp,100);
+});
+
+function mounted(dx = 200) {
+  const s = setup(dx);
+  const rider = s.h.attachRider(freshActor(s.h.e.x, 180, s.h.e.face));
+  return {...s, rider};
+}
+
+for (const dir of [-1, 1]) {
+  test('Mounted hit routing, direction ' + dir, () => {
+    const {h, rider, p, events, tick} = mounted(dir * 200);
+    h.hurt(10);
+    h.hurt(10, 'normal', {projectile:true, y:45, dir:-dir});
+    assert.equal(h.e.hp, k.hp - 20);
+    h.hurt(10, 'fire', {projectile:true, y:165, dir:-dir});
+    assert.equal(rider.state,'shieldBlock');
+    assert.equal(events.at(-1),'shieldSpark');
+    p.y = 130;
+    h.hurt(40);
+    assert.equal(events.filter(e => e === 'shieldSpark').length,2);
+    p.x = h.e.x - 100 * dir;
+    h.hurt(40);
+    assert.equal(rider.state,'offBalance');
+    assert.equal(h.e.hp,k.hp - 20);
+    assert.equal(rider.e.hp,180);
+    tick(29);
+    assert.equal(rider.state,'offBalance');
+    tick();
+    assert.equal(rider.state,'mounted');
+  });
+
+  test('A high dismount lands 150 away facing Reina, direction ' + dir, () => {
+    const {h,rider,p,tick} = mounted(400 * dir);
+    h.hurt(k.hp);
+    assert.equal(rider.state,'dismount');
+    const target = {target:rider.e};
+    tick(18);
+    assert.ok(rider.e.y > 160);
+    assert.equal(h.hurt(5,'normal',target),false);
+    p.x = h.e.x - dir * 300;
+    tick(17);
+    assert.equal(rider.vulnerable,false);
+    tick();
+    assert.equal(rider.e.x,h.e.x + 150 * dir);
+    assert.equal(rider.e.y,0);
+    assert.equal(rider.e.face,-dir);
+    assert.equal(rider.state,'foot');
+    assert.ok(h.hurt(5,'ice',target));
+    assert.equal(rider.e.hp,175);
+  });
+}
+
+test('Swipe has 12 tell frames, one hit, knockback and a 120-frame interval independent of the mount', () => {
+  const {h,rider,p,g} = mounted(100);
+  p.y = 170;
+  const step = () => { g.frame++; h.tick(); };
+  step();
+  assert.equal(h.state,'hornBuck');
+  assert.equal(rider.state,'antiAir');
+  const start = g.frame;
+  while (g.frame < start + 11) step();
+  assert.equal(p.hp,100);
+  assert.equal(h.state,'recover');
+  step();
+  assert.equal(p.hp,93);
+  assert.ok(p.recoil > 0);
+  while (g.frame < start + 119) {
+    p.x = h.e.x + 90;
+    step();
+  }
+  assert.equal(p.hp,93);
+  assert.equal(rider.state,'mounted');
+  step();
+  assert.equal(rider.state,'antiAir');
+});
+
+test('Swipe respects evasion, checkpoint protection, knockdown grace and rear interruption', () => {
+  for (const reason of ['escape','protected','down','rear']) {
+    const {h,rider,g,p} = mounted(110);
+    p.y = 170;
+    h.tick();
+    assert.equal(rider.state,'antiAir');
+    if (reason === 'escape') p.x += 300;
+    if (reason === 'down') p.down = g.frame + 1;
+    if (reason === 'rear') h.hurt(20,'normal',{aerial:true,x:h.e.x-20});
+    for (let t=0;t<16;t++) {
+      g.frame++;
+      h.tick({protectedUntil:reason === 'protected' ? 999 : 0});
+    }
+    assert.equal(p.hp,100,reason);
+  }
+});
+
+function climbing() {
+  const s = mounted();
+  s.h.hurt(k.hp);
+  s.tick(1290);
+  assert.equal(s.rider.state,'return');
+  s.tick(18);
+  assert.equal(s.rider.state,'remount');
+  return s;
+}
+
+test('Both remain vulnerable for all 40 climb frames and the mount cannot wake twice', () => {
+  const {h,rider,tick,events} = climbing();
+  for (let t=0;t<40;t++) {
+    assert.equal(rider.state,'remount');
+    assert.ok(h.hurt(1));
+    assert.ok(h.hurt(1,'normal',{target:rider.e}));
+    tick();
+  }
+  assert.equal(rider.e.hp,140);
+  assert.equal(h.e.hp,k.hp / 3 - 40);
+  assert.equal(rider.state,'mounted');
+  assert.equal(events.at(-1),'remounted');
+  h.hurt(k.hp);
+  tick(1400);
+  assert.equal(h.state,'down');
+  assert.equal(rider.state,'foot');
+  assert.equal(events.filter(e => e==='remounted').length,1);
+});
+
+test('Defeating either participant interrupts remount', () => {
+  for (const hitRider of [false,true]) {
+    const {h,rider,tick,events} = climbing();
+    tick(20);
+    h.hurt(500,'normal',{target:hitRider ? rider.e : h.e});
+    tick(40);
+    assert.ok(!events.includes('remounted'));
+    if (hitRider) assert.ok(h.done);
+    else {
+      assert.equal(h.state,'down');
+      assert.equal(rider.state,'foot');
+      assert.equal(rider.e.y,0);
+    }
+  }
+});
+
+test('Explicit hitboxes distinguish a low mount hit from a shot aimed at the shield', () => {
+  const {h,rider,p} = mounted();
+  p.y = 160;
+  h.hurt(20,'ice',{target:h.e});
+  h.hurt(20,'fire',{target:rider.e,projectile:true,dir:-1});
+  assert.equal(h.e.hp,k.hp - 20);
+  assert.equal(rider.state,'shieldBlock');
+  assert.equal(rider.e.hp,180);
+});
+
+test('Rider reaction layers use the correct saddle for every moving mount cell', () => {
+  bulwarkArt.manifest = hippo;
+  bulwarkArt.elf = warrior;
+  for (const [name,move] of Object.entries(hippo.moves)) bulwarkArt.images.set(name,move);
+  const {h,rider,g} = mounted();
+  const draws = [];
+  const ctx = {save(){},restore(){},scale(){},translate(){},drawImage(move,x,y,w,height) {
+    assert.ok(x/w + y/height * move.cols < move.frames);
+    draws.push(move);
+  }};
+  for (const state of ['walk','paw','charge','skid','hornBuck','airBuck','rest']) {
+    for (const reaction of ['offBalance','shieldBlock','antiAir']) {
+      h.set(state);
+      rider.set(reaction);
+      draws.length = 0;
+      paintBulwarkHippo(ctx,h);
+      assert.equal(draws.length,2);
+      assert.equal(draws[0].saddle.length,12);
+      assert.equal(draws[1],hippo.moves[reaction]);
+      g.frame++;
+    }
+  }
 });

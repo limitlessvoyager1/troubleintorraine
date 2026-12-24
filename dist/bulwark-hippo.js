@@ -129,8 +129,24 @@ class BulwarkHippo {
     this.set('rest');
     return true;
   }
-  hurt(raw) {
-    if (this.e.hp <= 0 || raw <= 0) return false;
+  attachRider(warrior) {
+    this.rider = new BulwarkRider(this, warrior);
+    return this.rider;
+  }
+  // The encounter identifies which hurtbox was struck during the climb.
+  hurt(raw, element = 'normal', source = {}) {
+    source ??= {};
+    if (raw <= 0) return false;
+    if (this.rider?.intercept(source)) return true;
+    if (this.rider && source.target === this.rider.e) {
+      if (!this.rider.vulnerable) return false;
+      const e = this.rider.e;
+      e.hp = Math.max(0, e.hp - raw);
+      e.hurtAt = this.g.frame;
+      if (!e.hp) { this.e.hp = 0; this.set('fade'); }
+      return true;
+    }
+    if (this.e.hp <= 0) return false;
     this.e.hp = Math.max(0, this.e.hp - raw);
     this.e.hurtAt = this.g.frame;
     if (!this.e.hp) this.knockout();
@@ -142,6 +158,7 @@ class BulwarkHippo {
       this.sleepAt = this.g.frame;
       this.e.hp = this.e.recoil = this.e.vy = 0;
       this.set('slump');
+      this.rider?.dismount();
       this.onEvent('bellow');
       this.onEvent('knockedOut');
     } else if (this.state === 'slump' && this.age >= k.slump) {
@@ -159,6 +176,11 @@ class BulwarkHippo {
     }
   }
   tick({ riderAlive = true, protectedUntil = this.g.ruins?.protected ?? 0 } = {}) {
+    const alive = riderAlive && (!this.rider || this.rider.e.hp > 0);
+    this.tickMount(alive, protectedUntil);
+    if (alive) this.rider?.tick(protectedUntil);
+  }
+  tickMount(riderAlive, protectedUntil) {
     const k = BULWARK_HIPPO, { p, frame } = this.g;
     if (protectedUntil > frame) this.motion = null;
     this.moveHero();
@@ -209,6 +231,161 @@ class BulwarkHippo {
   }
 }
 
+// Optional until a faction encounter supplies a warrior. The mount and rider
+// advance on the same clock but do not borrow each other's action timers.
+const BULWARK_RIDER = Object.freeze({
+  block: 12, offBalance: 30, tell: 12, active: 3, recovery: 12,
+  cooldown: 120, damage: .07, force: 350, reach: 150, minY: 110, maxY: 320,
+  jump: 36, landing: 150, arc: 165, run: 5, climb: 40
+});
+
+class BulwarkRider {
+  constructor(h, warrior) {
+    this.h = h;
+    this.e = warrior;
+    this.nextSwipe = 0;
+    this.sparkAt = -Infinity;
+    this.set('mounted');
+    this.seat();
+  }
+  get age() { return this.h.g.frame - this.start; }
+  get seated() { return ['mounted', 'shieldBlock', 'antiAir', 'offBalance'].includes(this.state); }
+  get vulnerable() { return ['foot', 'return', 'remount'].includes(this.state) && this.e.hp > 0; }
+  set(state) {
+    this.state = state;
+    this.start = this.h.g.frame;
+  }
+  place(x, y, face) {
+    const e = this.e;
+    e.x = x;
+    e.y = y;
+    e.floorY = this.h.ground(x);
+    e.face = face;
+  }
+  seat() {
+    const { x, y, face } = this.h.e;
+    this.place(x, y + 57 * BULWARK_HIPPO.scale, face);
+  }
+  // A projectile uses its impact height, not the shooter's height.
+  intercept(source) {
+    const h = this.h, g = h.g, p = g.p;
+    const high = source.target === this.e || (source.target !== h.e && (source.projectile
+      ? source.y - h.e.y >= BULWARK_RIDER.minY
+      : source.aerial ?? (p.y > (p.floorY ?? 0) + 1)));
+    if (!this.seated || !high || this.e.hp <= 0) return false;
+    const front = source.projectile && source.dir ? source.dir === -h.e.face :
+      ((source.x ?? p.x) - h.e.x) * h.e.face >= 0;
+    if (front) {
+      this.sparkAt = g.frame;
+      h.onEvent('shieldSpark');
+      if (this.state !== 'offBalance') this.set('shieldBlock');
+    } else if (!source.projectile) {
+      this.set('offBalance');
+    } else return false;
+    return true;
+  }
+  dismount() {
+    if (!this.seated) return;
+    const h = this.h, k = BULWARK_RIDER;
+    this.sparkAt = -Infinity;
+    this.fromX = h.e.x;
+    this.fromY = this.e.y;
+    let dir = Math.sign(h.dx) || h.e.face;
+    const fits = x => x >= h.left && x <= h.right;
+    if (!fits(this.fromX + dir * k.landing)) dir *= -1;
+    this.toX = Math.min(h.right, Math.max(h.left, this.fromX + dir * k.landing));
+    this.toY = h.ground(this.toX);
+    this.set('dismount');
+  }
+  jump() {
+    const k = BULWARK_RIDER, t = Math.min(1, this.age / k.jump);
+    const x = this.fromX + (this.toX - this.fromX) * t;
+    this.place(x, (1 - t) * this.fromY + t * this.toY + k.arc * 4 * t * (1 - t),
+      Math.sign(this.h.g.p.x - x) || this.e.face);
+    if (t === 1) {
+      this.set('foot');
+      this.h.onEvent('landed');
+    }
+  }
+  returnToMount() {
+    const h = this.h, e = this.e, k = BULWARK_RIDER;
+    if (h.state !== 'standing') {
+      // The mount can be knocked out again during the climb.
+      this.place(e.x, h.ground(e.x), Math.sign(h.g.p.x - e.x) || e.face);
+      this.set('foot');
+      return;
+    }
+    if (this.state === 'foot') this.set('return');
+    if (this.state === 'return') {
+      const dx = h.e.x - e.x, dir = Math.sign(dx) || e.face;
+      if (Math.abs(dx) > 60) {
+        const x = e.x + dir * Math.min(k.run, Math.abs(dx) - 60);
+        this.place(x, h.ground(x), dir);
+        return;
+      }
+      this.fromX = e.x;
+      this.fromY = e.y;
+      this.set('remount');
+    }
+    const t = Math.min(1, this.age / k.climb), u = t * t * (3 - 2 * t);
+    this.place(this.fromX + u * (h.e.x - this.fromX),
+      this.fromY + u * (h.e.y + 57 * BULWARK_HIPPO.scale - this.fromY) + 25 * Math.sin(Math.PI * t),
+      h.e.face);
+    if (t === 1 && h.remount()) {
+      this.set('mounted');
+      this.seat();
+      h.onEvent('remounted');
+    }
+  }
+  tick(protectedUntil) {
+    const h = this.h, g = h.g, p = g.p, k = BULWARK_RIDER;
+    if (this.e.hp <= 0) return;
+    if (!h.e.hp) this.dismount();
+    if (this.state === 'dismount') return this.jump();
+    if (!this.seated) {
+      if (this.state !== 'foot' || h.state === 'standing') this.returnToMount();
+      return;
+    }
+    this.seat();
+    if (this.state === 'offBalance' || this.state === 'shieldBlock') {
+      if (this.age < (this.state === 'offBalance' ? k.offBalance : k.block)) return;
+      this.set('mounted');
+    }
+    if (protectedUntil > g.frame || p.hp <= 0 || (p.down > 0 && g.frame < p.down + BULWARK_HIPPO.grace)) {
+      if (this.state === 'antiAir') this.set('mounted');
+      return;
+    }
+    const inReach = Math.abs(h.dx) <= k.reach && h.height >= k.minY && h.height <= k.maxY;
+    if (this.state === 'antiAir') {
+      if (this.age >= k.tell && this.age < k.tell + k.active && inReach && !this.spent) {
+        this.spent = true;
+        g.applyDamage('hero', p.max * k.damage, k.force, Math.sign(h.dx) || h.e.face,
+          'Anti-air Swipe', 0, 'normal', 0, this.e);
+      }
+      if (this.age >= k.tell + k.active + k.recovery) this.set('mounted');
+    } else if (inReach && g.frame >= this.nextSwipe && p.y > (p.floorY ?? 0)) {
+      this.spent = false;
+      this.nextSwipe = g.frame + k.cooldown;
+      this.set('antiAir');
+    }
+  }
+  pose() {
+    const k = BULWARK_RIDER, t = this.age;
+    switch (this.state) {
+      case 'shieldBlock': return ['shieldBlock', t * 12 / k.block];
+      case 'offBalance': return ['offBalance', t * 12 / k.offBalance];
+      case 'antiAir':
+        return ['antiAir', t < k.tell ? t * 5 / k.tell : t < k.tell + k.active ?
+          5 + (t - k.tell) : 8 + (t - k.tell - k.active) * 4 / k.recovery];
+      case 'dismount': return ['dismount', 12 * t / k.jump];
+      case 'remount': return ['remount', 12 * t / k.climb];
+      case 'return': return ['walk', t / 2];
+      case 'foot': return ['guard', t / 5];
+      default: return null;
+    }
+  }
+}
+
 const bulwarkArt = { images: new Map() };
 async function loadBulwarkHippo() {
   const root = 'assets/bulwark-hippo/';
@@ -222,6 +399,16 @@ async function loadBulwarkHippo() {
         image.src = root + move.file;
         await image.decode();
         bulwarkArt.images.set(name, image);
+      }));
+      const elfRoot = "assets/battle-elf-warrior/";
+      const elf = await fetch(elfRoot + "manifest.json");
+      if (!elf.ok) throw new Error("Battle Elf Warrior manifest unavailable");
+      bulwarkArt.elf = await elf.json();
+      await Promise.all(["guard", "walk"].map(async name => {
+        const image = new Image();
+        image.src = elfRoot + bulwarkArt.elf.moves[name].file;
+        await image.decode();
+        bulwarkArt.images.set("elf-" + name, image);
       }));
       bulwarkArt.manifest = manifest;
     })().catch(error => { bulwarkArt.ready = null; throw error; });
@@ -251,24 +438,55 @@ function bulwarkPose(h) {
   }
 }
 
-function paintBulwarkHippo(c, h, offset = 0) {
-  const m = bulwarkArt.manifest;
-  if (!m || h.done) return;
-  const [name, index] = bulwarkPose(h), d = m.moves[name], [w, height] = m.cell;
+function drawBulwarkLayer(c, manifest, name, index, x, y, face) {
+  const d = manifest.moves[name], [w, height] = d.cell ?? manifest.cell;
+  const image = bulwarkArt.images.get(manifest === bulwarkArt.elf ? 'elf-' + name : name);
   const frame = Math.max(0, index);
   const i = d.loop ? Math.floor(frame) % d.frames : Math.min(d.frames - 1, Math.floor(frame));
   const blend = Math.max(0, (frame % 1 - .75) * 4);
   const scale = BULWARK_HIPPO.scale;
   c.save();
-  c.translate(h.e.x - offset, FLOOR - h.e.y);
-  if (h.state === 'fade') c.globalAlpha *= 1 - h.age / BULWARK_HIPPO.fade;
-  c.scale(scale * h.e.face, scale);
-  const draw = j => c.drawImage(bulwarkArt.images.get(name), j % d.cols * w,
-    Math.floor(j / d.cols) * height, w, height, -m.centerX, -m.baseline, w, height);
+  c.translate(x, y);
+  c.scale(scale * face, scale);
+  const draw = j => c.drawImage(image, j % d.cols * w, Math.floor(j / d.cols) * height,
+    w, height, -(d.centerX ?? manifest.centerX), -(d.baseline ?? manifest.baseline), w, height);
   draw(i);
   if (blend && (d.loop || i + 1 < d.frames)) {
     c.globalAlpha *= blend;
     draw((i + 1) % d.frames);
+  }
+  c.restore();
+  return d.saddle?.[i];
+}
+
+function paintBulwarkHippo(c, h, offset = 0) {
+  const m = bulwarkArt.manifest, r = h.rider;
+  if (!m || h.done) return;
+  const [name, index] = bulwarkPose(h), pose = r?.pose();
+  const reaction = pose && r.seated && h.state !== 'fade';
+  const x = h.e.x - offset, y = FLOOR - h.e.y, face = h.e.face, scale = BULWARK_HIPPO.scale;
+  c.save();
+  if (h.state === 'fade') c.globalAlpha *= 1 - h.age / BULWARK_HIPPO.fade;
+  const saddle = drawBulwarkLayer(c, m, reaction ? name + 'Base' : name, index, x, y, face);
+  if (reaction) {
+    drawBulwarkLayer(c, m, ...pose, x + face * saddle[0] * scale, y + saddle[1] * scale, face);
+  } else if (pose && !r.seated) {
+    const manifest = ['foot', 'return'].includes(r.state) ? bulwarkArt.elf : m;
+    drawBulwarkLayer(c, manifest, ...pose, r.e.x - offset, FLOOR - r.e.y, r.e.face);
+  }
+  const age = h.g.frame - r?.sparkAt;
+  if (r?.seated && age >= 0 && age < 10) {
+    c.translate(x + face * 64, y - 164 + ((saddle?.[1] ?? -57) + 57) * scale);
+    c.globalAlpha *= 1 - age / 10;
+    c.strokeStyle = '#fff4a8';
+    c.lineWidth = 3;
+    c.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = Math.PI * i / 4, length = 13 + 2 * age + i % 2 * 8;
+      c.moveTo(Math.cos(a) * age, Math.sin(a) * age);
+      c.lineTo(Math.cos(a) * length, Math.sin(a) * length);
+    }
+    c.stroke();
   }
   c.restore();
 }
