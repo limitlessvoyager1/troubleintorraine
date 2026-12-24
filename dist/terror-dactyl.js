@@ -117,12 +117,14 @@ function terrorLanding(r,x,nearY){
  }).sort((a,b)=>a.score-b.score)[0];
 }
 
-function makeTerrorDactyl(g,r){
+// Existing encounters keep their original rider until faction placement is enabled.
+function makeTerrorDactyl(g,r,{battleElf=false}={}){
+ if(battleElf)void loadBattleElfWarrior();
  void loadTerrorArt();
  const home=terrorLanding(r,ruinsWorld(705),0);
  const e={...freshActor(home.x,146,-1),kind:'Terror-dactyl',floorY:home.y,y:home.y+84,elementRules:true,
   hasAxe:true,weaknesses:['ice','lightning','storm'],resistances:[]};
- e.terror={mounted:true,next:g.frame+55,cycle:0,action:null,home};
+ e.terror={mounted:true,battleElf,next:g.frame+55,cycle:0,action:null,home};
  return e;
 }
 
@@ -192,7 +194,7 @@ function terrorReaction(g,e,dir){
   const spot=terrorLanding(g.ruins,g.p.x+dir*96,g.p.floorY);
   const rider={...freshActor(e.x,108,-dir),kind:'Elven Warrior',floorY:spot.y,y:e.y+83,vy:290,elementRules:true,
    hasAxe:e.hasAxe,weaknesses:[],resistances:[]};
-  rider.terror={mounted:false,spawnAt:f,next:f+55,action:null,cycle:0,arrival:spot,dismount:true};
+  rider.terror={mounted:false,battleElf:a.battleElf,spawnAt:f,next:f+55,action:null,cycle:0,arrival:spot,dismount:true};
   g.ruins.terrorEnemies.push(rider);
   g.log('The rider leaps clear');
  }
@@ -293,9 +295,18 @@ function tickTerrorRider(g,e){
   const landing=a.arrival;
   e.x+=(landing.x-e.x)*.15;
   e.y+=e.vy*DT;e.vy-=GRAVITY*DT;
-  if(e.y<=landing.y&&e.vy<0){e.x=landing.x;e.y=e.floorY=landing.y;e.vy=0;a.arrival=null;a.landingAt=f;a.next=f+17;}
+  if(e.y<=landing.y&&e.vy<0){e.x=landing.x;e.y=e.floorY=landing.y;e.vy=0;a.arrival=null;a.landingAt=f;a.next=f+17;
+   if(a.battleElf){
+    e.face=Math.sign(p.x-e.x)||e.face;
+    e.kind='Battle Elf Warrior';
+    e.landedAt=f;
+    e.hasAxe=false;
+    new BattleElfWarrior(g,e,{move:dx=>moveRider(g,e,dx/DT)});
+   }
+  }
   return;
  }
+ if(e.battleElf)return e.battleElf.tick();
  terrorGroundPhysics(g,e);
  // A stolen sword stays gone: she fights with the bow for the rest of the battle.
  if(e.hasAxe===false&&!a.disarmLogged){a.disarmLogged=true;g.log('Elven Warrior loses her sword and turns to the bow');}
@@ -410,6 +421,7 @@ function terrorDrawing(g,e){
 }
 
 function paintTerror(c,g,offset,e){
+ if(e.battleElf)return paintBattleElfWarrior(c,e.battleElf,offset);
  const a=e.terror,key=terrorCel(g,e),sprite=art.terror?.[key]?.image;
  const draw=terrorAtlas.moves&&terrorDrawing(g,e),sheet=terrorAtlas.moves?.[draw?.name];
  if(!sprite&&!sheet)return;

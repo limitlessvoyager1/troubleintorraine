@@ -26,6 +26,87 @@
       "frames": 12,
       "cols": 6,
       "loop": false
+    },
+    "counter": {
+      "file": "counter.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6
+    },
+    "bash": {
+      "file": "bash.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6
+    },
+    "swipe": {
+      "file": "swipe.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6
+    },
+    "turn": {
+      "file": "turn.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "tired": {
+      "file": "tired.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "hit": {
+      "file": "hit.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
     }
   }
 }

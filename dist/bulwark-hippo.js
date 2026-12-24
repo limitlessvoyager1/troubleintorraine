@@ -141,6 +141,7 @@ class BulwarkHippo {
     if (this.rider && source.target === this.rider.e) {
       if (!this.rider.vulnerable) return false;
       const e = this.rider.e;
+      if (e.battleElf) return e.battleElf.hurt(raw, source.dir, source);
       e.hp = Math.max(0, e.hp - raw);
       e.hurtAt = this.g.frame;
       if (!e.hp) { this.e.hp = 0; this.set('fade'); }
@@ -303,19 +304,35 @@ class BulwarkRider {
     this.place(x, (1 - t) * this.fromY + t * this.toY + k.arc * 4 * t * (1 - t),
       Math.sign(this.h.g.p.x - x) || this.e.face);
     if (t === 1) {
-      this.set('foot');
+      this.land();
       this.h.onEvent('landed');
     }
+  }
+  land() {
+    const h = this.h, e = this.e;
+    this.set('foot');
+    e.landedAt = h.g.frame;
+    new BattleElfWarrior(h.g, e, {
+      random: h.random,
+      move: dx => {
+        const x = Math.max(h.left, Math.min(h.right, e.x + dx));
+        this.place(x, h.ground(x), e.face);
+      },
+      onDefeat: () => { h.e.hp = 0; h.set('fade'); }
+    });
   }
   returnToMount() {
     const h = this.h, e = this.e, k = BULWARK_RIDER;
     if (h.state !== 'standing') {
       // The mount can be knocked out again during the climb.
       this.place(e.x, h.ground(e.x), Math.sign(h.g.p.x - e.x) || e.face);
-      this.set('foot');
+      this.land();
       return;
     }
-    if (this.state === 'foot') this.set('return');
+    if (this.state === 'foot') {
+      delete e.battleElf;
+      this.set('return');
+    }
     if (this.state === 'return') {
       const dx = h.e.x - e.x, dir = Math.sign(dx) || e.face;
       if (Math.abs(dx) > 60) {
@@ -344,6 +361,7 @@ class BulwarkRider {
     if (this.state === 'dismount') return this.jump();
     if (!this.seated) {
       if (this.state !== 'foot' || h.state === 'standing') this.returnToMount();
+      else this.e.battleElf.tick(protectedUntil);
       return;
     }
     this.seat();
@@ -400,16 +418,9 @@ async function loadBulwarkHippo() {
         await image.decode();
         bulwarkArt.images.set(name, image);
       }));
-      const elfRoot = "assets/battle-elf-warrior/";
-      const elf = await fetch(elfRoot + "manifest.json");
-      if (!elf.ok) throw new Error("Battle Elf Warrior manifest unavailable");
-      bulwarkArt.elf = await elf.json();
-      await Promise.all(["guard", "walk"].map(async name => {
-        const image = new Image();
-        image.src = elfRoot + bulwarkArt.elf.moves[name].file;
-        await image.decode();
-        bulwarkArt.images.set("elf-" + name, image);
-      }));
+      await loadBattleElfWarrior();
+      bulwarkArt.elf = battleElfArt.manifest;
+      bulwarkArt.images.set("elf-walk", battleElfArt.images.get("walk"));
       bulwarkArt.manifest = manifest;
     })().catch(error => { bulwarkArt.ready = null; throw error; });
   }
@@ -470,6 +481,8 @@ function paintBulwarkHippo(c, h, offset = 0) {
   const saddle = drawBulwarkLayer(c, m, reaction ? name + 'Base' : name, index, x, y, face);
   if (reaction) {
     drawBulwarkLayer(c, m, ...pose, x + face * saddle[0] * scale, y + saddle[1] * scale, face);
+  } else if (r?.e.battleElf) {
+    paintBattleElfWarrior(c, r.e.battleElf, offset);
   } else if (pose && !r.seated) {
     const manifest = ['foot', 'return'].includes(r.state) ? bulwarkArt.elf : m;
     drawBulwarkLayer(c, manifest, ...pose, r.e.x - offset, FLOOR - r.e.y, r.e.face);

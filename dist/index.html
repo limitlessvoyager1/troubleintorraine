@@ -165,6 +165,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="stormwild-jungle.js"></script>
 <script src="oreman.js"></script>
 <script src="duskrise-cliffs.js"></script>
+<script src="battle-elf-warrior.js"></script>
 <script src="terror-dactyl-v2.js"></script>
 <script src="treetops.js"></script>
 <script src="caldera-brute.js"></script>
@@ -3858,6 +3859,7 @@ class Glade{
  }
  resolveHit(which,raw,force,dir,move,launch,element,part,source){
   const p=this.p,target=typeof which==='object'?which:which==='hero'?p:which==='dwarf'?this.d:this.t;
+  if(target.battleElf)return target.battleElf.hurt(raw,dir,source,move);
   if(target.detesta&&(target.hp<=0||target.detesta.absent||target.detesta.trap?.stage==='signal'))return false;
   if(target===p&&this.ruins?.detesta?.paired&&source?.owner!==this.ruins.detesta.e)return false;
   if(target===p&&this.ruins?.pitProtected?.(this.frame))return false;

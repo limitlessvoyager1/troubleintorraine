@@ -36,8 +36,8 @@ const read = file => fs.readFileSync(path.join(__dirname, '../dist', file), 'utf
 const html = read('index.html');
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => read(m[1]));
 scripts.push(html.split('<script>')[1].split('const $=q=>')[0], read('bulwark-hippo.js'),
-  '({Glade, BulwarkHippo, bulwarkPose, BULWARK_HIPPO, freshActor, bulwarkArt, paintBulwarkHippo})');
-const {Glade, BulwarkHippo, bulwarkPose, BULWARK_HIPPO: k, freshActor, bulwarkArt, paintBulwarkHippo} = vm.runInNewContext(scripts.join('\n'));
+  '({Glade, BulwarkHippo, bulwarkPose, BULWARK_HIPPO, freshActor, bulwarkArt, paintBulwarkHippo, BattleElfWarrior, makeTerrorDactyl, terrorReaction, tickTerrorRider})');
+const {Glade, BulwarkHippo, bulwarkPose, BULWARK_HIPPO: k, freshActor, bulwarkArt, paintBulwarkHippo, BattleElfWarrior, makeTerrorDactyl, terrorReaction, tickTerrorRider} = vm.runInNewContext(scripts.join('\n'));
 
 function setup(dx, random = () => 0) {
   const g = new Glade(), p = g.p, events = [];
@@ -328,7 +328,8 @@ function climbing() {
   s.h.hurt(k.hp);
   s.tick(1290);
   assert.equal(s.rider.state,'return');
-  s.tick(18);
+  const distance = Math.abs(s.rider.e.x - s.h.e.x);
+  s.tick(Math.ceil(Math.max(0, distance - 60) / 5) + 1);
   assert.equal(s.rider.state,'remount');
   return s;
 }
@@ -398,6 +399,182 @@ test('Rider reaction layers use the correct saddle for every moving mount cell',
       assert.equal(draws[0].saddle.length,12);
       assert.equal(draws[1],hippo.moves[reaction]);
       g.frame++;
+    }
+  }
+});
+
+function onFoot(distance=90, roll=.99) {
+  const g = new Glade(), e = freshActor(1500,180,1), p = g.p;
+  Object.assign(p,{x:e.x+distance,y:0,floorY:0,face:-1});
+  g.frame = 100;
+  const elf = new BattleElfWarrior(g,e,{random:()=>roll});
+  function advance(n=1, until=0) {
+    for (let i=0;i<n;i++) {
+      g.frame++;
+      elf.tick(until);
+      const [id,frame] = elf.pose();
+      assert.ok(warrior.moves[id] && Number.isFinite(frame),id);
+    }
+  }
+  const strike = (dir=-1,projectile=false,form='normal') =>
+    g.applyDamage(e,12,0,dir,projectile?'Arrow':'Sword',0,form,0,{projectile});
+  return {g,e,p,elf,advance,strike};
+}
+
+test('On foot, projectiles spark without counters and a blocked sword triggers a six-frame counter', () => {
+  const {e,p,g,elf,advance,strike}=onFoot();
+  strike(-1,true);
+  assert.equal(e.hp,180);
+  assert.equal(elf.state,'block');
+  assert.equal(elf.sparkAt,g.frame);
+  strike();
+  assert.equal(elf.state,'counter');
+  advance(5);
+  assert.equal(p.hp,100);
+  advance();
+  assert.equal(p.hp,92);
+  advance(10);
+  assert.equal(p.hp,92);
+});
+
+test('A guarded counter opens the warrior to frontal damage for 30 frames', () => {
+  const {g,elf,e,p,advance,strike}=onFoot();
+  g.input.guard=true;
+  strike();
+  advance(6);
+  assert.equal(p.hp,96);
+  assert.ok(elf.exposed);
+  advance(29);
+  strike();
+  assert.equal(e.hp,168);
+  advance();
+  assert.ok(!elf.exposed);
+  strike(-1,true);
+  assert.equal(e.hp,168);
+});
+
+test('Five recent blocks lower the shield for 60 frames, old blocks expire', () => {
+  const {e,elf,advance,strike}=onFoot();
+  for (let i=0;i<4;i++) strike(-1,true);
+  advance(180);
+  strike(-1,true);
+  assert.equal(elf.blocks.length,1);
+  for (let i=0;i<4;i++) { advance(30); strike(); }
+  assert.equal(elf.state,'tired');
+  assert.equal(e.hp,180);
+  advance(59);
+  strike();
+  assert.equal(e.hp,168);
+  assert.equal(elf.state,'tired');
+  advance();
+  strike();
+  assert.equal(e.hp,168);
+  assert.equal(elf.state,'counter');
+});
+
+test('Turning takes twenty frames and rear damage is neutral in every form', () => {
+  const {e,advance,strike,elf}=onFoot(-80);
+  advance(20);
+  assert.equal(elf.state,'turn');
+  assert.equal(e.face,1);
+  advance();
+  assert.equal(e.face,-1);
+  for(const form of ['normal','fire','ice','storm','earth','magnetic']) strike(-1,false,form);
+  assert.equal(e.hp,108);
+});
+
+test('Sustained guard triggers a 14-frame bash and breaks an intact guard', () => {
+  const {g,elf,p,advance}=onFoot(120);
+  g.input.guard=true;
+  advance(61);
+  assert.equal(elf.state,'guard');
+  advance();
+  assert.equal(elf.state,'bash');
+  advance(13);
+  assert.equal(p.guardEnergy,100);
+  advance();
+  assert.equal(p.hp,94);
+  assert.ok(p.guardState.brokenUntil > g.frame);
+  assert.equal(p.guardEnergy,0);
+});
+
+test('Swipe reaches 200, misses at 201, and a missed bash or any swipe opens for 35 frames', () => {
+  for (const [range,move,tell,hp] of [[200,'swipe',16,91],[201,'swipe',16,100],[100,'bash',14,100]]) {
+    const {elf,p,advance}=onFoot(range,0);
+    advance();
+    assert.equal(elf.state,move);
+    if(move==='bash')p.x+=60;
+    advance(tell-1);
+    assert.equal(p.hp,100);
+    advance();
+    assert.equal(p.hp,hp);
+    advance(34);
+    assert.ok(elf.exposed);
+    advance();
+    assert.ok(!elf.exposed);
+  }
+});
+
+test('Normal choices use 36-frame intervals and cannot attack on consecutive decisions', () => {
+  const {elf,advance}=onFoot(90,.29);
+  advance();
+  assert.equal(elf.state,'bash');
+  advance(36);
+  assert.equal(elf.state,'guard');
+  advance(36);
+  assert.equal(elf.state,'bash');
+  for(const [x,r,state] of [[110,.3,'guard'],[180,.4,'walk'],[221,.01,'walk']]){
+    const a=onFoot(x,r);
+    a.advance();
+    assert.equal(a.elf.state,state);
+  }
+});
+
+test('Get-up grace and checkpoint protection cancel tells and suppress counter hits', () => {
+  for(const checkpoint of [false,true]){
+    const {elf,p,g,advance,strike}=onFoot(100,0);
+    advance();
+    if(!checkpoint)p.down=g.frame+1;
+    const until=checkpoint?g.frame+31:0;
+    advance(10,until);
+    strike();
+    assert.notEqual(elf.state,'counter');
+    advance(20,until);
+    assert.equal(p.hp,100);
+  }
+});
+
+test('The hippo rider fights on foot and the two fade together on defeat', () => {
+  const {h,tick,rider}=mounted(230);
+  h.hurt(k.hp);
+  tick(37);
+  assert.ok(rider.e.battleElf instanceof BattleElfWarrior);
+  assert.equal(rider.e.battleElf.state,'bash');
+  h.hurt(500,'ice',{target:rider.e,dir:rider.e.face});
+  assert.equal(rider.e.battleElf.state,'defeat');
+  tick(30);
+  assert.ok(h.done && rider.e.battleElf.done);
+});
+
+test('Only opted-in Terror-dactyls hand off to the shared warrior on landing', () => {
+  for (const enabled of [false,true]) {
+    const g=new Glade();
+    const r=g.ruins={areaInfo:{stone:[{left:0,right:1120}]},ledgeTop:()=>0,terrorEnemies:[]};
+    g.p.x=1500;
+    g.p.floorY=0;
+    const mount=makeTerrorDactyl(g,r,enabled?{battleElf:true}:undefined);
+    mount.hp=0;
+    terrorReaction(g,mount,1);
+    const rider=r.terrorEnemies[0];
+    assert.ok(!rider.battleElf);
+    for(let i=0;i<100&&rider.terror.arrival;i++){g.frame++;tickTerrorRider(g,rider);}
+    assert.ok(!rider.terror.arrival);
+    assert.equal(rider.battleElf instanceof BattleElfWarrior,enabled);
+    if(enabled){
+      g.frame++;
+      g.applyDamage(rider,10,0,-rider.face,'Sword',0,'normal');
+      assert.equal(rider.battleElf.state,'counter');
+      assert.equal(rider.hp,rider.max);
     }
   }
 });
