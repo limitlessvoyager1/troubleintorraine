@@ -4001,7 +4001,7 @@ class Glade{
   const queen=this.ruins?.detesta;
   if(which==='hero'){
    if(queen)amount*=queen.incoming;
-   if(form==='earth'&&!queen?.wrapped&&!source?.execution){
+   if(form==='earth'&&!queen?.wrapped&&!source?.owner?.detesta){
     if(!source?.spiritDrain)amount*=stoneSkin?.10:this.ruins&&element==='normal'?RUINS.earthDefense:EARTH.defense;
     force*=stoneSkin?0:.65;launch*=stoneSkin?0:.78;
    }
@@ -4069,7 +4069,7 @@ class Glade{
   if(which==='hero'&&amount>0&&this.ruins?.moonveil)p.shadeContact=true;
   const lock=which==='hero'?this.options.heroHP:this.options.trollHP;
   if(!lock)target.hp=Math.max(0,Math.round((target.hp-amount)*100)/100);
-  if(target.detesta)return target.detesta.hurt(amount,which,dir);
+  if(target.detesta)return target.detesta.hurt(amount,which,dir,element);
   if(target.frostWolverine&&amount>0)target.stagger=Math.max(target.stagger||0,this.frame+7);
   if(target.frostBear&&amount>0&&target.hp>0){
    const bear=target.frostBear;bear.poise=(bear.poise||0)+amount;
@@ -4482,6 +4482,7 @@ class Glade{
  explodeHanabi(q,direct){
   q.life=0;
   const {x,y,power,blue}=q,radius=57+49*power;
+  this.ruins?.detesta?.silkBox('fire',x-radius,x+radius,y-radius,y+radius);
   this.fireFX('hanabiBlast',x,y,{blue,radius,power,life:46});
   if(y<radius){
    const reach=Math.sqrt(radius**2-y**2);
@@ -5322,6 +5323,7 @@ class Glade{
   }
   const age=this.frame-k.start,{target,dir}=k;
   if(age>=KAGERO.dash&&age<=KAGERO.endDash){
+   this.ruins?.detesta?.silkBox('fire',p.x-45,p.x+45,p.y,p.y+166);
    const before=p.x,t=(age-KAGERO.dash+1)/(KAGERO.endDash-KAGERO.dash+1);
    p.x=k.from+(k.to-k.from)*t;p.speed=(p.x-before)*HZ;
    this.fireFX('kageroAfterimage',before,0,{dir,life:13});
@@ -5387,6 +5389,7 @@ class Glade{
    move.bladeTrail.samples.push({x:tip[0],y:tip[1],cx,cy,frame:this.visualFrame});
   }
   if((dragging||rising)&&this.room===1){
+   this.ruins?.detesta?.silkBox('fire',p.x-dir*18,p.x+dir*(dragging?103:139),p.y,p.y+(dragging?29:115));
    for(const enemy of this.enemies()){
     const dx=(enemy.x-p.x)*dir,limit=dragging?103:139,hit=dragging?move.dragHits:move.riseHits;
     if(enemy.hp<=0||hit.has(enemy)||dx<-18||dx>limit||enemy.y>(dragging?29:115))continue;
@@ -5436,7 +5439,10 @@ class Glade{
  updateKaryuGround(){
   const fires=this.effects.filter(f=>f.kind==='karyuGround'&&this.frame<f.expires);
   if(!fires.length||this.room!==1)return;
-  for(const fire of fires)this.meltRingoSap(fire.x-14,fire.x+14);
+  for(const fire of fires){
+   this.meltRingoSap(fire.x-14,fire.x+14);
+   this.ruins?.detesta?.silkBox('fire',fire.x-14,fire.x+14,-55,27);
+  }
   for(const enemy of this.enemies()){
    if(enemy.hp<=0||enemy.y>27)continue;
    const fire=fires.find(f=>!f.hit.has(enemy)&&Math.abs(f.x-enemy.x)<=enemyRadius(enemy)*.64+14);
@@ -5516,6 +5522,7 @@ class Glade{
   p.infernalNext=this.frame+SOEN.tick;
   this.releaseRingoSap();
   this.meltRingoSap(p.x-SOEN.shock,p.x+SOEN.shock);
+  this.ruins?.detesta?.silkBox('fire',p.x-SOEN.shock,p.x+SOEN.shock,p.y,p.y+175);
   p.soenReady=p.infernal+SOEN.cooldown;
   this.soenImpact=this.visualFrame;
   this.fireFX('soenBurst',p.x,p.y,{life:46,blue:true});
@@ -5545,6 +5552,7 @@ class Glade{
   if(this.frame===p.infernal-SOEN.warning)this.sound?.('soenWarning');
   if(this.frame<p.infernalNext)return;
   p.infernalNext+=SOEN.tick;
+  this.ruins?.detesta?.silkBox('fire',p.x-SOEN.heat,p.x+SOEN.heat,p.y,p.y+166);
   if(p.hp<=0)return;
   for(const enemy of this.visibleEnemies()){
    if(resists(enemy,'fire')||Math.abs(enemy.x-p.x)>SOEN.heat||Math.abs(enemy.y-p.y)>105)continue;
@@ -6503,10 +6511,10 @@ class Glade{
    this.spendIceEnergy(ICE_ARROWS.cost);
    this.iceLauncherKick=this.visualFrame;
   }
-  const speed=ICE_ARROWS[m.id].speed;
+  const speed=ICE_ARROWS[m.id].speed,queenSlope=this.ruins?.detesta?.arrowSlope(x,y,dir);
   for(const rise of charged?[-4,4]:[0]){
    this.projectiles.push({x,y:y+rise,fromX:x,fromY:y+rise,dir,speed,charged,volley,
-    style:'iceArrow',form:'ice',name:m.def.name,damage:w.damage,hits:new Set(),
+    style:'iceArrow',form:'ice',queenSlope,name:m.def.name,damage:w.damage,hits:new Set(),
     fired:this.frame,life:Math.ceil(W/speed*HZ)});
   }
   this.fx('iceArrowMuzzle',x,y,{dir,charged,life:charged?18:12});
@@ -6528,7 +6536,8 @@ class Glade{
  updateIceArrow(q){
   const from=q.x,oldY=q.y,d=q.dir*q.speed*DT;
   q.x+=d;q.life--;
-  q.y=q.fromY-35*(1-Math.exp(-Math.abs(q.x-q.fromX)/75));
+  const travel=Math.abs(q.x-q.fromX);
+  q.y=q.fromY+(q.queenSlope==null?-35*(1-Math.exp(-travel/75)):q.queenSlope*travel);
   const pad=q.charged?8:4;
   const targets=this.room===1?this.enemies().flatMap(e=>{
    if(e.hp<=0||q.hits.has(e))return [];

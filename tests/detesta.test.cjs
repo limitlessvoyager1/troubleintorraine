@@ -987,3 +987,138 @@ test('The new checkpoint starts without a grip, execution timer or missed silk',
   assert.equal(fresh.snares.length,0);assert.ok(!fresh.paired);
  }
 });
+
+test('Step 8: ice arrows knock Detesta off both walls and vault, with 90 punishable frames',()=>{
+ for(const side of [-1,1])for(const target of ['cling','ceiling']){
+  const {g,d,e,p,place,tick,until}=cathedral('ice',false);
+  place(side===1?335:785);p.face=side;
+  tick(40);d.side=side;e.x=ruinsWorld(side===1?W-k.margin:k.margin);d.ground();
+  d.base=e.y;d.set('climb');until(target,130);
+  g.command('shot');until('knockdown',50);
+  assert.equal(d.pose()[0],'knockdown');
+  tick(24);assert.equal(d.state,'flail');assert.equal(d.pose()[0],'flail');
+  const hp=e.hp;g.applyDamage(e,10,0,side,'Ice',0,'ice');assert.equal(e.hp,hp-15);
+  tick(89);assert.equal(d.state,'flail');tick(1);
+  assert.equal(d.state,'stalk');assert.equal(e.y,e.floorY);assert.equal(d.angle,0);
+ }
+});
+
+test('Step 8: damage multipliers and a wall shot with no ice do not trigger a false fall',()=>{
+ for(const form of ['normal','ice','fire','storm','magnetic','earth']){
+  const {g,d,e}=fight();
+  d.set('cling');
+  g.applyDamage(e,20,0,1,'Test',0,form,0,{earthMove:form==='earth'});
+  assert.equal(e.max-e.hp,form==='ice'?30:20,form);
+  assert.equal(d.state,form==='ice'?'knockdown':'cling');
+ }
+});
+
+test('Step 8: Ice R2 measures 300 px to the nearest point and shatters at five seconds',()=>{
+ const {q,d,g,p,tick,place}=webRoom();
+ place(500);g.activate('ice');p.transform=null;tick(108);
+ q.lines=[300,301,-150].map(dx=>({mode:'still',x:p.x+dx,y:p.y-25,dx:0,dy:390}));
+ g.actionInput('unique',true);
+ assert.deepEqual(q.lines.map(l=>l.mode),['frozen','still','frozen']);
+ const l=q.lines[0];g.frame+=299;q.contact();assert.equal(l.mode,'frozen');
+ g.frame++;q.contact();assert.equal(l.mode,'shattering');assert.ok(!q.touched);
+ assert.equal(d.trap,q);
+});
+
+test('Step 8: a real Fire combo burns touching silk and intercepts the web ball',()=>{
+ for(const side of [-1,1]){
+  const {q,d,g,p,place,tick}=webRoom();
+  place(520);g.activate('fire');p.transform=null;p.face=side;tick(108);
+  q.lines=[75,-200].map(dx=>({mode:'still',x:p.x+side*dx,y:p.y,dx:0,dy:260}));
+  d.ball={x:p.x+side*90,y:p.y+70,vx:0,vy:0,at:g.frame};
+  g.command('attack');tick(18);
+  assert.equal(q.lines[0].mode,'burning');assert.equal(q.lines[1].mode,'still');
+  assert.equal(d.ball,null);assert.ok(!q.touched&&!d.wrapped);
+ }
+});
+
+test('Step 8: Fire clears residual webs, Ice makes them safe to break, ordinary shots pass live silk',()=>{
+ for(const form of ['fire','ice']){
+  const {g,p,d,place,tick}=fight();
+  place(108);g.activate(form);p.transform=null;d.beginExecution();tick(64);
+  d.silkBox('normal',W,W+300,p.y,p.y+120);assert.equal(d.snares.length,4);
+  g.actionInput('unique',true);
+  if(form==='fire')assert.equal(d.snares.length,2);
+  else{
+   assert.equal(d.snares.filter(s=>s.frozen!=null).length,2);
+   place(220);tick(1);assert.equal(d.snares.length,3);assert.ok(!d.wrapped);
+   d.silkBox('normal',W,W+45,0,100);assert.equal(d.snares.length,2);
+  }
+ }
+});
+
+test('Step 8: Fire and Ice double near and medium venom odds with a 60/40 split and shared lockout',()=>{
+ const math=vm.runInNewContext('Math',context),original=math.random;
+ try{
+  for(const form of ['fire','ice','normal','earth','storm','magnetic'])for(const dist of [275,410]){
+   const {g,d,p}=fight(dist);g.activate(form);p.transform=null;
+   const biased=['fire','ice'].includes(form);
+   const counts={bite:0,grab:0};
+   for(let i=0;i<100;i++)for(let j=0;j<10;j++){
+    let first=true;math.random=()=>{if(first){first=false;return (i+.5)/100;}return (j+.5)/10;};
+    const id=d.chooseAttack();if(id in counts)counts[id]++;
+   }
+   const expected=(dist===275?400:250)*(biased?2:1);
+   assert.equal(counts.bite+counts.grab,expected);
+   if(biased)assert.equal(counts.bite,expected*.6);
+   assert.ok(d.attack('bite'));g.frame+=479;
+   assert.ok(!d.venomReady);assert.ok(!['bite','grab'].includes(d.chooseAttack()));
+   g.frame++;assert.ok(d.venomReady);
+  }
+ }finally{math.random=original;}
+});
+test('Step 8: active sweep sectors respond to Fire and Ice, without opening an escape after capture',()=>{
+ for(const form of ['fire','ice']){
+  const {g,d,p,place,tick}=fight();place(285);g.activate(form);p.transform=null;
+  d.beginExecution();tick(61);g.actionInput('unique',true);tick(3);
+  assert.equal(d.state,'open');assert.ok(!d.paired);assert.ok(d.snares.length<4);
+ }
+ const {g,d,place,tick}=fight();place(285);d.beginExecution();tick(64);
+ assert.ok(d.paired);g.actionInput('unique',true);assert.ok(!d.pulse);
+});
+
+test('Step 8: frozen balls stop and shatter on contact, projectiles, or expiry',()=>{
+ for(const reason of ['touch','shot','expiry']){
+  const {g,p,d,tick}=fight();g.activate('ice');p.transform=null;
+  d.ball={x:p.x+125,y:p.y+86,vx:-9,vy:0,at:g.frame};
+  g.actionInput('unique',true);
+  const b=d.ball,initial=b.x;
+  tick(12);assert.equal(b.x,initial);
+  if(reason==='touch')p.x=b.x;
+  if(reason==='shot')d.silkBox('normal',b.x-5,b.x+5,b.y-5,b.y+5);
+  if(reason==='expiry'){g.frame=b.frozen+299;d.tickBall();assert.equal(d.ball,b);}
+  tick(1);assert.equal(d.ball,null);assert.ok(!d.wrapped);
+ }
+});
+test('Step 8: the queen’s physical strikes bypass elemental resistance without changing unrelated enemy damage',()=>{
+ const {g,d,p,tick}=fight();g.activate('earth');p.transform=null;
+ d.attack('pincers');tick(18);assert.equal(p.hp,95);
+});
+test('Step 8: a Fire projectile burns the crossed strand without consuming the projectile',()=>{
+ const {q,d,g,p,tick}=webRoom();tick(108);
+ q.lines=[{mode:'still',x:p.x+210,y:p.y,dx:0,dy:200}];
+ const shot={form:'fire',x:p.x+180,y:p.y+95,speed:1200,dir:1,life:24};
+ g.projectiles.push(shot);d.silkAttacks();
+ assert.equal(q.lines[0].mode,'burning');assert.equal(shot.life,24);assert.ok(!q.touched);
+});
+test('Step 8: a low launcher on sloped ground aims up only at an attached queen ahead',()=>{
+ for(const side of [-1,1]){
+  const {g,d,e,p,tick,place}=cathedral('ice',false);
+  tick(40);place(side===1?335:785);p.face=side;
+  const x=p.x+side*53,y=p.y+115;
+  assert.equal(d.arrowSlope(x,y,side),null);
+  d.side=side;e.x=ruinsWorld(side===1?W-k.margin:k.margin);
+  d.ground();d.base=e.y;d.set('climb');tick(40);
+  assert.equal(d.arrowSlope(x,y,-side),null);
+  const slope=d.arrowSlope(x,y,side);
+  assert.ok(slope>0);
+  const q={x,y,dir:side,fromX:x,fromY:y,queenSlope:slope,form:'ice',style:'iceArrow',
+   speed:1050,damage:10,name:'Ice Arrow',hits:new Set(),life:60};
+  while(q.life>0)g.updateIceArrow(q);
+  assert.equal(d.state,'knockdown');assert.equal(e.hp,e.max-15);
+ }
+});

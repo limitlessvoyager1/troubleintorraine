@@ -95,6 +95,7 @@ class MineRun extends RuinsRun{
   if(form==='normal')return false;
   if(form==='earth'&&!onFloor(p))return true;
   this.lastR2=f;this.cast={form,start:f,x,dir:p.face};
+  if(this.detesta&&(form==='fire'||form==='ice'))this.detesta.silkPulse(form);
   if(form==='fire'){
    let n=0;for(const l of this.lights)if(!l.lit&&Math.abs(l.x-x)<420){l.lit=true;l.ignited=f;n++;}
    for(const w of this.webs)if(Math.abs(w.x-x)<290)w.burnAt=this.time;
@@ -118,7 +119,7 @@ class MineRun extends RuinsRun{
    this.notice(g,this.areaInfo.id==='aqueduct'?'STORM · SLUICE MOTOR POWERED':this.areaInfo.id==='crystal'?'STORM · CRYSTAL RESONANCE':'STORM · AIR CLEARED');
   }else if(form==='ice'){
    this.iceUntil=f+420;for(const q of this.barrels)if(!q.spent&&Math.abs(q.x-x)<440){q.frozenUntil=f+420;q.fuse=Infinity;}
-   this.notice(g,this.areaInfo.id==='vault'?'ICE · VOLATILE BARRELS STABILIZED':'ICE · WATER AND HAZARDS FROZEN');
+   this.notice(g,this.detesta?'ICE · NEARBY SILK TURNED BRITTLE':this.areaInfo.id==='vault'?'ICE · VOLATILE BARRELS STABILIZED':'ICE · WATER AND HAZARDS FROZEN');
   }
   g.sound?.(form==='earth'?'earthCrash':'ruinsGate');return true;
  }
