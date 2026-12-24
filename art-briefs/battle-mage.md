@@ -48,7 +48,7 @@ It flies fast around the whole screen and is hard to catch; its rider casting is
 She casts from the mount’s back, on whichever mount she rides; every cast makes the mount slow down and come lower, and that’s Reina’s chance to hit it.
 
 - **Casting slows the mount:** while she casts, the mount slows to a near hover (or a walk, on the Bulwark Hippo) for 60 to 90 frames. A flying mount drops to about 150 px, within reach of jumping attacks.
-- **Sky Lightning:** she raises her staff; 3 glowing marks appear on the ground around Reina, and 30 frames later lightning strikes each one: 0.10 and a short stun. Moving off the marks avoids it. Cast time 90 frames.
+- **Sky Lightning:** she raises her staff; 3 glowing marks appear on the ground around Reina, and 30 frames later lightning strikes each one: 0.10 and a 30-frame stun. Moving off the marks avoids it. While Reina is stunned, the mount follows up with an attack only 20% of the time; otherwise nothing hits her until the stun ends. Cast time 90 frames.
 - **Explosive Spheres:** she lobs 3 small magic spheres from her staff that burst where they land, with a 70 px blast: 0.06 each. They’re slower and easier to read than the hawk’s crescents. Cast time 60 frames.
 - **Her own safety:** while mounted she has no barrier; the mount is the target, and hits on her pass to the mount.
 - She casts about once every 4 seconds, alternating with the mount’s own attacks, never at the same moment as them.
@@ -69,7 +69,7 @@ On foot she keeps her distance and fights with spells; she has low health and we
 
 - **Choosing the element:** never the element of Reina’s current form (Reina resists her own element). If Reina is in Normal form, the element is random.
 - **The gem shows it:** the crystal on her staff glows the chosen element’s colour from the start of the tell to the end of the combo: red for fire, pale blue for ice, yellow for storm, brown-gold for earth, violet for magnetic.
-- **Effects on a hit:** fire burns briefly; ice slows Reina for 2 seconds; storm stuns for 20 frames; earth knocks her down on the third strike; magnetic disables her sword for 3 seconds (as Chromashade’s magnetic attacks do).
+- **Effects on a hit:** fire burns briefly; ice slows Reina for 2 seconds; storm stuns for 20 frames; earth knocks her down on the third strike; magnetic disables her sword for 1.5 seconds (as Chromashade’s magnetic attacks do).
 - Each strike can be guarded (half damage, no effect) or parried.
 
 ### Lightning Wave
@@ -84,7 +84,7 @@ On foot she keeps her distance and fights with spells; she has low health and we
 
 ### Blink
 
-- When Reina gets within 120 px, she blinks 300 px away (never off-screen or into a hazard), at most once every 5 seconds.
+- When Reina gets within 120 px and her barrier is down, she blinks 300 px away (never off-screen or into a hazard), at most once every 5 seconds. While the barrier is up she doesn’t blink: she relies on the barrier, so the fight becomes break the barrier, then corner her.
 - If she’s cornered with the blink cooling down, she uses the staff combo.
 
 ### Defeat
@@ -125,8 +125,8 @@ She decides every 40 frames. Reactions come first:
 
 **Reactions**
 
-1. Reina is within 120 px and the blink is ready → Blink away.
-2. Reina is within 120 px and the blink is cooling down → Elemental Staff Combo.
+1. Reina is within 120 px, the barrier is down and the blink is ready → Blink away.
+2. Reina is within 120 px and the blink can’t be used (cooling down, or the barrier is up) → Elemental Staff Combo.
 3. 7 seconds on foot have passed (first time) or the cooldown is over, and the barrier is down → raise the barrier.
 
 **Normal choices**
@@ -185,7 +185,7 @@ Add `tests/battle-mage.test.cjs` and run `node --test tests/*.test.cjs` before e
 - Any rider can be on any mount, and a knocked-out mount never wakes up.
 - The Staff Combo never uses Reina’s current element, is random in Normal form, and the gem shows the chosen colour.
 - The Lightning Wave’s bolts are 90 px and 8 frames apart, each marked 12 frames ahead; the Centre Strike leaves the outer thirds safe.
-- She blinks at most once every 5 seconds and never off-screen or into a hazard.
+- She blinks only while her barrier is down, at most once every 5 seconds, never off-screen or into a hazard. After a Sky Lightning stun the mount follows up 20% of the time and otherwise holds off until the stun ends. The magnetic staff combo disables the sword for 1.5 seconds.
 - The barrier first rises 7 seconds after she lands; it cuts elemental damage by 75% and Normal-form damage not at all; 6 Normal hits or 20 elemental hits break it; it staggers her for 60 frames and comes back after 12 seconds.
 - Nobody attacks while Reina is down or just getting up.
 
@@ -195,4 +195,4 @@ Add `tests/battle-mage.test.cjs` and run `node --test tests/*.test.cjs` before e
 - Any battle elf can ride any battle-elf mount, attacking from it with their own weapon; mounts stay knocked out.
 - The barrier counter starts when she lands; 75% reduction against everything except Normal-form attacks.
 - Staff element: never Reina’s current element; random when Reina is in Normal form.
-- Kept: the hawk’s fire and earth stagger, the blink, the barrier shatter stagger, and the magnetic sword-disable.
+- Kept: the hawk’s fire and earth stagger, the blink, the barrier shatter stagger, and the magnetic sword-disable. Tuned after the difficulty review: a 20% follow-up chance on a stunned Reina, a 1.5-second sword disable, and no blinking while the barrier is up.
