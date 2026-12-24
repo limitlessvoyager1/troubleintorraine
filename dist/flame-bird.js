@@ -12,7 +12,8 @@ const FLAME_BIRD=Object.freeze({
  hifuri:{climb:30,speed:520,lane:360,touch:.04,force:260,touches:2,burn:90,burnDamage:.02,burnForce:200,burnGap:30,recovery:20,cooldown:360,height:205},
  haneya:{tell:14,count:3,gap:6,speed:1100,damage:.025,force:120,recovery:16},
  swoop:{y:44,dive:18,hold:60,climb:30},
- fire:.25,ice:1.75,iceGround:150,knockGround:90,iceBurst:18,iceWindow:90,
+ // Fire heals it (absorb, as ELEMENT_RULES.absorb); ice is its weakness.
+ fire:-1,ice:1.75,iceGround:150,knockGround:90,iceBurst:18,iceWindow:90,
  flinch:12,staggerHits:3,staggerWindow:90,staggerLock:50,throwBack:140,
  sprite:{width:230,pivot:[110,212]},
  // Flamethrower strips: nozzle point (x, y) in the 900-wide art.

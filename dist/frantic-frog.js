@@ -95,7 +95,7 @@ class FranticFrog {
    this.duration-=24;if(this.age>=this.duration)this.start('escape',12);return true;
   }
   const storm=['storm','lightning','wind'].includes(element),shocked=storm&&this.wet(e)&&this.solid();
- const n=raw*(element==='ice'?1.5:this.trapped?1.2:element==='earth'?.5:1)*(shocked?k.shock:1);
+ const n=raw*(element==='ice'?1.5:this.trapped?1.2:1)*(shocked?k.shock:1);
   if(!g.options.trollHP)e.hp=Math.max(0,e.hp-n);
   g.fx('number',e.x,e.y+153,{amount:Math.round(n),which:'frog',life:32});this.until.flash=this.f+6;
   if(shocked){this.until.shock=this.f+30;g.fx('number',e.x,e.y+196,{label:'SHOCK',life:30,which:'immune'});}

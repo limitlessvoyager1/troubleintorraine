@@ -5,7 +5,8 @@
     {"id": "fumarole-salamander", "name": "Fumarole salamander", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
     {"id": "cloud-serpent", "name": "Cloud serpent", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
     {"id": "twin-headed-drake", "name": "Twin-headed drake", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
-    {"id": "roost-boss", "name": "The Roost boss", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."}
+    {"id": "roost-boss", "name": "The Roost boss", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
+    {"id": "detesta", "name": "Detesta, the Arachnid Queen", "where": "Abandoned Mines · The Silk Cathedral (boss)", "brief": "art-briefs/detesta.md", "note": "Mines boss; replaces the Silk Queen placeholder. Designed, not built yet."}
   ],
   "enemies": [
     {"id":"emreldon","name":"Emreldon","where":"Skyscale Steppe · Windswept Steppe, Steaming Fields, Bone Hollow and Ashrise Ridge","note":"Dragon faction","code":"dist/emreldon.js","brief":"art-briefs/emreldon.md","manifest":"dist/assets/emreldon/manifest.json","paired":["grabHold","grabRelease"]},
@@ -68,7 +69,6 @@
     {"id": "lionfish", "name": "Lionfish", "where": "Sunken Ruins, Magnus Sea and King Multromnus", "code": "dist/lionfish.js", "manifest": "dist/assets/lionfish/manifest.json", "brief": "art-briefs/lionfish.md", "paired": []},
     {"id":"hollow-scorpion","name":"Hollow Scorpion","where":"Abandoned Mines (Mine Entrance); Arachnid Hollow (planned)","code":"dist/hollow-scorpion.js","manifest":"dist/assets/enemies/hollow-scorpion/manifest.json","paired":["hold-lift","hold-squeeze","hold-sting","hold-throw","hold-escape"]},
     {"id": "cave-spider", "name": "Silk Weaver", "where": "Abandoned Mines", "code": "dist/silk-weaver.js", "manifest": "dist/assets/cave-spider/manifest.json", "paired": ["web-bite"], "brief": "art-briefs/silk-weaver.md"},
-    {"id": "silk-queen", "name": "Silk Queen", "where": "Abandoned Mines", "code": "dist/abandoned-mines.js", "manifest": "dist/assets/silk-queen/manifest.json", "paired": []},
     {"id": "venom-hunter", "name": "Venom Hunter Spider", "where": "Abandoned Mines — Silkfall Galleries and Bone Pits", "code": "dist/venom-hunter.js", "manifest": "dist/assets/venom-hunter/manifest.json", "paired": ["bite-impact", "leap-impact"], "brief": "art-briefs/venom-hunter.md"},
     {"id":"eliminator-standard","name":"E-Type-1000 “Eliminator”","where":"Frostspire onwards, on a schedule","code":"dist/hunter-machine.js","manifest":"dist/assets/hunter-machine/standard/manifest.json","paired":["sweep","chop","roll"],"brief":"art-briefs/hunter-machine.md"},
     {"id":"eliminator-final","name":"E-Type-1000 “Eliminator” — Final Form","where":"Frostspire onwards, on a schedule","code":"dist/hunter-machine.js","manifest":"dist/assets/hunter-machine/final/manifest.json","paired":["sweep","chop","roll"],"brief":"art-briefs/hunter-machine.md"}

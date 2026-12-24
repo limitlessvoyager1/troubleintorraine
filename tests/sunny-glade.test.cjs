@@ -6507,7 +6507,7 @@ test('Mountain Ram launches Reina up and back, follows with a charge, and uses s
  assert.equal(g.d.ram.move?.id,'charge');
  const {enemyElementMultiplier}=vm.runInNewContext('({enemyElementMultiplier})',context);
  assert.equal(enemyElementMultiplier(g.d,'fire'),1.5);
- assert.equal(enemyElementMultiplier(g.d,'earth'),.5);
+ assert.equal(enemyElementMultiplier(g.d,'earth'),1);
  assert.equal(enemyElementMultiplier(g.d,'ice'),1);
 });
 

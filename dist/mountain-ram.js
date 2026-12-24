@@ -100,7 +100,7 @@ const MOUNTAIN_RAM_ART={
 function makeMountainRam(g,x){
  if(!ramSolo.images&&typeof Image!=='undefined')void loadMountainRamManifest();
  return {...freshActor(x,MOUNTAIN_RAM.hp,-1),kind:'dwarf',hasAxe:false,metalArmor:false,
-  elementRules:true,weaknesses:['fire'],resistances:['earth'],
+  elementRules:true,weaknesses:['fire'],resistances:[],
   ram:{ready:g.frame+30,waves:[],afterLauncher:false}};
 }
 

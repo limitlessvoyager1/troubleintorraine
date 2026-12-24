@@ -4,14 +4,14 @@ Source: Claude Doc "Gilded Wyvern — enemy brief" (https://claude.ai/artifact/E
 
 ## Overview
 
-The Gilded Wyvern is a fast flying wyvern of the dragon faction that fights from the air with energy beams and homing orbs. It hits hard, but every attack ends in a recovery Reina can punish, and earth attacks knock it out of the sky.
+The Gilded Wyvern is a fast flying wyvern of the dragon faction that fights from the air with energy beams and homing orbs. It hits hard, but every attack ends in a recovery Reina can punish, and enough quick hits knock it out of the sky.
 
 - **Look:** the concept art is `art-briefs/gilded-wyvern/concept.png`. A long, lean wyvern with blue-black scales edged in gold, a golden ridged belly, golden spikes along its neck, back and tail, swept-back black horns, golden eyes, wide golden wing membranes on black arms with hooked thumb claws, two clawed hind legs and a long tail ending in a golden spiked fin. Its beam is bright golden-white.
 - **Size:** body about one and a half times Reina’s height from chest to hip; wingspan about four times her height; nose to tail about four times her height.
-- **Role:** a regular enemy, met alone. Tune its health so a lone one takes 20 to 25 seconds in Normal form and 12 to 15 seconds in Earth form.
+- **Role:** a regular enemy, met alone. Tune its health so a lone one takes 20 to 25 seconds in any form.
 - **Faction:** dragon faction. “Gilded Wyvern” is a working name. It takes the place of the “Ember wyvern” placeholder in the Skyscale Steppe brief and in `tools/enemy-roster.json` (id `gilded-wyvern`).
 - **Where:** Skyscale Steppe at the existing `ember-wyvern` markers: Cloudshadow Flats (area 2), Steaming Fields (area 3) and Nesting Crags (area 5). In Nesting Crags it arrives after the Stone Drake is defeated, so Reina never fights both at once.
-- **Elements:** earth does ×1.5 damage and fills its flight meter three times as fast (see Flight). Every other element does normal damage. Its attacks have no element, so no form resists them.
+- **Elements:** none. No form does extra or reduced damage, and every hit fills its flight meter the same. Its attacks have no element, so no form resists them.
 
 ## Flight and the flight meter
 
@@ -30,18 +30,17 @@ It spends most of the fight out of Reina’s reach, so landing hits means catchi
 
 | Hit | Adds |
 | --- | --- |
-| Any non-earth hit or projectile | 12 |
-| Any earth hit or projectile | 30 |
+| Any hit or projectile | 12 |
 | A hit during an air recovery | ×1.5 |
 | Gale Turn (Storm form, Skyscale Steppe) | 40 |
 
 - **Draining:** it drains 12 a second after 2 seconds without a hit, so hits have to come close together.
-- **Knocked down:** at 100 it tumbles out of the sky and crashes to the ground. It lies stunned for 150 frames (180 if the last hit was earth), then gets up over 40 frames and takes off over 30 frames. It can be hit the whole time and takes full damage.
+- **Knocked down:** at 100 it tumbles out of the sky and crashes to the ground. It lies stunned for 150 frames, then gets up over 40 frames and takes off over 30 frames. It can be hit the whole time and takes full damage.
 - **On the ground it fights:** after it gets up it may stay grounded for one attack before taking off (see AI).
 - **Reset:** the meter empties when it takes off again.
 - **Hidden:** the player never sees the meter: no bar, number, colour change or effect. The only sign of it is the wyvern falling. Each hit in the air still shows: it lurches back about 20 px, jerks its head and loses a wing beat (10 frames), the same for every hit whatever the meter holds, so the player knows the hit landed without learning how close it is to falling. The lurch doesn’t cancel an attack.
 
-Without earth, Reina needs about eight quick hits to bring it down; with earth, about four.
+Reina needs about eight quick hits to bring it down, in any form.
 
 ## Attacks
 
@@ -123,7 +122,7 @@ Takeoff is 30 frames of beating wings, during which it can be hit at ground heig
 | --- | --- | --- |
 | Air recovery after Sweep Beam, Body Clip or Orbs | 40–60 frames | Jumping attacks at 150 px, projectiles |
 | Ground Beam and Wing Slash recovery | 45–70 frames | Normal ground attacks |
-| Knocked down | 150 (180 after earth) + 40 + 30 frames | Normal ground attacks, full damage |
+| Knocked down | 150 + 40 + 30 frames | Normal ground attacks, full damage |
 | Takeoff | 30 frames | Normal ground attacks |
 
 ### Spawn protection and defeat
@@ -158,7 +157,7 @@ Do one step per session, check it in the game, and commit it before starting the
 2. **The enemy:** add `dist/gilded-wyvern.js` with a `GILDED_WYVERN` table of constants and a `GildedWyvern` class: flight height, spacing, repositioning, fleeing, its shadow, the flight meter and the knockdown. Rename `ember-wyvern` to `gilded-wyvern` in `tools/enemy-roster.json` and the level, and turn on the markers in Skyscale Steppe areas 2, 3 and 5 (in area 5, after the Stone Drake).
 3. **Air attacks:** Sweep Beam, Body Clip and Twin Homing Orbs, with their art and effects.
 4. **Ground attacks:** landing, Ground Beam, Double Wing Slash and takeoff.
-5. **Elements and Gale Turn:** earth damage and meter, and Gale Turn’s meter bonus.
+5. **Gale Turn:** Gale Turn’s meter bonus. (No elemental damage changes.)
 6. **Tuning:** check the times in Overview with a scripted fight, then play it at `dist/index.html?level=skyscale&checkpoint=<n>`.
 
 ## Tests
@@ -166,8 +165,8 @@ Do one step per session, check it in the game, and commit it before starting the
 Add `tests/gilded-wyvern.test.cjs` and run `node --test tests/*.test.cjs` before every commit.
 
 - It cruises at 240 px, out of reach of a standing basic attack and within reach of a jumping one.
-- The meter fills 12 per hit, 30 per earth hit and ×1.5 during air recoveries, drains after 2 seconds, and knocks it down at 100.
-- Knockdown lasts 150 frames (180 after earth), then 40 to get up and 30 to take off, all at full damage.
+- The meter fills 12 per hit (any form) and ×1.5 during air recoveries, drains after 2 seconds, and knocks it down at 100.
+- Knockdown lasts 150 frames, then 40 to get up and 30 to take off, all at full damage.
 - The Sweep Beam’s spark column hurts only where it meets the ground; jumping or dodging avoids it.
 - The Ground Beam can’t be crouched under or jumped over, and a dodge passes through it.
 - The Body Clip aims at where she stood when it dived and knocks her down on contact.
@@ -175,11 +174,11 @@ Add `tests/gilded-wyvern.test.cjs` and run `node --test tests/*.test.cjs` before
 - The orbs home on her starting spot, explode with a 160 px blast, and knock down only within 80 px; the second blast misses her if the first knocked her down. Every hit in the air makes it lurch the same way, and nothing on screen shows the meter.
 - Each attack is followed by its recovery for the listed frames.
 - It never uses the same attack three times in a row, and it only flies during spawn protection.
-- Earth does ×1.5; other elements do normal damage.
+- Every element does normal damage.
 
 ## Decided
 
 - Its beams and orbs have no element.
-- It’s weak to earth, and earth knocks it out of the air faster.
+- It has no elemental strength or weakness (changed 23 December 2026).
 - It hits hard, with an opening after every attack.
-- Its flight makes it hard to catch; non-earth hits can still bring it down, just more slowly.
+- Its flight makes it hard to catch; enough quick hits bring it down.

@@ -9,7 +9,7 @@ function weaverNote(g,e,name,extra={}){const events=e.weaver.events;events.push(
 function makeSilkWeaver(g,r,local,drop){
  const y=mineTop(r.areaInfo,local),perch=drop?'ceiling':'background';
  return {...freshActor(ruinsWorld(local),WEAVER.hp,-1),kind:'cave-spider',mine:{id:'cave-spider',cfg:WEAVER,born:g.frame,next:g.frame+40,attack:null,travel:0},
-  weaver:{perch,perchAt:g.frame,origin:ruinsWorld(local),phase:'perched',ready:{},events:[],pair:null,claw:0,landed:false},floorY:y,y:y+(perch==='ceiling'?220:130),elementRules:true,weaknesses:['ice','fire'],resistances:[],metal:false};
+  weaver:{perch,perchAt:g.frame,origin:ruinsWorld(local),phase:'perched',ready:{},events:[],pair:null,claw:0,landed:false},floorY:y,y:y+(perch==='ceiling'?220:130),elementRules:true,weaknesses:['ice','fire'],resistances:['earth'],metal:false};
 }
 function silkFX(g,x,y,kind){const r=g.ruins;if(!r?.mines)return;(r.webBreaks??=[]).push({x,y,kind,at:g.frame});}
 function silkBreak(g,kind='escape'){

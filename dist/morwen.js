@@ -48,7 +48,7 @@ function morwenPlace(g){
  const e=r.spawn(g,{type:'hollow',x,y:morwenGround(r,ruinsWorld(x))+70});
  // Morwen hovers over the deck instead of using the spirit boarding arc.
  if(r.raft){delete e.moonBoard;e.y=morwenGround(r,e.x)+MORWEN.hover;}
- e.hp=e.max=MORWEN.hp;e.spirit.spec={...e.spirit.spec,name:'Morwen',weak:['fire']};
+ e.hp=e.max=MORWEN.hp;e.spirit.spec={...e.spirit.spec,name:'Morwen',weak:[]};
  e.spirit.born=g.frame-SPIRIT.spawn;
  e.morwen={phase:1,ready:{},next:g.frame+44,history:[],hits:[],close:0,orbs:[],fx:[],allies:[],stun:0,lock:0,
   used:false,hidden:false,book:{},born:g.frame,turn:0,phaseAt:g.frame,key};

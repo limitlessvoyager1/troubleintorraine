@@ -19,7 +19,8 @@ test('storm disperses gas; fire ignites gas with escape delay; ice stabilizes ba
  g=make(9,'fire');place(g,380);tick(g,40);r2(g);assert(g.ruins.clouds[0].blast>g.frame&&g.ruins.clouds[0].blast<Infinity);tick(g,45);assert(g.ruins.clouds[0].clearUntil>g.frame);
  g=make(10,'ice');place(g,530);tick(g,40);r2(g);assert(g.ruins.barrels[0].frozenUntil>g.frame);});
 test('ice freezes aqueduct and storm powers the sluice',()=>{const g=make(6,'ice');place(g,540);tick(g,42);r2(g);assert(g.ruins.iceUntil>g.frame);tick(g,50);g.activate('storm');g.p.transform=null;r2(g);assert(g.ruins.powerUntil>g.frame);});
-test('silk queen blocks exit until defeated and creature AI attacks only within contact',()=>{const g=make(5,'normal','live');place(g,1064);tick(g,50);assert.equal(g.ruins.area,5);const e=g.ruins.mineEnemies[0];assert(enemyHeight(e)>100);e.hp=0;place(g,1064);tick(g,1);assert.equal(g.ruins.area,6);});
+// The Silk Queen placeholder is gone; the Silk Cathedral waits for Detesta (art-briefs/detesta.md).
+test('the Silk Cathedral has no placeholder boss until Detesta is built, and its exit is open',()=>{const g=make(5,'normal','live');assert.equal(g.ruins.mineEnemies.length,0);place(g,1064);tick(g,2);assert.equal(g.ruins.area,6);});
 test('Drowned Shaft uses actual swim controls and surfaces into Crystal Veins',()=>{const g=make(7),u=g.underwaterTest;assert(u.isMine&&u.wet);g.input.x=1;tick(g,60);assert(u.x>120);u.x=1900;u.y=90;g.input.y=-1;tick(g,100);assert.equal(g.ruins.area,8);assert(!g.underwaterTest);});
 test('route connections and final completion',()=>{for(const i of [0,1,2,3,4,5,6,8,9,10]){let g=make(i);place(g,1064);tick(g,1);assert.equal(g.ruins.area,i+1,MINE_SECTIONS[i].name);}
  const g=make(11);place(g,1064);tick(g,1);assert(g.ruins.done);});

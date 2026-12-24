@@ -1578,7 +1578,8 @@ const isEarthMove=m=>m?.form==='earth';
 const isEarthGuard=m=>isEarthMove(m)&&m.id==='dodge';
 const isEarthAttackCharge=g=>g?.form==='earth'&&['attack','charge'].includes(g.kind);
 const isEarthArrowCharge=g=>g?.form==='earth'&&['power','arrowTrigger'].includes(g.kind);
-const earthAffinity=e=>resists(e,'earth')?.7:e.armored||e.metalArmor||e.weaknesses?.includes('earth')?1.4:1;
+// The Axe Dwarf has no elemental affinity: its metal armour doesn't make it earth-weak.
+const earthAffinity=e=>resists(e,'earth')?.7:e.kind==='dwarf'&&!e.machine?1:e.armored||e.metalArmor||e.weaknesses?.includes('earth')?1.4:1;
 const MAGNETIC_DISARM_WINDUP=16;
 const MAGNETIC_BODY={hold:24,rise:18,hang:4,drop:8,height:188,slam:38,
  hurlSpeed:37,hurlRange:W*.63,collision:34,landing:22};

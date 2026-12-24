@@ -52,7 +52,7 @@ const guardianFloor=(g,e,x)=>g.ruins.solids(g).find(s=>!['coals','weak','drop'].
 function makeStatueGuardian(g,x,y=0,decoy=false){
  if(typeof Image!=='undefined')void loadStatueGuardianArt();
  const config=guardianPreset(g);
- return {...freshActor(x,STATUE_GUARDIAN.combos*guardianComboHP(),-1),y,floorY:y,kind:'guardian',slideWeight:'heavy',
+ return {...freshActor(x,STATUE_GUARDIAN.combos*guardianComboHP(),-1),y,floorY:y,kind:'guardian',slideWeight:'heavy',elementRules:true,weaknesses:['storm','wind','lightning'],
   guardian:{config,decoy,state:'dormant',shield:true,sword:true,guard:config.guard,kneel:0,hits:[],dodges:[],next:0,walk:false}};
 }
 function awakeGuardian(g,e){

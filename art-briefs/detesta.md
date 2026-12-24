@@ -11,7 +11,7 @@ Detesta, the Arachnid Queen, is the boss of the Abandoned Mines: a spider-scorpi
 - **Role:** the mines’ boss. She replaces the placeholder “Silk Queen” in The Silk Cathedral (`silk-queen` in `dist/abandoned-mines.js`), whose room is already the boss room.
 - **Arena:** The Silk Cathedral, one screen wide, with two climbable walls and a vaulted ceiling she can cross (see Climbing). Egg sacs hang in the corners; strands of old silk hang from the ceiling.
 - **Health:** tune it so the fight takes about 2 to 2.5 minutes in Normal form and about 1.5 minutes using Ice form well. The health bar keeps the room’s existing boss bar, renamed DETESTA.
-- **Elements:** ice does ×1.5. Fire burns her webs, and Ice form’s Unique freezes them (see Elements). Her venom cancels Reina’s elemental forms, and she goes for it more often when Reina is in Fire or Ice form.
+- **Elements:** ice does ×1.5; earth does ×0.5 (like every spider). Fire burns her webs, and Ice form’s Unique freezes them (see Elements). Her venom cancels Reina’s elemental forms, and she goes for it more often when Reina is in Fire or Ice form.
 
 ## Venom and other statuses
 
@@ -141,7 +141,8 @@ Ice is her weakness and the best answer to her webs; fire is the other answer to
 | --- | --- |
 | Ice | ×1.5 damage; an ice hit knocks her off a wall or the ceiling; Unique freezes webs brittle |
 | Fire | Normal damage; fire attacks burn webs and silk balls; Fire form burns out of a wrap in 30 frames |
-| Normal, Storm, Earth, Magnetic | Normal damage |
+| Earth | ×0.5 with “RESIST” (every spider resists earth) |
+| Normal, Storm, Magnetic | Normal damage |
 
 ### Fire against webs
 
@@ -259,7 +260,7 @@ Add `tests/detesta.test.cjs` and run `node --test tests/*.test.cjs` before every
 - Acid Spray pushes 260 px and Corrodes her for 8 seconds (+25% damage taken).
 - Web Trap always leaves a clear path; touching a strand brings the unblockable, undodgeable slash; clearing the wave untouched brings her back dazed; fire and frozen strands never vibrate.
 - Cocoon Execution starts only below 40% health, always finishes once caught, and its cooldown goes 30, 24, 18, 12 and stays at 12; missed webs dissolve after 7 seconds untouched.
-- Ice does ×1.5 and knocks her off a wall or the ceiling; venom attacks are twice as likely in Fire or Ice form, at most once every 8 seconds.
+- Ice does ×1.5, earth ×0.5, and ice knocks her off a wall or the ceiling; venom attacks are twice as likely in Fire or Ice form, at most once every 8 seconds.
 - She never attacks Reina while she’s down or just getting up, never uses the same attack three times in a row, and only stalks during spawn protection.
 
 ## Decided

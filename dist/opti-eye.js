@@ -78,7 +78,8 @@ function optiEyeIncoming(g,e,element,dir){
  const rear=dir?Math.sign(dir)===e.face:(g.p.x-e.x)*e.face<0;
  return {
   blocked:pose==='closed'&&!rear,
-  factor:pose==='open'?1.25*(['storm','wind','lightning','magnetic'].includes(element)?1.5:1):1,
+  // Open eye: a weak spot for every hit, and weak to magnetism.
+  factor:pose==='open'?1.25*(element==='magnetic'?1.5:1):1,
   rear
  };
 }

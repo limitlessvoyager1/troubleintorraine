@@ -178,9 +178,9 @@ test('The lurch is identical for ten frames at different loads, then drain start
   }
   assert.ok(reactions.every(a => a.join()===reactions[0].join()));
   tick(110);
-  assert.equal(w.meter,66);
+  assert.equal(w.meter,48);
   tick(60);
-  assert.ok(Math.abs(w.meter-54)<1e-8);
+  assert.ok(Math.abs(w.meter-36)<1e-8);
   tick(280);
   assert.equal(w.meter,0);
 });
@@ -189,13 +189,14 @@ test('Low recovery multiplies both hit amounts and the lurch leaves its clock ru
   const {w,hit,tick}=scene();
   w.recover(50);
   hit('storm'); assert.equal(w.meter,18);
-  tick(12); hit('earth'); assert.equal(w.meter,63);
+  tick(12); hit('earth'); assert.equal(w.meter,36);
   tick(37); assert.equal(w.state,'recover');
   tick(); assert.equal(w.state,'cruise');
 });
 
 test('Threshold, last-hit stun, rise and takeoff have exact durations with full damage throughout', () => {
-  for (const [form,n,stun] of [['normal',9,150],['earth',4,180]]) {
+  // Earth counts like any other element: same hits to fall, same stun.
+  for (const [form,n,stun] of [['normal',9,150],['earth',9,150]]) {
     const {e,w,hit,tick}=scene();
     e.face=1; // Reina is behind it, so the get-up leads directly to takeoff.
     for(let i=1;i<n;i++) hit(form);
@@ -594,33 +595,33 @@ test('The original grounded spacing and meleeBody allow sword contact during bot
   }
 });
 
-test('Only Earth amplifies damage, both in flight and on the ground',()=>{
+// The wyvern has no elemental strength or weakness.
+test('No element amplifies damage or the flight meter, in flight or on the ground',()=>{
   for(const form of ['normal','fire','ice','storm','wind','lightning','magnetic','earth']){
     for(const air of [true,false]){
       const {hit,e,w}=air?scene():landed('groundBeam');
       hit(form,20);
-      assert.equal(e.max-e.hp,form==='earth'?30:20,form);
-      assert.equal(w.meter,air?(form==='earth'?30:12):0,form);
+      assert.equal(e.max-e.hp,20,form);
+      assert.equal(w.meter,air?12:0,form);
     }
   }
 });
 
-test('Earth melee and each charged projectile get separate damage and recovery bonuses',()=>{
+test('Earth melee and charged projectiles count exactly like Normal form against the wyvern',()=>{
   for(const melee of [true,false]){
-    const {g,w,p,e,tick}=scene(1,'earth');
-    p.x=X(350); e.x=p.x+(melee?254:330); w.position();
-    w.recover(60);
-    if(melee)g.command('attack');
-    else g.playerMove('power');
-    tick(25);
-    assert.equal(e.max-e.hp,melee?13.5*1.5:2*16*1.5);
-    assert.equal(w.meter,melee?45:90);
-    if(!melee){
-      g.playerMove('shot'); tick(10);
-      assert.equal(e.max-e.hp,(32+6.5)*1.5);
-      assert.equal(w.state,'fall');
-      assert.equal(w.stunTime,180);
+    const result={};
+    for(const gem of ['normal','earth']){
+      const {g,w,p,e,tick}=scene(1,gem);
+      p.x=X(350); e.x=p.x+(melee?254:330); w.position();
+      w.recover(60);
+      if(melee)g.command('attack');
+      else g.playerMove('power');
+      tick(25);
+      result[gem]={meter:w.meter,state:w.state};
     }
+    // Melee: identical to Normal. Earth's two charged projectiles: 12 each, x1.5 in a recovery.
+    assert.equal(result.earth.meter,melee?result.normal.meter:2*12*1.5);
+    assert.notEqual(result.earth.state,'fall');
   }
 });
 
@@ -661,15 +662,14 @@ test('A high Wyvern clears the wind wall but can still descend into the same wav
   assert.equal(e.hp,e.max-.12*e.max);
 });
 
-test('Two Earth hits and one Gale Turn reach 100 in either order and only the last hit sets stun',()=>{
+test('Earth hits add the same 12 as other hits alongside a Gale Turn',()=>{
   for(const earthLast of [true,false]){
     const {w,hit,tick}=stormGust();
     if(!earthLast){hit('earth'); hit('earth');}
     tick(40);
     if(earthLast){hit('earth'); hit('earth');}
-    assert.equal(w.meter,100);
-    assert.equal(w.state,'fall');
-    assert.equal(w.stunTime,earthLast?180:150);
+    assert.equal(w.meter,64);
+    assert.equal(w.state,'cruise');
   }
 });
 
@@ -730,7 +730,8 @@ function fightWyvern(gem,seed) {
   } finally { delete gameMath.random; }
 }
 
-for(const [gem,min,max] of [['normal',20,25],['earth',12,15]]){
+// Earth has no advantage against the wyvern, so both forms share one target.
+for(const [gem,min,max] of [['normal',20,25],['earth',20,25]]){
   test(`Solo Wyvern median in ${gem} falls within ${min}–${max} seconds`,t=>{
     // A dive, a long-range cast and a voluntary landing give different openings.
     const times=Array.from({length:24},(_,i)=>fightWyvern(gem,1+i*7919)).sort((a,b)=>a-b);

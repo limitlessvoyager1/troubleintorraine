@@ -2,9 +2,10 @@ const {arena,ruinsWorld:X,poisonReina,tickFrogPoison,healReina}=require('./frog-
 const test=require('node:test'),assert=require('node:assert/strict');
 test('Element damage, trapped choices, storm cooldown and change protection',()=>{
  const {g,b,e}=arena();b.begin();
- b.hurt(100,'earth');b.hurt(100,'ice');assert.equal(e.hp,2200);
+ // Earth is neutral against the frog; ice is its weakness.
+ b.hurt(100,'earth');b.hurt(100,'ice');assert.equal(e.hp,2150);
  e.x=X(550);b.hurt(10,'storm');assert.equal(b.duration,30);b.start('idle');b.hurt(10,'storm');assert.equal(b.state,'idle');
- b.freeze(e.x);b.hurt(100,'earth');assert.equal(e.hp,2050);assert.equal(b.pick(),'lash');
+ b.freeze(e.x);b.hurt(100,'earth');assert.equal(e.hp,2000);assert.equal(b.pick(),'lash');
  e.hp=600;b.tick();assert.equal(b.phase,1);e.hp--;b.tick();assert.equal(b.phase,2);assert.equal(b.hurt(100),false);
  g.frame=40;b.tick();b.hurt(10,'fire');assert.ok(!b.mist);g.frame+=600;assert.ok(b.mist);
  b.freeze(e.x);assert.equal(b.until.ice,g.frame+120);

@@ -27,7 +27,7 @@ function hunterScale(){return VENOM_HUNTER.height/(HUNTER_MANIFEST?.idleHeight??
 function makeVenomHunter(g,r,local){
  const y=mineTop(r.areaInfo,local);
  return {...freshActor(ruinsWorld(local),VENOM_HUNTER.hp,-1),kind:'venom-hunter',mine:{id:'venom-hunter',cfg:VENOM_HUNTER,born:g.frame,next:g.frame+40,attack:null,travel:0},
- hunter:{phase:'idle',alerted:false,ready:{},events:[],pair:null,cycle:0},floorY:y,y,elementRules:true,weaknesses:['ice','fire'],resistances:[],metal:false};
+ hunter:{phase:'idle',alerted:false,ready:{},events:[],pair:null,cycle:0},floorY:y,y,elementRules:true,weaknesses:['ice','fire'],resistances:['earth'],metal:false};
 }
 function hunterNote(g,e,name,extra={}){
  const q=e.hunter.events;q.push({frame:g.frame,name,...extra});if(q.length>100)q.shift();g.log(name);

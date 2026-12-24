@@ -4,7 +4,7 @@ Source: Claude Doc "Frantic Frog, the Toxic Maw — Mirkmire Marsh boss: AI and 
 
 ## Overview
 
-The Frantic Frog, “the Toxic Maw”, is Mirkmire Marsh’s boss: an ordinary frog corrupted into a giant poison dart frog. It fights in an arena that is part slowing marsh, part solid ground. It is weak to ice and strong against earth, and turns frantic below 25% health.
+The Frantic Frog, “the Toxic Maw”, is Mirkmire Marsh’s boss: an ordinary frog corrupted into a giant poison dart frog. It fights in an arena that is part slowing marsh, part solid ground. It is weak to ice, and turns frantic below 25% health.
 
 - **Origin:** the sorceress Noctrya corrupts an ordinary frog with her staff, it swells into the monster, and she vanishes. For now she is a hooded sorceress: a dark cloak and deep hood that hide her face, and a staff tipped with purple light. She casts the corruption in a burst of purple light, then fades away.
 - **Look:** the concept art is `art-briefs/frantic-frog/concept.png`. Glossy black skin with bright yellow bands on the head and back, cobalt-blue legs with black spots, a glowing yellow-green throat sac, amber eyes, and green toxic fumes rising from its back.
@@ -106,12 +106,12 @@ The game has no Poisoned status yet; the frog adds it, and other poisonous enemi
 
 ## Elements and Reina’s forms
 
-The frog is weak to ice and strong against earth. Every form has a role in the fight.
+The frog is weak to ice and neutral to everything else. Every form has a role in the fight.
 
 | Form | Damage to the frog | What else it does here |
 | --- | --- | --- |
 | Ice | ×1.5 | Freezes the marsh into solid patches and traps the frog in them (see Freezing the marsh) |
-| Earth | ×0.5 | Its strength: the frog’s slime-slick hide shrugs off stone and impact. Belly Slide pushes Earth form only half as far |
+| Earth | ×1 | Normal damage. Belly Slide pushes Earth form only half as far |
 | Fire | ×1.0 | Fire attacks burn away toxic puddles they touch. In phase 2, a fire hit on the frog burns away its whole toxic cloud; the mist returns after 600 frames (10 seconds) |
 | Storm | ×1.0 | A storm hit while the frog stands in marsh water arcs through the water and makes it flinch for 30 frames. Reina isn’t shocked |
 | Magnetic | ×1.0 | The floating sword reaches the frog from the banks without stepping into the marsh |
@@ -162,7 +162,7 @@ Its warnings can’t be interrupted by ordinary hits, so these are Reina’s ope
 
 ## Balance targets
 
-- **Length:** about 3 minutes in Normal form, about 2 in Ice form, and about 4 in Earth form. Tune its health to the Normal-form target.
+- **Length:** about 3 minutes in Normal form, about 2 in Ice form, and about 3 in Earth form. Tune its health to the Normal-form target.
 - **Phase 2 lasts** about 30 to 45 seconds: short, but intense.
 - **No guaranteed hits:** every attack, including the croak and the follow-up leap, can be avoided.
 
@@ -211,7 +211,7 @@ Add `tests/frantic-frog.test.cjs` covering:
 - [ ] The marsh slows Reina to the existing knee-deep footing (55%); the banks, stones and frozen patches don’t. The arena’s full build is in art-briefs/toxic-hollow.md.
 - [ ] Crushing Leap and Belly Slide break stepping stones, which grow back after 600 frames.
 - [ ] Ice form freezes a 260 px patch for 480 frames, at most two at once; a frog inside is trapped for 180 frames (120 in phase 2); nothing freezes while Reina stands in the marsh.
-- [ ] Ice does ×1.5 damage and earth ×0.5; frozen, it takes ×1.2 from other forms.
+- [ ] Ice does ×1.5 damage and earth normal damage; frozen, it takes ×1.2 from other forms.
 - [ ] Crushing Leap knocks Reina out of the air within 140 px; its shockwave can be jumped.
 - [ ] Glob puddles do 1.5% every 30 frames, last 360 frames on the banks, and vanish on ice; a parried glob hurts the frog.
 - [ ] The grab lasts 90 frames, mashing shortens it, and it ends in a 10% chomp.

@@ -3,8 +3,9 @@ const GILDED_WYVERN=Object.freeze({
  hp:440,body:254,meleeBody:144,radius:161,height:140,
  cruise:240,low:150,near:250,far:450,preferred:350,speed:300,
  fleeLift:28,bank:24,edge:280,lurch:10,
- earthDamage:1.5,limit:100,hit:12,earthHit:30,galeHit:40,galeDepth:105,recoveryBonus:1.5,drain:12,delay:120,
- fall:28,stun:150,earthStun:180,rise:40,takeoff:30,defeat:48,
+ // No elemental strength or weakness: earth hits count like any other.
+ earthDamage:1,limit:100,hit:12,earthHit:12,galeHit:40,galeDepth:105,recoveryBonus:1.5,drain:12,delay:120,
+ fall:28,stun:150,earthStun:150,rise:40,takeoff:30,defeat:48,
  decision:50,reposition:40,land:30,landGap:300,landCooldown:600,
  groundBeam:{plant:12,tell:36,active:40,damage:.16,height:140,muzzle:198,recover:70},
  wingSlash:{tell:18,active:30,interval:20,step:60,reach:282,damage:.09,recover:45},

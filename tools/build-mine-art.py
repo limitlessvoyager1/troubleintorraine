@@ -129,7 +129,7 @@ def sprite(kind,move,i):
   # fade only at runtime, all drawings retain contact
   pass
  return im.resize(CELL,Image.Resampling.LANCZOS)
-for kind in ['cave-spider','silk-queen']:
+for kind in ['cave-spider']:
  out=base/kind;out.mkdir(exist_ok=True);moves={}
  for move,n in [('idle',12),('walk',12),('attack',12),('hurt',6),('defeat',12)]:
   sheet=Image.new('RGBA',(CELL[0]*6,CELL[1]*math.ceil(n/6)));b=[]

@@ -86,7 +86,7 @@ function poisonPlantMouth(e,drawing){
 }
 function makeMarshPlant(g,variety,x){
  const spec=MARSH_PLANTS[variety];
- return {...freshActor(x,spec.hp,-1),kind:'marshPlant',floorY:0,
+ return {...freshActor(x,spec.hp,-1),kind:'marshPlant',floorY:0,weaknesses:['fire'],
   plant:{variety,decision:g.frame+32,since:g.frame,ready:{},attack:null,hold:null}};
 }
 function plantMoveName(e,id){
