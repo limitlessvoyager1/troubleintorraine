@@ -1,0 +1,31 @@
+{
+  "creature": "battle-elf-warrior",
+  "cell": [
+    512,
+    384
+  ],
+  "baseline": 368,
+  "centerX": 256,
+  "idleHeight": 207,
+  "motionCheck": true,
+  "moves": {
+    "guard": {
+      "file": "guard.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "walk": {
+      "file": "walk.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "block": {
+      "file": "block.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "creature": "bulwark-hippo",
+  "cell": [
+    512,
+    384
+  ],
+  "baseline": 368,
+  "centerX": 256,
+  "idleHeight": 307,
+  "motionCheck": true,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "walk": {
+      "file": "walk.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "knockedOut": {
+      "file": "knockedOut.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    }
+  }
+}
