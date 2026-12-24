@@ -1,6 +1,6 @@
 # Detesta, the Arachnid Queen — AI instructions
 
-Source: Claude Doc "Detesta, the Arachnid Queen — boss brief" (https://claude.ai/artifact/Fa96kPNPT48xfZiDxMGNqQ), 23 December 2026. Concept art: `art-briefs/detesta/concept.png` (a phone screenshot: two photo-app buttons sit over the top right of the picture; ignore them). Level: Abandoned Mines, `dist/abandoned-mines.js`.
+Source: Claude Doc "Detesta, the Arachnid Queen — boss brief" (https://claude.ai/artifact/Fa96kPNPT48xfZiDxMGNqQ), 23 December 2026. Concept art: `art-briefs/detesta/concept.png`. Level: Abandoned Mines, `dist/abandoned-mines.js`.
 
 ## Overview
 
