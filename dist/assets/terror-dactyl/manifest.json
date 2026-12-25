@@ -635,6 +635,97 @@
       "baseline": 242,
       "centerX": 180,
       "pivotY": 242
+    },
+    "frozen": {
+      "file": "frozen.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        420,
+        392
+      ],
+      "baseline": 378,
+      "centerX": 210,
+      "pivotY": 250,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "loop": true
+    },
+    "thaw": {
+      "file": "thaw.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        420,
+        392
+      ],
+      "baseline": 378,
+      "centerX": 210,
+      "pivotY": 250,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "airFall": {
+      "file": "airFall.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        420,
+        392
+      ],
+      "baseline": 378,
+      "centerX": 210,
+      "pivotY": 250,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "mountedDown": {
+      "file": "mountedDown.png",
+      "frames": 12,
+      "cols": 6,
+      "cell": [
+        420,
+        392
+      ],
+      "baseline": 378,
+      "centerX": 210,
+      "pivotY": 378
     }
   }
 }

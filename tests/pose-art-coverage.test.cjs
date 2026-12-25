@@ -80,6 +80,11 @@ const ROWS=[
     expect:{frozen:'frozen',thaw:'thaw','knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise'}},
   {id:'frost-wolverine',make:frost(1,'frostWolverine'),draw:frostDraw,
     expect:{thaw:'thaw',stagger:'stagger','knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise',frozen:'frozen'}},
+  {id:'terror-dactyl',make:()=>{
+    const g=glade({start:'treetops',treetopsArea:2,factions:true}),e=g.ruins.terrorEnemies[0];
+    e.floorY=0;return [g,e];
+  },draw:(g,e)=>ev('terrorDrawing')(g,e),
+    expect:{stagger:'flinch',frozen:'frozen',thaw:'thaw','knockdown-early':'airFall','knockdown-mid':'mountedDown','knockdown-end':'mountedDown','defeat-early':'fall'}},
   {id:'frost-bear',make:frost(3,'frostBear'),draw:frostDraw,
     expect:{stagger:'stagger','knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise'}},
 ];
