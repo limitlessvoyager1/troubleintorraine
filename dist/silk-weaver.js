@@ -2,7 +2,7 @@
 'use strict';
 const WEAVER={name:'Silk Weaver',hp:70,height:118,radius:79,speed:2.4,rush:5.5,reach:112,webFrames:180,spacing:106,turnFrames:24,escapePresses:12,
  moves:{web:{tell:22,active:9,recover:26},wall:{tell:19,active:9,recover:28},'claw-left':{tell:17,active:10,recover:20,damage:8,reach:123},'claw-right':{tell:17,active:10,recover:20,damage:8,reach:123},bite:{tell:14,active:10,recover:26,damage:14,reach:116}}};
-const WEAVER_FORMS=['normal','fire','ice','storm','magnetic','earth'],WEAVER_MOVES=['frozen','thaw','turn','rush','web','wall','ambush','ceiling-ambush','claw-left','claw-right','bite'];
+const WEAVER_FORMS=['normal','fire','ice','storm','magnetic','earth'],WEAVER_MOVES=['frozen','thaw','fall','down','rise','turn','rush','web','wall','ambush','ceiling-ambush','claw-left','claw-right','bite'];
 Object.assign(MINE_ART,Object.fromEntries([...WEAVER_MOVES,...WEAVER_FORMS.flatMap(f=>['web-bite-'+f,'web-caught-'+f])].map(k=>['cave-spider-'+k,{src:'assets/cave-spider/'+k+'.png'}])));
 function weaverImmune(g,form=g.currentGem()){return form==='fire'||form==='ice';}
 function weaverNote(g,e,name,extra={}){const events=e.weaver.events;events.push({frame:g.frame,name,...extra});if(events.length>100)events.shift();g.log(name);}
@@ -170,6 +170,7 @@ function weaverFrame(g,e){
  if(s.pair)return {key:'web-bite-'+s.pair.form,i:clamp(Math.floor((f-s.pair.start)/2),0,11),dir:s.pair.dir};
  if(e.hp<=0)return {key:'defeat',i:clamp(Math.floor((f-(e.defeatAt??f))/4),0,11),dir:e.face};
  if(e.frozenUntil>f)return mineFrozenFrame(e,f);
+ if(e.down>f)return mineSpiderKnockdownFrame(e,f);
  if(s.perch)return {key:s.ambushAt===undefined?'idle':s.perch==='ceiling'?'ceiling-ambush':'ambush',i:s.ambushAt===undefined?Math.floor(f/7)%12:clamp(Math.floor((f-s.ambushAt)/4),0,11),dir:e.face};
  if(s.turn)return {key:'turn',i:clamp(Math.floor((f-s.turn.at)/2),0,11),dir:s.turn.from};
  if(e.hurtAt>=f-18&&!a)return {key:'hurt',i:clamp(Math.floor((f-e.hurtAt)/3),0,5),dir:e.face};

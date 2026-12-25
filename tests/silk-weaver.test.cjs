@@ -77,3 +77,48 @@ test('Ice takes priority over flinching in either direction and yields to defeat
  e.hp=0;
  assert.equal(context.api.weaverFrame(g,e).key,'defeat');
 });
+
+test('Ōka Geri flips the spider, plays a grounded loop and rolls upright before control returns',()=>{
+ const {MINE_ART,weaverFrame:pose}=context.api;
+ const {moves}=JSON.parse(fs.readFileSync(path.join(dist,'assets/cave-spider/manifest.json'),'utf8'));
+ const g=make(),e=place(g,490,660),before=e.hp;
+ e.mine.next=1e6;
+ for(let i=0;i<60&&e.down<=g.frame;i++){
+  if(i===14)g.command('jump');
+  if(i===37)g.playerMove('drop');
+  g.advance();
+ }
+ const start=g.frame,end=e.down,seen={fall:new Set(),down:new Set(),rise:new Set()};
+ assert.equal(before-e.hp,21);
+ assert.equal(end-start,49);
+ while(g.frame<end){
+  const q=pose(g,e),age=g.frame-start;
+  assert.equal(q.key,age<12?'fall':end-g.frame<=12?'rise':'down');
+  assert.equal(q.dir,e.face);
+  assert.equal(MINE_ART['cave-spider-'+q.key].src,'assets/cave-spider/'+moves[q.key].file);
+  assert(Number.isInteger(q.i)&&q.i>=0&&q.i<moves[q.key].frames);
+  seen[q.key].add(q.i);
+  assert.equal(e.mine.attack,null);
+  g.advance();
+ }
+ for(const indices of Object.values(seen))assert.equal(indices.size,12);
+ assert.equal(pose(g,e).key,'idle');
+ assert.equal(e.hp,before-21);
+});
+test('Knockdown takes priority over hurt in both directions and yields to ice and defeat',()=>{
+ const g=make(),e=place(g,490,660),pose=context.api.weaverFrame;
+ for(const face of [-1,1]){
+  Object.assign(e,{face,downStart:0,fallAt:0,down:49,hurtAt:0});
+  for(const [frame,name] of [[0,'fall'],[12,'down'],[37,'rise']]){
+   const q=pose({frame},e);
+   assert.equal(q.dir,face);
+   assert.equal(q.key,name);
+  }
+ }
+ delete e.downStart;delete e.fallAt;
+ assert(Number.isInteger(pose(g,e).i));
+ e.frozenUntil=135;
+ assert.equal(pose(g,e).key,'frozen');
+ e.hp=0;
+ assert.equal(pose(g,e).key,'defeat');
+});

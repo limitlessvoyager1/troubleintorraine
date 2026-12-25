@@ -12,7 +12,7 @@ const VENOM_HUNTER={
  }
 };
 const HUNTER_FORMS=['normal','fire','ice','storm','magnetic','earth'];
-const HUNTER_KEYS=['frozen','thaw','idle','walk','rush','threat','sweep','bite','leap','pounce','hurt','defeat'];
+const HUNTER_KEYS=['frozen','thaw','fall','down','rise','idle','walk','rush','threat','sweep','bite','leap','pounce','hurt','defeat'];
 const HUNTER_OFFSETS=[16,16,13,9,5,0,-5,-11,-18,-26,-34,-42,-48,-53,-57,-60,-62,-63];
 const HUNTER_ART=Object.fromEntries([...HUNTER_KEYS,...HUNTER_FORMS.flatMap(f=>['bite-impact-'+f,'leap-impact-'+f])].map(k=>['venom-hunter-'+k,{src:'assets/venom-hunter/'+k+'.png'}]));
 Object.assign(MINE_ART,HUNTER_ART);
@@ -143,6 +143,7 @@ function hunterFrame(g,e){
  if(s.pair)return {key:(s.pair.mode==='leap'?'leap-impact-':'bite-impact-')+s.pair.form,i:hunterPairDrawing(g,e),dir:s.pair.dir};
  if(e.hp<=0)return {key:'defeat',i:clamp(Math.floor((f-(e.defeatAt??f))/4),0,11),dir:e.face};
  if(e.frozenUntil>f)return mineFrozenFrame(e,f);
+ if(e.down>f)return mineSpiderKnockdownFrame(e,f);
  if(e.hurtAt>=f-18&&!a)return {key:'hurt',i:clamp(Math.floor((f-e.hurtAt)/3),0,5),dir:e.face};
  if(a){
   const d=VENOM_HUNTER.moves[a.id],age=f-a.start,spec=HUNTER_MANIFEST?.moves[a.id]??{tell:[0,4],active:[5,7],recover:[8,11]};
