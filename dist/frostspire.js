@@ -24,8 +24,8 @@ FROST_ART.wolverine={src:'assets/frost-wolverine.webp'};
 FROST_ART.bear={src:'assets/frost-bear.webp'};
 FROST_ART.wolverineAtlas={src:'assets/frost-wolverine-atlas.png'};
 FROST_ART.bearAtlas={src:'assets/frost-bear-atlas.png'};
-const FROST_WOLVERINE_SHEETS=['idle','walk','erupt','lunge','rake','hamstring','rising','spring','hop','hurt','defeat'];
-const FROST_BEAR_SHEETS=['idle','walk','huff','growl','swipe','double','slam','charge-start','charge-run','charge-stop','grab-miss','stagger','stun','pant','sleep','defeat','slam-fx','charge-stop-fx'];
+const FROST_WOLVERINE_SHEETS=['fall','down','rise','stagger','frozen','thaw','idle','walk','erupt','lunge','rake','hamstring','rising','spring','hop','hurt','defeat'];
+const FROST_BEAR_SHEETS=['fall','down','rise','idle','walk','huff','growl','swipe','double','slam','charge-start','charge-run','charge-stop','grab-miss','stagger','stun','pant','sleep','defeat','slam-fx','charge-stop-fx'];
 const frostArtKey=name=>{const camel=name.replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase());return camel[0].toUpperCase()+camel.slice(1);};
 for(const move of FROST_WOLVERINE_SHEETS)FROST_ART['wolverine'+frostArtKey(move)]={src:'assets/frost-wolverine/'+move+'.png'};
 for(const move of FROST_BEAR_SHEETS)FROST_ART['bear'+frostArtKey(move)]={src:'assets/frost-bear/'+move+'.png'};
@@ -698,13 +698,13 @@ function frostWeather(c,g){
  }
  for(const e of g.enemies())if(e.hp>0){
   const ex=ruinsLocal(e.x),ey=FLOOR-e.y,ice=e.frozenUntil>f;
-  if(ice){
+  if(ice&&!(e.frostWolverine&&frostCritterArtFrame(g,e)?.image)){
    c.save();c.globalAlpha=.54;frostProp(c,'wall',ex,ey,e.golem?355:205,e.golem?350:162);c.restore();
   }
   if(ice||e.frostSlow>f){
    const yy=Math.max(102,ey-(e.golem?358:184));
    round(c,ex-48,yy,96,23,6,'#071b39e8');
-   text(c,ice?'FROZEN':'SLOW  '+((e.frostSlow-f)/60).toFixed(1)+' s',ex,yy+15,12,'#bff8ff','center',true);
+   text(c,ice?(e.frostWolverine&&e.frozenUntil-f<=18?'THAWING':'FROZEN'):'SLOW  '+((e.frostSlow-f)/60).toFixed(1)+' s',ex,yy+15,12,'#bff8ff','center',true);
   }
  }
  round(c,19,17,226,58,8,'#07172ee5');
