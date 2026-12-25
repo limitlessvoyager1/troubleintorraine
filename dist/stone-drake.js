@@ -73,7 +73,13 @@ class StoneDrake{
  get angry(){return this.e.hp<this.e.max*STONE_DRAKE.low}
  get open(){return ['stun','crash','rear','belly'].includes(this.state)||this.state==='rise'&&this.age<30}
  get pinned(){return this.state==='windup'||this.state==='slam'}
- get pose(){if(this.state==='slide')return 'skid';return this.state==='rest'?'idle':this.state}
+ // Only the drawing changes. Keep the opening's original start and duration.
+ get flinching(){return this.open && this.f-this.flinchAt<12}
+ get pose(){
+  if(this.flinching)return this.flinchPose;
+  if(this.state==='slide')return 'skid';
+  return this.state==='rest'?'idle':this.state;
+ }
  get done(){return this.state==='defeat'&&this.age>=this.duration}
  get direction(){return Math.sign(this.g.p.x-this.e.x)||this.e.face}
  get distance(){return Math.abs(this.g.p.x-this.e.x)}
@@ -89,6 +95,7 @@ class StoneDrake{
   this.state=state;this.duration=duration;this.start=this.f;
  }
  drawing(def){
+  if(this.flinching)return Math.floor((this.f-this.flinchAt)/2);
   const t=this.age;
   if(this.state==='slam')return 12*Math.floor(t/26)+((t%26+13)%26)*12/26;
   if(this.state==='stun')return t%36/3;
@@ -127,6 +134,12 @@ class StoneDrake{
   e.hp=Math.max(0,e.hp-n*(armor&&!storm?k.armor:1));
   this.events.push({at:this.f,x:e.x+e.face*clamp(local,-182,182),y:e.y+118,
    text:resist?'RESIST':storm?'⚡':armor?'CLANK':'',color:storm?'#78efff':this.open?'#ffcf53':armor?'#c1c7da':'#fff6ca'});
+  if(e.hp&&this.open){
+   this.flinchAt=this.f;
+   const inverted=this.state==='belly'||this.state==='rise'&&this.age<27;
+   const low=this.state==='rise'||this.state==='rear'&&this.age<14||this.state==='crash'&&this.age<8;
+   this.flinchPose=inverted?'flinchBelly':low?'flinchLow':'flinch';
+  }
   if(!e.hp&&!this.pinned)this.die();
   return true;
  }

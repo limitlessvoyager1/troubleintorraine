@@ -108,3 +108,25 @@ for(const row of ROWS){
     }
   });
 }
+
+test('Both warrior equipment sets and all open Drake reactions have matching sheets',()=>{
+  const elfMoves=movesOf('battle-elf-warrior'),drakeMoves=movesOf('stone-drake');
+  const g=glade({start:'skyscale',skyscaleArea:4}),d=g.ruins.drake;
+  for(const bare of [false,true]){
+    const e=ev('freshActor')(1500,165,1),elf=new (ev('BattleElfWarrior'))(g,e);
+    e.hasAxe=!bare;
+    elf.set('knockdown');
+    for(const [age,key] of [[0,'fall'],[12,'down'],[48,'rise']]){
+      g.frame=elf.start+age;
+      const name=elf.pose()[0];
+      assert.equal(name,key+(bare?'Bare':''));
+      assert.equal(elfMoves[name].frames,12);
+    }
+  }
+  for(const [state,key] of [['rear','flinchLow'],['crash','flinchLow'],['stun','flinch'],['belly','flinchBelly'],['rise','flinchBelly']]){
+    d.set(state,60);
+    d.hurt(1,'normal');
+    assert.equal(d.pose,key);
+    assert.equal(drakeMoves[d.pose].frames,6);
+  }
+});

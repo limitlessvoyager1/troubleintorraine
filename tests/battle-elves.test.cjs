@@ -713,3 +713,47 @@ test('Disarmed, the warrior never swipes, counters with the shield and bashes up
   mid.elf.disarmedAt = mid.g.frame;
   for (let i=0;i<120;i++){ mid.step(); assert.notEqual(mid.elf.state,'swipe'); }
 });
+
+test('Shield stops frontal launches. Rear, open and tired hits give 60 attack-free frames', () => {
+  for (const face of [1,-1]) for (const bare of [false,true]) {
+    const g = new Glade(), e = freshActor(1000,165,face);
+    g.frame = 100;
+    g.p.x = e.x + face * 110;
+    const elf = new BattleElfWarrior(g,e);
+    if (bare) { e.hasAxe = false; elf.disarmedAt = 1; }
+    const hit = dir => g.applyDamage(e,10,180,dir,'Launcher',200);
+    hit(-face);
+    assert.equal(e.hp,165);
+    assert.notEqual(elf.state,'knockdown');
+    hit(face);
+    assert.equal(e.hp,155);
+    const hp = g.p.hp;
+    for (let t=0;t<60;t++) {
+      g.frame = 100+t;
+      if (t===25) hit(-face);
+      elf.tick();
+      const [pose,i] = elf.pose();
+      assert.equal(pose,(t<12?'fall':t<48?'down':'rise')+(bare?'Bare':''));
+      assert.ok(i>=0 && i<12);
+      assert.equal(g.p.hp,hp);
+    }
+    assert.equal(e.hp,145);
+    g.frame++;
+    elf.tick();
+    assert.equal(elf.state,'guard');
+    elf.tiredUntil = g.frame+30;
+    g.applyDamage(e,10,530,-face,'Magnetic Ground Slam',0,'magnetic');
+    assert.equal(elf.state,'knockdown');
+    hit(-face);
+    elf.hurt(200,face);
+    assert.equal(elf.state,'defeat');
+  }
+});
+test('Ordinary damage does not launch an elf during an opening, a drop does',()=>{
+  const g=new Glade(),e=freshActor(1000,165,1),elf=new BattleElfWarrior(g,e);
+  g.frame=40;elf.openUntil=55;
+  g.applyDamage(e,10,150,-1);
+  assert.notEqual(elf.state,'knockdown');
+  g.applyDamage(e,10,150,-1,'Drop',0,'normal',0,{form:'normal',id:'drop'});
+  assert.equal(elf.state,'knockdown');
+});

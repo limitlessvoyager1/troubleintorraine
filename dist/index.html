@@ -3857,6 +3857,13 @@ class Glade{
   t.thawUntil=this.frame+ICE_THAW_FRAMES;
   t.move=null;t.speed=0;
  }
+ reinaKnocksDown(source,part,tenkuKnock){
+  return source?.earthKnock||source?.jiraiKnock||source?.hanpatsuKnock||source?.magJumpKnock
+   ||source?.tatsumakiBurst||source?.kugutsuFinish||source?.otatsuSlam||source?.stormAirDown
+   ||Boolean(shippuStep(source)&&part===5)||isHienZan(source)||source?.form==='normal'&&source.id==='drop'||tenkuKnock
+   ||isShidare(source)&&part===1||Boolean(enbuStep(source)&&part===2)||Boolean(source?.ryuFall)||Boolean(source?.hanabiPayload&&source.center)
+   ||Boolean(source?.ignites||source?.soenShock||source?.kashaBlast||source?.hyokaShatter);
+ }
  applyDamage(which,raw,force,dir,move='',launch=0,element=this.currentGem(),part=0,source=null){
   const target=typeof which==='object'?which:which==='hero'?this.p:which==='dwarf'?this.d:this.t;
   const s=this.p.guardState,counter=s?.counter;
@@ -3868,7 +3875,11 @@ class Glade{
  }
  resolveHit(which,raw,force,dir,move,launch,element,part,source){
   const p=this.p,target=typeof which==='object'?which:which==='hero'?p:which==='dwarf'?this.d:this.t;
-  if(target.battleElf)return target.battleElf.hurt(raw,dir,source,move);
+  if(target.battleElf){
+   const tenku=isTenku(source)&&(part===2||target.y>12&&!source.tenkuLinks.has(target));
+   const knock=launch>95||force>=510||this.reinaKnocksDown(source,part,tenku);
+   return target.battleElf.hurt(raw,dir,source,move,knock);
+  }
   if(target.earthGolem)return target.earthGolem.hurt(raw,element,dir,source,part);
   if(target.detesta&&(target.hp<=0||target.detesta.absent||target.detesta.trap?.stage==='signal'))return false;
   if(target===p&&this.ruins?.detesta?.paired&&source?.owner!==this.ruins.detesta.e)return false;
@@ -4190,7 +4201,7 @@ class Glade{
   if(!target.tree&&!heroArmor&&!sapPinned&&!caught&&!sealedPunch&&(!heavyUnit||heavyInterrupt)&&target.down<=this.frame&&!isFubuki(source))target.recoil=target.frozenUntil>this.frame?0:(which==='hero'&&this.ruins?.mines&&target.mineHurtUntil>this.frame?Math.max(80,force):force)*dir;
   const magneticKnock=which!=='hero'&&element==='magnetic'&&force>=510;
   const tenkuKnock=which!=='hero'&&isTenku(source)&&(part===2||target.y>12&&!source.tenkuLinks.has(target));
-  const reinaKnock=which!=='hero'&&(source?.earthKnock||source?.jiraiKnock||source?.hanpatsuKnock||source?.magJumpKnock||source?.tatsumakiBurst||source?.kugutsuFinish||source?.otatsuSlam||source?.stormAirDown||Boolean(shippuStep(source)&&part===5)||isHienZan(source)||source?.form==='normal'&&source.id==='drop'||tenkuKnock||isShidare(source)&&part===1||Boolean(enbu&&part===2)||Boolean(source?.ryuFall)||Boolean(hanabiHit&&source.center)||Boolean(source?.ignites||source?.soenShock||source?.kashaBlast||source?.hyokaShatter));
+  const reinaKnock=which!=='hero'&&this.reinaKnocksDown(source,part,tenkuKnock);
   const ai=target.beetle,pressure=VOLT_BEETLE.pressure;
   let shellOverwhelmed=false;
   if(ai&&amount>0&&!caught&&!(ai.flipUntil>this.frame)){
@@ -7496,6 +7507,7 @@ class Glade{
   const knock=!target.hollow&&!boss&&(!heavy||counter.perfect);
   this.applyDamage(target,counter.perfect?18:12,boss?100:heavy?180:0,m.dir,
    'Hanpatsu',0,'magnetic',0,{hanpatsu:true,hanpatsuKnock:knock});
+  if(target.battleElf)return; // The shield or the elf's own knockdown controls recovery.
   if(boss)target.stagger=Math.max(target.stagger,this.frame+9);
   else if(knock){
    target.move=null;target.recoil=target.vy=0;
