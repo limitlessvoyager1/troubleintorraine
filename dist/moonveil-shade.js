@@ -50,7 +50,7 @@ function shadeDrain(g,h){
 }
 function shadeInit(e){
  e.max=e.hp=240;e.shade={next:0,ready:{},clouds:[],history:[]};
- e.spirit.spec={...e.spirit.spec,name:'Shade',weak:['fire'],color:'186,99,255'};
+ e.spirit.spec={...e.spirit.spec,name:'Shade',weak:[],color:'186,99,255'};
 }
 function shadeGround(g,e){
  const r=g.ruins,x=ruinsLocal(e.x);

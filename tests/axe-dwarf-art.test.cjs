@@ -104,6 +104,6 @@ test('Fully charged Hyōketsu Zuki keeps the practice enemy’s damage and freez
  g.actionInput('attack',false);
  for(let i=0;i<16;i++)g.advance();
  assert.equal(g.d.frozenUntil-g.frame,135);
- assert.equal(g.d.hp,130.8);
+ assert.equal(g.d.hp,134); // the Dwarf has no elemental weakness
  assert.equal(key(g).name,'frozen');
 });

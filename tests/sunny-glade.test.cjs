@@ -775,7 +775,7 @@ test('Hyōketsu Zuki shatters instead of refreezing a frozen target, and natural
  assert.equal(g.t.frozenUntil-g.frame,75);
  ticks(g,22);chargeHyochu(g,20);ticks(g,16);
  assert.equal(g.t.frozenUntil,0);assert.equal(g.t.lastIceFreeze,first);
- assert.equal(hits(g).at(-1).damage,34.4);
+ assert.equal(hits(g).at(-1).damage,32);
  assert(g.effects.some(f=>f.kind==='iceShatter'&&f.dir===1));
  const damage=other.t.hp;
  other.d.hp=other.d.max;other.d.x=other.t.x+47;
@@ -3107,9 +3107,9 @@ test('Hyōka builds frost over four timed taps, breaks the freeze for bonus dama
    assert.equal(g.t.hyokaFrost.stage,i===3?1:i+1);
    if(i===2){assert.equal(g.t.frozenUntil-g.frame,60);assert.equal(g.t.move,null);}
    if(i===3){
-    assert.equal(g.t.frozenUntil,0);assert.equal(hits(g).at(-1).damage,41.8);
+    assert.equal(g.t.frozenUntil,0);assert.equal(hits(g).at(-1).damage,38);
     assert.equal(hits(g).at(-1).knocked,true);
-    assert(g.timeline.some(h=>h.who==='dwarf'&&h.move==='Hyōka Shards'&&h.damage===7.7&&!h.knocked));
+    assert(g.timeline.some(h=>h.who==='dwarf'&&h.move==='Hyōka Shards'&&h.damage===7&&!h.knocked));
     assert(g.d.hyokaChillUntil>g.frame);
     assert(g.effects.some(f=>f.kind==='hyokaBreak'&&f.finisher));
    }
@@ -3408,14 +3408,14 @@ test('Ryūhyō starts only from the run, touches at 8F, and kicks 10F later with
  g.input.x=1;assert.equal(g.playerMove('flying'),false);
  const m=startDriftIce(g);ticks(g,7);assert.equal(g.t.frozenUntil,0);
  ticks(g,1);assert.equal(m.touchAt,8);assert.equal(g.t.frozenBy,m);
- assert.equal(hits(g)[0].damage,5.5);consumeHitstop(g,6);
+ assert.equal(hits(g)[0].damage,5);consumeHitstop(g,6);
  ticks(g,9);assert(!g.t.ryuSlide);
  ticks(g,1);assert.equal(m.kickedAt,18);assert(g.t.ryuSlide);consumeHitstop(g,4);
- assert.equal(hits(g).length,1);assert.equal(g.t.hp,414.5);
+ assert.equal(hits(g).length,1);assert.equal(g.t.hp,415);
  for(const [age,pose] of [[0,'ryu5'],[3,'ryu9'],[7,'ryu10'],[11,'ryu6'],[14,'ryu11'],[18,'ryu8']]){
   ticks(g,age-(g.frame-m.kickedAt));assert.equal(heroKey(g),pose);
   assert(ASSETS.ice[pose],pose);
-  assert.equal(g.t.hp,414.5);
+  assert.equal(g.t.hp,415);
  }
  ticks(g,3);assert.equal(g.p.move,m);ticks(g,1);assert(!g.p.move);
  const miss=driftIce();miss.t.x=2110;const whiff=startDriftIce(miss);
@@ -3488,7 +3488,7 @@ test('A Ryūhyō block carries weak targets and shatters after controlled pushes
   const hits=g.timeline.filter(h=>h.move==='Ryūhyō collision');
   assert.equal(hits.length,1);assert.equal(hits[0].knocked,false);
   assert.equal(g.d.down,0);assert.equal(g.d.y,0);assert.equal(g.d.ryuPushedBy,null);
-  assert.equal(g.d.hp,g.d.max-3.3);
+  assert.equal(g.d.hp,g.d.max-3);
   if(tier==='weak'){
    assert(g.d.x-1510>250);assert(g.t.frozenUntil>g.frame);
   }else{
@@ -3529,7 +3529,7 @@ test('Fubuki costs half a bar and delivers eight piercing pulses with one frame 
   g.advance();assert.equal(g.frame,f);
   assert.equal(g.hitstopFrames,0);
  }
- assert.equal(g.t.hp,g.t.max-26.4);assert.equal(g.d.hp,g.d.max-26.4);
+ assert.equal(g.t.hp,g.t.max-24);assert.equal(g.d.hp,g.d.max-24);
  assert.equal(g.p.iceEnergy,0);assert(!m.resolved);
  ticks(g,1);assert(m.resolved);
  const safe=practice('ice');safe.input.x=1;safe.command('special');ticks(safe,8);
@@ -3631,7 +3631,7 @@ test('Hyōheki perfect timing freezes attackers by weight and grants a follow-up
   assert.equal(shield.hp,33);assert.equal(g.p.hp,100);
   if(expected){
    g.applyDamage('troll',5,0,1,'Follow-up',0,'ice');
-   assert.equal(hits(g)[0].damage,13.5);
+   assert.equal(hits(g)[0].damage,13);
    assert.equal(g.t.frozenUntil,0);
   }
  }
@@ -3754,7 +3754,7 @@ test('Power Ice Arrows costs ten energy and two piercing bolts share one status 
   for(const [target,key] of [[g.t,'troll'],[g.d,'dwarf']]){
    const landed=g.timeline.filter(h=>h.move==='Power Ice Arrows'&&h.who===key);
    assert.equal(landed.length,2);
-   assert.ok(landed.every(h=>h.damage===13.2));
+   assert.ok(landed.every(h=>h.damage===12));
   }
   assert.equal(rolls,2);
   assert.ok(g.d.frozenUntil>g.frame);

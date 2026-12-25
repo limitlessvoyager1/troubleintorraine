@@ -1478,6 +1478,9 @@ const RINGO_ONI=Object.freeze({lyingGap:66,
 const RINGO_ACTIONS=['thrash','fruit','sap','spear','lumber'];
 const ringoDazed=(enemy,frame)=>Boolean(enemy.tree&&(enemy.down>frame||enemy.tree.dazeUntil>frame));
 const ELEMENT_RULES=Object.freeze({neutral:1,weak:1.5,resistant:.5,absorb:-1});
+// GT: the Troll and the Axe Dwarf have no elemental strengths or weaknesses (the Shade's
+// spirit spec has no weakness either).
+const noAffinity=(g,e)=>e===g.t||e===g.d;
 function enemyElementMultiplier(enemy,element){
  if(element==='normal'||!element)return ELEMENT_RULES.neutral;
  if(enemy.tree){
@@ -4028,7 +4031,7 @@ class Glade{
     enemyElementMultiplier(target,attackElement));
   }else{
    if(element==='earth')amount*=earthAffinity(target)*(source?.earthMove?1:EARTH.damage);
-   else if(element!=='normal'&&!shippuStep(source)&&!source?.tatsumaki&&!source?.stormAir&&!source?.raiko&&!source?.raijin&&!source?.otatsu&&!source?.tenrai&&!source?.stormArrow&&!source?.kugutsu&&!source?.magneticJump&&!source?.hanpatsu&&!source?.jirai&&!source?.denji&&!source?.hikiyose&&!source?.magLauncher)amount*=1.10;
+   else if(element!=='normal'&&!noAffinity(this,target)&&!shippuStep(source)&&!source?.tatsumaki&&!source?.stormAir&&!source?.raiko&&!source?.raijin&&!source?.otatsu&&!source?.tenrai&&!source?.stormArrow&&!source?.kugutsu&&!source?.magneticJump&&!source?.hanpatsu&&!source?.jirai&&!source?.denji&&!source?.hikiyose&&!source?.magLauncher)amount*=1.10;
    if(!source?.denji&&(element==='magnetic'||source?.form==='magnetic')&&magneticMachine(target))amount*=1.40;
    if(this.ragingFlames&&!source?.soenHeat&&!source?.soenShock)amount*=SOEN.boost;
   }

@@ -54,7 +54,7 @@ test('dark shot travels before hitting, shift is invulnerable only in shadow and
  const {g,e,p}=setup(300);const hp=p.hp;shadeStart(g,e,'shot');tick(g,34);assert.equal(e.shade.clouds.length,1);assert.equal(p.hp,hp);
  tick(g,40);assert.equal(p.hp,hp-18);
  shadeStart(g,e,'shift');tick(g,23);assert(spiritUntouchable(e,g.frame));assert(!g.applyDamage(e,100,0,1,'test',0,'fire'));
- tick(g,25);assert(Math.abs(p.x-e.x)<=120);assert(g.applyDamage(e,10,0,1,'test',0,'fire'));assert.equal(e.hp,106);
+ tick(g,25);assert(Math.abs(p.x-e.x)<=120);assert(g.applyDamage(e,10,0,1,'test',0,'fire'));assert.equal(e.hp,110); // no fire weakness
 });
 test('Shade AI punishes guard, uses distance and respects cooldowns',()=>{
  const {g,e}=setup();g.input.guard=true;assert.equal(shadeChoose(g,e,90),'grab');

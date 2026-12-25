@@ -52,10 +52,11 @@ These enemies can be knocked down by Reina’s heavy hits, launchers and throws,
 | Venom Hunter | Plays its 6-drawing hurt, then slides along the floor in its idle pose (`dist/venom-hunter.js`, the `e.down` branch in its update and its drawing function) | While `down > frame`: fall → down → rise; stop the idle slide | `fall` (flipped onto its back, legs curling), `down` (legs twitching), `rise` (rolling back onto its legs) |
 | Cave Spider | Same (`dist/silk-weaver.js`) | Same | `fall`, `down`, `rise`, as for the Venom Hunter but at its size |
 | Frost Wolverine | Staggers, knockdowns and freezes all show its 6-drawing hurt (`dist/frost-critters.js`, the `frozenUntil \|\| stagger \|\| down` line in its drawing) | Split the three: stagger → `stagger`; down → fall/down/rise; frozen → frozen/thaw (it resists ice, so it’s frozen only rarely, but it still needs the pose) | `stagger` (12), `fall`, `down`, `rise`, `frozen`, `thaw` |
-| Frost Bear | Knockdowns and staggers show its stun loop (`dist/frost-critters.js`, the bear’s `stagger \|\| down` row) | Down → fall/down/rise; keep stun for its own stun; stagger → its existing 6-drawing `stagger` | `fall` (the huge bear toppling, the ground shaking), `down`, `rise` |
+| Frost Bear | Knockdowns show its 6-drawing `stagger` (`dist/frost-critters.js`, the bear’s `stagger \|\| down` row; `tests/pose-art-coverage.test.cjs` shows it) | Down → fall/down/rise; stagger keeps its existing 6-drawing `stagger` | `fall` (the huge bear toppling, the ground shaking), `down`, `rise` |
 
 - Knocked-down enemies can’t attack and can be hit by Reina’s ground attacks while down, as the Troll can now.
 - No enemy here should attack while rising; the rise ends in its guard or idle stance.
+- `tests/pose-art-coverage.test.cjs` lists these states as `pending`. When a sheet lands, move its state from `pending` to `expect` in that test (it fails until you do).
 
 ## Group 3: riders and Reina
 

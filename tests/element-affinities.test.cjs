@@ -39,3 +39,14 @@ test('Axe Dwarf has no earth bonus from its armour; clockwork machines keep thei
   assert.equal(A.earthAffinity({kind:'dwarf',machine:false,metalArmor:true}),1);
   assert.equal(A.earthAffinity({kind:'dwarf',machine:true,metalArmor:true}),1.4);
 });
+
+test('The Troll and the Axe Dwarf take the same damage from every element as from Normal',()=>{
+  for(const who of ['troll','dwarf']){
+    const dmg=el=>{
+      const h=new A.Glade({start:'arena',ai:'idle',gem:'normal'}),t=who==='troll'?h.t:h.d;
+      t.hp=t.max=1000;h.applyDamage(t,10,0,1,'Probe',0,el);return 1000-t.hp;
+    };
+    const base=dmg('normal');
+    for(const el of ['fire','ice','storm','magnetic'])assert.equal(dmg(el),base,who+' '+el);
+  }
+});
