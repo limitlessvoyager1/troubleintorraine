@@ -1,6 +1,6 @@
 // Shared ground controller. Mounts handle the dismount before handing off to this controller.
 const BATTLE_ELF_WARRIOR = Object.freeze({
-  hp: 165,
+  hp: 165, knockdown: 60,
   decision: 36, turn: 10, fatigue: 60, window: 180, limit: 5, guardHold: 60,
   grace: 30, speed: 1.6, body: 62, near: 120, mid: 220, defeat: 30,
   counter: { name: 'Counter Slash', tell: 6, rate: .08, reach: 150, force: 220, opening: 30 },
@@ -80,13 +80,13 @@ class BattleElfWarrior {
     this.next = this.start + BATTLE_ELF_WARRIOR.decision;
     this.guardSince = null;
   }
-  hurt(raw, dir, source, name = '') {
+  hurt(raw, dir, source, name = '', knock = false) {
     const e = this.e, f = this.g.frame, k = BATTLE_ELF_WARRIOR;
     if (!e.hp || raw <= 0) return false;
     const projectile = guardProjectile(source, name);
     const front = dir ? dir === -e.face : ((source?.x ?? this.g.p.x) - e.x) * e.face >= 0;
     const ownSword = name === 'Magnetic Sword Return';
-    if (front && !ownSword && !this.exposed && e.landedAt !== f && !(e.parriedUntil > f)) {
+    if (this.state !== 'knockdown' && front && !ownSword && !this.exposed && e.landedAt !== f && !(e.parriedUntil > f)) {
       this.expire();
       this.blocks.push(f);
       this.sparkAt = f;
@@ -106,6 +106,15 @@ class BattleElfWarrior {
     if (!e.hp) {
       this.set('defeat');
       this.onDefeat?.();
+    } else if (this.state === 'knockdown') {
+      // Follow-up hits still deal damage without restarting recovery.
+      return true;
+    } else if (knock && !(ownSword && front && !this.exposed)) {
+      this.set('knockdown');
+      e.downStart = f;
+      e.down = f + k.knockdown;
+      this.guardSince = null;
+      this.next = e.down + k.decision;
     } else if (!this.exposed) {
       this.set('hit');
       this.next = Math.max(this.next, f + 12);
@@ -140,6 +149,11 @@ class BattleElfWarrior {
     const k = BATTLE_ELF_WARRIOR, f = this.g.frame, e = this.e;
     if (!e.hp) return;
     this.protectedUntil = protectedUntil;
+    if (this.state === 'knockdown') {
+      if (this.age < k.knockdown) return;
+      this.set('guard');
+      return;
+    }
     if (this.watchSword()) return;
     this.expire();
     const safe = this.safe(protectedUntil);
@@ -203,6 +217,11 @@ class BattleElfWarrior {
       return [name, a < 0 ? 5*t/tell : a < 3 ? 5+a : 8+4*(a-3)/((this.recovery ?? 12)-3)];
     }
     const bare = this.armed ? '' : 'Bare';
+    if (id === 'knockdown') {
+      if (t < 12) return ['fall'+bare,t];
+      if (t < k.knockdown-12) return ['down'+bare,(t-12)/3];
+      return ['rise'+bare,Math.min(11,t-k.knockdown+12)];
+    }
     if (id === 'tugged') return ['hit', Math.min(5, t*6/MAGNETIC_DISARM_WINDUP)];
     if (id === 'walk' || id === 'guard') return [id+bare,t/(id === 'walk' ? 4 : 5)];
     const duration = {turn:k.turn, defeat:22, tired:k.fatigue}[id] ?? 12;

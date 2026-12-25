@@ -168,6 +168,64 @@
       "cols": 6,
       "loop": false,
       "file": "defeat-bare.png"
+    },
+    "fall": {
+      "file": "fall.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "airborne": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        10
+      ]
+    },
+    "down": {
+      "file": "down.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "rise": {
+      "file": "rise.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "fallBare": {
+      "file": "fall-bare.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "airborne": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        10
+      ]
+    },
+    "downBare": {
+      "file": "down-bare.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "riseBare": {
+      "file": "rise-bare.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
     }
   }
 }

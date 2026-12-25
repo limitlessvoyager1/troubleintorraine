@@ -269,6 +269,15 @@ function tentacle(c,a){
 function chamber(c,a){
  const f=a.frame,i=a.checkpoint;
  c.drawImage(art[a.room.id],0,0,W,H);
+ // The heart is baked into the chamber. Feather the kick into the surrounding
+ // tendons while leaving the room, pulse and damage radius fixed.
+ if(i===5&&f>=a.burst&&f-a.burst<18){
+  const t=(f-a.burst)/18,kick=22*(1-t)**2*sin(3*Math.PI*t);
+  for(let j=1;j<=8;j++){
+   c.save();c.beginPath();c.arc(heart.x,heart.y,heart.r+88-10*j,0,Math.PI*2);c.clip();
+   c.drawImage(art.heart,kick*j/8,-kick*j/24,W,H);c.restore();
+  }
+ }
  particles(c,f,W,H,125);
  if(i===1){
   for(let j=0;j<65;j++){

@@ -155,3 +155,26 @@ test('Tail Slam can follow a knockdown at standing distance',()=>{
  const {d,p,r}=scene();r.protected=0;d.move(X(620));d.e.face=-1;p.x=d.x-k.body;p.down=d.f+60;
  assert.ok(k.tail>k.body);assert.ok(d.tryTail());
 });
+
+test('Open hits animate all six drawings without changing the opening or damage',()=>{
+ const moves=require('../dist/assets/stone-drake/manifest.json').moves;
+ for(const [state,age,pose] of [['rear',0,'flinchLow'],['rear',15,'flinch'],['crash',1,'flinchLow'],['stun',35,'flinch'],['belly',50,'flinchBelly'],['rise',12,'flinchBelly']]){
+  const {g,d,e}=scene();
+  d.set(state,120);g.frame+=age;
+  const end=d.start+d.duration;
+  g.applyDamage(e,8,200,1);
+  assert.equal(e.max-e.hp,8);
+  assert.equal(moves[pose].short,true);
+  for(let i=0;i<12;i++,g.frame++){
+   assert.equal(d.pose,pose);
+   assert.equal(d.drawing(moves[pose]),i>>1);
+   assert.equal(d.start+d.duration,end);
+  }
+  assert.equal(d.pose,state);
+ }
+ const {g,d,e}=scene();
+ d.set('rise',60);g.frame+=29;g.applyDamage(e,8,200,1);
+ assert.equal(d.pose,'flinchLow');
+ g.frame++;assert.equal(d.pose,'rise');
+ g.applyDamage(e,8,200,1);assert.equal(d.pose,'rise');
+});
