@@ -236,7 +236,19 @@ function tickTerrorMount(g,e){
   return;
  }
  if(terrorRecoil(g,e)){e.x=clamp(e.x,W+55,ARENA_END-55);e.y=clamp(e.y,e.floorY+14,e.floorY+245);return;}
- if(e.down>f){terrorGroundPhysics(g,e);return;}
+ if(e.down>f){
+  const start=Math.max(e.fallAt??-Infinity,e.downStart??-Infinity,a.hitAt??-Infinity);
+  if(!a.descent||start>a.descent.start){
+   // Project the existing gravity step onto the floor to time the wing flare.
+   const v=e.vy*DT+GRAVITY*DT*DT/2,h=Math.max(0,e.y-e.floorY);
+   const ticks=Math.ceil((v+Math.sqrt(v*v+2*GRAVITY*DT*DT*h))/(GRAVITY*DT*DT));
+   a.descent={start:Number.isFinite(start)?start:f,ticks:Math.max(1,ticks)};
+  }
+  terrorGroundPhysics(g,e);
+  if(e.y<=e.floorY&&!e.vy)a.descent.landedAt??=f;
+  return;
+ }
+ a.descent=null;
  const move=a.action;
  if(!move){
   const dir=Math.sign(p.x-e.x)||1;
@@ -354,7 +366,8 @@ function terrorCel(g,e){
  const a=e.terror,move=a.action,f=g.frame;
  if(a.mounted){
   if(!e.hp)return a.grounded?'fallenMount':'fallingMount';
-  if(e.down>f||e.frozenUntil>f)return 'fallingMount';
+  if(e.frozenUntil>f)return 'flight';
+  if(e.down>f)return 'mountHit';
   if(e.stagger>f)return 'mountHit';
   if(!move)return Math.floor(f/9)%2?'flight':'mountedRaise';
   const phase=f-move.at-TERROR_MOVES[move.id].tell;
@@ -398,7 +411,20 @@ function terrorDrawing(g,e){
  const span=(age,duration,start,end)=>start+Math.floor(Math.max(0,Math.min(1,age/duration))*(end-start));
  if(a.mounted){
   if(!e.hp)return a.grounded?cel('fallen',Math.min(11,f-a.landedAt)):cel('fall',Math.min(11,(f-a.breakAt)/2));
-  if(e.down>f||e.stagger>f||e.frozenUntil>f)return cel('flinch',Math.min(11,f-(a.hitAt??f)));
+  if(e.frozenUntil>f){
+   const left=e.frozenUntil-f;
+   if(left<=18)return cel('thaw',(18-left)*12/18);
+   return cel('frozen',Math.max(0,f-(e.lastIceFreeze??e.frozenAt??0))/3%12);
+  }
+  if(e.down>f){
+   const descent=a.descent;
+   if(e.y>e.floorY||e.vy>0){
+    const age=f-(descent?.start??e.fallAt??e.downStart??a.hitAt??f);
+    return cel('airFall',Math.min(11,age*12/(descent?.ticks??24)));
+   }
+   return cel('mountedDown',Math.min(11,f-(descent?.landedAt??e.fallAt??a.hitAt??f)));
+  }
+  if(e.stagger>f)return cel('flinch',Math.min(11,f-(a.hitAt??f)));
   if(!move)return cel('flight',f/3%12);
  }else{
   if(a.arrival)return cel('dismount',Math.min(11,(f-a.spawnAt)/3),true);
@@ -428,12 +454,17 @@ function paintTerror(c,g,offset,e){
  const mounted=a.mounted,living=e.hp>0;
  const x=e.x-offset,y=FLOOR-e.y;
  c.save();c.translate(x,y);
- if(e.frozenUntil>g.frame)c.filter='brightness(1.24) saturate(.55) hue-rotate(18deg)';
- else if(e.flash>g.frame)c.filter='brightness(1.30)';
+ const iced=mounted&&sheet&&living&&e.frozenUntil>g.frame;
+ if(!iced&&e.frozenUntil>g.frame)c.filter='brightness(1.24) saturate(.55) hue-rotate(18deg)';
+ else if(!iced&&e.flash>g.frame)c.filter='brightness(1.30)';
  if(sheet){
   const [w,h]=sheet.cell,i=draw.i,scale=mounted?1:.88;
   c.scale(e.face*scale,scale);
   c.drawImage(sheet.image,i%sheet.cols*w,Math.floor(i/sheet.cols)*h,w,h,-sheet.centerX,-sheet.pivotY,w,h);
+  if(iced&&e.flash>g.frame){
+   const crack=[[-35,-98],[-14,-81],[-23,-74],[2,-62],[13,-65],[28,-47]];
+   poly(c,crack,'#216098',3);poly(c,crack,'#efffff',1.5);
+  }
  }else{
   const heights={flight:184,mountedRaise:148,mountedRelease:159,mountedAim:151,sweep:103,dive:171,mountHit:173,
    fallingMount:154,fallenMount:66,dismount:122,riderHit:145,riderAirHit:116,riderDown:52,riderRush:126,
