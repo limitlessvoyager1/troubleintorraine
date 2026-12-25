@@ -74,15 +74,14 @@ const ROWS=[
     expect:{hurt:'hurt','knockdown-mid':'down',frozen:'frozen','defeat-late':'defeat'}},
   {id:'flame-bird',make:made('makeFlameBird',1700),draw:(g,e)=>ev('flameBirdDrawing')(g,e),
     expect:{stagger:'hurt','defeat-late':'defeat'}},
-  // Still being fixed by art-briefs/animation-coverage.md (Groups 1 and 2).
   {id:'venom-hunter',make:mine(4,'hunter'),draw:(g,e)=>ev('hunterFrame')(g,e),
     expect:{hurt:'hurt','defeat-late':'defeat',frozen:'frozen',thaw:'thaw','knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise'}},
   {id:'cave-spider',make:mine(1,'weaver'),draw:(g,e)=>ev('weaverFrame')(g,e),
     expect:{frozen:'frozen',thaw:'thaw','knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise'}},
   {id:'frost-wolverine',make:frost(1,'frostWolverine'),draw:frostDraw,
-    pending:{stagger:'stagger','knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise',frozen:'frozen'}},
+    expect:{thaw:'thaw',stagger:'stagger','knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise',frozen:'frozen'}},
   {id:'frost-bear',make:frost(3,'frostBear'),draw:frostDraw,
-    pending:{'knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise'}},
+    expect:{stagger:'stagger','knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise'}},
 ];
 
 for(const row of ROWS){

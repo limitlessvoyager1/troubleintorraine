@@ -314,14 +314,17 @@ function tickFrostBear(g,e){
   if(f<b.stunUntil||b.brokenUntil>f||e.frozenUntil>f)releaseBearHold(g,e,false);
   else{tickBearHold(g,e);return;}
  }
+ // The shoulder meets the trail on drawing 10, once per fall.
+ if(e.down>f&&knockdownMotion(e,f).age===9&&b.impactAt!==f){
+  b.impactAt=f;g.earthShake(3);g.sound?.('earthCrash');g.fx('dust',e.x,e.y,{life:22});
+ }
  if(f<b.stunUntil){b.move=null;return;}
  if(b.brokenUntil>f){b.move=null;return;}
  if(b.state==='stun'){b.state='hostile';b.ready=Math.max(b.ready,f+8);}
  if(e.stagger>f||e.down>f){
   const m0=b.move,start0=m0?frostBearTell(b,m0):0,age0=m0?f-m0.start:0;
   const armored=b.state==='rage'||m0&&(m0.id==='charge'||age0>=start0*.5&&age0<start0+frostBearActive(m0));
-  e.down=0;
-  if(armored)e.stagger=0;
+  if(armored){e.down=0;e.stagger=0;}
   else{b.move=null;if(b.state==='attack')b.state='hostile';b.ready=Math.max(b.ready,f+14);return;}
  }
  if(e.frozenUntil>f){b.move=null;return;}
@@ -518,6 +521,13 @@ async function loadFrostWolverineManifest(){
   frostWolverineManifest=await response.json();
  }catch(err){console.warn('Wolverine manifest unavailable; using built-in registration',err.message);}
 }
+function frostKnockdownCel(e,f){
+ const motion=knockdownMotion(e,f),left=e.down-f;
+ if(left<=REACTION_RECOVERY)return {name:'rise',frame:Math.floor((REACTION_RECOVERY-left)*12/REACTION_RECOVERY)};
+ const age=Number.isFinite(motion.age)?motion.age:12+f;
+ if(age<12)return {name:'fall',frame:age};
+ return {name:'down',frame:Math.floor((age-12)/2)%12};
+}
 function wolverineCel(g,e){
  const a=e.frostWolverine,m=a.move,f=g.frame,c=FROST_WOLVERINE,h=g.ruins?.wolverineHold;
  const span=(age,duration,lo,hi)=>lo+Math.floor(clamp(age/Math.max(1,duration),0,.9999)*(hi-lo+1));
@@ -531,7 +541,16 @@ function wolverineCel(g,e){
   let index=h.releasingAt!==null?span(f-h.releasingAt,c.latch.release,10,11):age<6?span(age,6,0,2):age<20?span(age-6,14,3,9):[5,5,5,6,6,6,7,7,7,8,8,8,9,9,9,3,3,4,4,4][t];
   return cel('latch-'+form,index,true);
  }
- if(e.frozenUntil>f||e.stagger>f||e.down>f||e.hurtAt!=null&&f-e.hurtAt<12&&!m)return cel('hurt',span(f-(e.hurtAt??f),12,0,5));
+ if(e.frozenUntil>f){
+  const ice=iceAtlasDrawing(e,f);
+  return cel(ice.name,ice.index);
+ }
+ if(e.down>f)return frostKnockdownCel(e,f);
+ if(e.stagger>f){
+  const start=e.hurtAt??f;
+  return cel('stagger',span(f-start,e.stagger-start,0,11));
+ }
+ if(e.hurtAt!=null&&f-e.hurtAt<12&&!m)return cel('hurt',span(f-(e.hurtAt??f),12,0,5));
  if(m){
   const name=m.id==='latch'?'hamstring':m.id;
   const timing=frostMoveTiming(g,e);if(!timing)return cel('idle',0);
@@ -588,7 +607,11 @@ function frostCritterArtFrame(g,e){
   const paired=pick('maul-'+form,24,bearMaulCel(g,g.ruins.bearHold),true);
   if(paired)return paired;
  }
- if(b.brokenUntil>f||e.frozenUntil>f||e.stagger>f||e.down>f){
+ if(e.down>f){
+  const q=frostKnockdownCel(e,f);
+  return pick(q.name,12,q.frame);
+ }
+ if(b.brokenUntil>f||e.frozenUntil>f||e.stagger>f){
   const started=b.brokenUntil>f?b.brokenUntil-c.stagger.frames:e.hurtAt??f;
   return pick('stagger',6,span(f-started,Math.max(12,b.brokenUntil>f?c.stagger.frames:18),0,5));
  }
@@ -662,7 +685,7 @@ function paintFrostCritter(c,g,e,offset,shadow=true){
  }
  const displayImage=selected?.image;
  c.save();c.globalAlpha*=fade;
- if(e.flash>g.frame)c.filter='brightness(1.5) saturate(1.2)';
+ if(e.flash>g.frame&&!(w&&e.frozenUntil>g.frame))c.filter='brightness(1.5) saturate(1.2)';
  c.translate(x,y);c.scale(e.face<0?-1:1,1);
  let sw=legacyWidth;
  if(displayImage){
@@ -686,6 +709,10 @@ function paintFrostCritter(c,g,e,offset,shadow=true){
   c.translate(px,0);c.rotate(pose.rot);c.scale(pose.sx,pose.sy);c.translate(-px,0);
   c.drawImage(source,-sw*.5,-h,sw,h);
   if(pose.claw)paintFrostClaw(c,pose.claw,sw,h);
+ }
+ if(w&&e.frozenUntil>g.frame&&e.flash>g.frame){
+  const crack=[[-16,-66],[-4,-58],[-10,-52],[8,-43],[19,-46]];
+  poly(c,crack,'#216098',3);poly(c,crack,'#efffff',1.5);
  }
  c.restore();
  const age=g.visualFrame,move=(w||b)?.move,hold=w?g.ruins?.wolverineHold:g.ruins?.bearHold;
