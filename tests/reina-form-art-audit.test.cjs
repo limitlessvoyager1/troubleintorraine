@@ -3,7 +3,7 @@ const dist=path.join(__dirname,'../dist'),html=fs.readFileSync(path.join(dist,'i
 const source=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>fs.readFileSync(path.join(dist,m[1]),'utf8')).join('\n')+'\n'+html.split('<script>')[1].split('</script>')[0];
 const fallback=source.slice(source.indexOf('const REINA_STAGE1_FORMS='),source.indexOf('// The smallest box'));
 const ctx={Math:Object.create(Math),console};
-vm.runInNewContext(source.split('const $=q=>')[0]+'\n'+fallback+'\nthis.api={Glade,art,heroKey,reinaStage23Frame,reinaCrouchFrame,reinaContextAtlas,reinaStage1FallbackManifest,cliffReinaAtlasPose,UNDERWATER_ATLAS_FALLBACK,readPad};',ctx);
+vm.runInNewContext(source.split('const $=q=>')[0]+'\n'+fallback+'\nthis.api={Glade,art,heroKey,reinaImpactFrame,knockdownMotion,reinaStage23Frame,reinaCrouchFrame,reinaContextAtlas,reinaStage1FallbackManifest,cliffReinaAtlasPose,UNDERWATER_ATLAS_FALLBACK,readPad};',ctx);
 const a=ctx.api,forms=['normal','fire','ice','storm','magnetic','earth'],man={};
 for(const form of forms){
  const m=man[form]=JSON.parse(fs.readFileSync(path.join(dist,'assets/reina',form,'manifest.json')));
@@ -72,4 +72,41 @@ test('keyboard and touch use the same held ArrowDown input, with crouch advertis
  assert.match(html,/keyboardY=Number\(keys\.has\('ArrowDown'\)\)-Number\(keys\.has\('ArrowUp'\)\)/);
  assert.match(html,/g\.input\.y=keyboardY\|\|pad\.y/);
  assert.match(html,/Hold Down \(keyboard or D-pad\)/);
+});
+
+test('each form uses all twelve recovery drawings on the existing twelve-tick clock',()=>{
+ for(const form of forms){
+  const g=new a.Glade({start:'arena',gem:form,gemTime:'unlimited',ai:'idle'});
+  const p=g.p;
+  Object.assign(p,{down:60,downStart:0,fallAt:0,vy:0,y:0,floorY:0});
+  assert.equal(man[form].moves.getup.frames,12);
+  assert(!man[form].moves.getup.short);
+  for(g.frame=47;g.frame<60;g.frame++){
+   const pose=a.reinaImpactFrame(g,a.knockdownMotion(p,g.frame));
+   if(g.frame===47)assert.match(pose,/^stage23_knockdown_/);
+   else assert.equal(pose,'stage23_getup_'+(g.frame-48));
+   assert(a.art[form][pose]);
+  }
+  assert.equal(a.knockdownMotion(p,60),null);
+  p.vy=100;g.frame=51;
+  assert.match(a.reinaImpactFrame(g,a.knockdownMotion(p,g.frame)),/^stage23_knockdown_/);
+  p.vy=0;p.hp=0;
+  assert.match(a.reinaImpactFrame(g,a.knockdownMotion(p,g.frame)),/^stage23_knockdown_/);
+ }
+});
+test('Earth sap struggle enters once, repeats frames 4–9, then releases on 10–11',()=>{
+ const g=new a.Glade({start:'arena',gem:'earth',gemTime:'unlimited',ai:'idle'});
+ const p=g.p;
+ p.move=null;p.transform=null;
+ g.ringoSap=[{x:p.x,owner:g.t,until:360}];
+ g.updateRingoSap();
+ assert(p.ringoStuck);
+ const end=p.ringoStuck.puddle.until;
+ for(g.frame=0;g.frame<end;g.frame++){
+  const i=Math.floor(g.frame/3);
+  const expected=g.frame>=end-6?(g.frame>=end-3?11:10):i<4?i:4+(i-4)%6;
+  assert.equal(a.reinaContextAtlas(g,'earth','idle'),'stage23_pinned_'+expected);
+ }
+ g.updateRingoSap();
+ assert(!p.ringoStuck);
 });

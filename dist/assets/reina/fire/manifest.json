@@ -98,9 +98,8 @@
     },
     "getup": {
       "file": "getup.png",
-      "frames": 6,
-      "cols": 6,
-      "short": true
+      "frames": 12,
+      "cols": 6
     },
     "pinned": {
       "file": "pinned.png",
