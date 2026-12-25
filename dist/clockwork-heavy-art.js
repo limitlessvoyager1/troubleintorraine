@@ -18,7 +18,8 @@ function clockworkHeavyDrawing(t,f){
  const span=(a,d,n)=>clamp(Math.floor(a*n/Math.max(1,d)),0,n-1);
  const range=(name,lo,hi,a,d)=>cel(name,lo+span(a,d,hi-lo+1));
  if(ai.state==='dying'||ai.state==='dead'||t.hp<=0)return range('shutdown',0,11,f-(ai.diesAt??f+c.death)+c.death,c.death);
- if(t.frozenUntil>f)return cel('hurt',2);
+ if(t.frozenUntil>f)return iceAtlasDrawing(t,f);
+ if(t.thawUntil>f)return cel('idle',Math.floor(f/6)%12);
  if(t.manipulated||t.magneticCarry)return cel('hurt',4);
  // Super-armored attacks retain their attack drawing even when damaged.
  if(m?.id==='charge'){
@@ -54,7 +55,7 @@ function clockworkHeavyDrawing(t,f){
   if(a<q.active+q.shock)return range('hammer',6,7,a-q.active,q.shock);
   return range('hammer',8,11,a-q.active-q.shock,q.recovery);
  }
- const remaining=Math.max(ai.stunUntil??0,t.stagger??0,t.thawUntil??0)-f;
+ const remaining=Math.max(ai.stunUntil??0,t.stagger??0)-f;
  if(remaining>0){
   const since=f-(t.hurtAt??-Infinity);
   if(since>=0&&since<12)return range('hurt',0,5,since,12);

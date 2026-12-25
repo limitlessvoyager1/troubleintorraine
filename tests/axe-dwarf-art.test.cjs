@@ -6,9 +6,9 @@ const {Glade,AXE_MOVES,axeDwarfAtlasDrawing:draw,axeDwarfAtlasKey,loadAxeDwarfAr
 const manifest=JSON.parse(fs.readFileSync(path.join(D,'assets/axe-dwarf/manifest.json'),'utf8'));
 function setup(dir=1){const g=new Glade({start:'arena',practiceEnemy:'dwarf',factions:true,ai:'idle'});g.t.hp=0;g.d.x=1700;g.p.x=g.d.x+dir*75;g.d.face=dir;return g;}
 const key=(g)=>draw(g,g.d);
-test('20 unique source sheets, 240 cels, fixed pivots and true 6-column grids',()=>{
- assert.equal(Object.keys(manifest.moves).length,20);assert.equal(new Set(Object.values(manifest.moves).map(m=>m.source)).size,20);
- assert.equal(Object.values(manifest.moves).reduce((n,m)=>n+m.frames,0),240);
+test('24 unique sheets, 288 cels, fixed pivots and true 6-column grids',()=>{
+ assert.equal(Object.keys(manifest.moves).length,24);assert.equal(new Set(Object.values(manifest.moves).map(m=>m.source)).size,24);
+ assert.equal(Object.values(manifest.moves).reduce((n,m)=>n+m.frames,0),288);
  for(const [name,m] of Object.entries(manifest.moves)){
   assert.equal(m.frames,12,name); assert.equal(m.cols,6);assert.equal(m.bounds.length,12);
   const png=fs.readFileSync(path.join(D,'assets/axe-dwarf',m.file));
@@ -65,4 +65,45 @@ test('No browser loader uses legacy fallback and new atlas excludes other factio
  AXE_DWARF_ATLAS.ready=true;for(const actor of [{kind:'troll'},{kind:'dwarf',machine:true},{kind:'dwarf',flightHeight:30},{kind:'ringo'}]){g.d=actor;assert.equal(axeDwarfAtlasKey(g,actor),null);}
  AXE_DWARF_ATLAS.ready=false;
  assert(html.includes("dwarf?axeDwarfAtlasKey(g,t)"));assert(html.includes("prefs.practiceEnemy==='dwarf'?[loadAxeDwarfArt()]:[]"));
+});
+
+test('Ice status plays all frozen and thaw drawings without additional damage',()=>{
+ for(const dir of [-1,1])for(const armed of [true,false]){
+  const g=setup(dir),t=g.d;
+  g.frame=100;
+  t.hasAxe=armed;
+  const [loop,release,idle]=armed?['frozen','thaw','idle']:['unarmedFrozen','unarmedThaw','unarmedIdle'];
+  const hp=t.hp;
+  g.applyIceFreeze(t,135,{});
+  assert.equal(t.frozenUntil,100+135);
+  const seen=new Map([[loop,new Set()],[release,new Set()]]);
+  assert.equal(manifest.moves[loop].loop,true);
+  assert.ok(!manifest.moves[release].loop);
+  for(;g.frame<t.frozenUntil;g.frame++){
+   t.flash=g.frame+2;
+   const {name,index}=key(g);
+   assert.equal(name,t.frozenUntil-g.frame<=18?release:loop);
+   assert.ok(index>=0&&index<manifest.moves[name].frames);
+   seen.get(name).add(index);
+  }
+  for(const indices of seen.values())assert.deepEqual([...indices],Array.from({length:12},(_,i)=>i));
+  assert.equal(t.hp,hp);
+  g.shatterIce(0,t);
+  assert.equal(t.thawUntil,g.frame+12);
+  assert.equal(key(g).name,idle);
+ }
+});
+
+test('Fully charged Hyōketsu Zuki keeps the practice enemy’s damage and freeze length',()=>{
+ const g=new Glade({start:'arena',practiceEnemy:'dwarf',factions:true,gem:'ice',ai:'idle'});
+ g.t.hp=0;
+ Object.assign(g.p,{x:1550,face:1});
+ Object.assign(g.d,{x:1696,face:-1,y:0,next:1e6});
+ g.actionInput('attack',true);
+ for(let i=0;i<46;i++)g.advance();
+ g.actionInput('attack',false);
+ for(let i=0;i<16;i++)g.advance();
+ assert.equal(g.d.frozenUntil-g.frame,135);
+ assert.equal(g.d.hp,130.8);
+ assert.equal(key(g).name,'frozen');
 });

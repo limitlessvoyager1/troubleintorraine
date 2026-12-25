@@ -19,14 +19,14 @@ function yellowJacketDrawing(t,f){
  const span=(a,dur,n=12)=>clamp(Math.floor(a*n/Math.max(1,dur)),0,n-1);
  const range=(name,lo,hi,a,start,end)=>cel(name,lo+span(a-start,end-start,hi-lo+1));
  if(t.hp<=0)return cel('defeat',span(f-(ai.death??t.defeatAt??f),24));
- if(t.frozenUntil>f)return cel('hurt',3);
+ if(t.frozenUntil>f)return iceAtlasDrawing(t,f);
  const r=knockdownMotion(t,f);
  if(r){
   if(r.rise>0)return cel('rise',12-(t.down-f));
   if(r.air)return cel('fall',span(r.age,20,8));
   return cel('fall',8+span(r.age-7,12,4));
  }
- if(t.thawUntil>f)return cel('rise',span(ICE_THAW_FRAMES-(t.thawUntil-f),ICE_THAW_FRAMES));
+ if(t.thawUntil>f)return cel('flight',Math.floor(f/3)%12);
  if(t.manipulated||t.tornadoCarry||t.tatsumakiCarry||t.magneticCarry||t.earthFlight||t.sakuraFlight||t.tenkuLaunch)return cel('fall',Math.floor(f/3)%8);
  if(t.denjiHalt?.until>f||t.tenraiShock?.until>f||t.jiraiStun?.end>f||t.stagger>f||t.reel>f||t.vy||f-(t.hurtAt??-Infinity)<12)
   return cel('hurt',span(f-(t.hurtAt??f),24));
@@ -87,8 +87,7 @@ function paintYellowJacketAtlas(c,g,t,x,y){
  ellipse(c,x,FLOOR+4,Math.max(19,38-t.y*.15),4,'#212a225e');
  // Recovered art supplies true wing and abdomen poses; no procedural slicing.
  c.save();
- if(frozen)c.filter='saturate(.38) brightness(1.23)';
- else if(t.flash>f)c.filter='brightness(1.35)';
+ if(!frozen&&t.flash>f)c.filter='brightness(1.35)';
  sprite(c,key,x,bodyY,mirror,t.otatsuTurn??0);
  c.restore();
  if(frozen)paintIcePrison(c,t,x,bodyY,f,key,mirror);

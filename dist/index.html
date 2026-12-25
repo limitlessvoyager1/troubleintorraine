@@ -12970,8 +12970,8 @@ function paintClockworkHeavy(c,g,t,x,y){
  c.save();
  if(dying&&g.frame%6<2)c.filter='brightness(1.35)';
  if(shockFrame(t,g.frame))c.filter='brightness(.45) saturate(.7)';
- const lean=t.magneticCarry?t.face*.28:ai.stunUntil>g.frame?(t.hurtDir||-t.face)*hurtMotion(t,g.frame,22)*.16:0;
- sprite(c,key,x,y-(lean?spriteBottom(key,mirrored,lean):0),mirrored,lean,t.flash>g.frame);
+ const lean=t.frozenUntil>g.frame?0:t.magneticCarry?t.face*.28:ai.stunUntil>g.frame?(t.hurtDir||-t.face)*hurtMotion(t,g.frame,22)*.16:0;
+ sprite(c,key,x,y-(lean?spriteBottom(key,mirrored,lean):0),mirrored,lean,t.frozenUntil<=g.frame&&t.flash>g.frame);
  c.restore();
  const blink=g.visualFrame%12<6;
  if(m?.id==='missiles'&&age<ai.config.missiles.tell&&blink){
@@ -13937,7 +13937,7 @@ function paintEnemyBody(c,g,offset,t,shadow=true){
    c.save();c.globalAlpha*=.47;paintColdTroll(c,key,x,drawY,mirror,angle);c.restore();
   }else paintColdTroll(c,key,x,drawY,mirror,angle);
  }
- else sprite(c,key,x,frozen?y:drawY,mirror,frozen?0:angle,t.flash>g.frame);
+ else sprite(c,key,x,frozen?y:drawY,mirror,frozen?0:angle,!(frozen&&atlasKey?.axeDwarfCel)&&t.flash>g.frame);
  if(frozen&&t.hyokaFrost?.stage!==3)paintIcePrison(c,t,x,y,g.frame,key,mirror);
  if(frozen&&angle)c.restore();
  if(t.otatsuTurn!=null)c.restore();
@@ -16634,7 +16634,39 @@ function paintHyochuMist(c,x,y,rx,ry,phase,alpha,tint){
 }
 // Clockwork Guards use a drawn rig, so give the ice its own head-to-foot outline.
 const MACHINE_ICE_PROFILE=[[31,67],[29,68],[21,77],[11,85],[8,89],[17,81],[25,72],[27,71],[25,75]];
+// These atlases break the shell during the final 18 simulation frames.
+// The subsequent shatter/recovery timer is independent of the artwork.
+function iceAtlasDrawing(t,f,unarmed=false){
+ const left=t.frozenUntil-f;
+ if(left<=0)return null;
+ if(left<=18)return {name:unarmed?'unarmedThaw':'thaw',index:Math.floor((18-left)*12/18)};
+ const age=Math.max(0,f-(t.lastIceFreeze??0));
+ const hold=clamp(Math.floor((left+age-18)/12),1,3);
+ return {name:unarmed?'unarmedFrozen':'frozen',index:Math.floor(age/hold)%12};
+}
 function paintIcePrison(c,t,x,y,frame,key,mirror=false){
+ // Baked ice already follows each silhouette. Keep the countdown, mist and
+ // hit feedback, but never wrap a second shell around a breaking one.
+ const pose=key?.axeDwarfCel??key?.draw?.name;
+ if(['frozen','thaw','unarmedFrozen','unarmedThaw'].includes(pose)&&
+    (key.axeDwarfCel||t.jacket||t.guardAI?.heavy)){
+  const top=y-(t.jacket?230:355)*key.scale, left=t.frozenUntil-frame;
+  // Leave the center clear for damage numbers and ignore flying ice in the bounds.
+  const labelSide=x<155?1:x>W-155?-1:mirror?1:-1;
+  const labelX=x+labelSide*91;
+  const block=isRyuhyo(t.frozenBy)&&left>RYU.settle;
+  if(t.flash>frame){
+   const cy=top+key.image.height*key.scale*.47;
+   for(const side of [-1,1]){
+    const crack=[[x,cy],[x+side*9,cy-7],[x+side*12,cy-4],[x+side*23,cy-16]];
+    poly(c,crack,'#2173ad',3);poly(c,crack,'#ebffff',1.4);
+   }
+  }
+  paintHyochuMist(c,x,top+12,36,13,(frame*.011+.23)%1,.24);
+  round(c,labelX-56,top-29,112,19,4,left<HYOCHU.breakCue?'#225578eb':'#122e48e8');
+  text(c,block?'FROZEN BLOCK':'FROZEN  '+(left/HZ).toFixed(2)+' s',labelX,top-15,11,'#e9faff','center',true);
+  return;
+ }
  const scale=key?.scale??1,px=key?.px??49,py=key?.py??121;
  const profile=key?iceProfile(key.image):MACHINE_ICE_PROFILE;
  const height=key?key.image.height*scale:121;

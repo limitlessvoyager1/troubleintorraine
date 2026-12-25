@@ -20,6 +20,7 @@ function axeDwarfAtlasDrawing(g,d=g.d){
  const segment=(name,lo,hi,a,start,end)=>cel(name,lo+span(a-start,end-start,hi-lo+1));
  const state=(a,u,i)=>cel(armed?a:u,i);
  const r=knockdownMotion(d,f);
+ if(d.hp>0&&d.frozenUntil>f)return iceAtlasDrawing(d,f,!armed);
  if(r){
   if(r.dead)return state('defeat','unarmedDefeat',span(r.age,25));
   if(r.rise>0)return state('rise','unarmedRise',span(r.rise,1));
@@ -27,8 +28,7 @@ function axeDwarfAtlasDrawing(g,d=g.d){
   if(r.fall<1)return state('fall','unarmedFall',span(r.age,7,8));
   return state('fall','unarmedFall',8+Math.floor(Math.max(0,r.age-7)/8)%4);
  }
- if(d.frozenUntil>f)return state('hurt','unarmedHurt',2);
- if(d.thawUntil>f||d.iceThaw>f)return state('hurt','unarmedHurt',span(ICE_THAW_FRAMES-(Math.max(d.thawUntil||0,d.iceThaw||0)-f),ICE_THAW_FRAMES));
+ if(d.thawUntil>f||d.iceThaw>f)return state('idle','unarmedIdle',Math.floor(f/5)%12);
  if(d.manipulated&&g.manipulation?.candidate?.type==='heldAxe')return armed?cel('disarm',span(f-g.manipulation.start,Math.max(1,MAGNETIC_DISARM_WINDUP+12),7)):cel('disarm',11);
  if(d.tornadoCarry||d.tatsumakiCarry||d.magneticCarry||d.earthFlight||d.hanpatsuFlight)return state('air','unarmedAir',Math.floor(f/3)%12);
  if(d.denjiHalt?.until>f||d.tenraiShock?.until>f||d.jiraiStun?.end>f||d.nadareSlide||d.iceSlip||d.ryuPushedBy||d.manipulated)return state('stagger','unarmedHurt',Math.floor(f/3)%12);
