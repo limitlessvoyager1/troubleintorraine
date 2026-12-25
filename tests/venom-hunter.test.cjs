@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),vm=require('vm');
 const dist=path.resolve(__dirname,'../dist'),html=fs.readFileSync(path.join(dist,'index.html'),'utf8'),context={Math:Object.create(Math)};
 const code=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>fs.readFileSync(path.join(dist,m[1]),'utf8')).join('\n')+'\n'+html.split('<script>')[1].split('</script>')[0];
-vm.runInNewContext(code.split("const $=q=>")[0]+'\nthis.api={Glade,mineTop,hunterStart,VENOM_HUNTER,spiderPaired,enemyElementMultiplier,MINE_SECTIONS,reinaImpactFrame,knockdownMotion,hunterShadow};',context);
+vm.runInNewContext(code.split("const $=q=>")[0]+'\nthis.api={MINE_ART,hunterFrame,Glade,mineTop,hunterStart,VENOM_HUNTER,spiderPaired,enemyElementMultiplier,MINE_SECTIONS,reinaImpactFrame,knockdownMotion,hunterShadow};',context);
 const {Glade,mineTop,hunterStart,VENOM_HUNTER,spiderPaired,enemyElementMultiplier,MINE_SECTIONS,reinaImpactFrame,knockdownMotion,hunterShadow}=context.api;
 function make(gem='normal',ai='idle',isolate=true){const g=new Glade({start:'mines',minesArea:4,gem,gemTime:'unlimited',heroHP:false,ai});if(isolate)g.ruins.mineEnemies=g.ruins.mineEnemies.filter(e=>e.hunter);return g;}
 function place(g,x,ex){const e=g.ruins.mineEnemies.find(e=>e.hunter),r=g.ruins;Object.assign(g.p,{x:1120+x,y:mineTop(r.areaInfo,x),floorY:mineTop(r.areaInfo,x),face:Math.sign(ex-x),speed:0,recoil:0});Object.assign(e,{x:1120+ex,y:mineTop(r.areaInfo,ex),floorY:mineTop(r.areaInfo,ex),face:Math.sign(x-ex)});e.mine.next=0;r.protected=-Infinity;return e;}
@@ -23,3 +23,44 @@ test('leaping takedown can be dodged or interrupted before bite; pounce deals in
 
 test('pain reaction remains a Stage 4 torso drawing throughout post-pair stun',()=>{const g=make(),e=place(g,390,655);assert(hunterStart(g,g.ruins,e,'bite'));assert(until(g,()=>Boolean(spiderPaired(g))));assert(until(g,()=>!spiderPaired(g)));while(g.p.hunterPainUntil>g.frame){assert.match(reinaImpactFrame(g,knockdownMotion(g.p,g.frame)),/^stage23_hurt-torso/);g.tick();}});
 test('Ice slide stays sixty pixels inside the mine edge',()=>{const g=make('ice'),e=place(g,65,620);g.input.x=-1;g.actionInput('dodge',true);g.actionInput('dodge',false);for(let i=0;i<30;i++){g.tick();if(g.p.move?.id==='dodge')assert(g.p.x>=1180&&g.p.x<=2180);}});
+
+test('Charged Ice thrust cycles frozen art then releases over 18 frames in the mines',()=>{
+ const g=make('ice'),e=place(g,800,946);
+ const {moves}=JSON.parse(fs.readFileSync(path.join(dist,'assets/venom-hunter/manifest.json'),'utf8'));
+ const {MINE_ART,hunterFrame:pose}=context.api;
+ g.actionInput('attack',true);
+ for(let i=0;i<46;i++)g.advance();
+ g.actionInput('attack',false);
+ for(let i=0;i<16;i++)g.advance();
+ const end=e.frozenUntil;
+ assert.equal(end-g.frame,135);
+ assert.equal(e.hp,122);
+ const seen={frozen:new Set(),thaw:new Set()};
+ for(let i=0;g.frame<end&&i<160;i++){
+  const {key,dir,i:index}=pose(g,e);
+  assert.equal(key,end-g.frame>18?'frozen':'thaw');
+  assert.equal(dir,e.face);
+  assert.equal(MINE_ART['venom-hunter-'+key].src,'assets/venom-hunter/'+moves[key].file);
+  assert.equal(moves[key].frames,12);
+  assert.equal(Boolean(moves[key].loop),key==='frozen');
+  seen[key].add(index);
+  g.advance();
+ }
+ for(const frames of Object.values(seen))assert.deepEqual([...frames],Array.from({length:12},(_,i)=>i));
+ assert.equal(g.frame,end);
+ assert.equal(e.hp,122);
+ assert.equal(pose(g,e).key,'idle');
+});
+test('Ice takes priority over flinching in either direction and yields to defeat',()=>{
+ const g=make('ice'),e=place(g,800,946);
+ g.applyIceFreeze(e,90,{});
+ e.hurtAt=g.frame;
+ for(const face of [-1,1]){
+  e.face=face;
+  const q=context.api.hunterFrame(g,e);
+  assert.equal(q.key,'frozen');
+  assert.equal(q.dir,face);
+ }
+ e.hp=0;
+ assert.equal(context.api.hunterFrame(g,e).key,'defeat');
+});

@@ -23,9 +23,21 @@ const MINE_ART=Object.fromEntries(MINE_SECTIONS.map(a=>[a.id,{src:'assets/abando
 for(const move of ['idle','walk','hurt','defeat'])MINE_ART['cave-spider-'+move]={src:'assets/cave-spider/'+move+'.png'};
 MINE_ART['cart-prop']={src:'assets/abandoned-mines/cart-prop.webp'};
 const MINE_MANIFESTS={};
+function mineFrozenFrame(e,f){
+ const {name,index}=iceAtlasDrawing(e,f);
+ return {key:name,i:index,dir:e.face};
+}
+function paintMineIceCrack(c,height){
+ const y=-height*.54;
+ for(const side of [-1,1]){
+  const path=[[0,y],[side*9,y-8],[side*14,y-4],[side*29,y-19]];
+  poly(c,path,'#2173ad',3);
+  poly(c,path,'#ebffff',1.4);
+ }
+}
 async function loadMineManifests(cathedral=false,form='normal'){
  if(cathedral)await loadDetestaArt(form);
- const fallback={cell:[680,432],baseline:408,centerX:282,idleHeight:201,moves:Object.fromEntries(['idle','walk','rush','web','wall','ambush','ceiling-ambush','claw-left','claw-right','bite','hurt','defeat','web-bite'].map(n=>[n,{frames:n==='hurt'?6:12,cols:6,tell:[0,4],active:[5,7],recover:[8,11],...(n==='web-bite'?{paired:true,reinaX:433}:{})}]))};
+ const fallback={cell:[680,432],baseline:408,centerX:282,idleHeight:201,moves:Object.fromEntries(['idle','walk','rush','frozen','thaw','web','wall','ambush','ceiling-ambush','claw-left','claw-right','bite','hurt','defeat','web-bite'].map(n=>[n,{frames:n==='hurt'?6:12,cols:6,tell:[0,4],active:[5,7],recover:[8,11],...(n==='web-bite'?{paired:true,reinaX:433}:{})}]))};
  MINE_MANIFESTS['cave-spider']=typeof location!=='undefined'&&location.protocol==='file:'?fallback:
   await fetch('assets/cave-spider/manifest.json').then(r=>{if(!r.ok)throw Error('Missing mine atlas cave-spider');return r.json();});
 }
