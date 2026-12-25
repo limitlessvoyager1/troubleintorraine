@@ -83,7 +83,7 @@ He’s a defensive fighter: his shield stops everything from the front and he an
 - **Rip it away:** in Magnetic form, Reina's Magnetic Manipulation can lock onto his sword while he's on foot. After a 16-frame struggle the sword leaves his hand for the rest of the fight, and he staggers, open for 40 frames.
 - **Fire it back:** when she lets go, the sword flies back at him point first at high speed (56 px a frame) for 30 damage. His shield can't stop his own sword, even from the front.
 - **Shield only:** disarmed, he still guards from the front and gets tired the same way, but he never swipes. His counter becomes a Shield Counter (0.07, 8-frame tell, breaks no guard), and up close he bashes more often (45%). At mid-range he walks in.
-- **Art:** the disarmed sheets (`<move>-bare.png`, `<move>Bare` in the manifest) are built from the approved drawings with the sword removed by `tools/build-battle-elf-bare.py`. Rerun it if the armed sheets are redrawn.
+- **Art:** The eight disarmed sheets (`<move>-bare.png`, `<move>Bare` in the manifest) are hand-drawn to match the armed poses frame for frame. See [the redraw brief](battle-elf-warrior-bare.md).
 
 ### Defeat
 
