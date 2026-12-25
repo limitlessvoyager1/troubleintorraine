@@ -12,7 +12,7 @@ const VENOM_HUNTER={
  }
 };
 const HUNTER_FORMS=['normal','fire','ice','storm','magnetic','earth'];
-const HUNTER_KEYS=['idle','walk','rush','threat','sweep','bite','leap','pounce','hurt','defeat'];
+const HUNTER_KEYS=['frozen','thaw','idle','walk','rush','threat','sweep','bite','leap','pounce','hurt','defeat'];
 const HUNTER_OFFSETS=[16,16,13,9,5,0,-5,-11,-18,-26,-34,-42,-48,-53,-57,-60,-62,-63];
 const HUNTER_ART=Object.fromEntries([...HUNTER_KEYS,...HUNTER_FORMS.flatMap(f=>['bite-impact-'+f,'leap-impact-'+f])].map(k=>['venom-hunter-'+k,{src:'assets/venom-hunter/'+k+'.png'}]));
 Object.assign(MINE_ART,HUNTER_ART);
@@ -142,6 +142,7 @@ function hunterFrame(g,e){
  const m=e.mine,s=e.hunter,f=g.frame,a=m.attack;
  if(s.pair)return {key:(s.pair.mode==='leap'?'leap-impact-':'bite-impact-')+s.pair.form,i:hunterPairDrawing(g,e),dir:s.pair.dir};
  if(e.hp<=0)return {key:'defeat',i:clamp(Math.floor((f-(e.defeatAt??f))/4),0,11),dir:e.face};
+ if(e.frozenUntil>f)return mineFrozenFrame(e,f);
  if(e.hurtAt>=f-18&&!a)return {key:'hurt',i:clamp(Math.floor((f-e.hurtAt)/3),0,5),dir:e.face};
  if(a){
   const d=VENOM_HUNTER.moves[a.id],age=f-a.start,spec=HUNTER_MANIFEST?.moves[a.id]??{tell:[0,4],active:[5,7],recover:[8,11]};
@@ -168,9 +169,11 @@ function paintVenomHunter(c,g,offset,e){
   mineGlow(c,x+q.dir*71,y-59,55,green?'125,235,88':'255,158,76',.13+.24*(f-a.start)/d.tell);
  }
  c.save();c.translate(x,y);c.scale(q.dir,1);
- if(e.frozenUntil>f)c.filter='brightness(1.35) saturate(.5) hue-rotate(135deg)';else if(e.flash>f)c.filter='brightness(1.25)';
+ if(e.frozenUntil<=f&&e.flash>f)c.filter='brightness(1.25)';
  if(e.hp<=0)c.globalAlpha=clamp(1-(f-(e.defeatAt??f)-44)/35,0,1);
- c.drawImage(img,(q.i%6)*w,Math.floor(q.i/6)*h,w,h,-man.centerX*sc,-man.baseline*sc,w*sc,h*sc);c.restore();
+ c.drawImage(img,(q.i%6)*w,Math.floor(q.i/6)*h,w,h,-man.centerX*sc,-man.baseline*sc,w*sc,h*sc);
+ if(e.frozenUntil>f&&e.flash>f)paintMineIceCrack(c,man.idleHeight*sc);
+ c.restore();
  if(pair&&(pair.mode==='leap'?q.i>=17&&q.i<=20:q.i<6)){const bx=x+q.dir*115,by=y-66;mineGlow(c,bx,by,24,'132,229,83',.28);}
  if(e.hp>0&&e.hp<e.max){round(c,e.x-offset-65,y-135,130,5,2,'#241f25');round(c,e.x-offset-65,y-135,130*e.hp/e.max,5,2,'#d7a268');}
 }

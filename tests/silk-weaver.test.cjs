@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),vm=require('vm');
 const dist=path.resolve(__dirname,'../dist'),html=fs.readFileSync(path.join(dist,'index.html'),'utf8'),context={Math:Object.create(Math)};
 const code=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>fs.readFileSync(path.join(dist,m[1]),'utf8')).join('\n')+'\n'+html.split('<script>')[1].split('</script>')[0];
-vm.runInNewContext(code.split("const $=q=>")[0]+'\nthis.api={Glade,mineTop,weaverStart,silkCapture,silkBreak,spiderPaired,WEAVER,enemyElementMultiplier,VENOM_HUNTER,weaverFrame};',context);
+vm.runInNewContext(code.split("const $=q=>")[0]+'\nthis.api={MINE_ART,Glade,mineTop,weaverStart,silkCapture,silkBreak,spiderPaired,WEAVER,enemyElementMultiplier,VENOM_HUNTER,weaverFrame};',context);
 const {Glade,mineTop,weaverStart,silkCapture,silkBreak,spiderPaired,WEAVER,enemyElementMultiplier,VENOM_HUNTER,weaverFrame}=context.api;
 function make(gem='normal',ai='idle',area=3){const g=new Glade({start:'mines',minesArea:area,gem,gemTime:'unlimited',heroHP:false,ai});g.ruins.mineEnemies=g.ruins.mineEnemies.filter(e=>e.weaver);return g;}
 function place(g,x,ex,landed=true){const e=g.ruins.mineEnemies[0],r=g.ruins;Object.assign(g.p,{x:1120+x,y:mineTop(r.areaInfo,x),floorY:mineTop(r.areaInfo,x),face:Math.sign(ex-x),speed:0,recoil:0});Object.assign(e,{x:1120+ex,y:mineTop(r.areaInfo,ex),floorY:mineTop(r.areaInfo,ex),face:Math.sign(x-ex)});if(landed){e.weaver.perch=null;e.weaver.landed=true;}else{e.weaver.origin=e.x;e.y=e.floorY+(e.weaver.perch==='ceiling'?220:130);}e.mine.next=0;r.protected=-Infinity;return e;}
@@ -36,3 +36,44 @@ test('redesigned Weaver has the Venom Hunter standing height and dedicated web w
 test('wrong-way Weaver must play twelve pivot drawings before beginning wind-up',()=>{const g=make(),e=place(g,390,500);e.face=1;assert(weaverStart(g,g.ruins,e,'claw-left'));assert.equal(e.mine.attack,null);const frames=new Set();for(let i=0;i<24;i++){frames.add(weaverFrame(g,e).i);g.tick();}assert.equal(frames.size,12);assert.equal(e.face,-1);assert.equal(e.mine.attack.id,'claw-left');assert.equal(e.mine.attack.dir,-1);});
 test('web restraints require individual attack presses; each press progresses escape',()=>{const g=make(),e=place(g,370,700);assert(silkCapture(g,g.ruins,e));for(let i=0;i<WEAVER.escapePresses-1;i++){g.actionInput('attack',true);g.actionInput('attack',false);assert.equal(g.p.mineWeb.presses,i+1);}g.actionInput('attack',true);assert(!g.p.mineWeb);});
 test('nonpaired grounded Weaver separates its body from Reina',()=>{const g=make(),e=place(g,510,500);tick(g,1);assert(Math.abs(g.p.x-e.x)>=WEAVER.spacing);});
+
+test('Charged Ice thrust cycles frozen art then releases over 18 frames in the mines',()=>{
+ const g=make('ice'),e=place(g,490,636);
+ const {moves}=JSON.parse(fs.readFileSync(path.join(dist,'assets/cave-spider/manifest.json'),'utf8'));
+ const {MINE_ART,weaverFrame:pose}=context.api;
+ g.actionInput('attack',true);
+ for(let i=0;i<46;i++)g.advance();
+ g.actionInput('attack',false);
+ for(let i=0;i<16;i++)g.advance();
+ const end=e.frozenUntil;
+ assert.equal(end-g.frame,135);
+ assert.equal(e.hp,22);
+ const seen={frozen:new Set(),thaw:new Set()};
+ for(let i=0;g.frame<end&&i<160;i++){
+  const {key,dir,i:index}=pose(g,e);
+  assert.equal(key,end-g.frame>18?'frozen':'thaw');
+  assert.equal(dir,e.face);
+  assert.equal(MINE_ART['cave-spider-'+key].src,'assets/cave-spider/'+moves[key].file);
+  assert.equal(moves[key].frames,12);
+  assert.equal(Boolean(moves[key].loop),key==='frozen');
+  seen[key].add(index);
+  g.advance();
+ }
+ for(const frames of Object.values(seen))assert.deepEqual([...frames],Array.from({length:12},(_,i)=>i));
+ assert.equal(g.frame,end);
+ assert.equal(e.hp,22);
+ assert.equal(pose(g,e).key,'idle');
+});
+test('Ice takes priority over flinching in either direction and yields to defeat',()=>{
+ const g=make('ice'),e=place(g,490,636);
+ g.applyIceFreeze(e,90,{});
+ e.hurtAt=g.frame;
+ for(const face of [-1,1]){
+  e.face=face;
+  const q=context.api.weaverFrame(g,e);
+  assert.equal(q.key,'frozen');
+  assert.equal(q.dir,face);
+ }
+ e.hp=0;
+ assert.equal(context.api.weaverFrame(g,e).key,'defeat');
+});

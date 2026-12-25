@@ -265,6 +265,21 @@
         0,
         0
       ]
+    },
+    "frozen": {
+      "file": "frozen.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true,
+      "loop": true
+    },
+    "thaw": {
+      "file": "thaw.png",
+      "frames": 12,
+      "cols": 6,
+      "shifts": true,
+      "motionCheck": true
     }
   },
   "shadowCenterX": 263
