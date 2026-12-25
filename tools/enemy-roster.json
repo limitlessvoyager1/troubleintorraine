@@ -10,6 +10,7 @@
     {"id": "aether-hawk", "name": "Aether Hawk", "where": "Factions (to be placed later)", "brief": "art-briefs/battle-mage.md", "faction": true, "factionName": "Battle Elves", "note": "Battle-elf mount. Designed, not built yet. Placeholder name."}
   ],
   "enemies": [
+    {"id": "earth-golem", "name": "Earth Golem", "where": "Factions (to be placed later)", "code": "dist/earth-golem.js", "manifest": "dist/assets/earth-golem/manifest.json", "brief": "art-briefs/earth-golem.md", "paired": [], "faction": true, "factionName": "Stoneborne", "placed": false, "elite": true},
     {"id":"emreldon","name":"Emreldon","where":"Skyscale Steppe · Windswept Steppe, Steaming Fields, Bone Hollow and Ashrise Ridge","note":"Dragon faction","code":"dist/emreldon.js","brief":"art-briefs/emreldon.md","manifest":"dist/assets/emreldon/manifest.json","paired":["grabHold","grabRelease"], "factionName": "Dragon"},
     {"id":"gilded-wyvern","name":"Gilded Wyvern","where":"Skyscale Steppe · Cloudshadow Flats, Steaming Fields and Nesting Crags","note":"Dragon faction","code":"dist/gilded-wyvern.js","brief":"art-briefs/gilded-wyvern.md","manifest":"dist/assets/gilded-wyvern/manifest.json", "factionName": "Dragon"},
     {"id":"stone-drake","name":"Stone Drake","where":"Skyscale Steppe and Volcano","note":"Dragon faction","code":"dist/stone-drake.js","brief":"art-briefs/stone-drake.md","manifest":"dist/assets/stone-drake/manifest.json","paired":["slam"], "factionName": "Dragon"},
