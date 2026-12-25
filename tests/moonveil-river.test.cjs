@@ -403,7 +403,7 @@ test('All six forms supply calibrated first jumps, combos and standard hit react
   g.applyDamage('hero',12,115,-1,'Spirit strike',0,'normal');
   assert.match(impact(g,null),/^stage23_hurt-/);
   assert.equal(impact(g,{air:true,age:4}),'stage23_knockdown_1');
-  g.p.down=g.frame+6;assert.equal(impact(g,{rise:.5}),'stage23_getup_3');
+  g.p.down=g.frame+6;assert.equal(impact(g,{rise:.5}),'stage23_getup_6');
  }
 });
 test('Riverside holds the balance pose until Reina walks off the moored deck',()=>{

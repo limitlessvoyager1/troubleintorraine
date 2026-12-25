@@ -288,9 +288,8 @@
     },
     "getup": {
       "file": "getup.png",
-      "frames": 6,
-      "cols": 6,
-      "short": true
+      "frames": 12,
+      "cols": 6
     },
     "raft": {
       "file": "raft.png",
@@ -917,6 +916,15 @@
       "release": [
         12,
         23
+      ]
+    },
+    "pinned": {
+      "file": "pinned.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": [
+        4,
+        9
       ]
     }
   },
