@@ -23,6 +23,14 @@ const MINE_ART=Object.fromEntries(MINE_SECTIONS.map(a=>[a.id,{src:'assets/abando
 for(const move of ['idle','walk','hurt','defeat'])MINE_ART['cave-spider-'+move]={src:'assets/cave-spider/'+move+'.png'};
 MINE_ART['cart-prop']={src:'assets/abandoned-mines/cart-prop.webp'};
 const MINE_MANIFESTS={};
+function mineSpiderKnockdownFrame(e,f){
+ // Mine spiders follow the terrain even when the hit leaves launch velocity set.
+ // Use the shared impact age and wake-up window, independent of that velocity.
+ const {age}=knockdownMotion(e,f),left=e.down-f,dir=e.face;
+ if(left<=REACTION_RECOVERY)return {key:'rise',i:Math.floor((REACTION_RECOVERY-left)*12/REACTION_RECOVERY),dir};
+ if(age<12)return {key:'fall',i:age,dir};
+ return {key:'down',i:Math.floor((Number.isFinite(age)?age-12:f)/2)%12,dir};
+}
 function mineFrozenFrame(e,f){
  const {name,index}=iceAtlasDrawing(e,f);
  return {key:name,i:index,dir:e.face};
@@ -37,7 +45,7 @@ function paintMineIceCrack(c,height){
 }
 async function loadMineManifests(cathedral=false,form='normal'){
  if(cathedral)await loadDetestaArt(form);
- const fallback={cell:[680,432],baseline:408,centerX:282,idleHeight:201,moves:Object.fromEntries(['idle','walk','rush','frozen','thaw','web','wall','ambush','ceiling-ambush','claw-left','claw-right','bite','hurt','defeat','web-bite'].map(n=>[n,{frames:n==='hurt'?6:12,cols:6,tell:[0,4],active:[5,7],recover:[8,11],...(n==='web-bite'?{paired:true,reinaX:433}:{})}]))};
+ const fallback={cell:[680,432],baseline:408,centerX:282,idleHeight:201,moves:Object.fromEntries(['idle','walk','rush','frozen','thaw','fall','down','rise','web','wall','ambush','ceiling-ambush','claw-left','claw-right','bite','hurt','defeat','web-bite'].map(n=>[n,{frames:n==='hurt'?6:12,cols:6,tell:[0,4],active:[5,7],recover:[8,11],...(n==='web-bite'?{paired:true,reinaX:433}:{})}]))};
  MINE_MANIFESTS['cave-spider']=typeof location!=='undefined'&&location.protocol==='file:'?fallback:
   await fetch('assets/cave-spider/manifest.json').then(r=>{if(!r.ok)throw Error('Missing mine atlas cave-spider');return r.json();});
 }

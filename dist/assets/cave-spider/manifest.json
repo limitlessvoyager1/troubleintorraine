@@ -215,6 +215,24 @@
       "cols": 6,
       "shifts": true,
       "motionCheck": true
+    },
+    "fall": {
+      "file": "fall.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "down": {
+      "file": "down.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "rise": {
+      "file": "rise.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
     }
   }
 }

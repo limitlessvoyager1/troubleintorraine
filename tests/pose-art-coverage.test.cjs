@@ -76,10 +76,9 @@ const ROWS=[
     expect:{stagger:'hurt','defeat-late':'defeat'}},
   // Still being fixed by art-briefs/animation-coverage.md (Groups 1 and 2).
   {id:'venom-hunter',make:mine(4,'hunter'),draw:(g,e)=>ev('hunterFrame')(g,e),
-    expect:{hurt:'hurt','defeat-late':'defeat'},
-    pending:{frozen:'frozen','knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise'}},
+    expect:{hurt:'hurt','defeat-late':'defeat',frozen:'frozen',thaw:'thaw','knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise'}},
   {id:'cave-spider',make:mine(1,'weaver'),draw:(g,e)=>ev('weaverFrame')(g,e),
-    pending:{frozen:'frozen','knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise'}},
+    expect:{frozen:'frozen',thaw:'thaw','knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise'}},
   {id:'frost-wolverine',make:frost(1,'frostWolverine'),draw:frostDraw,
     pending:{stagger:'stagger','knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise',frozen:'frozen'}},
   {id:'frost-bear',make:frost(3,'frostBear'),draw:frostDraw,
