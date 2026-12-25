@@ -70,7 +70,7 @@ function spiritDamage(g,e,raw,force,dir,name,launch,element,source){
  if(spiritUntouchable(e,f))return false;
  if(source?.kurogane||/Kurogane Arashi/.test(name))element='normal';
  if((source?.earthKnock||source?.shockwave||/Quake|Ground Shockwave/.test(name))&&e.y-spiritFeet(g,e.x,e.y)>REINA_STANDING_HEIGHT)return false;
- const amount=Math.round(raw*(element==='normal'?.5:s.spec.weak.includes(element)?1.4:1)*100)/100;
+ const amount=Math.round(raw*(s.spec.weak.includes(element)?1.4:1)*100)/100;
  if(spiritAbsorbs(s,element)){
   const healed=Math.min(e.max-e.hp,amount);
   if(!g.options.trollHP)e.hp+=healed;

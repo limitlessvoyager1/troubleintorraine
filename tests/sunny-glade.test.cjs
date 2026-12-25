@@ -5275,21 +5275,21 @@ function spiritFixture(type,gem='normal'){
  ticks(g,SPIRIT.spawn+SPIRIT.shown);
  return {g,spirit};
 }
-test('Spirits use simple names, absorb their own element, resist physical and take 140% from their opposite',()=>{
+test('Spirits use simple names, absorb their own element, take full Normal damage and 140% from their opposite',()=>{
  for(const [type,own,weak,name] of [
   ['fire','fire','ice','Fire Spirit'],['ice','ice','fire','Ice Spirit'],['storm','wind','earth','Storm Spirit'],
   ['earth','earth','storm','Earth Spirit'],['hollow',null,null,'Hollow Spirit']
  ]){
   const {g,spirit}=spiritFixture(type),full=spirit.hp;
   assert.equal(spirit.spirit.spec.name,name);
-  assert(g.applyDamage(spirit,20,900,1,'Sword',190,'normal'));assert.equal(spirit.hp,full-10);assert.equal(spirit.down,0);
-  assert(g.applyDamage(spirit,10,0,1,'Magnetic',0,'magnetic'));assert.equal(spirit.hp,full-20);
+  assert(g.applyDamage(spirit,20,900,1,'Sword',190,'normal'));assert.equal(spirit.hp,full-20);assert.equal(spirit.down,0);
+  assert(g.applyDamage(spirit,10,0,1,'Magnetic',0,'magnetic'));assert.equal(spirit.hp,full-30);
   assert(!g.magneticCandidates().some(c=>c.object===spirit));
   if(own){
-   assert(!g.applyDamage(spirit,10,0,1,'Matching',0,own));assert.equal(spirit.hp,full-10);
-   assert(g.applyDamage(spirit,10,0,1,'Opposite',0,weak));assert.equal(spirit.hp,full-24);
+   assert(!g.applyDamage(spirit,10,0,1,'Matching',0,own));assert.equal(spirit.hp,full-20);
+   assert(g.applyDamage(spirit,10,0,1,'Opposite',0,weak));assert.equal(spirit.hp,full-34);
   }else{
-   assert(g.applyDamage(spirit,10,0,1,'Fire',0,'fire'));assert.equal(spirit.hp,full-30);
+   assert(g.applyDamage(spirit,10,0,1,'Fire',0,'fire'));assert.equal(spirit.hp,full-40);
   }
  }
 });
@@ -5861,7 +5861,7 @@ test('Sakura Tsumuji routes both hits to individual Ruins enemies and respects t
  const hits=cast(g);
  for(const [index,target] of [spirit,second].entries()){
   const landed=hits.get(target);assert.deepEqual(landed.map(hit=>hit.part),[0,1]);
-  const expected=landed.reduce((sum,hit)=>sum+Math.round(hit.raw*50)/100,0);
+  const expected=landed.reduce((sum,hit)=>sum+Math.round(hit.raw*100)/100,0);
   assert(Math.abs(spiritHP[index]-target.hp-expected)<.02);
  }
  assert.equal(spirit.sakuraFlight,undefined);

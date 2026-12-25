@@ -373,7 +373,7 @@ test('Boarding follows a single playable arc and splashes at the moving raft dec
 });
 test('Moonveil spirit damage shows a short gold number above the target',()=>{
  const g=make(4,'normal','idle'),r=g.ruins,e=r.spawn(g,{x:530,type:'hollow'});tick(g,80);
- assert(g.applyDamage(e,12,0,1,'Test strike',0,'normal'));assert(g.effects.some(f=>f.kind==='number'&&f.amount===6&&f.which==='spirit'&&f.life===30&&f.y>e.y+132));
+ assert(g.applyDamage(e,12,0,1,'Test strike',0,'normal'));assert(g.effects.some(f=>f.kind==='number'&&f.amount===12&&f.which==='spirit'&&f.life===30&&f.y>e.y+132));
 });
 test('all six forms keep their own raft artwork',()=>{
  for(const form of ['normal','fire','ice','storm','magnetic','earth']){

@@ -34,7 +34,7 @@ test('blight reduces all five stats, refreshing without stacking, then restores 
  assert(shadeActive(g));assert.equal(p.max,Math.floor(max*.75));assert.equal(p.stormEnergy,70);
  const x=p.x;assert.equal(r.travel(g,p,x+10),x+8);
  const hp=p.hp;g.applyDamage('hero',8,0,1,'test',0,'normal');assert.equal(p.hp,hp-10);
- g.applyDamage(e,40,0,1,'test',0,'normal');assert.equal(e.hp,105);
+ g.applyDamage(e,40,0,1,'test',0,'normal');assert.equal(e.hp,90); // Normal form does full damage
  shadeBlight(g);assert.equal(p.max,Math.floor(max*.75));r.spirits=[];
  tick(g,719);assert(shadeActive(g));tick(g,1);assert.equal(p.max,max);assert.equal(p.hp,max-26);assert.equal(p.stormEnergy,100);
 });
