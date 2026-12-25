@@ -78,6 +78,13 @@ He’s a defensive fighter: his shield stops everything from the front and he an
 - **Shield Bash:** a short shove at close range that breaks Reina’s guard, so she can’t just guard against his counters. It’s his answer to a guarding Reina.
 - **Sword Swipe:** a stepping slash when she hangs back at mid-range.
 
+### Magnetic disarm
+
+- **Rip it away:** in Magnetic form, Reina's Magnetic Manipulation can lock onto his sword while he's on foot. After a 16-frame struggle the sword leaves his hand for the rest of the fight, and he staggers, open for 40 frames.
+- **Fire it back:** when she lets go, the sword flies back at him point first at high speed (56 px a frame) for 30 damage. His shield can't stop his own sword, even from the front.
+- **Shield only:** disarmed, he still guards from the front and gets tired the same way, but he never swipes. His counter becomes a Shield Counter (0.07, 8-frame tell, breaks no guard), and up close he bashes more often (45%). At mid-range he walks in.
+- **Art:** the disarmed sheets (`<move>-bare.png`, `<move>Bare` in the manifest) are built from the approved drawings with the sword removed by `tools/build-battle-elf-bare.py`. Rerun it if the armed sheets are redrawn.
+
 ### Defeat
 
 He drops to one knee, plants his sword, and fades out; the knocked-out mount fades with him.
@@ -176,4 +183,5 @@ Add `tests/battle-elves.test.cjs` and run `node --test tests/*.test.cjs` before 
 - Placeholder names until named; battle elves faction; no elements.
 - Any battle elf can ride any battle-elf mount, attacking from it with their own weapon; the warrior fights the same on foot whatever he rode in on. Mounts stay knocked out.
 - Waits for the faction system before being placed.
+- Magnetism can rip his sword away and fire it back; disarmed, he fights with the shield alone.
 - All suggestions kept: guarding the first buck, the rider’s anti-air swipe, guard fatigue and the guard-breaking Shield Bash.

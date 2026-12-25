@@ -37,8 +37,8 @@ const html = read('index.html');
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => read(m[1]));
 scripts.push(html.split('<script>')[1].split('const $=q=>')[0], read('bulwark-hippo.js'),
   fs.readFileSync(path.join(__dirname, 'fixtures/battle-elf-arena.js'), 'utf8'),
-  '({battleElfTrial, Glade, BulwarkHippo, bulwarkPose, BULWARK_HIPPO, freshActor, bulwarkArt, paintBulwarkHippo, BattleElfWarrior, makeTerrorDactyl, terrorReaction, tickTerrorRider})');
-const {battleElfTrial, Glade, BulwarkHippo, bulwarkPose, BULWARK_HIPPO: k, freshActor, bulwarkArt, paintBulwarkHippo, BattleElfWarrior, makeTerrorDactyl, terrorReaction, tickTerrorRider} = vm.runInNewContext(scripts.join('\n'));
+  '({battleElfTrial, Glade, BulwarkHippo, bulwarkPose, BULWARK_HIPPO, freshActor, bulwarkArt, paintBulwarkHippo, BattleElfWarrior, makeTerrorDactyl, terrorReaction, tickTerrorRider, MAGNETIC_DISARM_WINDUP, BATTLE_ELF_WARRIOR})');
+const {battleElfTrial, Glade, BulwarkHippo, bulwarkPose, BULWARK_HIPPO: k, freshActor, bulwarkArt, paintBulwarkHippo, BattleElfWarrior, makeTerrorDactyl, terrorReaction, tickTerrorRider, MAGNETIC_DISARM_WINDUP: MAGNETIC_DISARM_WINDUP_FOR_TEST, BATTLE_ELF_WARRIOR: BATTLE_ELF_WARRIOR_FOR_TEST} = vm.runInNewContext(scripts.join('\n'));
 
 function setup(dx, random = () => 0) {
   const g = new Glade(), p = g.p, events = [];
@@ -629,3 +629,87 @@ for (const dir of [-1,1]) {
     assert.equal(h.dx,0);
   });
 }
+
+// Magnetic disarm: Reina rips the sword away and fires it back.
+function disarmSetup(distance=200, roll=.99) {
+  const s = onFoot(distance, roll), {g,e} = s;
+  g.enemies = () => [e].filter(x=>x.hp>0);
+  g.looseObjects = [];
+  g.gem.type = 'magnetic'; g.gem.begun = g.frame; g.gem.limit = 1e6;
+  function step(n=1) {
+    for (let i=0;i<n;i++) {
+      g.frame++;
+      g.updateManipulation();
+      for (const q of g.projectiles) if (q.style==='magMetal' && q.life>0) g.updateThrownMetal(q);
+      s.elf.tick(0);
+      const [id,frame] = s.elf.pose();
+      assert.ok(warrior.moves[id] && Number.isFinite(frame),id);
+    }
+  }
+  return {...s, step};
+}
+
+test('Magnetism lists the on-foot warrior’s sword and holds it during the struggle', () => {
+  const {g,e,elf,step} = disarmSetup();
+  const c = g.magneticCandidates().find(c=>c.object===e);
+  assert.equal(c?.type,'heldAxe');
+  assert.equal(c.label,'Battle Elf’s sword');
+  g.startManipulation('test');
+  assert.equal(g.manipulation.candidate.object,e);
+  step(5);
+  assert.equal(elf.state,'tugged');
+  assert.ok(elf.armed);
+  assert.equal(elf.pose()[0],'hit');
+});
+
+test('Once the pull wins the sword is gone for good, and she fires it back point first at high speed', () => {
+  const {g,e,elf,step} = disarmSetup();
+  g.startManipulation('test');
+  step(MAGNETIC_DISARM_WINDUP_FOR_TEST);
+  assert.equal(elf.armed,false);
+  assert.equal(elf.state,'hit');
+  assert.ok(elf.exposed);
+  assert.ok(elf.pose()[0].endsWith('Bare'));
+  assert.equal(g.magneticCandidates().some(c=>c.object===e),false);
+  g.manipulation.release = g.frame;
+  step(12);
+  const q = g.projectiles.find(q=>q.style==='magMetal');
+  assert.ok(q,'sword fired');
+  assert.equal(q.steel,'sword');
+  assert.ok(q.pointFirst);
+  assert.equal(q.speed,BATTLE_ELF_WARRIOR_FOR_TEST.disarm.returnSpeed);
+  assert.equal(q.target,e);
+  const before = e.hp;
+  step(10);
+  assert.equal(before-e.hp,BATTLE_ELF_WARRIOR_FOR_TEST.disarm.returnDamage);
+  assert.equal(elf.armed,false);
+});
+
+test('The returned sword gets past the shield even from the front while guarding', () => {
+  const {g,e,elf} = disarmSetup();
+  assert.equal(elf.exposed,false);
+  g.applyDamage(e,30,340,-1,'Magnetic Sword Return',115,'magnetic');
+  assert.equal(e.hp,150);
+  g.applyDamage(e,12,0,-1,'Sword',0,'normal');
+  assert.equal(e.hp,150,'other frontal hits are still blocked');
+});
+
+test('Disarmed, the warrior never swipes, counters with the shield and bashes up close', () => {
+  const {g,e,p,elf,step,strike} = disarmSetup(90,0);
+  elf.disarmedAt = g.frame;
+  step(80);
+  assert.notEqual(elf.state,'swipe');
+  // Still blocks from the front, then answers with a Shield Counter.
+  elf.set('guard');elf.openUntil=elf.tiredUntil=0;
+  strike();
+  assert.equal(elf.state,'counter');
+  assert.equal(elf.spec('counter').name,'Shield Counter');
+  assert.equal(elf.pose()[0],'bashBare');
+  const hp=p.hp;
+  step(10);
+  assert.ok(p.hp<hp,'Shield Counter lands');
+  // Mid range: walks in rather than swiping.
+  const mid = disarmSetup(200,0);
+  mid.elf.disarmedAt = mid.g.frame;
+  for (let i=0;i<120;i++){ mid.step(); assert.notEqual(mid.elf.state,'swipe'); }
+});

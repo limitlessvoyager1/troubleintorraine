@@ -8528,6 +8528,8 @@ class Glade{
    }
    else{
     if(enemy===this.d&&enemy.hasAxe)candidates.push({type:'heldAxe',object:enemy,x:enemy.x+enemy.face*35,y:enemy.y+75,label:'Dwarf’s axe'});
+    if(enemy.battleElf&&!enemy.terror&&enemy.battleElf.armed&&enemy.battleElf.state!=='defeat')
+     candidates.push({type:'heldAxe',object:enemy,x:enemy.x-enemy.face*80,y:enemy.y+112,label:'Battle Elf’s sword'});
     if(enemy.metalArmor)candidates.push({type:'armor',object:enemy,x:enemy.x,y:enemyCenter(enemy),label:'Armored enemy'});
    }
   }
@@ -8667,11 +8669,12 @@ class Glade{
   if(type==='heldAxe'){object.hasAxe=false;object.reloadAt=this.frame+125;object.stagger=this.frame+22;}
   if(type==='airAxe')object.life=0;
   if(type==='metal')this.looseObjects=this.looseObjects.filter(item=>item!==object);
-  const steel=object.terror?'sword':object.style==='terrorArrow'?'arrow':null;
-  this.projectiles.push({style:'magMetal',...at,dir,target,axe,steel,item:object.part?object:undefined,
-   speed:axe?43:32,form:'magnetic',
+  const steel=object.terror||object.battleElf?'sword':object.style==='terrorArrow'?'arrow':null;
+  const elfSword=type==='heldAxe'&&object.battleElf?BATTLE_ELF_WARRIOR.disarm:null;
+  this.projectiles.push({style:'magMetal',...at,dir,target,axe,steel,pointFirst:Boolean(elfSword),item:object.part?object:undefined,
+   speed:elfSword?.returnSpeed??(axe?43:32),form:'magnetic',
    name:steel==='sword'?'Magnetic Sword Return':steel==='arrow'?'Magnetic Arrow Return':axe?'Magnetic Axe Return':'Magnetic Metal Shot',
-   damage:steel==='arrow'?14:axe?28:24,force:steel==='arrow'?220:axe?340:270,life:46,fired:this.frame});
+   damage:elfSword?.returnDamage??(steel==='arrow'?14:axe?28:24),force:steel==='arrow'?220:axe?340:270,life:46,fired:this.frame});
   const [handX,handY]=axe&&art.magnetic?.dodge2?magneticDisarmHand(this,0):[p.x+p.face*50,FLOOR-p.y-96];
   this.fx('magPalm',handX,FLOOR-handY,{form:'magnetic',dir:p.face,life:21});
  }
@@ -9012,7 +9015,8 @@ class Glade{
   if(q.actor){q.actor.x=q.x;q.actor.y=Math.max(0,q.y);}
   if(--q.life<=0||distance<=(kurogane?step:24)){
    if(target)this.applyDamage(target,q.damage,q.force,q.dir,q.name,115,q.form);
-   if(!q.axe)this.fx('magImpact',q.x,Math.max(5,q.y),{form:q.form,dir:q.dir,heavy:Boolean(q.actor),life:kurogane?24:30});
+   if(!q.axe||q.pointFirst)this.fx('magImpact',q.x,Math.max(5,q.y),{form:q.form,dir:q.dir,heavy:Boolean(q.actor||q.pointFirst),life:kurogane?24:30});
+   if(q.pointFirst&&target){this.hitstopFrames=Math.max(this.hitstopFrames,5);this.earthShake?.(5);}
    if(q.actor){
     q.actor.magneticCarry=false;
     if(target||!kurogane)this.applyDamage(q.actor,14,220,q.dir,q.name,0,q.form);
@@ -16252,6 +16256,8 @@ function paintMagneticControl(c,g,offset){
    else paintClockworkSaw(c,x,y,frame*.23);
   }
   else if(candidate.type==='clockLauncher')paintClockworkSaw(c,x,y,frame*.2,11);
+  else if(candidate.object.battleElf||candidate.object.terror)
+   paintTerrorSteel(c,g,{steel:'sword',dir:Math.sign(at.x-p.x)||p.face},x,y);
   else paintFlyingAxe(c,x,y,-.55+Math.sin(frame*.2)*.24);
  }
  const w=body?enemyRadius(candidate.object)+10:25,h=body?enemyHeight(candidate.object)*.57:26;
@@ -16264,7 +16270,7 @@ function paintMagneticControl(c,g,offset){
   poly(c,pts,'#aa4aff6e',7);poly(c,pts,'#edc0ff',1.8);
  }
  const slamming=lock.slam&&frame-lock.slam.start>=MAGNETIC_BODY.rise+MAGNETIC_BODY.hang;
- const label=struggling?'STRUGGLING FOR AXE':slamming?'GROUND SLAM':lock.slam?'LIFTING':candidate.label.toUpperCase();
+ const label=struggling?(candidate.object.battleElf||candidate.object.terror?'STRUGGLING FOR SWORD':'STRUGGLING FOR AXE'):slamming?'GROUND SLAM':lock.slam?'LIFTING':candidate.label.toUpperCase();
  const width=c.measureText(label).width+29;
  round(c,x-width*.5,y-h-23,width,20,5,'#352044df');
  text(c,label,x,y-h-9,11,'#f1d9ff','center',true);

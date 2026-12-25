@@ -107,6 +107,67 @@
       "frames": 12,
       "cols": 6,
       "loop": false
+    },
+    "guardBare": {
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "file": "guard-bare.png"
+    },
+    "walkBare": {
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "file": "walk-bare.png"
+    },
+    "blockBare": {
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "file": "block-bare.png"
+    },
+    "bashBare": {
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "file": "bash-bare.png"
+    },
+    "turnBare": {
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "file": "turn-bare.png"
+    },
+    "tiredBare": {
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "file": "tired-bare.png"
+    },
+    "hitBare": {
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "file": "hit-bare.png"
+    },
+    "defeatBare": {
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "file": "defeat-bare.png"
     }
   }
 }

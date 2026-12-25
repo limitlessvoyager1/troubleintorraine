@@ -5,7 +5,12 @@ const BATTLE_ELF_WARRIOR = Object.freeze({
   grace: 30, speed: 1.6, body: 62, near: 120, mid: 220, defeat: 30,
   counter: { name: 'Counter Slash', tell: 6, rate: .08, reach: 150, force: 220, opening: 30 },
   bash: { name: 'Shield Bash', tell: 14, rate: .06, reach: 120, force: 340, opening: 35 },
-  swipe: { name: 'Sword Swipe', tell: 16, rate: .09, reach: 200, force: 260, opening: 35 }
+  swipe: { name: 'Sword Swipe', tell: 16, rate: .09, reach: 200, force: 260, opening: 35 },
+  // Magnetism can rip the sword away for the rest of the fight. She fires it back
+  // at high speed; the shield can't stop its own sword. Disarmed, the warrior
+  // still blocks and fights with the shield alone.
+  disarm: { stagger: 40, returnSpeed: 56, returnDamage: 30, bashChance: .45,
+    shieldCounter: { name: 'Shield Counter', tell: 8, rate: .07, reach: 130, force: 300, opening: 30 } }
 });
 
 class BattleElfWarrior {
@@ -22,6 +27,7 @@ class BattleElfWarrior {
     this.lastAttack = false;
     this.set('guard');
     e.battleElf = this;
+    e.hasAxe ??= true;
     e.weaknesses = [];
     e.resistances = [];
   }
@@ -29,6 +35,35 @@ class BattleElfWarrior {
   get gap() { return (this.g.p.x - this.e.x) * this.e.face; }
   get done() { return this.state === 'defeat' && this.age >= BATTLE_ELF_WARRIOR.defeat; }
   get exposed() { return this.g.frame < Math.max(this.tiredUntil, this.openUntil); }
+  // The sword is out of its hand once Reina's pull wins (after the windup),
+  // even before she fires it, and it never comes back this fight.
+  get armed() {
+    if (this.disarmedAt || this.e.hasAxe === false) return false;
+    const lock = this.g.manipulation;
+    return !(lock?.candidate?.object === this.e && lock.candidate.type === 'heldAxe' &&
+      this.g.frame - lock.start >= MAGNETIC_DISARM_WINDUP);
+  }
+  spec(id) {
+    const k = BATTLE_ELF_WARRIOR;
+    return id === 'counter' && !this.armed ? k.disarm.shieldCounter : k[id];
+  }
+  // Called every tick: notices the frame the sword leaves its hand.
+  watchSword() {
+    const f = this.g.frame, e = this.e;
+    if (e.manipulated && this.armed && this.state !== 'defeat') {
+      if (this.state !== 'tugged') this.set('tugged');
+      return true;
+    }
+    if (this.state === 'tugged') this.set('guard');
+    if (!this.armed && !this.disarmedAt) {
+      this.disarmedAt = f || 1;
+      this.openUntil = Math.max(this.openUntil, f + BATTLE_ELF_WARRIOR.disarm.stagger);
+      this.set('hit');
+      this.next = Math.max(this.next, f + BATTLE_ELF_WARRIOR.disarm.stagger);
+      this.g.log?.('Magnetism rips the Battle Elf’s sword away');
+    }
+    return false;
+  }
   set(state) { this.state = state; this.start = this.g.frame; }
   safe(until = this.g.ruins?.protected ?? 0) {
     const { p, frame } = this.g;
@@ -50,7 +85,8 @@ class BattleElfWarrior {
     if (!e.hp || raw <= 0) return false;
     const projectile = guardProjectile(source, name);
     const front = dir ? dir === -e.face : ((source?.x ?? this.g.p.x) - e.x) * e.face >= 0;
-    if (front && !this.exposed && e.landedAt !== f && !(e.parriedUntil > f)) {
+    const ownSword = name === 'Magnetic Sword Return';
+    if (front && !ownSword && !this.exposed && e.landedAt !== f && !(e.parriedUntil > f)) {
       this.expire();
       this.blocks.push(f);
       this.sparkAt = f;
@@ -104,6 +140,7 @@ class BattleElfWarrior {
     const k = BATTLE_ELF_WARRIOR, f = this.g.frame, e = this.e;
     if (!e.hp) return;
     this.protectedUntil = protectedUntil;
+    if (this.watchSword()) return;
     this.expire();
     const safe = this.safe(protectedUntil);
     const guardingClose = !safe && this.gap >= 0 && this.gap <= k.near &&
@@ -131,7 +168,7 @@ class BattleElfWarrior {
       this.set('guard');
     }
     if (['counter','swipe','bash'].includes(this.state)) {
-      if (!safe || this.struck) return this.attack(k[this.state]);
+      if (!safe || this.struck) return this.attack(this.spec(this.state));
       this.set('guard');
     }
     if (this.exposed || e.parriedUntil > f) return;
@@ -143,7 +180,11 @@ class BattleElfWarrior {
     } else if (f >= this.next) {
       this.next = f + k.decision;
       const close = this.gap <= k.near;
-      if ((!this.lastAttack || guardingClose) && this.gap <= k.mid &&
+      if (!this.armed) {
+        // Shield only: no swipe, so it closes in and bashes.
+        if ((!this.lastAttack || guardingClose) && close && this.random() < k.disarm.bashChance)
+          return this.begin('bash');
+      } else if ((!this.lastAttack || guardingClose) && this.gap <= k.mid &&
           this.random() < (close ? .3 : .4)) return this.begin(close ? 'bash' : 'swipe');
       this.lastAttack = false;
       this.set(close ? 'guard' : 'walk');
@@ -157,12 +198,15 @@ class BattleElfWarrior {
   pose() {
     const k = BATTLE_ELF_WARRIOR, t = this.age, id = this.state;
     if (['counter','bash','swipe'].includes(id)) {
-      const a = t - k[id].tell;
-      return [id, a < 0 ? 5*t/k[id].tell : a < 3 ? 5+a : 8+4*(a-3)/((this.recovery ?? 12)-3)];
+      const tell = this.spec(id).tell, a = t - tell;
+      const name = this.armed ? id : 'bashBare';
+      return [name, a < 0 ? 5*t/tell : a < 3 ? 5+a : 8+4*(a-3)/((this.recovery ?? 12)-3)];
     }
-    if (id === 'walk' || id === 'guard') return [id,t/(id === 'walk' ? 4 : 5)];
+    const bare = this.armed ? '' : 'Bare';
+    if (id === 'tugged') return ['hit', Math.min(5, t*6/MAGNETIC_DISARM_WINDUP)];
+    if (id === 'walk' || id === 'guard') return [id+bare,t/(id === 'walk' ? 4 : 5)];
     const duration = {turn:k.turn, defeat:22, tired:k.fatigue}[id] ?? 12;
-    return [id,Math.min(11,t*12/duration)];
+    return [id+bare,Math.min(11,t*12/duration)];
   }
 }
 

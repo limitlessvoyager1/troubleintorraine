@@ -480,6 +480,16 @@ function paintTerrorSteel(c,g,q,x,y){
   stroke(c,-28,0,-3,0,'#805a38',2);
   poly(c,[[0,0],[-8,-2.7],[-6,0],[-8,2.7]],null,1,'#e4ecf6');
   stroke(c,-21,0,-28,-3,'#e2d6ae',1.5);stroke(c,-21,0,-28,3,'#e2d6ae',1.5);
+ }else if(q.pointFirst){
+  // Battle Elf sword fired back: flies point first at its owner, with a streak.
+  const t=q.target,tx=t?x+t.x-q.x:x+q.dir*50,ty=t?y-(enemyCenter(t)-q.y):y;
+  c.rotate(Math.atan2(ty-y,tx-x));
+  for(let i=1;i<=4;i++)stroke(c,-24-i*16,0,-24-i*16-18,0,`rgba(214,170,255,${.5-i*.1})`,6-i);
+  poly(c,[[0,-4.5],[62,-3],[74,0],[62,3],[0,4.5]],'#e6ecf3',1.2,'#8f9aa6');
+  stroke(c,4,0,60,0,'#ffffff',1.2);
+  stroke(c,0,-13,0,13,'#d9a441',4.5);
+  stroke(c,-2,0,-20,0,'#4b3324',5);
+  c.fillStyle='#d9a441';c.beginPath();c.arc(-22,0,4.5,0,Math.PI*2);c.fill();
  }else{
   c.rotate(g.frame*q.dir*.55);
   poly(c,[[0,-4],[54,-2.6],[64,0],[54,2.6],[0,4]],'#dfe6ee',1.2,'#8f9aa6');
