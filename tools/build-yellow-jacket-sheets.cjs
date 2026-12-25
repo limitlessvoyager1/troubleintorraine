@@ -57,5 +57,13 @@ function bounds(cv){const c=cv.getContext('2d'),w=cv.width,h=cv.height,d=c.getIm
   }
   fs.writeFileSync(path.join(out,key+'.png'),sheet.toBuffer('image/png'));moves[key]={file:key+'.png',frames:12,cols:6,...meta,bounds:boxes,source:file};console.log(key,12);
  }
+ // Frozen and thaw sheets are separate from the original source pack.
+ const prior=path.join(out,'manifest.json');
+ if(fs.existsSync(prior)){
+  const previous=JSON.parse(fs.readFileSync(prior,'utf8')).moves;
+  for(const key of ['frozen','thaw']){
+   if(previous[key])moves[key]=previous[key];
+  }
+ }
  fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify({creature:'yellow-jacket',cell:[W,H],centerX:CX,baseline:CY,pivot:'center',grounded:false,idleHeight:310,scale:S,motionCheck:true,moves},null,2)+'\n');
 })().catch(e=>{console.error(e);process.exitCode=1});
