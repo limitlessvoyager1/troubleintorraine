@@ -3,6 +3,8 @@
   "planned": [
     {"id": "drakeling", "name": "Drakeling", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
     {"id": "fumarole-salamander", "name": "Fumarole salamander", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
+    {"id": "skeleton-warrior", "name": "Skeleton Warrior", "where": "Enchanted Forest (Whispering Graveyard, Forsaken Witches’ Village, scattered)", "note": "No faction. Brief: art-briefs/skeleton-warrior.md. Revives near a Necromancer."},
+    {"id": "necromancer", "name": "Necromancer", "where": "Enchanted Forest", "note": "No faction. Look: art-briefs/skeleton-warrior/necromancer-concept.png; moves to come in its own brief. Source of Skeleton Warrior revives."},
     {"id": "cloud-serpent", "name": "Cloud serpent", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
     {"id": "twin-headed-drake", "name": "Twin-headed drake", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
     {"id": "roost-boss", "name": "The Roost boss", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
