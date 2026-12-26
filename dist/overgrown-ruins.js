@@ -111,6 +111,7 @@ class RuinsRun {
  get areas(){return RUINS_AREAS;}
  get areaInfo(){return this.areas[this.area];}
  enter(g,index,entryX=72){
+  if(g.p.fear||g.p.fearHistory)clearFear(g.p);
   this.area=index;
   const area=this.areaInfo;
   this.jobs=(area.traps??[]).map(t=>({...t,start:-Infinity,ready:0,hit:new Set(),exposure:new Map()}));

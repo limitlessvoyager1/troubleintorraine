@@ -150,6 +150,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="overgrown-ruins.js"></script>
 <script src="temple-weather.js"></script>
 <script src="reina-guard.js"></script>
+<script src="fear.js"></script>
 <script src="marsh-bleeding.js"></script>
 <script src="reina-status.js"></script>
 <script src="blood-mosquitoes.js"></script>
@@ -3134,6 +3135,8 @@ class Glade{
   this.sound?.('stormGustBurst');
  }
  actionInput(kind,pressed,source='keyboard'){
+  // Roll on the press only. Releases and internal dispatch must never roll again.
+  if(pressed&&this.p.fear&&fearMiss(this,kind))return false;
   if(this.earthGolem?.flat)return false;
   if(this.ruins?.detesta?.wrapInput(kind,pressed,source))return false;
   if(kind==='unique'&&this.earthGolem&&this.currentGem()==='ice')return pressed&&this.earthGolem.iceUnique();
@@ -3194,7 +3197,7 @@ class Glade{
    if(this.currentGem()==='ice'){
     this.iceSpecial(source);return;
    }
-   this.command('special');return;
+   this.dispatchCommand('special');return;
   }
   if(kind==='jump'){
    if(pressed&&this.beginLakeDive())return;
@@ -3206,7 +3209,7 @@ class Glade{
    if(this.currentGem()==='ice'){
     if(isIceArrowCharge(this.chargeGesture))this.chargeGesture=null;
     if(this.playerMove('dodge')&&this.input.x)p.move.holdSource=source;
-   }else this.command('dodge');
+   }else this.dispatchCommand('dodge');
    return;
   }
   if(isUsugori(p.move)||isFubuki(p.move)||p.shield?.held&&kind!=='unique')return;
@@ -3218,22 +3221,22 @@ class Glade{
   if(this.manipulation)return;
   if(pressed){
    if(kind==='attack'&&['storm','magnetic','earth'].includes(this.currentGem())&&(!onFloor(p)||p.vy>0)){
-    this.command('attack');return;
+    this.dispatchCommand('attack');return;
    }
-   if(kind==='attack'&&shippuStep(p.move)){this.command('attack');return;}
+   if(kind==='attack'&&shippuStep(p.move)){this.dispatchCommand('attack');return;}
    if(kind==='attack'&&!p.move&&!p.shield&&['normal','fire','ice','storm','magnetic','earth'].includes(this.currentGem())&&onFloor(p)&&!p.leap&&!p.isBleeding&&this.input.x&&this.input.run){
     this.chargeGesture=null;
     this.playerMove('flying');
     return;
    }
    if(kind==='attack'&&p.leap){
-    if(p.leap.launched)this.command('attack');
+    if(p.leap.launched)this.dispatchCommand('attack');
     return;
    }
    const chargeable=kind==='charge'||kind==='power'||kind==='arrowTrigger'||kind==='attack'&&(heightAboveFloor(p)<=2||hanafubukiStep(p.move));
    if(!chargeable){
     this.chargeGesture=null;
-    this.command(kind);return;
+    this.dispatchCommand(kind);return;
    }
    const launcher={kind,form:this.currentGem()};
    if((isIceArrowCharge(launcher)||isStormArrowCharge(launcher)||isMagLauncherCharge(launcher)||isEarthArrowCharge(launcher))&&(!onFloor(p)||p.vy||p.move))return;
@@ -3258,7 +3261,7 @@ class Glade{
   if(p.hp<=0||p.down>this.frame||p.stagger>this.frame||gesture.form!==this.currentGem())return;
   const held=this.p.chokedUntil>this.frame&&['attack','charge'].includes(kind)?0:this.visualFrame-gesture.start;
   if(isKuroganeGesture(gesture)){
-   if(kind==='attack')this.command('attack');
+   if(kind==='attack')this.dispatchCommand('attack');
    return;
   }
   if(isTatsumakiGesture(gesture)){
@@ -3269,7 +3272,7 @@ class Glade{
    if(held>=EARTH.charge){
     this.comboLink=null;if(isEarthMove(p.move)&&p.move.id==='combo')p.move=null;
     this.playerMove('charge');
-   }else if(kind==='attack')this.command('attack');
+   }else if(kind==='attack')this.dispatchCommand('attack');
    return;
   }
   if(isEarthArrowCharge(gesture)){
@@ -3308,8 +3311,8 @@ class Glade{
    this.playerMove(['power','arrowTrigger'].includes(kind)?'power':'charge');
   }else if(kind==='attack'){
    if(gesture.form==='normal'&&heightAboveFloor(p)<=2&&!p.move)this.playerMove('combo');
-   else this.command('attack');
-  }else if(kind==='arrowTrigger')this.command('shot');
+   else this.dispatchCommand('attack');
+  }else if(kind==='arrowTrigger')this.dispatchCommand('shot');
  }
  beginLakeDive(){
   const p=this.p;if(this.ruins||this.room!==LAKE.room||this.lake.frozen||this.corruptedGlade||this.input.y<.5||p.hp<=0||p.move||heightAboveFloor(p)>2||p.down>this.frame||p.stagger>this.frame)return false;
@@ -3362,6 +3365,10 @@ class Glade{
   }
  }
  command(cmd){
+  if(this.p.fear&&fearMiss(this,cmd))return false;
+  return this.dispatchCommand(cmd);
+ }
+ dispatchCommand(cmd){
   if(this.earthGolem?.flat)return false;
   if(this.ruins?.detesta?.wrapInput(cmd,true))return false;
   if(this.ruins?.detesta?.paired||this.ruins?.emreldon?.paired||this.ruins?.drake?.pinned||this.ruins?.pack?.input(cmd))return false;
@@ -3868,6 +3875,8 @@ class Glade{
  }
  applyDamage(which,raw,force,dir,move='',launch=0,element=this.currentGem(),part=0,source=null){
   const target=typeof which==='object'?which:which==='hero'?this.p:which==='dwarf'?this.d:this.t;
+  if(this.p.fear?.until>this.frame&&target!==this.p&&raw>0&&
+     (!source?.owner||source.owner===this.p||source.owner==='hero'))raw*=.5;
   const s=this.p.guardState,counter=s?.counter;
   const punish=counter&&counter.target===target&&counter.until>this.frame&&raw>0;
   const before=target.hp;
@@ -8383,7 +8392,7 @@ class Glade{
      this.input.run&&!guarding(this)&&!p.shield&&!(form==='normal'&&p.hienRunSpent)?352:205;
     if(this.input.x&&!(p.denkoSettleUntil>this.frame)&&!p.shield?.held&&!leap&&!this.manipulation&&(!lockedCharge||isIceArrowCharge(this.chargeGesture)||isStormArrowCharge(this.chargeGesture)))p.face=Math.sign(this.input.x);
     const fixedJumpDirection=!this.ruins?.treetops&&!this.ruins?.volcano&&!this.ruins?.jungle;
-    const direction=form==='earth'&&!onFloor(p)&&fixedJumpDirection?p.earthJumpDir??0:this.input.x;
+    const direction=p.fear?.flinch>this.frame&&onFloor(p)?0:form==='earth'&&!onFloor(p)&&fixedJumpDirection?p.earthJumpDir??0:this.input.x;
     const jumpDirection=fixedJumpDirection?leap?.dir:this.input.x;
     this.travel(p,leap?jumpDirection*(leap.form==='fire'?258:232):direction*speed*rate*(p.shield?HYOHEKI.walk:1)*(guarding(this)?REINA_GUARD.walk:1));
     if(form==='normal'&&onFloor(p)&&Math.abs(p.speed)>250&&this.frame%7===0){
@@ -9996,6 +10005,7 @@ class Glade{
   this.frame++;
   if(this.p.isBleeding)this.input.run=false;
   tickReinaStatus(this);
+  if(this.p.fear||this.p.fearHistory)tickFear(this);
   this.ruins?.detesta?.tickStatuses();
   tickReinaGuard(this);
   if(this.underwaterTest)tickReinaBleed(this);
@@ -11653,6 +11663,11 @@ function heroPlacement(g,offset){
  if(guardPose){
   p.reinaStride=null;p.reinaCrouch=null;
   return {key:art[form][guardPose],pose:guardPose,form,placedY:y,x,y,mirror:p.face<0,tilt:g.ruins?.raft?.angle??0,compression:1,guardArt:true};
+ }
+ const fearKey=p.fear&&!reaction&&fearPose(g);
+ if(fearKey&&art[form]?.[fearKey]){
+  p.reinaStride=null;p.reinaCrouch=null;
+  return {key:art[form][fearKey],pose:fearKey,form,placedY:y,x,y,mirror:p.face<0,tilt:g.ruins?.raft?.angle??0,compression:1};
  }
  const impact=reinaImpactFrame(g,reaction);
  if(impact&&art[form]?.[impact]&&!p.spiritFall&&!g.ruins?.possession){
@@ -18635,6 +18650,7 @@ function paint(c,g,settings={}){
  }
  paintGame(c,g,settings);
  paintReinaBleedHUD(c,g);
+ if(g.p.fear)paintFearHUD(c,g);
  if(!g.underwaterTest?.wet&&!g.ruins?.mud){
   const w=g.ruins?.jungle?205:g.ruins?.marsh?228:g.ruins?224:262;
   paintGuardBar(c,g,39,g.ruins?.jungle&&g.ruins.areaInfo.trees?589:g.ruins?.forest?96:g.ruins?144:123,w);
@@ -18840,7 +18856,8 @@ function paintGame(c,g,settings={}){
    if(g.p.blight?.until>g.frame&&g.frame%32<10)c.filter='brightness(0)';
    if(g.p.poison)c.filter="hue-rotate(80deg) saturate(1.6)";
    const queen=g.ruins?.detesta;
-   if(queen?.envenomed)paintVenomTint(c,1,t=>paintHero(t,g,offset),'#97e942');
+   if(g.p.fear?.until>g.frame)paintFear(c,g,offset);
+   else if(queen?.envenomed)paintVenomTint(c,1,t=>paintHero(t,g,offset),'#97e942');
    else paintHero(c,g,offset);
    c.restore();
    if(queen)paintDetestaStatus(c,g,offset);
@@ -20304,7 +20321,7 @@ const REINA_TRANSFORM_FALLBACK={fire:{"activate":{"file":"activate.png","frames"
 // Gripped draw/catch/revert poses remain intact. The shared legacy long weapon is rendered separately.
 const MAGNETIC_HOVER_CUTS={"idle":[[262,215,301,286],[261,214,300,284],[263,214,301,282],[262,214,301,282],[260,214,299,280],[260,214,299,280],[260,214,299,281],[261,214,299,283],[262,215,301,285],[263,215,302,286],[263,216,302,286],[263,217,302,288]],"walk":[[245,217,280,288],[245,220,280,290],[245,220,281,291],[246,220,281,290],[246,219,282,290],[246,220,283,290],[246,222,283,293],[246,224,283,294],[246,223,282,294],[246,220,281,290],[245,216,281,287],[245,216,280,286]],"run":[[256,229,291,300],[256,231,291,302],[256,232,292,303],[257,231,293,302],[257,231,293,301],[257,232,295,302],[257,234,294,305],[257,236,295,306],[257,235,293,305],[257,231,293,302],[256,228,292,299],[256,227,291,298]],"idle-up":[[267,183,306,254],[266,182,305,252],[268,182,306,250],[267,182,306,250],[265,182,304,248],[265,182,304,248],[265,182,304,249],[266,182,304,251],[267,183,306,253],[268,183,307,254],[268,184,307,254],[268,185,307,256]],"idle-down":[[257,183,296,254],[256,182,295,252],[258,182,296,250],[257,182,296,250],[255,182,294,248],[255,182,294,248],[255,182,294,249],[256,182,294,251],[257,183,296,253],[258,183,297,254],[258,184,297,254],[258,185,297,256]],"walk-up":[[258,188,295,258],[258,188,295,258],[258,188,295,258],[258,188,294,258],[258,188,295,258],[259,188,296,258],[258,190,295,260],[258,192,295,262],[258,190,295,260],[258,188,294,258],[258,189,295,259],[258,188,295,258]],"walk-down":[[237,194,273,264],[237,194,272,264],[237,194,273,265],[238,194,273,264],[238,194,274,264],[237,194,275,264],[238,196,275,267],[238,198,275,268],[238,197,276,268],[238,194,273,264],[237,192,273,262],[236,190,272,260]],"run-up":[[271,200,307,270],[271,199,306,270],[271,200,307,271],[272,199,308,270],[273,199,309,269],[273,200,311,270],[272,202,309,273],[272,204,310,274],[272,203,310,273],[272,199,308,270],[272,196,308,267],[272,198,308,268]],"run-down":[[248,205,285,276],[248,205,285,276],[248,205,285,276],[248,205,285,276],[247,205,285,275],[248,209,286,279],[248,212,287,282],[249,214,287,284],[248,212,286,282],[248,205,285,276],[248,208,285,279],[248,206,285,278]],"jump":[[258,215,300,287],[276,238,322,304],[283,256,329,326],[275,231,321,301],[267,201,310,282],[261,188,304,261],[269,181,312,248],[275,158,317,231],[276,163,317,236],[266,188,308,261],[270,240,312,315],[267,217,310,295]],"rest":[[262,215,301,286],[263,211,306,290],[267,212,307,289],[265,210,308,290],[266,210,305,288],[265,210,304,288],[265,210,305,288],[265,205,307,285],[268,213,310,275],[262,213,315,270],[251,224,331,267],[251,232,343,281],[253,237,342,282],[258,236,341,288],[264,207,307,279],[265,208,307,287],null,null,null,[268,207,308,283],[265,206,306,285],[264,206,305,284],[265,206,306,285],[263,217,301,288]],"activate":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,[280,229,319,305],[270,214,313,287],[269,213,310,288],[269,213,309,288],[268,212,307,288],[269,211,308,288],[269,212,309,289],[269,212,309,289],[262,215,301,286]],"revert":[[262,215,301,286],[260,228,300,298],[260,236,298,309],null,null,null,null,null,null,null,null,null],"hurt-torso":[[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448]],"hurt-leg":[[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448]],"stagger":[[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448]],"knockdown":[[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448]],"getup":[[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448]],"pinned":[[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448],[366,0,413,448]],"raft":[[151,293,188,374],[151,293,188,374],[152,292,188,373],[152,292,189,373],[152,292,189,373],[152,291,190,372],[153,291,190,372],[153,291,190,372],[153,291,191,372],[154,290,191,372],[154,290,191,372],[154,290,192,372]],"willow-grab":[[157,286,194,370],[154,286,190,370],[150,286,187,370],[153,275,189,359],[160,286,190,371],[162,299,198,383],[162,310,199,394],[164,319,198,403],[166,322,199,407],[161,324,198,408],[170,309,201,394],[167,291,204,375]],"willow-swing":[[168,286,206,369],[166,305,205,388],[169,313,199,396],[166,326,199,409],[166,314,200,398],[167,287,198,370],[164,279,202,364],[168,279,202,363],[168,291,198,376],[163,300,201,385],[163,292,201,377],[166,284,203,370]]};
 function magneticAtlasBody(asset,box,move,i){
- if(move.startsWith('injured-')){asset.magneticHover=true;return;}
+ if(move.startsWith('injured-')||move==='fear'||move==='snap-out'){asset.magneticHover=true;return;}
  const cut=MAGNETIC_HOVER_CUTS[move]?.[i];
  if(!cut){
   if(move==='activate'||move==='revert'||move==='rest'&&i>=16&&i<=18)asset.embeddedSword=true;
@@ -20342,6 +20359,8 @@ const REINA_COMPLETE_FALLBACK={"normal":{"creature":"reina-normal","cell":[448,4
 function reinaStage1FallbackManifest(form){
  const m=REINA_COMPLETE_FALLBACK[form];
  return {...m,moves:{...m.moves,
+  fear:{file:'fear.png',frames:12,cols:6,loop:true,ticks:3,motionCheck:true},
+  'snap-out':{file:'snap-out.png',frames:12,cols:6,loop:false,ticks:2,motionCheck:true},
   'injured-idle':{file:'injured-idle.png',frames:12,cols:6,loop:true,motionCheck:true,ticks:5},
   'injured-walk':{file:'injured-walk.png',frames:12,cols:6,loop:true,motionCheck:true,ankleSpan:72}
  }};
