@@ -76,16 +76,19 @@ test('Bleeding: Fire or Ice seals it, healing is halved, attacking doubles the l
     assert.equal(hp-g.p.hp,loss);
   }
 });
-test('Enemy fire hits can set Reina alight unless she’s in Fire form; burning makes her pat the flames, cancelling her move',()=>{
+test('Enemy fire hits can set Reina alight unless she’s in Fire or Ice form; burning makes her pat the flames, cancelling her move',()=>{
   const g=game();g.statusRandom=()=>0;
   g.applyDamage('hero',5,0,-1,'Fireball',0,'fire',0,{});
   assert.ok(g.p.burning);
   g.p.move={id:'combo'};assert.ok(reinaBurnPat(g));
   assert.equal(g.p.move,null);assert.ok(g.p.stagger>g.frame);assert.ok(g.p.burnPat);
-  const f=game('fire');f.statusRandom=()=>0;
-  f.applyDamage('hero',5,0,-1,'Fireball',0,'fire',0,{});
-  assert.ok(!f.p.burning);
-  f.p.move={id:'combo'};assert.equal(reinaBurnPat(f),false);
+  for(const form of ['fire','ice']){
+    const f=game(form);f.statusRandom=()=>0;
+    f.applyDamage('hero',5,0,-1,'Fireball',0,'fire',0,{});
+    assert.ok(!f.p.burning,form);
+  }
+  const f=game('fire');f.p.move={id:'combo'};assert.equal(reinaBurnPat(f),false);
+  const i=game();i.statusRandom=()=>0;i.applyDamage('hero',5,0,-1,'Fireball',0,'fire',0,{});i.activate('ice');i.tick();assert.ok(!i.p.burning,'switching to Ice puts the flames out');
 });
 test('Reina’s fire attacks can set enemies alight; burning ticks damage and can throw them off their move',()=>{
   const g=game('fire');g.statusRandom=()=>0;

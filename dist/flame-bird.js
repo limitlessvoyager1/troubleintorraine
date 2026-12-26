@@ -619,14 +619,14 @@ function paintFlameShots(c,g,offset){
 }
 if(typeof module!=='undefined')module.exports={FLAME_BIRD};
 
-// Reina catches fire from fire hits unless she is in Fire form (by chance: see
+// Reina catches fire from fire hits unless she is in Fire or Ice form (by chance: see
 // reina-status.js). The burn ticks small damage, shows flames on her body, makes her
 // pat at the flames now and then (cancelling her move), and goes out early if she
-// rolls (dodge), steps into water, or switches to Fire form.
+// rolls (dodge), steps into water, or switches to Fire or Ice form.
 const REINA_BURN=Object.freeze({duration:180,interval:30,rate:.01,floor:.10});
 function startReinaBurn(g){
  const p=g.p,form=g.currentGem();
- if(!p.hp||form==='fire'||g.ruins?.protected>g.frame)return false;
+ if(!p.hp||form==='fire'||form==='ice'||g.ruins?.protected>g.frame)return false;
  const fresh=!p.burning;
  p.burning={until:g.frame+REINA_BURN.duration,next:p.burning?.next??g.frame+REINA_BURN.interval,start:p.burning?.start??g.frame};
  if(fresh)g.log('Reina is burning');
@@ -643,7 +643,7 @@ function updateReinaBurn(g){
  if(!b)return;
  if(p.hp<=0){stopReinaBurn(g,'defeat');return;}
  const form=g.currentGem();
- if(form==='fire'){stopReinaBurn(g,'Fire form shrugs off the flames');return;}
+ if(form==='fire'||form==='ice'){stopReinaBurn(g,form==='ice'?'Ice smothered the flames':'Fire form shrugs off the flames');return;}
  if(p.move?.id==='dodge'){stopReinaBurn(g,'Rolled out the flames');return;}
  if(g.ruins?.marsh&&typeof marshWaterAt==='function'&&marshWaterAt(g,p.x)&&heightAboveFloor(p)<10){stopReinaBurn(g,'Water put out the flames');return;}
  if(f>=b.next){

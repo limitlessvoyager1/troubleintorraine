@@ -9,7 +9,8 @@
 // Bleeding: marsh-bleeding.js. Fire and Ice form seal it, healing is halved, and any
 //          attack she makes while bleeding doubles the loss (2% a tick).
 // Burning: flame-bird.js. Enemy fire attacks set her alight unless she's in Fire form;
-//          now and then she pats the flames out, cancelling her move. Reina's own fire
+//          Ice form can't catch fire either. Now and then she pats the flames out,
+//          cancelling her move. Reina's own fire
 //          attacks can set enemies alight, which ticks damage and can interrupt them.
 //
 // Bleeding and burning come from hits by chance, by the attacker's tier: 10% for normal
