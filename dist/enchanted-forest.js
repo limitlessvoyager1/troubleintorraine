@@ -39,6 +39,11 @@ function loadForestArt(){
   forestArt[key]=await loadImage('assets/enchanted-forest/'+key+'.png');
  }));
 }
+// Local floor coordinates. Keep the largest patrols away from Morwen's rooms.
+const forestSkeletons={
+ shards:[690], village:[590,682,780], library:[480,650],
+ tombs:[445], crypt:[510,610,845], briar:[730]
+};
 const forestWaves={
  spore:'hollow',glass:'ice',square:'shade',tombs:'hollow',crypt:'earth',bramble:'fire',
  rope:'storm',high:'hollow',ceiling:'hollow',faces:'shade',veil:'storm',cavern:'ice'
@@ -52,6 +57,16 @@ class ForestRun extends MoonveilRun{
   this.lift=a.group===11;
   if(this.lift)x=535;
   super.enter(g,index,x);
+  g.skeletonPlanFrame=null;
+  g.skeletonWarriors=(g.options.ai==='idle'?[]:forestSkeletons[k]??[]).map((local,i)=>{
+   const w=new SkeletonWarrior(g,ruinsWorld(local),{ground:()=>a.floor});
+   // Graveyard sentries start prone and stand up once, without a caster.
+   if(a.group===5){
+    w.e.down=g.frame+18+i*10;
+    w.set('down');
+   }
+   return w;
+  });
   this.inverted=k==='ceiling'||k==='return';
   this.flipAt=-100;this.pulse=null;this.boss=null;this.wave=0;
   this.burst=-100;this.thornHit=-100;this.thorns=a.group===6;

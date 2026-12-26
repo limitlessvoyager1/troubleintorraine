@@ -166,6 +166,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="oreman.js"></script>
 <script src="duskrise-cliffs.js"></script>
 <script src="battle-elf-warrior.js"></script>
+<script src="skeleton-warrior.js"></script>
 <script src="earth-golem.js"></script>
 <script src="terror-dactyl-v2.js"></script>
 <script src="treetops.js"></script>
@@ -1597,8 +1598,8 @@ const isJirai=m=>m?.form==='magnetic'&&(m.id==='dragon'||m.id==='jiraiThrow');
 const HANPATSU={startup:2,active:20,activeEnd:22,perfect:6,repel:3,palmAt:10,palmEnd:14,cooldown:20,whiff:14};
 const isHanpatsu=m=>m?.form==='magnetic'&&m.id==='dodge';
 const hanpatsuActive=(m,frame)=>isHanpatsu(m)&&!m.hanpatsu&&frame-m.start>=HANPATSU.startup&&frame-m.start<HANPATSU.activeEnd;
-const enemyHeight=actor=>actor.earthGolem?EARTH_GOLEM.height:actor.emreldon?EMRELDON.height:actor.wyvern?GILDED_WYVERN.height:actor.drake?191:actor.runner?161:actor.frog?175:actor.chromashade?122:actor.swarm?BLOOD_MOSQUITO.height:actor.mindActor?166:actor.jack?JACK_TAYLOR.height:actor.jackDrone?88:actor.eliminator?(actor.eliminator.final?240:216):actor.altairis?ALTAIRIS.height:actor.mine?actor.mine.cfg.height:actor.golem?290:actor.optiEye?OPTI_EYE_HEIGHT:actor.assassin?198:actor.oreman?OREMAN.height:actor.caldera?CALDERA_BRUTE.height:actor.windcutter?WINDCUTTER.height:actor.kestrel?KESTREL.height:actor.frostWolverine?FROST_WOLVERINE.height:actor.frostBear?FROST_BEAR.height:actor.ram?MOUNTAIN_RAM.height:actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
-const enemyRadius=actor=>actor.earthGolem?EARTH_GOLEM.meleeBody:actor.emreldon?EMRELDON.radius:actor.wyvern?GILDED_WYVERN.radius:actor.drake?191:actor.runner?59:actor.frog?137:actor.chromashade?86:actor.swarm?BLOOD_MOSQUITO.radius:actor.mindActor?27:actor.jack?34:actor.jackDrone?65:actor.eliminator?(actor.eliminator.final?47:38):actor.altairis?ALTAIRIS.radius:actor.mine?actor.mine.cfg.radius:actor.golem?106:actor.optiEye?OPTI_EYE.radius:actor.assassin?68:actor.oreman?OREMAN.radius:actor.caldera?CALDERA_BRUTE.radius:actor.windcutter?WINDCUTTER.radius:actor.kestrel?KESTREL.radius:actor.frostWolverine?FROST_WOLVERINE.radius:actor.frostBear?FROST_BEAR.radius:actor.ram?MOUNTAIN_RAM.radius:actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?snakeSpec(actor).radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?actor.guardAI.config.radius:actor.kind==='dwarf'?26:38;
+const enemyHeight=actor=>actor.skeleton?SKELETON_WARRIOR.height:actor.earthGolem?EARTH_GOLEM.height:actor.emreldon?EMRELDON.height:actor.wyvern?GILDED_WYVERN.height:actor.drake?191:actor.runner?161:actor.frog?175:actor.chromashade?122:actor.swarm?BLOOD_MOSQUITO.height:actor.mindActor?166:actor.jack?JACK_TAYLOR.height:actor.jackDrone?88:actor.eliminator?(actor.eliminator.final?240:216):actor.altairis?ALTAIRIS.height:actor.mine?actor.mine.cfg.height:actor.golem?290:actor.optiEye?OPTI_EYE_HEIGHT:actor.assassin?198:actor.oreman?OREMAN.height:actor.caldera?CALDERA_BRUTE.height:actor.windcutter?WINDCUTTER.height:actor.kestrel?KESTREL.height:actor.frostWolverine?FROST_WOLVERINE.height:actor.frostBear?FROST_BEAR.height:actor.ram?MOUNTAIN_RAM.height:actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
+const enemyRadius=actor=>actor.skeleton?SKELETON_WARRIOR.meleeBody:actor.earthGolem?EARTH_GOLEM.meleeBody:actor.emreldon?EMRELDON.radius:actor.wyvern?GILDED_WYVERN.radius:actor.drake?191:actor.runner?59:actor.frog?137:actor.chromashade?86:actor.swarm?BLOOD_MOSQUITO.radius:actor.mindActor?27:actor.jack?34:actor.jackDrone?65:actor.eliminator?(actor.eliminator.final?47:38):actor.altairis?ALTAIRIS.radius:actor.mine?actor.mine.cfg.radius:actor.golem?106:actor.optiEye?OPTI_EYE.radius:actor.assassin?68:actor.oreman?OREMAN.radius:actor.caldera?CALDERA_BRUTE.radius:actor.windcutter?WINDCUTTER.radius:actor.kestrel?KESTREL.radius:actor.frostWolverine?FROST_WOLVERINE.radius:actor.frostBear?FROST_BEAR.radius:actor.ram?MOUNTAIN_RAM.radius:actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?snakeSpec(actor).radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?actor.guardAI.config.radius:actor.kind==='dwarf'?26:38;
 const enemyCenter=actor=>actor.y+enemyHeight(actor)*.56;
 const EARTH_NEW_ART={"earthIdle":{"src":"./earth-idle.webp","scale":0.419192,"px":145.82,"py":395,"renderHeight":166,"support":[[145.82,395]]},"earthWalk0":{"src":"./earth-walk0.webp","scale":0.439153,"px":170.0,"py":377,"renderHeight":166,"support":[[170.0,377]]},"earthWalk1":{"src":"./earth-walk1.webp","scale":0.439153,"px":131.0,"py":377,"renderHeight":166,"support":[[131.0,377]]},"earthWalk2":{"src":"./earth-walk2.webp","scale":0.441489,"px":168.48,"py":375,"renderHeight":166,"support":[[168.48,375]]},"earthRun0":{"src":"./earth-run0.webp","scale":0.439776,"px":182.32,"py":356,"renderHeight":158,"support":[[182.32,356]]},"earthRun1":{"src":"./earth-run1.webp","scale":0.475884,"px":174.9,"py":310,"renderHeight":158,"support":[[174.9,310]]},"earthRun2":{"src":"./earth-run2.webp","scale":0.429348,"px":198.45,"py":367,"renderHeight":158,"support":[[198.45,367]]},"earthJump":{"src":"./earth-jump.webp","scale":0.435606,"px":176.0,"py":263},"earthDraw":{"src":"./earth-draw.webp","scale":0.492114,"px":199.92,"py":316},"earthCut":{"src":"./earth-cut.webp","scale":0.492212,"px":146.19,"py":320},"earthShoulder":{"src":"./earth-shoulder.webp","scale":0.478142,"px":136.3,"py":365},"earthDown":{"src":"./earth-down.webp","scale":0.487421,"px":149.85,"py":317},"earthDrag":{"src":"./earth-drag.webp","scale":0.503425,"px":215.8,"py":291},"earthRaise":{"src":"./earth-raise.webp","scale":0.459799,"px":158.4,"py":397},"earthSpin":{"src":"./earth-spin.webp","scale":0.464387,"px":140.35,"py":350},"earthOverhead":{"src":"./earth-overhead.webp","scale":0.472585,"px":178.08,"py":382},"earthThrust":{"src":"./earth-thrust.webp","scale":0.498339,"px":166.25,"py":300},"earthCleave":{"src":"./earth-cleave.webp","scale":0.459075,"px":161.0,"py":280},"earthSideKick":{"src":"./earth-sidekick.webp","scale":0.442379,"px":198.0,"py":268},"earthStomp":{"src":"./earth-stomp.webp","scale":0.425474,"px":168.81,"py":368},"earthBrace":{"src":"./earth-brace.webp","scale":0.47619,"px":169.52,"py":335},"earthLauncher":{"src":"./earth-launcher.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthRecoil":{"src":"./earth-recoil.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthMeteor":{"src":"./earth-meteor.webp","scale":0.389034,"px":248.39,"py":382}};
 Object.assign(ASSETS.earth,EARTH_NEW_ART);
@@ -1931,7 +1932,7 @@ class Glade{
  reset(place=this.options.start){
   this.mindDuel=null;this.mindDuelRef=null;this.mindOpponent=null;
   stopReinaBleed(this,'checkpoint');
-  this.scentPath=null;this.mosquitoReady=0;
+  this.scentPath=null;this.mosquitoReady=0;this.skeletonWarriors=[];this.skeletonPlanFrame=null;
   this.ruins=null;this.underwaterTest=null;
   this.startPlace=place;
   this.corruptedGlade=place==='corrupted-glade';
@@ -2855,7 +2856,7 @@ class Glade{
   if(this.mindOpponent)return [this.mindOpponent.p];
   if(this.underwaterTest?.isMagnus||this.underwaterTest?.isAqualis||this.cityLand)return [];
   return [this.t,this.d,...this.extraMoths,...this.extraGuards,...this.extraBeetles,...this.extraJackets,...(this.extraFrostWolverines??[]),...(this.extraFrostBears??[])]
-   .filter(actor=>this.ruins?!actor.ruinsHidden:this.hasEnemy(actor.kind)&&!(this.factionsHeld()&&(actor===this.t||actor===this.d))).concat(this.ruins?.spirits??[],this.ruins?.guardians.filter(e=>!e.guardian.decoy)??[],this.ruins?.snakes??[],this.ruins?.colossi??[],this.ruins?.plants??[],this.ruins?.mosquitoes?[this.ruins.mosquitoes]:[],this.ruins?.terrorEnemies??[],this.ruins?.optiEyes??[],this.ruins?.mineEnemies??[],jackEncounter(this)&&!this.d.jack.escaped?[this.d.jack.drone]:[],this.eliminator?.actor?[this.eliminator.actor]:[]);
+   .filter(actor=>this.ruins?!actor.ruinsHidden:this.hasEnemy(actor.kind)&&!(this.factionsHeld()&&(actor===this.t||actor===this.d))).concat(this.skeletonWarriors.filter(s=>s.e.hp>0).map(s=>s.e),this.ruins?.spirits??[],this.ruins?.guardians.filter(e=>!e.guardian.decoy)??[],this.ruins?.snakes??[],this.ruins?.colossi??[],this.ruins?.plants??[],this.ruins?.mosquitoes?[this.ruins.mosquitoes]:[],this.ruins?.terrorEnemies??[],this.ruins?.optiEyes??[],this.ruins?.mineEnemies??[],jackEncounter(this)&&!this.d.jack.escaped?[this.d.jack.drone]:[],this.eliminator?.actor?[this.eliminator.actor]:[]);
  }
  enemies(){return this.encounterEnemies().filter(actor=>!actor.detesta?.absent&&actor.moth?.phase!=='hidden'&&!snakeHidden(actor)&&!colossusHidden(actor));}
  encounterLocked(){const jack=jackEncounter(this);return jack?!jack.jack.escaped:this.encounterEnemies().some(actor=>actor.hp>0);}
@@ -3875,9 +3876,11 @@ class Glade{
  }
  resolveHit(which,raw,force,dir,move,launch,element,part,source){
   const p=this.p,target=typeof which==='object'?which:which==='hero'?p:which==='dwarf'?this.d:this.t;
-  if(target.battleElf){
+  if(this.skeletonWarriors.length&&interceptSkeletonHit(this,target,raw,dir,element,part,source))return false;
+  if(target.skeleton||target.battleElf){
    const tenku=isTenku(source)&&(part===2||target.y>12&&!source.tenkuLinks.has(target));
    const knock=launch>95||force>=510||this.reinaKnocksDown(source,part,tenku);
+   if(target.skeleton)return target.skeleton.hurt(raw,element,dir,source,knock,launch,part);
    return target.battleElf.hurt(raw,dir,source,move,knock);
   }
   if(target.earthGolem)return target.earthGolem.hurt(raw,element,dir,source,part);
@@ -4342,11 +4345,11 @@ class Glade{
   const landed=this.applyDamage(target,w.damage,w.force,m.dir,m.def.name,0,element,m.id==='combo'&&m.form!=='magnetic'?m.comboIndex:i,m);
   // A blocked swing still made contact; don't count every frame of the same
   // active window as another shield hit or allow the swing through on overload.
-  if(landed||target.jack||target.jackDrone||target.emreldon)m.contacts.add(index);
+  if(landed||target.skeleton||target.jack||target.jackDrone||target.emreldon)m.contacts.add(index);
   if(landed){
    const hit=hanafubukiStep(m);
    if(hit){
-    if(target.earthGolem||target.drake||target.wyvern||target.emreldon||target.detesta)return;
+    if(target.skeleton||target.earthGolem||target.drake||target.wyvern||target.emreldon||target.detesta)return;
     target.move=null;
     target.stagger=Math.max(target.stagger,this.frame+(m.comboIndex===4?24:hit.recovery+8));
     if(!m.hitstopApplied){
@@ -6829,7 +6832,7 @@ class Glade{
   const launch=finisher?(both?380:190):part===3&&a.wind?110:0;
   if(!this.applyDamage(target,step.damage*dryStormScale(this,target,a.mult),force,dir,step.name,launch,'storm',part,m))return;
   m.contacts.add(target);
-  if(target.earthGolem||target.drake||target.wyvern||target.emreldon||target.detesta)return;
+  if(target.skeleton||target.earthGolem||target.drake||target.wyvern||target.emreldon||target.detesta)return;
   target.move=null;
   target.stagger=Math.max(target.stagger,this.frame+step.recovery+(part<4?6:9)+(a.lightning?4:0));
   if(a.lightning){
@@ -7942,8 +7945,17 @@ class Glade{
   if(stop)this.hitstopFrames=Math.max(this.hitstopFrames,stop);
   return true;
  }
+ scatterSkeletons(move,x,y,reach,height,both=false){
+  for(const warrior of this.skeletonWarriors){
+   if(!warrior.canRaise)continue;
+   const dx=(warrior.e.x-x)*move.dir,dy=warrior.e.y-y,limit=reach+warrior.e.meleeBody;
+   if((both?Math.abs(dx)<=limit:dx>=-25&&dx<=limit)&&dy<height&&dy>-40)
+    warrior.scatter(move);
+  }
+ }
  earthSweep(m,id,raw,reach,height,options={}){
   const p=this.p,x=options.x??p.x,y=options.y??p.y;
+  if(options.knock||options.force>=510)this.scatterSkeletons(m,x,y,reach,height,options.both);
   let count=0;
   for(const e of this.visibleEnemies()){
    const dx=(e.x-x)*m.dir;
@@ -8447,6 +8459,8 @@ class Glade{
     const hover=m.id==='spin'&&['ice','magnetic'].includes(m.form);
     if(hover&&age<40){p.y=Math.max(p.y,89);p.vy=0;}
     for(const [i,w] of m.def.windows.entries()){
+     if(this.skeletonWarriors.length&&age>=w.first&&age<=w.last&&!m.def.shot&&w.damage&&skeletonHeavy(m))
+      this.scatterSkeletons(m,p.x,p.y,w.reach,w.height);
      if(hien){
       if(age>=w.first&&age<=w.last)this.hienContact(m,w,age);
       continue;
@@ -8575,6 +8589,7 @@ class Glade{
   lock.candidate=candidate;lock.start=this.frame;
   lock.saved={x:object.x,y:object.y,vy:object.vy,recoil:object.recoil};
   object.manipulated=true;
+  object.skeleton?.lift();
   this.p.face=Math.sign(candidate.x-this.p.x)||this.p.face;
   if(actor){this.interruptClockwork(object);object.move=null;object.recoil=0;object.vy=0;}
   this.log('Magnetic Manipulation · '+candidate.label);
@@ -8584,7 +8599,10 @@ class Glade{
   if(!lock?.candidate)return;
   const {object,type}=lock.candidate;
   object.manipulated=false;
-  if(restore&&['armor','robot'].includes(type))Object.assign(object,lock.saved);
+  if(restore&&['armor','robot'].includes(type)){
+   Object.assign(object,lock.saved);
+   object.skeleton?.release();
+  }
  }
  cancelManipulation(){
   this.unlockManipulation(true);
@@ -8708,7 +8726,8 @@ class Glade{
    if(age<body.rise+body.hang+body.drop)return;
    this.unlockManipulation(false);this.manipulation=null;
    p.manipulationPoseUntil=this.frame+12;
-   this.applyDamage(actor,body.slam,525,p.face,'Magnetic Ground Slam',0,'magnetic');
+   this.applyDamage(actor,actor.skeleton?actor.max*SKELETON_WARRIOR.slamRate:body.slam,
+    525,p.face,'Magnetic Ground Slam',0,'magnetic',0,actor.skeleton?{magneticSlam:true}:null);
    actor.recoil=actor.vy=0;
    this.fx('magSlam',at.x,at.y,{form:'magnetic',dir:p.face,heavy:true,life:34});
    this.fx('dust',at.x,at.y,{life:24});
@@ -9034,7 +9053,8 @@ class Glade{
    if(q.pointFirst&&target){this.hitstopFrames=Math.max(this.hitstopFrames,5);this.earthShake?.(5);}
    if(q.actor){
     q.actor.magneticCarry=false;
-    if(target||!kurogane)this.applyDamage(q.actor,14,220,q.dir,q.name,0,q.form);
+    if(target||!kurogane)this.applyDamage(q.actor,14,220,q.dir,q.name,0,q.form,0,q.actor.skeleton?{thrown:true}:null);
+    else if(q.actor.skeleton&&q.actor.hp>0)q.actor.skeleton.knockdown();
     if(!q.actor.hp)q.actor.y=q.actor.floorY??0;
    }else if(!target&&!q.axe&&!q.buried&&!q.incoming){
     this.looseObjects.push({...q.item,kind:q.item?.kind??'metal',metal:true,x:q.x,y:0,vx:0,vy:0,spin:0,angle:0});
@@ -10130,7 +10150,7 @@ class Glade{
     // Jack's shield and the drone's element-proof shell absorb the projectile
     // even on rejected damage. One projectile must never heat the shield
     // repeatedly while crossing its hurtbox.
-    if(landed||target.jack||target.jackDrone)q.life=0;
+    if(landed||target.skeleton||target.jack||target.jackDrone)q.life=0;
     if(landed&&q.burst)this.icicleBurstContact(q.burst,target,q.dir);
    }
   }
@@ -10166,6 +10186,8 @@ class Glade{
   this.updateOtatsuProps();
   this.updateLooseObjects();
   this.effects=this.effects.filter(f=>effectAge(this,f)<f.life);
+  for(const warrior of this.skeletonWarriors)warrior.tick();
+  if(this.skeletonWarriors.length>1)separateSkeletonGroup(this);
   if(this.earthGolem){this.earthGolem.tick();this.earthGolem.separate();}
  }
 }
@@ -18589,7 +18611,7 @@ function paintMothEffects(c,g,offset){
  }
 }
 function renderEnemyBehindHero(enemy,hero,heroInFront){
- if(enemy.terror)return true;
+ if(enemy.terror||enemy.skeleton?.flank)return true;
  if(enemy.snake)return (enemy.floorY??0)>=(hero.floorY??0);
  return heroInFront||enemy.x<hero.x||
   Boolean(enemy.guardian)&&Math.abs(enemy.x-hero.x)<148&&Math.abs(enemy.y-hero.y)<168;
@@ -18728,6 +18750,7 @@ function paintGame(c,g,settings={}){
  const sceneEnemies=g.ruins?.marsh?g.enemies().sort((a,b)=>(b.floorY??0)-(a.floorY??0)):g.enemies();
  const drawBehind=enemy=>enemy.detesta?true:enemy.weaver?(!enemy.weaver.pair&&(Boolean(enemy.weaver.perch)||(enemy.floorY??0)>=(g.p.floorY??0))):enemy.golem&&g.frame-enemy.golem.crushed<110?true:g.ruins?.marsh&&!g.ruins.jungle&&(enemy.snake||enemy.croc)?true:g.ruins?.marsh?(enemy.floorY??0)>=(g.p.floorY??0):renderEnemyBehindHero(enemy,g.p,heroInFront);
  const drawEnemy=enemy=>{
+  if(enemy.skeleton)return paintSkeletonWarrior(c,enemy.skeleton,offset);
   if(enemy.earthGolem)return; // Drawn through the defeat sequence after leaving the target list.
   if(enemy.emreldon)return paintEmreldon(c,enemy,offset);
   if(enemy.wyvern)return paintGildedWyvern(c,enemy,offset);
@@ -18800,6 +18823,7 @@ function paintGame(c,g,settings={}){
    const t=clamp((g.frame-g.ruins.passage.start)/36,0,1),x=g.p.x-offset,y=FLOOR-g.p.y;
    c.translate(x,y-t*21);c.scale(1-.52*t,1-.52*t);c.translate(-x,-y);c.globalAlpha*=1-t*t;
   }
+  for(const warrior of g.skeletonWarriors)if(!warrior.e.hp&&warrior.visible)paintSkeletonWarrior(c,warrior,offset);
   if(g.earthGolem)paintEarthGolem(c,g.earthGolem,offset);
   const drawHero=()=>{
    if(g.ruins?.detesta?.paired||g.ruins?.emreldon?.paired||g.ruins?.drake?.state==='slam'||g.ruins?.pack?.hold||g.ruins?.shadeHold||g.ruins?.frog?.paired())return;
@@ -20472,7 +20496,7 @@ async function loadSprites(){
  // Never expose older art just because modern sheets are still decoding.
   await loadReinaStage1();
  if(['enchanted-forest','moonveil'].includes(prefs.start))await loadMorwen();
- if(prefs.start==='enchanted-forest')await Promise.all([loadForestArt(),loadUnderwaterArt()]);
+ if(prefs.start==='enchanted-forest')await Promise.all([loadForestArt(),loadUnderwaterArt(),loadSkeletonWarrior()]);
  else if(prefs.start==='magnus')await Promise.all([loadUnderwaterArt(),loadMagnusArt(),loadAbyssalCrownArt(),loadRiptideSharkArt()]);
  else if(prefs.start==='aqualis')await Promise.all([loadUnderwaterArt(),loadAqualisArt()]);
  else if(['entry','glade','lake-dive','moonveil','mines'].includes(prefs.start))await Promise.all([loadUnderwaterArt(),loadSunmirrorArt()]);else {void loadUnderwaterArt();void loadSunmirrorArt();}

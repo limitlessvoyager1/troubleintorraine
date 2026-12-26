@@ -3,7 +3,6 @@
   "planned": [
     {"id": "drakeling", "name": "Drakeling", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
     {"id": "fumarole-salamander", "name": "Fumarole salamander", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
-    {"id": "skeleton-warrior", "name": "Skeleton Warrior", "where": "Enchanted Forest (Whispering Graveyard, Forsaken Witches’ Village, scattered) and Moonveil River; summoned by the Necromancer", "note": "No faction. Brief: art-briefs/skeleton-warrior.md. Revives only in the Necromancer fight."},
     {"id": "necromancer", "name": "Necromancer", "where": "Moonveil River (boss)", "note": "No faction. Brief: art-briefs/necromancer.md."},
     {"id": "were-demon", "name": "Were-Demon", "where": "Enchanted Forest and Moonveil River; summoned by the Necromancer", "note": "No faction. Brief: art-briefs/necromancer.md. Concept art to come."},
     {"id": "bone-colossus", "name": "Bone Colossus", "where": "Necromancer fight only", "note": "Fusion of two Skeleton Warriors. Brief: art-briefs/necromancer.md."},
@@ -23,6 +22,7 @@
     {"id":"steppe-runner","name":"Steppe Runner","where":"Skyscale Steppe · Windswept Steppe and Ashrise Ridge","note":"Dragon faction","code":"dist/steppe-runner.js","manifest":"dist/assets/steppe-runner/manifest.json","brief":"art-briefs/steppe-runner.md","paired":["maul","escape"], "factionName": "Dragon"},
     {"id":"chromashade","name":"Chromashade","where":"Stormwild Jungle · Twinveil Hollow boss","code":"dist/chromashade.js","manifest":"dist/assets/chromashade/manifest.json","brief":"art-briefs/chromashade.md","paired":[]},
     {"id":"king-multromnus","name":"King Multromnus","where":"Magnus Sea · Heart Vault","code":"dist/king-multromnus.js","manifest":"dist/assets/king-multromnus/manifest.json","paired":[]},
+    {"id":"skeleton-warrior","name":"Skeleton Warrior","where":"Enchanted Forest (Crystalwood Grove, Forsaken Witches’ Village, Whispering Graveyard, Crimson Thicket)","code":"dist/skeleton-warrior.js","manifest":"dist/assets/skeleton-warrior/manifest.json","brief":"art-briefs/skeleton-warrior.md","paired":[]},
     {"id":"morwen","name":"Morwen, the Grimoire Witch","where":"Enchanted Forest and Moonveil River","code":"dist/morwen.js","manifest":"dist/assets/morwen/manifest.json","brief":"art-briefs/morwen.md","paired":[], "factionName": "Dark Magic"},
     {"id": "dark-reina", "name": "Dark Reina", "where": "Inside Reina’s Mind (standalone six-form boss duel)", "code": "dist/dark-reina-boss.js", "brief": "art-briefs/dark-reina.md", "manifest": "dist/assets/dark-reina/manifest.json", "paired": []},
     {"id": "jack-taylor", "name": "Jack Taylor", "where": "Factory — Rear Loading Yard (final boss)", "code": "dist/jack-taylor.js", "brief": "art-briefs/jack-taylor.md", "manifest": "dist/assets/jack-taylor/manifest.json", "paired": []},

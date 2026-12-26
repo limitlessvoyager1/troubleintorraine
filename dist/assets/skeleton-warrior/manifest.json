@@ -13,35 +13,55 @@
       "frames": 12,
       "cols": 6,
       "loop": true,
-      "fx": "idle-eyes.png"
+      "fx": "idle-eyes.png",
+      "cracks": [
+        "idle-cracks.png",
+        "idle-fractures.png"
+      ]
     },
     "walk": {
       "file": "walk.png",
       "frames": 12,
       "cols": 6,
       "loop": true,
-      "fx": "walk-eyes.png"
+      "fx": "walk-eyes.png",
+      "cracks": [
+        "walk-cracks.png",
+        "walk-fractures.png"
+      ]
     },
     "turn": {
       "file": "turn.png",
       "frames": 12,
       "cols": 6,
       "loop": false,
-      "fx": "turn-eyes.png"
+      "fx": "turn-eyes.png",
+      "cracks": [
+        "turn-cracks.png",
+        "turn-fractures.png"
+      ]
     },
     "block": {
       "file": "block.png",
       "frames": 12,
       "cols": 6,
       "loop": false,
-      "fx": "block-eyes.png"
+      "fx": "block-eyes.png",
+      "cracks": [
+        "block-cracks.png",
+        "block-fractures.png"
+      ]
     },
     "hurt": {
       "file": "hurt.png",
       "frames": 12,
       "cols": 6,
       "loop": false,
-      "fx": "hurt-eyes.png"
+      "fx": "hurt-eyes.png",
+      "cracks": [
+        "hurt-cracks.png",
+        "hurt-fractures.png"
+      ]
     },
     "crumble": {
       "file": "crumble.png",
@@ -49,6 +69,365 @@
       "cols": 6,
       "loop": false,
       "fx": "crumble-eyes.png"
+    },
+    "stumble": {
+      "file": "stumble.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "fx": "stumble-eyes.png",
+      "cracks": [
+        "stumble-cracks.png",
+        "stumble-fractures.png"
+      ]
+    },
+    "buckle": {
+      "file": "buckle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "fx": "buckle-eyes.png",
+      "cracks": [
+        "buckle-cracks.png",
+        "buckle-fractures.png"
+      ]
+    },
+    "reel": {
+      "file": "reel.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "fx": "reel-eyes.png",
+      "cracks": [
+        "reel-cracks.png",
+        "reel-fractures.png"
+      ]
+    },
+    "stab": {
+      "file": "stab.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "cell": [
+        448,
+        320
+      ],
+      "fxCell": [
+        448,
+        320
+      ],
+      "centerX": 224,
+      "baseline": 297,
+      "fx": "stab-eyes.png",
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "cracks": [
+        "stab-cracks.png",
+        "stab-fractures.png"
+      ]
+    },
+    "slash": {
+      "file": "slash.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "cell": [
+        448,
+        320
+      ],
+      "fxCell": [
+        448,
+        320
+      ],
+      "centerX": 224,
+      "baseline": 297,
+      "fx": "slash-eyes.png",
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "cracks": [
+        "slash-cracks.png",
+        "slash-fractures.png"
+      ]
+    },
+    "lunge": {
+      "file": "lunge.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "cell": [
+        448,
+        320
+      ],
+      "fxCell": [
+        448,
+        320
+      ],
+      "centerX": 224,
+      "baseline": 297,
+      "fx": "lunge-eyes.png",
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "cracks": [
+        "lunge-cracks.png",
+        "lunge-fractures.png"
+      ]
+    },
+    "shove": {
+      "file": "shove.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "cell": [
+        448,
+        320
+      ],
+      "fxCell": [
+        448,
+        320
+      ],
+      "centerX": 224,
+      "baseline": 297,
+      "fx": "shove-eyes.png",
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "cracks": [
+        "shove-cracks.png",
+        "shove-fractures.png"
+      ]
+    },
+    "fall": {
+      "file": "fall.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "cell": [
+        448,
+        352
+      ],
+      "fxCell": [
+        448,
+        352
+      ],
+      "baseline": 325,
+      "centerX": 224,
+      "airborne": [],
+      "fx": "fall-eyes.png",
+      "cracks": [
+        "fall-cracks.png",
+        "fall-fractures.png"
+      ]
+    },
+    "down": {
+      "file": "down.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "cell": [
+        448,
+        352
+      ],
+      "fxCell": [
+        448,
+        352
+      ],
+      "baseline": 325,
+      "centerX": 224,
+      "airborne": [],
+      "fx": "down-eyes.png",
+      "cracks": [
+        "down-cracks.png",
+        "down-fractures.png"
+      ]
+    },
+    "rise": {
+      "file": "rise.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "cell": [
+        448,
+        352
+      ],
+      "fxCell": [
+        448,
+        352
+      ],
+      "baseline": 325,
+      "centerX": 224,
+      "airborne": [],
+      "fx": "rise-eyes.png",
+      "cracks": [
+        "rise-cracks.png",
+        "rise-fractures.png"
+      ]
+    },
+    "lift": {
+      "file": "lift.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "cell": [
+        448,
+        352
+      ],
+      "fxCell": [
+        448,
+        352
+      ],
+      "baseline": 325,
+      "centerX": 224,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "fx": "lift-eyes.png",
+      "cracks": [
+        "lift-cracks.png",
+        "lift-fractures.png"
+      ]
+    },
+    "slam": {
+      "file": "slam.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "cell": [
+        448,
+        352
+      ],
+      "fxCell": [
+        448,
+        352
+      ],
+      "baseline": 325,
+      "centerX": 224,
+      "airborne": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "fx": "slam-eyes.png",
+      "cracks": [
+        "slam-cracks.png",
+        "slam-fractures.png"
+      ]
+    },
+    "scatter": {
+      "file": "scatter.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "cell": [
+        448,
+        352
+      ],
+      "fxCell": [
+        448,
+        352
+      ],
+      "baseline": 325,
+      "centerX": 224,
+      "airborne": []
+    },
+    "pile": {
+      "file": "pile.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "fx": "pile-wisps.png"
+    },
+    "spread": {
+      "file": "spread.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "cell": [
+        448,
+        352
+      ],
+      "fxCell": [
+        448,
+        352
+      ],
+      "baseline": 325,
+      "centerX": 224,
+      "fx": "spread-wisps.png"
+    },
+    "reassemble": {
+      "file": "reassemble.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "fx": "reassemble-wisps.png",
+      "cracks": [
+        "reassemble-cracks.png",
+        "reassemble-fractures.png"
+      ]
+    },
+    "dust": {
+      "file": "dust.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
     }
   }
 }
