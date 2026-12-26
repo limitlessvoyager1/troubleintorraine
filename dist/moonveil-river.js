@@ -15,7 +15,7 @@ const MOONVEIL_AREAS=[
  {id:'undercroft',name:'Glowcap Undercroft',hint:'The raft drifts through the dark. Watch for spirits and hidden rocks.',raft:true,water:[370,575],dark:true},
  {id:'riverside',name:'Moonlit Riverside',hint:'Disembark beneath luminous fruit trees and follow the river bank.',floor:-18,water:[350,505]},
  {id:'bridge',name:'Moonlit Bridge',hint:'Cross the old bridge to reach the clearing.',floor:195,water:[455,600]},
- {id:'arena',name:'Moonlit Riverside · Clearing',hint:'Defeat the three guardian spirits to clear Moonveil River.',floor:19,water:[340,490],arena:true}
+ {id:'arena',name:'Moonlit Riverside · Clearing',hint:'Defeat Veldumar. Break his rituals with one heavy or three light hits.',floor:19,water:[340,490],arena:true}
 ].map((a,i)=>({...a,screen:i+1,exit:a.floor??0,stone:[]}));
 const MOONVEIL_ART=Object.fromEntries(MOONVEIL_AREAS.map(a=>[a.id,{src:'assets/moonveil-river/'+a.id+'.webp'}]));
 Object.assign(MOONVEIL_ART,{riverBoulder:{src:'assets/moonveil-river/river-boulder.webp'},reedFlame:{src:'./fx-ground-burn.webp'},reedFlameTongue:{src:'./fx-flame-stream.webp'},reedsChannel:{src:'assets/moonveil-river/reeds-channel.webp'},fallsFrozen:{src:'assets/moonveil-river/falls-frozen.webp'},rapidsChannel:{src:'assets/moonveil-river/rapids-channel.webp'},undercroftChannel:{src:'assets/moonveil-river/undercroft-channel.webp'},boat:{src:'./marsh-prop-boat.webp'},log:{src:'./marsh-prop-log.webp'},reedProp:{src:'assets/moonveil-river/reed-prop.webp'},raftProp:{src:'assets/moonveil-river/raft-prop.webp'},bellProp:{src:'assets/moonveil-river/bell-prop.webp'},gateProp:{src:'assets/moonveil-river/gate-prop.webp'},iceProp:{src:'assets/moonveil-river/ice-prop.webp'},stoneProp:{src:'assets/moonveil-river/stone-prop.webp'},root:{src:'assets/jungle-trunk.webp'},rock:{src:'assets/jungle-rock0.webp'}});
@@ -280,7 +280,12 @@ class MoonveilRun extends RuinsRun{
   if(a.id==='bamboo')this.pending=[{x:530,type:'earth',reveal:230},{x:875,type:'storm',reveal:160}];
   if(a.id==='shrine')this.pending=[{x:780,type:'hollow',reveal:220}];
   if(a.id==='bridge')this.pending=[{x:760,type:'storm',reveal:190}];
-  if(a.arena)this.pending=[{x:570,type:'hollow',reveal:W},{x:760,type:'ice',reveal:W},{x:955,type:'earth',reveal:W}];
+  g.necroMotion=null;g.skeletonWarriors=[];g.wildDemons=[];
+  if(!this.forest&&g.options.ai!=='idle'&&!this.cleared.has(index)){
+   if(a.arena)g.necroMotion=new VeldumarFight(g,this);
+   if(a.id==='bamboo')g.skeletonWarriors.push(new SkeletonWarrior(g,ruinsWorld(680),{ground:x=>this.ledgeTop(this.stone[0],ruinsLocal(x))}));
+   if(a.id==='riverside')g.wildDemons.push(new MoonBeast(g,null,'were-demon',ruinsWorld(795)));
+  }
   if(g.options.ai==='idle'||this.cleared.has(index))this.pending=[];
   for(const e of this.pending)e.seen=null;
   const s=this.solids(g).find(s=>entryX>=s.left&&entryX<=s.right);
@@ -499,6 +504,11 @@ class MoonveilRun extends RuinsRun{
     this.willowRelease=null;if(landed)p.reinaJumpLandAt=-Infinity;
    }
   }
+  // The clearing has continuous ground, including beneath a descending dash.
+  if(a.arena&&!this.forest){
+   p.floorY=this.ledgeTop(this.stone[0],x);
+   if(p.y<p.floorY){p.y=p.floorY;p.vy=Math.max(0,p.vy);}
+  }
   if(p.y<-220){this.startFall(g,'pit');return;}
   if(onFloor(p)){
    const s=this.solids(g).find(s=>x>s.left+18&&x<s.right-18&&Math.abs(p.y-this.ledgeTop(s,x))<5);
@@ -517,7 +527,7 @@ class MoonveilRun extends RuinsRun{
   const exit=MOON_GROUND_CONTACT[a.id]?moonContour(MOON_GROUND_CONTACT[a.id],1052):a.id==='falls'?212:a.id==='bridge'?180:a.floor??0;
   if(this.forest){this.resolveForestExit(g,x,exit);return;}
   if(a.arena){
-   if(!this.done&&this.pending.every(q=>q.fired)&&!this.spirits.some(e=>e.hp>0)){
+   if(!this.done&&(g.necroMotion?g.necroMotion.finished:!this.spirits.some(e=>e.hp>0))){
     this.done=true;this.cleared.add(this.area);this.notice(g,'MOONVEIL RIVER CLEARED');
    }
   }else if(x>=1052&&p.y>=exit-28&&!this.hang){
@@ -988,7 +998,7 @@ function moonPaintHUD(c,g,dive=null){
  round(c,19,16,246,89,7,'#0a1929ed');text(c,'REINA',34,37,13,'#e3edf4','left',true);bar(c,34,47,214,hp,'#b6d7a7');bleedBarEdge(c,p,34,47,214);text(c,Math.ceil(p.hp)+' / '+p.max+' HP',34,71,12,'#e0edf1');text(c,GEM[form].name??form,247,71,12,GEM[form].color,'right');
  text(c,'SPECIAL',34,92,11,'#b5dce7','left',true);bar(c,103,85,145,special,'#83cae4');
  shadeHUD(c,g);
- const tx=943,tw=326;
+ const tx=g.necroMotion?.campaign?560:943,tw=326;
  round(c,tx-tw/2,16,tw,67,7,'#0a1929e8');text(c,'MOONVEIL RIVER · '+section+' / '+total,tx,37,11,'#a9c8e4','center',true);
  text(c,r.done?'Moonveil River cleared':a.name,tx,64,a.arena?17:23,'#e5f3fd','center',true);
  if(a.id==='shrine'){round(c,886,92,213,49,6,'#071828ef');text(c,'TIDE · '+(r.tide>15?'HIGH':r.tide<-16?'LOW':'TURNING'),992,113,12,'#c8e8ef','center',true);bar(c,899,124,187,(r.tide+52)/104,'#76b5c8');}

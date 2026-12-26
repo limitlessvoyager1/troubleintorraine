@@ -812,6 +812,22 @@
         12,
         23
       ]
+    },
+    "fear": {
+      "file": "fear.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "ticks": 3,
+      "motionCheck": true
+    },
+    "snap-out": {
+      "file": "snap-out.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "ticks": 2,
+      "motionCheck": true
     }
   },
   "wristLauncher": true

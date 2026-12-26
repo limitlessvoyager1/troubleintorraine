@@ -13,7 +13,7 @@ Veldumar the Necromancer is the boss of Moonveil River. He floats out of reach, 
 | Necromancer | The boss, named Veldumar | `art-briefs/skeleton-warrior/necromancer-concept.png` |
 | Skeleton Warrior | His summoned soldier; also a regular enemy (`art-briefs/skeleton-warrior.md`) | `art-briefs/skeleton-warrior/concept.png` |
 | Were-Demon | His summoned beast; also a regular enemy | `art-briefs/necromancer/were-demon.png` |
-| Bone Colossus | Fusion of two fallen skeletons | `art-briefs/necromancer/bone-colossus.png` |
+| Bone Titan | Fusion of two fallen skeletons | `art-briefs/necromancer/bone-colossus.png` |
 | Dread Werewolf | Fusion of two fallen were-demons | `art-briefs/necromancer/dread-werewolf.png` |
 | Bone Fiend | Fusion of a fallen skeleton and a fallen were-demon | `art-briefs/necromancer/bone-fiend-standing.png`, `bone-fiend-prowling.png` |
 
@@ -99,7 +99,7 @@ When two minions are down at the same time, he may fuse them instead of raising 
 
 | Down at once | He forms |
 | --- | --- |
-| Two Skeleton Warriors | Bone Colossus |
+| Two Skeleton Warriors | Bone Titan |
 | Two Were-Demons | Dread Werewolf |
 | One of each | Bone Fiend |
 
@@ -125,7 +125,7 @@ A new status on Reina, caused by the Wailing Wave. Other enemies can use it late
 
 All three are big, fight only in the Necromancer’s arena, crumble to dust when beaten and never come back. Health is given against a Skeleton Warrior’s.
 
-### Bone Colossus (two skeletons)
+### Bone Titan (two skeletons)
 
 - **Look:** `bone-colossus.png`. A hulking skeleton of thick, fused bones, the rusted helmets and armour pieces of the skeletons it was made from, a glowing green core in its open ribcage, and green eyes. No sword or shield: it wields a long bone sharpened to a point.
 - **Health:** three times a Skeleton Warrior’s. **Elements:** Storm and Earth ×1.5, Fire ×0.5, as for skeletons.
@@ -194,7 +194,7 @@ A fast, aggressive demon beast, a regular enemy in Moonveil River and the Enchan
 
 | Phase | His health | What changes |
 | --- | --- | --- |
-| 1 | 100% to 66% | Summons skeletons only; Grave Beams and Life Drain; raises fallen skeletons; fuses only into the Bone Colossus |
+| 1 | 100% to 66% | Summons skeletons only; Grave Beams and Life Drain; raises fallen skeletons; fuses only into the Bone Titan |
 | 2 | 66% to 33% | Adds were-demons and the Wailing Wave; can form the Dread Werewolf and the Bone Fiend; sneak attacks more often |
 | 3 | Below 33% | Casts faster (tells 20% shorter, raises and fusions still 90 and 120 frames); double Grave Beams; tries to fuse whenever two are down |
 
@@ -237,7 +237,7 @@ Every move needs 12 or more drawings at one scale, feet (or float height) on one
 | Character | Art |
 | --- | --- |
 | Necromancer | Floating idle (12 loop), glide (12), fade out and in (12 each), summon, raise (hands to the sky, 12 loop), fuse, Grave Beams, Wailing Wave, Life Drain, sneak strike, hurt (6), reel after a broken cast (12), defeat (12) |
-| Bone Colossus | Idle, walk, Bone Fury, Long Stab, Bone Throw, hurt (6), forming (12), crumble to dust (12) |
+| Bone Titan | Idle, walk, Bone Fury, Long Stab, Bone Throw, hurt (6), forming (12), crumble to dust (12) |
 | Dread Werewolf | Idle, prowl, circle, Rushing Claws, Bite, Pounce, Maul (paired, six forms), slipping off screen and back in, hurt (6), forming, crumble to dust |
 | Bone Fiend | Both stances: idle and move; stance switch; claw combo, Core Blast, rushing claws, Bite, Pounce, Maul (paired, six forms); hurt (6) in each stance; forming; crumble to dust |
 | Were-Demon | Idle, run, Rushing Slash, Arc Roll, Neck Bite (paired, six forms), hurt, fall, down, rise, frozen, thaw, defeat, heap and raised-again |
@@ -252,7 +252,7 @@ One step per session, each on its own branch.
 2. **The Necromancer’s art and movement:** float, glide, evade and fade, in a test-only arena.
 3. **His attacks:** Grave Beams, Wailing Wave, Life Drain, sneak attacks.
 4. **Summons and revives:** summoning skeletons, the 15-second raise with the 90-frame interruptible cast; update the Skeleton Warrior’s revive rules to match.
-5. **Bone Colossus** and fusing.
+5. **Bone Titan** and fusing.
 6. **Were-Demon**, then the **Dread Werewolf** and the **Bone Fiend**.
 7. **Phases, the boss arena and placing:** the three phases, his defeat, placing him as the Moonveil River boss, and placing skeletons and were-demons in Moonveil River and the Enchanted Forest. Add every new enemy to `tools/enemy-roster.json` and `tests/pose-art-coverage.test.cjs`.
 
@@ -265,7 +265,7 @@ Add `tests/necromancer.test.cjs` (and one per construct and the Were-Demon); run
 - Fear halves her damage, sometimes drops a command but never a dodge against an incoming attack, and wears off faster each time the same enemy reapplies it.
 - Life Drain heals him by what it takes, drains her energy, and breaks on a dodge or a hit.
 - A fallen minion is raised 15 seconds later; a hit during the 90-frame cast breaks it and keeps that minion down.
-- Two fallen skeletons fuse into a Bone Colossus, two were-demons into a Dread Werewolf, one of each into a Bone Fiend; a destroyed construct damages him heavily and can’t be formed again.
+- Two fallen skeletons fuse into a Bone Titan, two were-demons into a Dread Werewolf, one of each into a Bone Fiend; a destroyed construct damages him heavily and can’t be formed again.
 - The Pounce can’t be guarded; the Dread Werewolf can leave the screen and come back with an attack.
 - Skeletons and were-demons on their own never revive or fuse.
 
@@ -273,7 +273,7 @@ Add `tests/necromancer.test.cjs` (and one per construct and the Were-Demon); run
 
 - The Necromancer, Veldumar, is the boss of Moonveil River; floats and evades; Normal does full damage, every element half.
 - Summons skeletons and were-demons; raises them 15 seconds after they fall, with a hands-to-the-sky cast Reina can disrupt.
-- Fuses two skeletons into a Bone Colossus, two were-demons into a Dread Werewolf, one of each into a Bone Fiend, with the attacks, health and weaknesses GT gave; each construct crumbles to dust when beaten, badly hurts him and isn’t formed again.
+- Fuses two skeletons into a Bone Titan, two were-demons into a Dread Werewolf, one of each into a Bone Fiend, with the attacks, health and weaknesses GT gave; each construct crumbles to dust when beaten, badly hurts him and isn’t formed again.
 - Grave Beams (crouchable), Wailing Wave (not crouchable near the ground, causes Fear), Life Drain (health and energy), sneak attacks while help is on screen.
 - Fear: blue tint and trembling, ignored commands, half damage, wears off, faster when reapplied by the same enemy.
 - The Were-Demon: Rushing Slash, Arc Roll, Neck Bite; a regular enemy in Moonveil River and the Enchanted Forest, like the Skeleton Warrior.

@@ -84,10 +84,10 @@ function segment(c,img,x,y,X,Y,u,v,U,V){
  c.save();c.translate(u,v);c.rotate(Math.atan2(V-v,U-u));c.scale(Math.hypot(U-u,V-v)/Math.hypot(X-x,Y-y),1);
  c.rotate(-a);c.translate(-x,-y);c.drawImage(img,0,0);c.restore();
 }
-function drawLand(c,r,parts,i,walking,form){
+function drawLand(c,r,parts,i,walking,form,pose=null){
  const angle=i*Math.PI/6,breath=Math.sin(angle-.4)+.25*Math.sin(angle*2+.6);
- const dx=walking?1.5*Math.sin(angle):1.4*breath,dy=walking?2.6*Math.cos(2*angle)+1.3*Math.sin(angle):2.6*breath;
- const lean=walking?.04+.042*Math.cos(angle-.2):-.06+.092*breath;
+ const dx=pose?.x??(walking?1.5*Math.sin(angle):1.4*breath),dy=pose?.y??(walking?2.6*Math.cos(2*angle)+1.3*Math.sin(angle):2.6*breath);
+ const lean=pose?.lean??(walking?.04+.042*Math.cos(angle-.2):-.06+.092*breath);
  const cx=form==='earth'?227:218,cy=327;
  // Back of the overskirt behind the passing leg.
  const lining={magnetic:'#412146',ice:'#8296be',storm:'#334947',fire:'#572d23',earth:'#524335',normal:'#33292b'}[form];
@@ -116,7 +116,7 @@ function drawLand(c,r,parts,i,walking,form){
   const y=ay-lift;
   const u=hx+dx-lean*(hy-cy)+(walking?(j?-9:10):0),v=hy+dy+lean*(hx-cx)-(walking?5:0);
   // Knee stays on the forward side of the hip-ankle line through toe-off.
-  const kneeX=walking?u+(x-u)*.39+6+lift*.78:kx+dx*1.3+dy*.55;
+  const kneeX=walking?u+(x-u)*.39+6+lift*.78:kx+dx*1.3+dy*.55+(pose?pose.knee*(j?1:-1):0);
   const kneeY=walking?v+(y-v)*.4-lift*.29:ky+dy*.62;
   c.save();
   if(j)c.filter='brightness(83%)';
@@ -127,9 +127,16 @@ function drawLand(c,r,parts,i,walking,form){
   c.restore();
  }
  c.save();c.translate(dx,dy);pivot(c,cx,cy,lean);
- c.drawImage(parts.top,0,0);
+ if(pose){
+  // Overlap the neck at the collar so the head can recoil independently.
+  const neck=form==='earth'?272:262;
+  c.drawImage(parts.top,0,neck-3,448,451-neck,0,neck-3,448,451-neck);
+  c.save();pivot(c,cx,neck,pose.nod);
+  c.drawImage(parts.top,0,0,448,neck,0,0,448,neck);
+  c.restore();
+ }else c.drawImage(parts.top,0,0);
  // Keep the armored blade tip clear of the ground at full backswing.
- const swing=walking?.12*Math.cos(angle+.2)-.09:-.065*breath;
+ const swing=pose?.arm??(walking?.12*Math.cos(angle+.2)-.09:-.065*breath);
  pivot(c,...r.arm,form==='earth'?Math.max(-.09,swing):swing);
  c.drawImage(parts.arm,0,0);c.restore();
 }
@@ -190,7 +197,7 @@ async function buildWater(){
  }
  fs.writeFileSync(path.join(dir,'injury.json'),JSON.stringify(m,null,2)+'\n');
 }
-module.exports={rig,layers,segment,plate,pivot,sheet};
+module.exports={drawLand,rig,layers,segment,plate,pivot,sheet};
 if(require.main===module)(async()=>{
  for(const [form,r] of Object.entries(rig))await buildLand(form,r);
  await buildWater();

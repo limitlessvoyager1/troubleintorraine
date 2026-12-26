@@ -1,0 +1,75 @@
+{
+  "creature": "bone-titan",
+  "cell": [
+    656,
+    624
+  ],
+  "centerX": 245,
+  "baseline": 476,
+  "idleHeight": 333,
+  "moves": {
+    "idle": {
+      "file": "idle.webp",
+      "frames": 24,
+      "cols": 4,
+      "loop": true,
+      "duration": 94
+    },
+    "walk": {
+      "file": "walk.webp",
+      "frames": 16,
+      "cols": 4,
+      "loop": true,
+      "duration": 64
+    },
+    "fury": {
+      "file": "fury.webp",
+      "frames": 20,
+      "cols": 4,
+      "loop": false,
+      "duration": 68
+    },
+    "stab": {
+      "file": "stab.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 33
+    },
+    "throw": {
+      "file": "throw.webp",
+      "frames": 20,
+      "cols": 4,
+      "loop": false,
+      "duration": 71
+    },
+    "recover": {
+      "file": "recover.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 45
+    },
+    "hurt": {
+      "file": "hurt.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 12
+    },
+    "form": {
+      "file": "form.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 12
+    },
+    "dust": {
+      "file": "dust.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 48
+    }
+  }
+}

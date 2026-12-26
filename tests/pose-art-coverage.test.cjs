@@ -163,3 +163,28 @@ test('Skeleton Warrior revive and dust poses have dedicated sheets, with cracks 
     }
   }
 });
+
+test('Veldumar movement and ritual poses have a complete image grid',()=>{
+ const manifest=JSON.parse(fs.readFileSync(path.join(dist,'assets/necromancer/manifest.json')));
+ for(const name of ['float','glide','evade','fade-in','fade-out','beams','wave','sneak','drain','summon','raise','reel']){
+  const move=manifest.moves[name],png=fs.readFileSync(path.join(dist,'assets/necromancer',move.file));
+  assert.equal(move.frames,12);
+  assert.equal(png.readUInt32BE(16),6*manifest.cell[0]);
+  assert.equal(png.readUInt32BE(20),2*manifest.cell[1]);
+ }
+});
+test('Procedural Moonveil enemies draw both facings, collapse and formation',()=>{
+ let strokes=0;
+ const noop=()=>{},gradient={addColorStop:noop};
+ const ctx=new Proxy({createRadialGradient:()=>gradient,createLinearGradient:()=>gradient,
+  stroke:()=>strokes++,globalAlpha:1},{get:(o,k)=>o[k]??noop});
+ const moon=ev('drawMoonRig'),titan=ev('drawTitanRig');
+ for(const id of ['bone-titan','were-demon','dread-werewolf','bone-fiend']){
+  for(const dir of [-1,1])for(const state of ['idle','hurt','dust','form']){
+   const before=strokes;
+   if(id==='bone-titan')titan(ctx,500,460,dir,25,state,5);
+   else moon(ctx,500,460,dir,id,state,5,25,id!=='dread-werewolf',null);
+   assert.ok(strokes>before,id+' '+state);
+  }
+ }
+});

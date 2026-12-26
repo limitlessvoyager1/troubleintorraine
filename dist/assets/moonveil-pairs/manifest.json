@@ -1,0 +1,139 @@
+{
+  "cell": [
+    432,
+    320
+  ],
+  "centerX": 216,
+  "baseline": 252,
+  "frames": 12,
+  "cols": 4,
+  "ticks": 15,
+  "moves": {
+    "were-demon-normal": {
+      "file": "were-demon-normal.webp",
+      "attack": "neck",
+      "form": "normal",
+      "kind": "were-demon",
+      "playerOffset": 81
+    },
+    "dread-werewolf-normal": {
+      "file": "dread-werewolf-normal.webp",
+      "attack": "maul",
+      "form": "normal",
+      "kind": "dread-werewolf",
+      "playerOffset": 51
+    },
+    "bone-fiend-normal": {
+      "file": "bone-fiend-normal.webp",
+      "attack": "maul",
+      "form": "normal",
+      "kind": "bone-fiend",
+      "playerOffset": 51
+    },
+    "were-demon-fire": {
+      "file": "were-demon-fire.webp",
+      "attack": "neck",
+      "form": "fire",
+      "kind": "were-demon",
+      "playerOffset": 81
+    },
+    "dread-werewolf-fire": {
+      "file": "dread-werewolf-fire.webp",
+      "attack": "maul",
+      "form": "fire",
+      "kind": "dread-werewolf",
+      "playerOffset": 51
+    },
+    "bone-fiend-fire": {
+      "file": "bone-fiend-fire.webp",
+      "attack": "maul",
+      "form": "fire",
+      "kind": "bone-fiend",
+      "playerOffset": 51
+    },
+    "were-demon-ice": {
+      "file": "were-demon-ice.webp",
+      "attack": "neck",
+      "form": "ice",
+      "kind": "were-demon",
+      "playerOffset": 81
+    },
+    "dread-werewolf-ice": {
+      "file": "dread-werewolf-ice.webp",
+      "attack": "maul",
+      "form": "ice",
+      "kind": "dread-werewolf",
+      "playerOffset": 51
+    },
+    "bone-fiend-ice": {
+      "file": "bone-fiend-ice.webp",
+      "attack": "maul",
+      "form": "ice",
+      "kind": "bone-fiend",
+      "playerOffset": 51
+    },
+    "were-demon-storm": {
+      "file": "were-demon-storm.webp",
+      "attack": "neck",
+      "form": "storm",
+      "kind": "were-demon",
+      "playerOffset": 81
+    },
+    "dread-werewolf-storm": {
+      "file": "dread-werewolf-storm.webp",
+      "attack": "maul",
+      "form": "storm",
+      "kind": "dread-werewolf",
+      "playerOffset": 51
+    },
+    "bone-fiend-storm": {
+      "file": "bone-fiend-storm.webp",
+      "attack": "maul",
+      "form": "storm",
+      "kind": "bone-fiend",
+      "playerOffset": 51
+    },
+    "were-demon-magnetic": {
+      "file": "were-demon-magnetic.webp",
+      "attack": "neck",
+      "form": "magnetic",
+      "kind": "were-demon",
+      "playerOffset": 81
+    },
+    "dread-werewolf-magnetic": {
+      "file": "dread-werewolf-magnetic.webp",
+      "attack": "maul",
+      "form": "magnetic",
+      "kind": "dread-werewolf",
+      "playerOffset": 51
+    },
+    "bone-fiend-magnetic": {
+      "file": "bone-fiend-magnetic.webp",
+      "attack": "maul",
+      "form": "magnetic",
+      "kind": "bone-fiend",
+      "playerOffset": 51
+    },
+    "were-demon-earth": {
+      "file": "were-demon-earth.webp",
+      "attack": "neck",
+      "form": "earth",
+      "kind": "were-demon",
+      "playerOffset": 81
+    },
+    "dread-werewolf-earth": {
+      "file": "dread-werewolf-earth.webp",
+      "attack": "maul",
+      "form": "earth",
+      "kind": "dread-werewolf",
+      "playerOffset": 51
+    },
+    "bone-fiend-earth": {
+      "file": "bone-fiend-earth.webp",
+      "attack": "maul",
+      "form": "earth",
+      "kind": "bone-fiend",
+      "playerOffset": 51
+    }
+  }
+}

@@ -99,7 +99,7 @@ function planSkeletonGroup(g) {
       b.wall = a;
     }
   }
-  const free = Math.max(0, k.slots - living.filter(active).length);
+  const free = Math.max(0, k.slots - living.filter(active).length - (g.necroMotion?.beasts?.filter(b=>b.hp&&b.attacking).length||0));
   const queue = front.filter(w => !w.flank && !w.wall && !w.waitForWall && ready(w) && w.gap >= 0 && w.gap <= 260 && w.hasAttackLane() &&
     w.nextDecision <= g.frame && (!w.lastAttack || guarding(g)))
     .sort((a,b) => a.lastSwing - b.lastSwing || distance(a) - distance(b));
@@ -110,7 +110,7 @@ function planSkeletonGroup(g) {
 // skeletons give ground. A flanker is passing behind the front line.
 function separateSkeletonGroup(g) {
   const k = SKELETON_WARRIOR;
-  const line = g.skeletonWarriors.filter(w => w.e.hp && !w.flank && !w.exposed &&
+  const line = g.skeletonWarriors.filter(w => w.e.hp && !w.flank && !w.yielding && !w.exposed &&
     w.e.frozenUntil <= g.frame && Math.abs(w.e.y - g.p.y) < 50);
   const distance = w => Math.abs(w.e.x - g.p.x);
   for (const side of [-1,1]) {
@@ -264,7 +264,7 @@ class SkeletonWarrior {
       if (this.state === 'crumble') this.set('pile');
       else if (this.state === 'scatter') this.set('spread');
     }
-    if (this.canRaise && this.g.frame >= this.raiseAt) this.caster.begin(this);
+    if (this.canRaise && !this.caster.owner && this.g.frame >= this.raiseAt) this.caster.begin(this);
   }
   resetStride() {
     const k = SKELETON_WARRIOR;
@@ -320,7 +320,13 @@ class SkeletonWarrior {
       this.set('down');
     }
   }
+  get yielding() {
+    const owner = this.caster?.owner;
+    return !!owner && this.controlled && (owner.raiseDeadline <= this.g.frame + 60 ||
+      !!this.caster.target || this.g.frame < this.caster.reelUntil);
+  }
   get canCover() {
+    if (this.yielding) return false;
     return this.e.hp > 0 && !this.exposed && !this.flank && !(this.e.frozenUntil > this.g.frame) &&
       ['idle','walk','block'].includes(this.state);
   }
@@ -375,7 +381,7 @@ class SkeletonWarrior {
   }
   begin(id) {
     const k = SKELETON_WARRIOR;
-    if (this.g.skeletonWarriors.filter(w => w !== this && w.e.hp && k.attacks[w.state]).length >= k.slots)
+    if ((this.g.necroMotion?.beasts?.filter(b=>b.hp&&b.attacking).length||0) + this.g.skeletonWarriors.filter(w => w !== this && w.e.hp && k.attacks[w.state]).length >= k.slots)
       return false;
     this.lastSwing = this.g.frame;
     this.set(id);
@@ -457,6 +463,29 @@ class SkeletonWarrior {
     if (this.state === 'lift') this.release();
     if (e.down || ['fall','slam','rise','down'].includes(this.state)) return this.updateFall();
     this.expire();
+    if (this.yielding && !this.exposed) {
+      // Leave an approach lane on both sides of the caster.
+      const boss = this.caster.owner.e;
+      const side = Math.sign(e.x - boss.x) || e.face;
+      // Keep the side chosen on approach even if the gliding boss passes us.
+      const retreat = this.retreatSide ??= side;
+      const x = clamp(e.x + retreat * 3, W + 50, 2 * W - 50);
+      this.flank = Math.abs(e.x - g.p.x) < 130 ? retreat : 0;
+      this.nextDecision = g.frame + 20;
+      const inWay = Math.abs(e.x - boss.x) < 270 || Math.abs(e.x - g.p.x) < 120 ||
+        g.skeletonWarriors.some(w => w.canRaise && Math.abs(w.e.x - e.x) < 115);
+      if (inWay && x !== e.x) {
+        if (this.state !== 'walk') this.set('walk');
+        e.face = retreat;
+        this.distance += Math.abs(x - e.x);
+        e.x = x;
+      } else if (this.state !== 'idle') this.set('idle');
+      return;
+    }
+    if (this.retreatSide) {
+      this.retreatSide = null;
+      this.flank = 0;
+    }
     planSkeletonGroup(g);
     const safe = this.safe(), guard = !safe && guarding(g);
     if (guard && this.gap >= 0 && this.gap <= k.attacks.shove.reach) this.guardSince ??= g.frame;
@@ -547,7 +576,7 @@ async function loadSkeletonWarrior() {
     const response = await fetch(root + 'manifest.json');
     if (!response.ok) throw Error('Missing Skeleton Warrior manifest');
     const m = await response.json();
-    await Promise.all(Object.entries(m.moves).map(async ([name, move]) => {
+    for (const [name, move] of Object.entries(m.moves)) {
       const files = [[name, move.file]];
       if (move.fx) files.push([move.fx, move.fx]);
       for (const file of move.cracks ?? []) files.push([file, file]);
@@ -557,15 +586,15 @@ async function loadSkeletonWarrior() {
         await img.decode();
         skeletonArt.images.set(key, img);
       }));
-    }));
+    }
     skeletonArt.manifest = m;
   })().catch(error => { skeletonArt.ready = null; throw error; });
 }
 
-function paintSkeletonWarrior(c, warrior, offset) {
+function paintSkeletonWarrior(c, warrior, offset, emergence = null) {
   const {e, g} = warrior, f = g.frame, m = skeletonArt.manifest;
   if (!m || !warrior.visible) return;
-  const [name, time] = warrior.pose(), d = m.moves[name], [w, h] = d.cell ?? m.cell;
+  const [name, time] = emergence ?? warrior.pose(), d = m.moves[name], [w, h] = d.cell ?? m.cell;
   const x = e.x - offset, y = FLOOR - e.y, scale = SKELETON_WARRIOR.height / m.idleHeight;
   c.save();
   if (warrior.flank) {
@@ -577,7 +606,7 @@ function paintSkeletonWarrior(c, warrior, offset) {
   c.scale(scale * facing, scale);
   if (f >= warrior.fadeAt) c.globalAlpha *= 1 - (f - warrior.fadeAt) / SKELETON_WARRIOR.fade;
   const layers = [name];
-  const life = warrior.life + (name === 'reassemble' ? 1 : 0);
+  const life = warrior.life + (!emergence && name === 'reassemble' ? 1 : 0);
   if (d.cracks) layers.push(...d.cracks.slice(0, life - 1));
   if (warrior.glow && d.fx) layers.push(d.fx);
   const draw = i => {

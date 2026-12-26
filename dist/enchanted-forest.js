@@ -58,6 +58,7 @@ class ForestRun extends MoonveilRun{
   if(this.lift)x=535;
   super.enter(g,index,x);
   g.skeletonPlanFrame=null;
+  if(g.options.ai!=='idle'&&['potion','thorns'].includes(k))g.wildDemons.push(new MoonBeast(g,null,'were-demon',ruinsWorld(785)));
   g.skeletonWarriors=(g.options.ai==='idle'?[]:forestSkeletons[k]??[]).map((local,i)=>{
    const w=new SkeletonWarrior(g,ruinsWorld(local),{ground:()=>a.floor});
    // Graveyard sentries start prone and stand up once, without a caster.

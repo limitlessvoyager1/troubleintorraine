@@ -1,0 +1,105 @@
+{
+  "creature": "necromancer",
+  "cell": [
+    384,
+    352
+  ],
+  "centerX": 192,
+  "centerY": 176,
+  "pivot": "center",
+  "grounded": false,
+  "idleHeight": 278,
+  "motionCheck": true,
+  "moves": {
+    "float": {
+      "file": "float.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "glide": {
+      "file": "glide.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "evade": {
+      "file": "evade.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "fade-out": {
+      "file": "fade-out.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "fade-in": {
+      "file": "fade-in.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "beams": {
+      "file": "beams.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "wave": {
+      "file": "wave.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "drain": {
+      "file": "drain.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "sneak": {
+      "file": "sneak.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "summon": {
+      "file": "summon.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "raise": {
+      "file": "raise.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "reel": {
+      "file": "reel.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "fuse": {
+      "file": "fuse.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    }
+  }
+}

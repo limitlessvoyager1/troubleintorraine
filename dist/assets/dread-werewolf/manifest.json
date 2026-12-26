@@ -1,0 +1,76 @@
+{
+  "creature": "dread-werewolf",
+  "cell": [
+    512,
+    448
+  ],
+  "centerX": 256,
+  "baseline": 330,
+  "idleHeight": 245,
+  "moves": {
+    "idle": {
+      "file": "idle.webp",
+      "frames": 24,
+      "cols": 4,
+      "loop": true,
+      "duration": 85
+    },
+    "run": {
+      "file": "run.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": true,
+      "duration": 18
+    },
+    "rush": {
+      "file": "rush.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 44
+    },
+    "bite": {
+      "file": "bite.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 15
+    },
+    "maul": {
+      "file": "maul.webp",
+      "frames": 16,
+      "cols": 4,
+      "loop": false,
+      "duration": 58
+    },
+    "hurt": {
+      "file": "hurt.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 12
+    },
+    "form": {
+      "file": "form.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 12
+    },
+    "dust": {
+      "file": "dust.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 42
+    },
+    "recover": {
+      "file": "recover.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 45
+    }
+  },
+  "pairedManifest": "../moonveil-pairs/manifest.json"
+}

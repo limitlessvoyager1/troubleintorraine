@@ -1,0 +1,125 @@
+{
+  "creature": "were-demon",
+  "cell": [
+    512,
+    448
+  ],
+  "centerX": 256,
+  "baseline": 330,
+  "idleHeight": 222,
+  "moves": {
+    "idle": {
+      "file": "idle.webp",
+      "frames": 24,
+      "cols": 4,
+      "loop": true,
+      "duration": 85
+    },
+    "run": {
+      "file": "run.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": true,
+      "duration": 18
+    },
+    "slash": {
+      "file": "slash.webp",
+      "frames": 16,
+      "cols": 4,
+      "loop": false,
+      "duration": 52
+    },
+    "roll": {
+      "file": "roll.webp",
+      "frames": 16,
+      "cols": 4,
+      "loop": false,
+      "duration": 50
+    },
+    "neck": {
+      "file": "neck.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 15
+    },
+    "hurt": {
+      "file": "hurt.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 12
+    },
+    "fall": {
+      "file": "fall.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 16
+    },
+    "down": {
+      "file": "down.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": true,
+      "duration": 25
+    },
+    "rise": {
+      "file": "rise.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 16
+    },
+    "frozen": {
+      "file": "frozen.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 48
+    },
+    "thaw": {
+      "file": "thaw.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 12
+    },
+    "defeat": {
+      "file": "defeat.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 42
+    },
+    "heap": {
+      "file": "heap.webp",
+      "frames": 24,
+      "cols": 4,
+      "loop": true,
+      "duration": 85
+    },
+    "form": {
+      "file": "form.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 12
+    },
+    "recover": {
+      "file": "recover.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 45
+    },
+    "dust": {
+      "file": "dust.webp",
+      "frames": 12,
+      "cols": 4,
+      "loop": false,
+      "duration": 42
+    }
+  },
+  "pairedManifest": "../moonveil-pairs/manifest.json"
+}
