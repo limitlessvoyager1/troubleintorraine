@@ -76,3 +76,40 @@ test('continuous traversal with directional input, jumps, ledge climbs and power
  }
  assert.equal(r.areaInfo.key,'crown');assert.equal(r.cleared.size,35);
 });
+
+test('Forest patrols follow room floors, clear on exit and never have a caster',()=>{
+ const g=make('village');
+ const patrols={shards:1,village:3,library:2,tombs:1,crypt:3,briar:1};
+ for(const [key,count] of Object.entries(patrols)){
+  const previous=g.skeletonWarriors;
+  g.ruins.enter(g,rooms.findIndex(a=>a.key===key));
+  assert.equal(g.skeletonWarriors.length,count,key);
+  for(const old of previous)assert.ok(!g.enemies().includes(old.e));
+  for(const w of g.skeletonWarriors){
+   assert.ok(g.enemies().includes(w.e));
+   assert.equal(w.e.y,g.ruins.areaInfo.floor);
+   assert.equal(w.caster,null);
+   assert.equal(w.glow,false);
+   if(key==='crypt'||key==='tombs')assert.equal(w.state,'down');
+  }
+  tick(g,44);
+  for(const w of g.skeletonWarriors){
+   assert.equal(w.e.down,0);
+   assert.equal(w.history.length,0);
+  }
+ }
+ g.ruins.enter(g,rooms.findIndex(a=>a.key==='deer'));
+ assert.equal(g.skeletonWarriors.length,0);
+ assert.equal(make('village','normal','idle').skeletonWarriors.length,0);
+});
+
+test('Village skeletons stay defeated and reset on checkpoint restart',()=>{
+ const g=make('village');
+ for(const w of g.skeletonWarriors)g.applyDamage(w.e,999,0,1,'strike',0,'storm');
+ tick(g,1000);
+ assert.ok(g.skeletonWarriors.every(w=>!w.visible&&!w.e.hp));
+ assert.ok(!g.enemies().some(e=>e.skeleton));
+ g.ruins.enter(g,g.ruins.area);
+ assert.equal(g.skeletonWarriors.length,3);
+ assert.ok(g.skeletonWarriors.every(w=>w.e.hp===w.e.max));
+});

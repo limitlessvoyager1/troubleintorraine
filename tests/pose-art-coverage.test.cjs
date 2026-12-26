@@ -24,6 +24,15 @@ function movesOf(id){
   for(const rel of Object.values(m.forms))Object.assign(all,JSON.parse(fs.readFileSync(path.join(dir,rel),'utf8')).moves);
   return all;
 }
+test('Skeleton Warrior hurt and defeat art has dedicated body and eye layers', () => {
+  const moves = movesOf('skeleton-warrior');
+  for (const key of ['hurt', 'crumble']) {
+    assert.equal(moves[key].file, key + '.png');
+    assert.equal(moves[key].fx, key + '-eyes.png');
+    assert.ok(moves[key].frames >= 12);
+  }
+});
+
 const sheetName=r=>typeof r==='string'?r:Array.isArray(r)?r[0]:r?.name??r?.key??r?.sheet;
 
 // Shared reaction states, written with the field names the engine and most enemies use.
@@ -50,6 +59,8 @@ const frost=(area,key)=>()=>{const g=glade({start:'frost',frostArea:area});retur
 const frostDraw=(g,e)=>{ev('art').frost=new Proxy({},{get:()=>({image:{}})});return ev('frostCritterArtFrame')(g,e);};
 
 const ROWS=[
+  {id:'skeleton-warrior',make:()=>{const g=glade({});return [g,new (ev('SkeletonWarrior'))(g,1500).e];},
+    draw:(g,e)=>e.skeleton.pose(),expect:{hurt:'hurt','knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise','defeat-early':'crumble','defeat-late':'crumble'}},
   {id:'troll',make:()=>{const g=glade({});return [g,g.t];},draw:(g,e)=>ev('trollAtlasDrawing')(g,e),
     expect:{hurt:'hurt','knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise',frozen:'frozen','defeat-late':'defeat'}},
   {id:'axe-dwarf',make:()=>{const g=glade({});return [g,g.d];},draw:(g,e)=>ev('axeDwarfAtlasDrawing')(g,e),
@@ -128,5 +139,27 @@ test('Both warrior equipment sets and all open Drake reactions have matching she
     d.hurt(1,'normal');
     assert.equal(d.pose,key);
     assert.equal(drakeMoves[d.pose].frames,6);
+  }
+});
+
+test('Skeleton Warrior revive and dust poses have dedicated sheets, with cracks aligned to each living pose',()=>{
+  const moves=movesOf('skeleton-warrior');
+  for(const name of ['pile','spread','reassemble','dust']){
+    assert.equal(moves[name].file,name+'.png');
+    assert.equal(moves[name].frames,12);
+    assert.equal(moves[name].loop,['pile','spread'].includes(name));
+    if(name!=='dust')assert.equal(moves[name].fx,name+'-wisps.png');
+  }
+  for(const [name,d] of Object.entries(moves)){
+    if(['pile','spread','scatter','crumble','dust'].includes(name))continue;
+    assert.equal(d.cracks.length,2,name);
+    assert.notEqual(d.cracks[0],d.cracks[1]);
+    for(const file of d.cracks){
+      const png=fs.readFileSync(path.join(dist,'assets','skeleton-warrior',file));
+      assert.equal(png[25],6,file);
+      const [width,height]=d.cell??[320,288];
+      assert.equal(png.readUInt32BE(16),width*d.cols,file);
+      assert.equal(png.readUInt32BE(20),height*Math.ceil(d.frames/d.cols),file);
+    }
   }
 });
