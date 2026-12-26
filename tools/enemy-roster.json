@@ -5,7 +5,7 @@
     {"id": "fumarole-salamander", "name": "Fumarole salamander", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
     {"id": "skeleton-warrior", "name": "Skeleton Warrior", "where": "Enchanted Forest (Whispering Graveyard, Forsaken Witches’ Village, scattered) and Moonveil River; summoned by the Necromancer", "note": "No faction. Brief: art-briefs/skeleton-warrior.md. Revives only in the Necromancer fight."},
     {"id": "necromancer", "name": "Necromancer", "where": "Moonveil River (boss)", "note": "No faction. Brief: art-briefs/necromancer.md."},
-    {"id": "were-demon", "name": "Were-Demon", "where": "Enchanted Forest and Moonveil River; summoned by the Necromancer", "note": "No faction. Brief: art-briefs/necromancer.md. Concept art to come."},
+    {"id": "were-demon", "name": "Were-Demon", "where": "Enchanted Forest and Moonveil River; summoned by the Necromancer", "note": "No faction. Brief: art-briefs/necromancer.md. Concept art: art-briefs/necromancer/were-demon.png."},
     {"id": "bone-colossus", "name": "Bone Colossus", "where": "Necromancer fight only", "note": "Fusion of two Skeleton Warriors. Brief: art-briefs/necromancer.md."},
     {"id": "dread-werewolf", "name": "Dread Werewolf", "where": "Necromancer fight only", "note": "Fusion of two Were-Demons. Brief: art-briefs/necromancer.md."},
     {"id": "bone-fiend", "name": "Bone Fiend", "where": "Necromancer fight only", "note": "Fusion of a Skeleton Warrior and a Were-Demon. Brief: art-briefs/necromancer.md."},
