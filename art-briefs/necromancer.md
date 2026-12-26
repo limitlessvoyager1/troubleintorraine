@@ -4,13 +4,13 @@ Source: Claude Doc "Necromancer — Moonveil boss brief" (https://claude.ai/arti
 
 ## Overview
 
-The Necromancer is the boss of Moonveil River. He floats out of reach, fights through the skeletons and were-demons he summons, raises them again when they fall, and fuses fallen pairs into bigger constructs. Reina wins by interrupting his raises, breaking his constructs (each one badly hurts him) and catching him when he comes in close.
+Veldumar the Necromancer is the boss of Moonveil River. He floats out of reach, fights through the skeletons and were-demons he summons, raises them again when they fall, and fuses fallen pairs into bigger constructs. Reina wins by interrupting his raises, breaking his constructs (each one badly hurts him) and catching him when he comes in close.
 
 ### The cast
 
 | Character | What it is | Concept art |
 | --- | --- | --- |
-| Necromancer | The boss | `art-briefs/skeleton-warrior/necromancer-concept.png` |
+| Necromancer | The boss, named Veldumar | `art-briefs/skeleton-warrior/necromancer-concept.png` |
 | Skeleton Warrior | His summoned soldier; also a regular enemy (`art-briefs/skeleton-warrior.md`) | `art-briefs/skeleton-warrior/concept.png` |
 | Were-Demon | His summoned beast; also a regular enemy | `art-briefs/necromancer/were-demon.png` |
 | Bone Colossus | Fusion of two fallen skeletons | `art-briefs/necromancer/bone-colossus.png` |
@@ -271,7 +271,7 @@ Add `tests/necromancer.test.cjs` (and one per construct and the Were-Demon); run
 
 ## Decided
 
-- The Necromancer is the boss of Moonveil River; floats and evades; Normal does full damage, every element half.
+- The Necromancer, Veldumar, is the boss of Moonveil River; floats and evades; Normal does full damage, every element half.
 - Summons skeletons and were-demons; raises them 15 seconds after they fall, with a hands-to-the-sky cast Reina can disrupt.
 - Fuses two skeletons into a Bone Colossus, two were-demons into a Dread Werewolf, one of each into a Bone Fiend, with the attacks, health and weaknesses GT gave; each construct crumbles to dust when beaten, badly hurts him and isn’t formed again.
 - Grave Beams (crouchable), Wailing Wave (not crouchable near the ground, causes Fear), Life Drain (health and energy), sneak attacks while help is on screen.
