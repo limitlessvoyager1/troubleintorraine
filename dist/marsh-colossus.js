@@ -107,7 +107,9 @@ function colossusHit(g,e,hit,force,dir,move,skipScale=false){
  const p=g.p,previous=p.hurtAt;
  g.applyDamage('hero',p.max*hit*(skipScale?1:colossusRules(g).mult),force,dir,move,0,'normal',0,e);
  const landed=p.hurtAt===g.frame&&previous!==g.frame;
- if(landed&&COLOSSUS_BLEED_HITS.has(move))startReinaBleed(g,move);
+ // Bites and slashes already roll for bleeding in applyDamage (35%, elite); the
+ // others on the Colossus's list roll here.
+ if(landed&&COLOSSUS_BLEED_HITS.has(move)&&!REINA_STATUS.cutting.test(move))applyReinaStatus(g,'bleed',e,{chance:REINA_STATUS.chance.elite});
  return landed;
 }
 function colossusRelease(g,dir){

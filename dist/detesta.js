@@ -230,10 +230,10 @@ class Detesta {
  get protected(){return this.frame<this.run.protected}
  // These effects belong to this encounter. A new MineRun checkpoint creates
  // a fresh Detesta, so no stale timers or held inputs follow Reina out.
- get envenomed(){return this.venom?.until>this.frame}
+ get envenomed(){return Boolean(this.g.p.snakeVenom)}  // the shared Venom status
  get wrapped(){return this.wrap?.until>this.frame}
  get corroded(){return this.acidUntil>this.frame}
- get strength(){return this.envenomed?DETESTA.venom.factor:1}
+ get strength(){return 1}  // venom's attack penalty is the shared one (reina-status.js)
  get incoming(){return this.corroded?DETESTA.acid.factor:1}
  canAfflict(){
   return (this.e.hp>0||this.paired)&&this.g.p.hp>0&&!this.protected&&!this.run.respawn;
@@ -241,9 +241,9 @@ class Detesta {
  applyVenom(){
   if(!this.canAfflict())return false;
   const g=this.g,p=g.p,k=DETESTA.venom;
-  // Refresh duration without delaying an already scheduled drain tick.
-  const next=this.envenomed?this.venom.next:this.frame+HZ;
-  this.venom={next,until:this.frame+k.duration};
+  // Detesta's venom is the shared Venom status (reina-status.js), and it also forces
+  // Reina back to Normal form. She can change form again afterwards.
+  if(!applyReinaStatus(g,'venom',this.e))return false;
   if(g.currentGem()!=='normal'){
    g.activate('normal');
    p.transform=p.move=p.leap=null;
@@ -307,15 +307,7 @@ class Detesta {
   if(v){
    // Process the tenth dose at the exact expiry tick. Bypass hit reactions,
    // guard and corrosion, and never heal somebody already below the floor.
-   if(f>=v.next&&v.next<=v.until){
-    v.next+=HZ;
-    const loss=Math.min(p.max*k.rate,Math.max(0,p.hp-k.floor));
-    if(loss>0&&!g.options.heroHP){
-     p.hp=Math.round((p.hp-loss)*10000)/10000;
-     mineNumber(g,p,loss,'hero','−'+Number(loss.toFixed(4)));
-    }
-   }
-   if(f>=v.until)this.venom=null;
+   this.venom=null;   // the shared Venom status drains her now
   }
   if(this.corroded&&(this.acidUntil-f)%HZ===0)g.sound?.('detestaHiss');
   if(this.wrap){
@@ -1535,7 +1527,7 @@ function paintDetestaStatusHUD(c,g){
  if(!g.p.hp)return;
  if(d.envenomed){
   round(c,18,99,243,25,5,'#122417ee');
-  text(c,'VENOM · '+Math.ceil((d.venom.until-g.frame)/HZ)+'s',31,116,13,'#b1f870','left',true);
+  text(c,'VENOM · find a cure',31,116,13,'#b1f870','left',true);
   text(c,'−30% ATK / SPD',249,116,11,'#d1edb0','right',true);
  }
  if(d.corroded){

@@ -52,8 +52,8 @@ test('Heavy drain respects the floor, never heals a lower HP value and honors HP
   assert.equal(g.p.hp,want);
  }
 });
-test('Run input falls back to walking while charged attacks and specials still double drain',()=>{
- for(const [mode,cost] of [['idle',1],['walk',1],['run',1],['charge',2],['hyper',2],['combo',1]]){
+test('Run input falls back to walking, and any attack (combos too) doubles the drain',()=>{
+ for(const [mode,cost] of [['idle',1],['walk',1],['run',1],['charge',2],['hyper',2],['combo',2]]){
   const g=game();bleed(g);tick(g,56);
   if(['walk','run'].includes(mode)){g.input.x=1;g.input.run=mode==='run';}
   else if(mode!=='idle')assert.ok(g.playerMove(mode),mode);
@@ -84,7 +84,7 @@ test('Land moss loses one level per pickup and each patch respawns on its own 90
 test('Bite escalates an active wound, two real underwater pickups calm frenzy only after 300 frames',()=>{
  const g=game('aqualis',{cityArea:14,ai:'normal'}),a=g.underwaterTest,e=a.riptide;
  bleed(g);Object.assign(e,{state:'charge',started:a.frame-35,face:-1,angle:0,x:a.x+225,y:a.y-15});
- ctx.Math.random=()=>0;g.tick();ctx.Math.random=()=>.95;
+ ctx.Math.random=()=>0;g.statusRandom=()=>0;g.tick();ctx.Math.random=()=>.95;delete g.statusRandom;
  assert.equal(g.p.marshBleed.level,'heavy');assert.ok(e.frenzy);
  g.activate('ice');assert.equal(g.p.marshBleed.level,'heavy');
  assert.equal(stopReinaBleed(g,'fire'),false);

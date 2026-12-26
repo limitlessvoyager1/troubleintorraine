@@ -1,4 +1,4 @@
-const {arena,ruinsWorld:X,marshPlayerRules,poisonReina}=require('./frog-fixture.cjs');
+const {arena,ruinsWorld:X,marshPlayerRules,applyReinaStatus}=require('./frog-fixture.cjs');
 const test=require('node:test'),assert=require('node:assert/strict');
 test('Hollow intro, wall, checkpoint, clean retry and calm revisit',()=>{
  const {g,r,b,p,e}=arena();
@@ -44,5 +44,5 @@ test('Puddles cap, drift, grounded damage and expiry, fire removal and renewing 
  p.y=0;for(let i=0;i<30;i++){g.frame++;b.terrain();}assert.equal(p.hp,98.5);
  g.projectiles=[{x:p.x,y:30,element:'fire'}];b.terrain();assert.equal(r.puddles.length,1);
  g.frame=360;b.terrain();assert.equal(r.puddles.length,0);
- poisonReina(g);p.x=X(112);b.terrain();assert.ok(!p.frogPoison);assert.equal(b.herbs[0].ready,3060);
+ applyReinaStatus(g,'poison','toxin');p.x=X(112);b.terrain();assert.ok(!p.poison);assert.equal(b.herbs[0].ready,3060);
 });

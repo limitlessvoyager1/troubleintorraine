@@ -68,25 +68,28 @@ test('Leap commits on frame 18, a late dodge leaves a 45-frame skid',()=>{
  assert.equal(r.target,p.x);p.x-=130;advance(23);assert.equal(r.state,'skid');
  advance(44);assert.equal(r.state,'skid');advance(1);assert.ok(r.free);
 });
-test('Maul ignores guard and hits on landing and every 30 frames, bleeding ticks twice as hard and Fire cures it',()=>{
- for(const roll of [.749,.75]){
-  const {pack,g,p,r,advance}=scene();g.input.guard=true;context.Math.random=()=>roll;
-  r.attack('crouch');advance(41);assert.equal(pack.hold,r);assert.equal(p.hp,96);
-  for(let n=1;n<=3;n++){advance(30);assert.equal(p.hp,96-n*4)}
-  advance(10);assert.ok(!pack.hold);assert.equal(!!p.isBleeding,roll<.75);
+test('Maul ignores guard and hits on landing and every 30 frames; its bites can open a wound (10%) that Fire cures',()=>{
+ for(const roll of [.099,.10]){
+  const {pack,g,p,r,advance}=scene();g.input.guard=true;g.statusRandom=()=>roll;
+  r.attack('crouch');advance(41);assert.equal(pack.hold,r);
+  if(roll>=.1)assert.equal(p.hp,96);
+  for(let n=1;n<=3;n++){advance(30);if(roll>=.1)assert.equal(p.hp,96-n*4)}
+  advance(10);assert.ok(!pack.hold);assert.equal(!!p.isBleeding,roll<.1);
   assert.equal(pack.safe,p.down+30);
-  if(p.isBleeding){g.frame+=60;tickReinaBleed(g);assert.equal(p.hp,82);g.activate('fire');tickReinaBleed(g);assert.ok(!p.isBleeding)}
+  if(p.isBleeding){g.activate('fire');tickReinaBleed(g);assert.ok(!p.isBleeding)}
  }
 });
-test('Attack and Jump remove eight ticks each, early escapes bleed only after bites, then 20 ticks of stumble',()=>{
- for(const [age,roll,bleed] of [[0,0,false],[31,.399,true],[61,.4,false]]){
-  const {g,p,r,pack,advance}=scene();context.Math.random=()=>roll;
+
+test('Attack and Jump remove eight ticks each, bites can open a wound at the normal 10% rate, then 20 ticks of stumble',()=>{
+ for(const [age,roll,bleed] of [[0,.5,false],[31,.099,true],[61,.10,false]]){
+  const {g,p,r,pack,advance}=scene();g.statusRandom=()=>roll;
   r.attack('crouch');advance(41+age);g.command('jump');g.command('attack');assert.equal(r.limit,84);
   while(r.state==='maul')g.command('jump');
   assert.equal(!!p.isBleeding,bleed);advance(12);assert.ok(!pack.hold);
   assert.equal(r.state,'stumble');assert.equal(r.duration,20);
  }
 });
+
 test('Tail sweep works behind, guarding avoids knockdown and jumping avoids the sweep',()=>{
  for(const mode of ['hit','guard','air']){
   const {p,g,e,r,advance}=scene();r.attack('whip');p.x=e.x+115;

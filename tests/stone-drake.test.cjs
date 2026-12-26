@@ -111,14 +111,15 @@ test('Storm combo counts meleeBody in both directions and never staggers the dra
   assert.ok(e.hp<e.max);assert.equal(e.stagger,0);assert.equal(d.state,'rear');
  }
 });
-test('Slash respects block and parry. Only an unguarded lunge guarantees a wound',()=>{
- for(const mode of ['parry','block','hit']){
-  const {g,d,p,e}=scene();p.x=e.x-280;d.begin('lunge');
+test('Slash respects block and parry; an unguarded slash opens a wound 35% of the time (the drake is an elite)',()=>{
+ for(const [mode,roll] of [['parry',0],['block',0],['hit',.349],['hit',.35]]){
+  const {g,d,p,e}=scene();p.x=e.x-280;d.begin('lunge');g.statusRandom=()=>roll;
   g.input.guard=mode!=='hit';p.guardState.pressUntil=mode==='parry'?10:0;
   d.slash();assert.equal(p.hp,mode==='parry'?100:mode==='block'?95.5:91);
-  assert.equal(!!p.marshBleed,mode==='hit');
+  assert.equal(!!p.marshBleed,mode==='hit'&&roll<.35);
  }
 });
+
 test('No charge across pits or lava, rock collision and shortened fury tell',()=>{
  const {d,r,e,p}=scene();d.move(X(720));p.x=X(170);
  r.pits=[{left:280,right:310}];assert.ok(!d.begin('paw'));r.pits=[];

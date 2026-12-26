@@ -36,7 +36,7 @@ class MirkmireRun extends RuinsRun {
   if(this.mosquitoes)scatterMosquitoes(g);
   this.mosquitoes=this.mosquitoBurst=this.scentPath=null;
   stopReinaBleed(g,'checkpoint');
-  this.frog=null;g.p.frogPoison=null;
+  this.frog=null;g.p.poison=null;
   super.enter(g,index,entryX);
   this.marshFX=[];this.marshDrops=[];this.frozenWater=[];this.colossi=[];
   this.snakes=[];this.wadeAirborne=false;
@@ -784,7 +784,7 @@ function tickMarshVents(g){
   const dir=ruinsLocal(p.x)<x?-1:1;
   if(g.applyDamage('hero',6,65,dir,'Sulfur gas',0,'normal',0,{unblockable:true,x:ruinsWorld(x),y:0})&&p.hurtAt===g.frame){
    r.ventHits.add(x);
-   applySnakeVenom(g,dir);
+   applyReinaStatus(g,'poison','Sulfur gas '+x);
   }
  }
 }

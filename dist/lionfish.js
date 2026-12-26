@@ -85,14 +85,13 @@ function lionfishHit(e,frame){
  e.cooldown=frame+48;
 }
 
-function tickLionfishPoison(p){
- const poison=p.lionfishPoison;
- if(!poison)return;
- if(p.wet&&!p.ko&&p.frame>=poison.next&&poison.next<=poison.until){
-  p.takeHit(poison.source,LIONFISH.poisonDamage,{unavoidable:true,recoil:false});
-  poison.next+=LIONFISH.poisonInterval;
- }
- if(p.frame>=poison.until||p.ko)delete p.lionfishPoison;
+function tickLionfishPoison(p){}  // the shared Poison status ticks in reina-status.js
+// The spines cause the shared Poison status (reina-status.js). Loaded on its own (tests),
+// it just marks Reina as poisoned.
+function lionfishPoisonReina(p,e){
+ if(typeof applyReinaStatus==='function')return applyReinaStatus(p.g,'poison',e);
+ const r=p.g.p??={};
+ r.poison??={source:e};r.poison.until=p.frame+LIONFISH.poisonDuration;return true;
 }
 
 const SPINES={halfWidth:124,halfHeight:76,reinaClearance:34};
@@ -103,11 +102,8 @@ function sting(e,p,reachedSpines=false){
  const y=ay*Math.cos(e.angle)-ax*Math.sin(e.angle);
  if(!p.wet||p.ko||p.g.options.heroHP)return;
  if(!reachedSpines&&(x/SPINES.halfWidth)**2+((y+6)/SPINES.halfHeight)**2>1)return;
- if(!p.lionfishPoison){
-  p.lionfishPoison={source:e,next:p.frame+LIONFISH.poisonInterval};
-  p.g.log?.('Lionfish spines poisoned Reina');
- }
- p.lionfishPoison.until=p.frame+LIONFISH.poisonDuration;
+ const fresh=!p.g.p?.poison;
+ if(lionfishPoisonReina(p,e)&&fresh)p.g.log?.('Lionfish spines poisoned Reina');
  if(p.frame>=e.nextContact){
   if(p.takeHit(e,LIONFISH.contactDamage,{unavoidable:true})){
    const dx=p.x-e.x,dy=p.y-e.y;

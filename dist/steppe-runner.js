@@ -380,7 +380,7 @@ class RunnerPack{
  }
  endMaul(r,escape){
   const k=STEPPE_RUNNER,g=this.g,chance=r.bites===k.bites?k.bleed:r.bites?k.partial:0;
-  if(chance&&Math.random()<chance)startReinaBleed(g,'Steppe Runner',{rate:k.rate});
+  if(chance)applyReinaStatus(g,'bleed',this.e,{chance:REINA_STATUS.chance.normal});
   if(escape)r.set('escape',k.escape);
   else{this.releasePin(r);r.finish('hiss',k.hiss)}
  }

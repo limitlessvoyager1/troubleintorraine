@@ -55,17 +55,17 @@ test('Early cure sends the swarm down the old trail for 600 ticks and starts a 1
  g.frame=end-1;tickBloodMosquitoes(g);assert.ok(!g.ruins.mosquitoes);
  g.frame++;tickBloodMosquitoes(g);assert.ok(g.ruins.mosquitoes);
 });
-test('Contact drains exactly one HP per 20 ticks and rolls once per second to reopen a wound',()=>{
- for(const roll of [.249,.25]){
+test('Contact drains exactly one HP per 20 ticks and rolls once per second (10%) to reopen a wound',()=>{
+ for(const roll of [.099,.10]){
   const g=room(),s=heavy(g);
   touch(g,s);tick(g);stopReinaBleed(g,'moss');assert.equal(g.p.marshBleed.level,'light');
  stopReinaBleed(g,'moss');assert.ok(!g.p.isBleeding);
   const hp=g.p.hp;
-  ctx.Math.random=()=>roll;
+  g.p.statusLocks={};g.statusRandom=()=>roll;   // skip the 15 s re-infliction lock left by the moss
   tick(g,18);assert.equal(g.p.hp,hp);
   tick(g);assert.equal(g.p.hp,hp-1);
   tick(g,40);assert.equal(g.p.hp,hp-3);
-  assert.equal(g.p.isBleeding,roll<.25);
+  assert.equal(g.p.isBleeding,roll<.10);
  }
 });
 test('Fire and Storm repel feeding and scatter immediately on attack contact',()=>{

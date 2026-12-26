@@ -121,7 +121,7 @@ function marshPlantContact(g,e,a,damage,label,poison,force){
  const p=g.p,prior=p.hurtAt;
  const ok=g.applyDamage('hero',p.max*damage,force,a.dir,label,0,'normal',0,e);
  const hit=ok&&p.hurtAt===g.frame&&prior!==g.frame;
- if(hit&&poison&&p.guardState?.blockAt!==g.frame)applySnakeVenom(g,a.dir);
+ if(hit&&poison&&p.guardState?.blockAt!==g.frame)applyReinaStatus(g,'poison',e);
  return hit;
 }
 function marshPlantHitbox(g,e){
