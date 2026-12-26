@@ -8,7 +8,7 @@ The Skeleton Warrior is a slow, rusty undead fighter with a sword and shield. Al
 
 - **Name:** Skeleton Warrior. Roster id `skeleton-warrior`.
 - **Look:** the concept art is `art-briefs/skeleton-warrior/concept.png`. A tan-boned skeleton in rusted, riveted iron: a dented round helmet, a torn breastplate with leather buckles and slash marks (ribs showing through the torn side), rusty pauldrons, bracers and greaves. A rusty short sword with a brass crossguard in one hand, a round wooden shield banded with rusted iron and a rusted boss in the other. A grinning skull with eye sockets that glow green under necromancer control and are empty and dark otherwise.
-- **Where:** the Enchanted Forest, not part of any faction. Mainly the Whispering Graveyard (rising from the graves) and the Forsaken Witches’ Village, with a few scattered elsewhere in the forest.
+- **Where:** the Enchanted Forest and Moonveil River, not part of any faction. In the forest mainly the Whispering Graveyard (rising from the graves) and the Forsaken Witches’ Village, with a few scattered elsewhere; also summoned by the Necromancer, the Moonveil River boss.
 - **Role:** a regular enemy. Tune its health so one skeleton takes about 12 to 15 seconds in Normal form; groups and revives are where the danger comes from.
 - **Elements:**
   - **Storm and Earth** do ×1.5. Storm makes its bones rattle and jitter; Earth shakes loose bits of bone and rust.
@@ -55,10 +55,10 @@ Damage is a share of Reina’s maximum health.
 
 ### Reviving
 
-- **When:** a Necromancer is alive and in the same area of the level. Without one, no revives.
-- **How:** after about 6 seconds (360 frames), green wisps gather over the pile and the skeleton pulls itself back together (12 drawings), eyes glowing green, and fights on.
+- **When:** only in the Necromancer’s boss fight (Moonveil River). Without him, no revives.
+- **How:** 15 seconds after it falls, the Necromancer raises it with a 90-frame hands-to-the-sky cast that Reina can disrupt (see \`art-briefs/necromancer.md\`); green wisps gather over the pile and the skeleton pulls itself back together (12 drawings), eyes glowing green, and fights on. Two fallen skeletons may be fused into a Bone Colossus instead.
 - **Getting brittle:** it can be beaten three times. More cracks show after each revive, and it comes back with a little less health each time (100%, then 80%, then 60%). On its third defeat it crumbles to dust and can’t be revived.
-- **Stopping a revive:** a heavy hit on the bone pile scatters the bones and restarts the 6-second timer, so Reina can keep one down while she deals with the others.
+- **Stopping a revive:** a heavy hit on the bone pile scatters the bones and restarts its 15 seconds, so Reina can keep one down while she deals with the others.
 - **Killing the Necromancer:** no more revives. Any pile that’s mid-revive collapses, and every skeleton’s eyes go dark at once.
 
 ### Necromancer control
@@ -97,12 +97,12 @@ It decides every 40 frames, after shambling for 30 frames once it recovers:
 
 ## The Necromancer
 
-The Necromancer’s attacks and behaviour will come in their own brief; GT is adding its moves soon. For now it only needs to exist as the source of revives.
+The Necromancer now has his own brief: \`art-briefs/necromancer.md\` (the Moonveil River boss). The points below are kept for reference.
 
 - **Name:** Necromancer. Roster id `necromancer`, listed as planned.
 - **Look:** the concept art is `art-briefs/skeleton-warrior/necromancer-concept.png` (the skeleton in that picture isn’t part of the design). A tall figure in a heavy, deep-brown hooded robe edged in gold, its face hidden in shadow except for glowing green eyes; a black under-robe; a leather belt with a pouch and a small round green potion bottle; a long wooden staff topped with a gold ring holding a glowing green crystal. It raises skeletons by reaching out with clawed fingers that trail green wisps.
-- **Where:** the Enchanted Forest, with the skeletons, not part of any faction.
-- **Until its brief lands:** skeletons only revive when a Necromancer is in the area, so the revive system can be built and tested with a stand-in Necromancer in a test-only arena. Don’t place skeletons that depend on a Necromancer in a level until it exists.
+- **Where:** the boss of Moonveil River, not part of any faction.
+- **Until its brief lands:** skeletons only revive when a Necromancer is in the area, so the revive system can be built and tested with a stand-in Necromancer in a test-only arena. Skeletons placed on their own in the Enchanted Forest and Moonveil River never revive.
 
 ## Art needed
 
