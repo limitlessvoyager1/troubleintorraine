@@ -55,6 +55,20 @@ for enemy in roster:
     else:
         problems = checker.check(manifest)
         moves = data['moves']
+    if enemy.get('partnerManifest'):
+        partner = root / enemy['partnerManifest']
+        if not partner.is_file():
+            problems.append('missing partner manifest')
+        else:
+            problems.extend(f'partner: {p}' for p in checker.check(partner))
+            other = json.loads(partner.read_text())
+            for actor, mate in ((data, other), (other, data)):
+                for key, move in actor['moves'].items():
+                    if 'partner' not in move:
+                        continue
+                    match = move['partner'].split('/', 1)
+                    if len(match) != 2 or match[0] != mate['creature'] or mate['moves'].get(match[1], {}).get('partner') != actor['creature'] + '/' + key:
+                        problems.append(f'{key}: paired move lacks reciprocal partner')
     for hold in enemy.get('paired', []):
         if not moves.get(hold, {}).get('paired'):
             problems.append(f'{hold}: grab or hold needs a paired move "{hold}" with "paired": true')

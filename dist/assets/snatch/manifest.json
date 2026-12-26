@@ -1,0 +1,278 @@
+{
+  "creature": "snatch",
+  "cell": [
+    384,
+    336
+  ],
+  "baseline": 300,
+  "centerX": 192,
+  "idleHeight": 139,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "hop": {
+      "file": "hop.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "airborne": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "backflip": {
+      "file": "backflip.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "airborne": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 6,
+      "cols": 6,
+      "loop": false,
+      "short": true
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "stunned": {
+      "file": "stunned.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "frozen": {
+      "file": "frozen.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "thaw": {
+      "file": "thaw.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "fall": {
+      "file": "fall.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "down": {
+      "file": "down.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "rise": {
+      "file": "rise.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "slap": {
+      "file": "slap.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "airborne": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    "toe": {
+      "file": "toe.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6
+    },
+    "steal": {
+      "file": "steal.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "airborne": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    "dart": {
+      "file": "dart.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "partner": "snicker/kick"
+    },
+    "miss": {
+      "file": "miss.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "airborne": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    "taunt": {
+      "file": "taunt.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "eat": {
+      "file": "eat.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "drag": {
+      "file": "drag.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "carry": {
+      "file": "carry.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "squeeze": {
+      "file": "squeeze.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "partner": "snicker/charge"
+    },
+    "ball": {
+      "file": "ball.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "wave": {
+      "file": "wave.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "fake": {
+      "file": "fake.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "dizzy": {
+      "file": "dizzy.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    }
+  }
+}

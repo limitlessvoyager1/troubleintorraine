@@ -53,7 +53,7 @@ summary{cursor:pointer;color:var(--light)}
 <main>
 <header>
 <div><p>Trouble in Torraine</p><h1>Sunny Glade</h1></div>
-<div class="tools"><span id="pad-state">Controller ready</span><a style="color:var(--light)" id="duskrise-link" href="?level=duskrise">Duskrise Cliffs</a><a style="color:var(--light)" href="?level=volcano">Volcano</a><a style="color:var(--light)" href="?level=factory">Factory</a><button class="primary" id="panel-button" aria-controls="developer" aria-expanded="false">Developer panel</button></div>
+<div class="tools"><span id="pad-state">Controller ready</span><a style="color:var(--light)" id="duskrise-link" href="?level=duskrise">Duskrise Cliffs</a><a style="color:var(--light)" href="?level=volcano">Volcano</a><a style="color:var(--light)" href="?level=factory">Factory</a><button id="items-button" title="Items (I) · Use selected (U)">Items</button><button class="primary" id="panel-button" aria-controls="developer" aria-expanded="false">Developer panel</button></div>
 </header>
 <div class="layout">
 <section class="game" aria-label="Sunny Glade game">
@@ -152,6 +152,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="reina-guard.js"></script>
 <script src="fear.js"></script>
 <script src="marsh-bleeding.js"></script>
+<script src="pouch.js"></script>
 <script src="reina-status.js"></script>
 <script src="blood-mosquitoes.js"></script>
 <script src="marsh-colossus.js"></script>
@@ -221,6 +222,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="aqualis-city.js"></script>
 <script src="moonveil-shade.js"></script>
 <script src="moonveil-river.js"></script>
+<script src="snicker-snatch.js"></script>
 <script src="enchanted-forest.js"></script>
 <script src="morwen.js"></script>
 <script src="detesta.js"></script>
@@ -1603,8 +1605,8 @@ const isJirai=m=>m?.form==='magnetic'&&(m.id==='dragon'||m.id==='jiraiThrow');
 const HANPATSU={startup:2,active:20,activeEnd:22,perfect:6,repel:3,palmAt:10,palmEnd:14,cooldown:20,whiff:14};
 const isHanpatsu=m=>m?.form==='magnetic'&&m.id==='dodge';
 const hanpatsuActive=(m,frame)=>isHanpatsu(m)&&!m.hanpatsu&&frame-m.start>=HANPATSU.startup&&frame-m.start<HANPATSU.activeEnd;
-const enemyHeight=actor=>actor.necromancer?196:actor.skeleton?SKELETON_WARRIOR.height:actor.earthGolem?EARTH_GOLEM.height:actor.emreldon?EMRELDON.height:actor.wyvern?GILDED_WYVERN.height:actor.drake?191:actor.runner?161:actor.frog?175:actor.chromashade?122:actor.swarm?BLOOD_MOSQUITO.height:actor.mindActor?166:actor.jack?JACK_TAYLOR.height:actor.jackDrone?88:actor.eliminator?(actor.eliminator.final?240:216):actor.altairis?ALTAIRIS.height:actor.mine?actor.mine.cfg.height:actor.golem?290:actor.optiEye?OPTI_EYE_HEIGHT:actor.assassin?198:actor.oreman?OREMAN.height:actor.caldera?CALDERA_BRUTE.height:actor.windcutter?WINDCUTTER.height:actor.kestrel?KESTREL.height:actor.frostWolverine?FROST_WOLVERINE.height:actor.frostBear?FROST_BEAR.height:actor.ram?MOUNTAIN_RAM.height:actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
-const enemyRadius=actor=>(actor.necromancer||actor.boneTitan||actor.moonBeast)?actor.meleeBody:actor.skeleton?SKELETON_WARRIOR.meleeBody:actor.earthGolem?EARTH_GOLEM.meleeBody:actor.emreldon?EMRELDON.radius:actor.wyvern?GILDED_WYVERN.radius:actor.drake?191:actor.runner?59:actor.frog?137:actor.chromashade?86:actor.swarm?BLOOD_MOSQUITO.radius:actor.mindActor?27:actor.jack?34:actor.jackDrone?65:actor.eliminator?(actor.eliminator.final?47:38):actor.altairis?ALTAIRIS.radius:actor.mine?actor.mine.cfg.radius:actor.golem?106:actor.optiEye?OPTI_EYE.radius:actor.assassin?68:actor.oreman?OREMAN.radius:actor.caldera?CALDERA_BRUTE.radius:actor.windcutter?WINDCUTTER.radius:actor.kestrel?KESTREL.radius:actor.frostWolverine?FROST_WOLVERINE.radius:actor.frostBear?FROST_BEAR.radius:actor.ram?MOUNTAIN_RAM.radius:actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?snakeSpec(actor).radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?actor.guardAI.config.radius:actor.kind==='dwarf'?26:38;
+const enemyHeight=actor=>actor.imp?actor.height:actor.necromancer?196:actor.skeleton?SKELETON_WARRIOR.height:actor.earthGolem?EARTH_GOLEM.height:actor.emreldon?EMRELDON.height:actor.wyvern?GILDED_WYVERN.height:actor.drake?191:actor.runner?161:actor.frog?175:actor.chromashade?122:actor.swarm?BLOOD_MOSQUITO.height:actor.mindActor?166:actor.jack?JACK_TAYLOR.height:actor.jackDrone?88:actor.eliminator?(actor.eliminator.final?240:216):actor.altairis?ALTAIRIS.height:actor.mine?actor.mine.cfg.height:actor.golem?290:actor.optiEye?OPTI_EYE_HEIGHT:actor.assassin?198:actor.oreman?OREMAN.height:actor.caldera?CALDERA_BRUTE.height:actor.windcutter?WINDCUTTER.height:actor.kestrel?KESTREL.height:actor.frostWolverine?FROST_WOLVERINE.height:actor.frostBear?FROST_BEAR.height:actor.ram?MOUNTAIN_RAM.height:actor.terror?(actor.terror.mounted?145:148):actor.flameBird?FLAME_BIRD.height:actor.plant?148:actor.croc?COLOSSUS.height:actor.snake?snakeHeight(actor):actor.guardian?STATUE_GUARDIAN.height:actor.spirit?SPIRIT.height:actor.tree?RINGO_ONI.height:actor.jacket?YELLOW_JACKET.height:actor.beetle?VOLT_BEETLE.height:actor.flightHeight?92:actor.guardAI?actor.guardAI.config.height??CLOCKWORK_VISUAL_HEIGHT:actor.kind==='dwarf'?111:185;
+const enemyRadius=actor=>actor.imp?actor.meleeBody:(actor.necromancer||actor.boneTitan||actor.moonBeast)?actor.meleeBody:actor.skeleton?SKELETON_WARRIOR.meleeBody:actor.earthGolem?EARTH_GOLEM.meleeBody:actor.emreldon?EMRELDON.radius:actor.wyvern?GILDED_WYVERN.radius:actor.drake?191:actor.runner?59:actor.frog?137:actor.chromashade?86:actor.swarm?BLOOD_MOSQUITO.radius:actor.mindActor?27:actor.jack?34:actor.jackDrone?65:actor.eliminator?(actor.eliminator.final?47:38):actor.altairis?ALTAIRIS.radius:actor.mine?actor.mine.cfg.radius:actor.golem?106:actor.optiEye?OPTI_EYE.radius:actor.assassin?68:actor.oreman?OREMAN.radius:actor.caldera?CALDERA_BRUTE.radius:actor.windcutter?WINDCUTTER.radius:actor.kestrel?KESTREL.radius:actor.frostWolverine?FROST_WOLVERINE.radius:actor.frostBear?FROST_BEAR.radius:actor.ram?MOUNTAIN_RAM.radius:actor.terror?(actor.terror.mounted?64:27):actor.flameBird?FLAME_BIRD.radius:actor.plant?47:actor.croc?COLOSSUS.radius:actor.snake?snakeSpec(actor).radius:actor.guardian?STATUE_GUARDIAN.radius:actor.spirit?SPIRIT.radius:actor.tree?RINGO_ONI.radius:actor.jacket?YELLOW_JACKET.radius:actor.beetle?VOLT_BEETLE.radius:actor.flightHeight?31:actor.guardAI?actor.guardAI.config.radius:actor.kind==='dwarf'?26:38;
 const enemyCenter=actor=>actor.y+enemyHeight(actor)*.56;
 const EARTH_NEW_ART={"earthIdle":{"src":"./earth-idle.webp","scale":0.419192,"px":145.82,"py":395,"renderHeight":166,"support":[[145.82,395]]},"earthWalk0":{"src":"./earth-walk0.webp","scale":0.439153,"px":170.0,"py":377,"renderHeight":166,"support":[[170.0,377]]},"earthWalk1":{"src":"./earth-walk1.webp","scale":0.439153,"px":131.0,"py":377,"renderHeight":166,"support":[[131.0,377]]},"earthWalk2":{"src":"./earth-walk2.webp","scale":0.441489,"px":168.48,"py":375,"renderHeight":166,"support":[[168.48,375]]},"earthRun0":{"src":"./earth-run0.webp","scale":0.439776,"px":182.32,"py":356,"renderHeight":158,"support":[[182.32,356]]},"earthRun1":{"src":"./earth-run1.webp","scale":0.475884,"px":174.9,"py":310,"renderHeight":158,"support":[[174.9,310]]},"earthRun2":{"src":"./earth-run2.webp","scale":0.429348,"px":198.45,"py":367,"renderHeight":158,"support":[[198.45,367]]},"earthJump":{"src":"./earth-jump.webp","scale":0.435606,"px":176.0,"py":263},"earthDraw":{"src":"./earth-draw.webp","scale":0.492114,"px":199.92,"py":316},"earthCut":{"src":"./earth-cut.webp","scale":0.492212,"px":146.19,"py":320},"earthShoulder":{"src":"./earth-shoulder.webp","scale":0.478142,"px":136.3,"py":365},"earthDown":{"src":"./earth-down.webp","scale":0.487421,"px":149.85,"py":317},"earthDrag":{"src":"./earth-drag.webp","scale":0.503425,"px":215.8,"py":291},"earthRaise":{"src":"./earth-raise.webp","scale":0.459799,"px":158.4,"py":397},"earthSpin":{"src":"./earth-spin.webp","scale":0.464387,"px":140.35,"py":350},"earthOverhead":{"src":"./earth-overhead.webp","scale":0.472585,"px":178.08,"py":382},"earthThrust":{"src":"./earth-thrust.webp","scale":0.498339,"px":166.25,"py":300},"earthCleave":{"src":"./earth-cleave.webp","scale":0.459075,"px":161.0,"py":280},"earthSideKick":{"src":"./earth-sidekick.webp","scale":0.442379,"px":198.0,"py":268},"earthStomp":{"src":"./earth-stomp.webp","scale":0.425474,"px":168.81,"py":368},"earthBrace":{"src":"./earth-brace.webp","scale":0.47619,"px":169.52,"py":335},"earthLauncher":{"src":"./earth-launcher.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthRecoil":{"src":"./earth-recoil.webp","scale":0.495268,"px":139.86,"py":316,"rockMuzzle":[328.34,71.33],"renderHeight":166,"support":[[139.86,316]]},"earthMeteor":{"src":"./earth-meteor.webp","scale":0.389034,"px":248.39,"py":382}};
 Object.assign(ASSETS.earth,EARTH_NEW_ART);
@@ -1953,6 +1955,7 @@ class Glade{
   this.otatsuFlights=[];this.tenraiFlash=-Infinity;
   this.lake={progress:place==='falls'?1:0,frozen:place==='falls',crossed:place==='falls',swum:false,splash:null};
   this.p=freshActor(place==='falls'?W*3+65:(place==='lake'||place==='lake-dive')?LAKE.marker-45:place==='arena'?1460:183,100,1);
+  this.p.pouch=newPouch();this.itemNote=null;
   this.p.darkReina=Boolean(this.options.darkReina);
   this.p.isBleeding=false;resetReinaGuard(this.p);this.guardWarnings=[];
   this.p.stormEnergy=100;this.p.surge=0;this.p.surgeReady=0;
@@ -2862,6 +2865,7 @@ class Glade{
   if(this.ruins?.emreldon)return this.ruins.emreldon.done?[]:[this.ruins.emreldon.e];
   if(this.ruins?.wyvern)return this.ruins.wyvern.done?[]:[this.ruins.wyvern.e];
   if(this.ruins?.drake)return this.ruins.drake.done?[]:[this.ruins.drake.e];
+  if(this.ruins?.imps)return this.ruins.imps.actors;
   if(this.ruins?.pack)return this.ruins.pack.actors;
   if(this.ruins?.frog)return this.ruins.frog.state==="clear"?[]:[this.ruins.frog.e];
   if(this.ruins?.chroma)return [this.ruins.chroma.e];
@@ -3073,6 +3077,7 @@ class Glade{
   }else if((s.phase==='pending'||f>=s.until)&&p.down<=f&&p.stagger<=f&&onFloor(p)&&p.vy<=0)this.beginSneeze(s);
  }
  jump(){
+  if(this.ruins?.imps?.pin?.until>this.frame||this.ruins?.imps?.dazed>this.frame)return false;
   if(this.ruins?.detesta?.wrapped)return false;
   if(this.ruins?.detesta?.paired||this.ruins?.emreldon?.paired||this.ruins?.drake?.pinned||this.ruins?.pack?.input('jump'))return false;
   if(this.ruins?.frog?.input('jump'))return false;
@@ -3175,6 +3180,7 @@ class Glade{
   if(pressed&&this.ruins?.magneticInput?.(this,kind))return;
   if(pressed&&this.ruins?.car?.driving)return;
   if(pressed&&optiInputBlocked(this,kind))return;
+  if(pressed&&kind==='unique'&&this.ruins?.imps?.loot.pull())return;
   if(this.ruins?.jungle&&this.ruins.action(this,kind,pressed))return;
   if(this.ruins?.moonveil&&this.ruins.action(this,kind,pressed))return;
   if(kestrelPesterInput(this,kind,pressed)||hollowInput(this,kind,pressed)||spiderPaired(this)||silkInput(this,kind,pressed))return;
@@ -3840,6 +3846,7 @@ class Glade{
   this.fireFX('fireSweep',x+move.dir*shift,this.p.y+height,{move:move.id,dir:move.dir,part,life:42});
  }
  applyIceFreeze(target,duration,source){
+  if(target.imp)return target.imp.freeze(target,duration,source);
   if(target.swarm){target.chilled=this.frame+BLOOD_MOSQUITO.iceTime;return false;}
   if(this.mindOpponent&&target===this.mindOpponent.p){duration=mindDuelFreeze(this,target,duration);if(!duration)return false;}
   if(target.jack||target.jackDrone)return false;
@@ -3909,6 +3916,7 @@ class Glade{
   if(courtHit&&this.frame<this.necroMotion.recoveryUntil)return false;
   const p=this.p,target=typeof which==='object'?which:which==='hero'?p:which==='dwarf'?this.d:this.t;
   if(this.skeletonWarriors.length&&interceptSkeletonHit(this,target,raw,dir,element,part,source))return false;
+  if(target.imp)return target.imp.hit(target,raw,element,dir,source,force,launch);
   if(target.moonBeast)return target.moonBeast.damage(raw,element,force,launch);
   if(target.boneTitan)return target.boneTitan.hurt(raw,element);
   if(target.necromancer)return target.necromancer.hurt(this,raw,element,source,force,launch);
@@ -4499,7 +4507,7 @@ class Glade{
  }
  refreshFireBurn(enemy,duration,blue){
   if(this.ruins?.jungle&&!this.ruins.sheltered(ruinsLocal(enemy.x),enemy.y))duration=Math.ceil(duration/2);
-  if(enemy.guardian)return;
+  if(enemy.guardian||enemy.imp)return;
   if(enemy.spirit)return;
   if(enemy.hp<=0||resists(enemy,'fire'))return;
   blue ||= this.ragingFlames;
@@ -10032,6 +10040,7 @@ class Glade{
   this.frame++;
   if(this.p.isBleeding)this.input.run=false;
   tickReinaStatus(this);
+  tickPouch(this);
   if(this.p.fear||this.p.fearHistory)tickFear(this);
   this.ruins?.detesta?.tickStatuses();
   tickReinaGuard(this);
@@ -11691,6 +11700,12 @@ function reinaStage1Frame(g,form,pose){
 function heroPlacement(g,offset){
  const p=g.p,x=p.x-offset,y=FLOOR-p.y;
  const form=p.defeatForm??g.ruins?.possession?.form??p.spiritFall?.form??p.move?.form??(reinaTransformKey(g)?p.transform.form:null)??g.currentGem(),reaction=knockdownMotion(p,g.frame);
+ const shin=g.frame-(g.ruins?.imps?.shinAt??-Infinity);
+ if(!reaction&&shin>=0&&shin<24){
+  const i=Math.floor(shin/2),pose=i<3?'stage23_hurt-leg_'+i:i<10?'stage23_jump_'+i:'stage23_hurt-leg_'+(i-6);
+  const key=art[form]?.[pose];
+  if(key)return {key,pose,form,placedY:y-26*Math.sin(Math.PI*shin/24),x,y,mirror:p.face<0,tilt:.14*Math.sin(Math.PI*shin/24)*p.face,compression:1};
+ }
  const guardPose=!reaction&&reinaGuardFrame(g,form,art[form]);
  if(guardPose){
   p.reinaStride=null;p.reinaCrouch=null;
@@ -18807,7 +18822,7 @@ function paintGame(c,g,settings={}){
  const sceneEnemies=g.ruins?.marsh?g.enemies().sort((a,b)=>(b.floorY??0)-(a.floorY??0)):g.enemies();
  const drawBehind=enemy=>enemy.detesta?true:enemy.weaver?(!enemy.weaver.pair&&(Boolean(enemy.weaver.perch)||(enemy.floorY??0)>=(g.p.floorY??0))):enemy.golem&&g.frame-enemy.golem.crushed<110?true:g.ruins?.marsh&&!g.ruins.jungle&&(enemy.snake||enemy.croc)?true:g.ruins?.marsh?(enemy.floorY??0)>=(g.p.floorY??0):renderEnemyBehindHero(enemy,g.p,heroInFront);
  const drawEnemy=enemy=>{
-  if(enemy.necromancer||enemy.boneTitan||enemy.moonBeast)return;
+  if(enemy.imp||enemy.necromancer||enemy.boneTitan||enemy.moonBeast)return;
   if(enemy.skeleton){
    c.save();if(g.necroMotion?.campaign)c.translate(0,-19);
    paintSkeletonWarrior(c,enemy.skeleton,offset);c.restore();return;
@@ -19045,6 +19060,8 @@ function paintGame(c,g,settings={}){
  paintAntidoteHerbs(c,g,offset);
  if(g.ruins?.marsh)paintBloodMosquitoes(c,g,offset);
  if(g.ruins?.jungle)paintJungleFront(c,g);
+ if(g.ruins?.imps)paintImpPair(c,g,g.ruins.imps);
+ if(g.options.impReview&&g.ruins?.forest&&g.ruins.area===3)paintImpReview(c,g);
  if(g.ruins?.forest)forestFront(c,g);else if(g.ruins?.moonveil)moonPaintFront(c,g);
  if(g.ruins?.mines)minePaintFront(c,g);
  if(!g.ruins)paintGladeForeground(c,g,time);
@@ -19596,7 +19613,10 @@ if(levelLink==='hollow-scorpion'){prefs.start='mines';prefs.minesArea=0;}
 if(levelLink==='mines')prefs.minesArea=clamp(Math.floor(Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,MINE_SECTIONS.length-1);
 if(levelLink==='enchanted-forest'){
  prefs.start=levelLink;
+ if(new URLSearchParams(location.search).get('enemy')==='snicker-art')Object.assign(prefs,{impReview:true,ai:'idle'});
  prefs.forestArea=clamp(Math.floor(Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,FOREST_ROOMS.length-1);
+ if(new URLSearchParams(location.search).get('enemy')==='snicker-and-snatch')Object.assign(prefs,{impPair:true,impSupplies:true});
+ if(prefs.impReview||prefs.impPair)prefs.forestArea=3;
 }
 if(levelLink==='moonveil')prefs.moonveilArea=clamp(Math.floor(Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,MOONVEIL_AREAS.length-1);
 if(levelLink==='frost')prefs.frostArea=clamp((Number(new URLSearchParams(location.search).get('checkpoint'))||1)-1,0,FROST_ROOMS.length-1);
@@ -19903,8 +19923,33 @@ function setPlayKey(code,pressed,time){
  else if(!isPaused())keyboardRun.sample(keyboardDirection(),time);
 }
 let speed=1,manualPause=false,panelPause=false,ready=false,devFocus=false,previousPads=new Map(),activePad=null,focused=0,lastPadText='',lastUI=0;
-const isPaused=()=>manualPause||panelPause;
+let pouchOpen=false,pouchRow=0;
+const isPaused=()=>manualPause||panelPause||pouchOpen;
+if(typeof Image!=='undefined'){
+ pouchArt=new Image();pouchArt.src='assets/items-menu.png';
+}
+function toggleItems(){
+ if(!pouchOpen&&(!ready||isPaused()||inCliffs||g.mindDuel||!g.p.hp))return;
+ pouchOpen=!pouchOpen;
+ pending.length=0;keys.clear();resetTapRuns();
+ g.chargeGesture=null;g.p.stormJumpHold=null;
+ g.releaseUsugori();g.releaseHyoheki();g.cancelManipulation();
+}
+function useSelectedItem(){
+ if(pouchOpen)toggleItems();
+ if(!ready||isPaused()||inCliffs||g.mindDuel)return;
+ if(!startPouchUse(g,pouchRow))pouchNotice(g,optiAmnesiaLocked(g,'items')?'Items locked':'Item unavailable');
+}
+$('#items-button').addEventListener('click',e=>{toggleItems();e.currentTarget.blur();});
+canvas.addEventListener('pointerdown',e=>{
+ if(!pouchOpen)return;
+ const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)*600/rect.width,y=(e.clientY-rect.top)*338/rect.height;
+ const row=Math.floor((y-63)/60);
+ if(row<0||row>3||x<90||x>510)toggleItems();
+ else {pouchRow=row;useSelectedItem();}
+});
 const togglePanel=(open=panel.hidden,browse=false)=>{
+ if(open&&pouchOpen)toggleItems();
  if(open!==!panel.hidden){
   panelPause=open;
   keys.clear();pending.length=0;g.chargeGesture=null;g.p.stormJumpHold=null;g.releaseUsugori();g.releaseHyoheki();g.cancelManipulation();acc=0;last=0;resetTapRuns();
@@ -20054,6 +20099,13 @@ for(const button of panel.querySelectorAll('[data-dwarf]'))button.addEventListen
 });
 const gameplayKeys=new Set([...Object.keys(KEY_COMMANDS),'ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','KeyC','KeyA','KeyD']);
 window.addEventListener('keydown',e=>{
+ if(pouchOpen||(!e.ctrlKey&&!e.metaKey&&!e.altKey&&['KeyI','KeyU'].includes(e.code)&&!isPaused())){
+  e.preventDefault();if(e.repeat)return;
+  if(e.code==='KeyI'||e.code==='Escape')toggleItems();
+  else if(['Enter','KeyU','Space'].includes(e.code))useSelectedItem();
+  else if(e.code==='ArrowDown'||e.code==='ArrowUp')pouchRow=(pouchRow+(e.code==='ArrowDown'?1:3))%4;
+  return;
+ }
  if(g.mindDuel&&/^Digit[1-6]$/.test(e.code)&&!e.repeat&&!isPaused()){e.preventDefault();g.mindDuel.chooseForm(MIND_FORMS[Number(e.code.slice(-1))-1]);return;}
  if(g.underwaterTest?.isMagnus&&e.code==='KeyP'){e.preventDefault();if(!e.repeat)setPause(!isPaused());return;}
  if(e.code==='Escape'){e.preventDefault();if(!e.repeat){if(panel.hidden)togglePanel(true);else resumePlay();}return;}
@@ -20086,7 +20138,7 @@ if(g.underwaterTest?.isMultromnus){
 }
 for(const button of document.querySelectorAll('[data-touch]')){
  const code=button.dataset.touch;
- button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);setPlayKey(code,true,e.timeStamp);queueInput(KEY_COMMANDS[code],true,'touch');});
+ button.addEventListener('pointerdown',e=>{e.preventDefault();if(pouchOpen)return;button.setPointerCapture(e.pointerId);setPlayKey(code,true,e.timeStamp);queueInput(KEY_COMMANDS[code],true,'touch');});
  button.addEventListener('pointerup',e=>{
   const held=keys.has(code);setPlayKey(code,false,e.timeStamp);
   if(held)queueInput(KEY_COMMANDS[code],false,'touch');
@@ -20113,6 +20165,7 @@ function pads(time){
   const key=pad.index+':'+pad.id;
   const previous=previousPads.get(key);
   const info=readPad(pad,previous?.buttons);
+  info.wasItems=previous?.buttons[8];
   info.buttons.x=info.x;info.buttons.y=info.y;
   snapshots.set(key,{pad,info,buttons:info.buttons});
   const newDirection=(info.x||info.y)&&(!previous||info.x!==previous.info.x||info.y!==previous.info.y);
@@ -20124,7 +20177,12 @@ function pads(time){
  if(nextPad!==activePad){controllerRun.reset();g.releaseUsugori('controller');g.releaseHyoheki('controller');if(g.chargeGesture?.source==='controller')g.chargeGesture=null;if(g.manipulation?.source==='controller')g.cancelManipulation();}
  activePad=nextPad;
  const entry=snapshots.get(activePad),pad=entry?.pad,info=entry?.info??readPad(null);
- if(info.options){
+ if(info.buttons[8]&&!info.wasItems&&!inCliffs)toggleItems();
+ else if(pouchOpen){
+  if(info.up||info.down)pouchRow=(pouchRow+(info.down?1:3))%4;
+  if(info.back||info.options)toggleItems();
+  else if(info.select)useSelectedItem();
+ }else if(info.options){
   if(panel.hidden)togglePanel(true,true);
   else resumePlay();
  }else if(devFocus)padMenu(info);
@@ -20587,7 +20645,7 @@ async function loadSprites(){
   await loadReinaStage1();
  if(['enchanted-forest','moonveil'].includes(prefs.start))await loadMorwen();
  if(prefs.start==='moonveil'&&!g.necroMotion)await Promise.all([loadNecroMotion(),loadSkeletonWarrior(),loadMoonPairs()]);
- if(prefs.start==='enchanted-forest')await Promise.all([loadForestArt(),loadUnderwaterArt(),loadSkeletonWarrior(),loadMoonPairs()]);
+ if(prefs.start==='enchanted-forest')await Promise.all([loadForestArt(),loadImpArt(),loadUnderwaterArt(),loadSkeletonWarrior(),loadMoonPairs()]);
  else if(prefs.start==='magnus')await Promise.all([loadUnderwaterArt(),loadMagnusArt(),loadAbyssalCrownArt(),loadRiptideSharkArt()]);
  else if(prefs.start==='aqualis')await Promise.all([loadUnderwaterArt(),loadAqualisArt()]);
  else if(['entry','glade','lake-dive','moonveil','mines'].includes(prefs.start))await Promise.all([loadUnderwaterArt(),loadSunmirrorArt()]);else {void loadUnderwaterArt();void loadSunmirrorArt();}
@@ -20632,7 +20690,8 @@ function loop(time){
  updateTatsumakiAudio();
  updateRaijinHum();
  updateKugutsuHum();updateJackHealHum();
- paint(ctx,g,{paused:isPaused()});
+ if(!pouchOpen)paint(ctx,g,{paused:isPaused()});
+ paintPouch(ctx,g,pouchOpen,pouchRow);
  if(!panel.hidden&&time-lastUI>80){refresh();lastUI=time;}
  requestAnimationFrame(loop);
 }

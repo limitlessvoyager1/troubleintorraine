@@ -225,3 +225,16 @@ function paintAntidoteHerbs(c,g,offset){
   c.restore();
  }
 }
+
+// Keep each ailment's normal cleanup and immunity bookkeeping.
+function useReinaSerum(g){
+ const p=g.p;
+ if(!(p.poison||p.snakeVenom||p.isBleeding||p.burning||p.fear))return false;
+ cureReinaPoison(g,'serum');
+ cureSnakeVenom(g,'serum');
+ stopReinaBleed(g,'serum');
+ stopReinaBurn(g);
+ p.burnPat=null;
+ clearFear(p);
+ return true;
+}

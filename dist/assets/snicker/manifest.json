@@ -1,0 +1,257 @@
+{
+  "creature": "snicker",
+  "cell": [
+    384,
+    336
+  ],
+  "baseline": 300,
+  "centerX": 192,
+  "idleHeight": 184,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "hop": {
+      "file": "hop.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "airborne": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "backflip": {
+      "file": "backflip.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "airborne": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 6,
+      "cols": 6,
+      "loop": false,
+      "short": true
+    },
+    "defeat": {
+      "file": "defeat.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "stunned": {
+      "file": "stunned.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "frozen": {
+      "file": "frozen.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "thaw": {
+      "file": "thaw.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "fall": {
+      "file": "fall.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "down": {
+      "file": "down.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "rise": {
+      "file": "rise.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "slap": {
+      "file": "slap.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "airborne": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    "slide": {
+      "file": "slide.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6
+    },
+    "drop": {
+      "file": "drop.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6
+    },
+    "shot": {
+      "file": "shot.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6
+    },
+    "frenzy": {
+      "file": "frenzy.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6
+    },
+    "kick": {
+      "file": "kick.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "tell": [
+        0,
+        4
+      ],
+      "active": [
+        5,
+        7
+      ],
+      "recover": [
+        8,
+        11
+      ],
+      "hit": 6,
+      "partner": "snatch/dart"
+    },
+    "taunt": {
+      "file": "taunt.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "eat": {
+      "file": "eat.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false
+    },
+    "drag": {
+      "file": "drag.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    },
+    "charge": {
+      "file": "charge.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "partner": "snatch/squeeze"
+    },
+    "dead": {
+      "file": "dead.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true
+    }
+  }
+}

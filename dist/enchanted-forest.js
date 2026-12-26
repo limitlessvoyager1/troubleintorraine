@@ -48,6 +48,9 @@ const forestWaves={
  spore:'hollow',glass:'ice',square:'shade',tombs:'hollow',crypt:'earth',bramble:'fire',
  rope:'storm',high:'hollow',ceiling:'hollow',faces:'shade',veil:'storm',cavern:'ice'
 };
+// Two clear lanes and two ambushes after the patrol. Never stack the elite
+// fight on top of Morwen, a living skeleton or a pending spirit wave.
+const FOREST_IMPS=new Set(['prism','library','crypt','canopy']);
 const forestGravity=a=>['ceiling','return','crown'].includes(a.key);
 class ForestRun extends MoonveilRun{
  get forest(){return true;}
@@ -56,7 +59,17 @@ class ForestRun extends MoonveilRun{
   const a=this.areas[index],k=a.key;
   this.lift=a.group===11;
   if(this.lift)x=535;
+  enterPouchRoom(g,this,k);
+  this.restLight=Boolean(g.p.pouch.returnAtRest&&a.group!==1);
+  this.imps=null;
   super.enter(g,index,x);
+  this.impWaiting=g.options.ai!=='idle'&&!this.cleared.has(index)&&FOREST_IMPS.has(k);
+  this.impArrival=null;
+  if(this.impWaiting&&k!=='library'&&k!=='crypt')this.startImps(g);
+  if(g.options.impPair&&k==='deer'){
+   this.imps=new ImpPair(g,a.floor);
+   if(g.options.impSupplies)this.pickups.push({x:148,id:'redBerries'},{x:226,id:'blueberries'},{x:304,id:'storm'});
+  }
   g.skeletonPlanFrame=null;
   if(g.options.ai!=='idle'&&['potion','thorns'].includes(k))g.wildDemons.push(new MoonBeast(g,null,'were-demon',ruinsWorld(785)));
   g.skeletonWarriors=(g.options.ai==='idle'?[]:forestSkeletons[k]??[]).map((local,i)=>{
@@ -68,6 +81,10 @@ class ForestRun extends MoonveilRun{
    }
    return w;
   });
+  this.berrySources=[
+   ...g.skeletonWarriors.map(w=>({e:w.e,id:'blueberries'})),
+   ...g.wildDemons.map(w=>({e:w.e,id:'redBerries'}))
+  ];
   this.inverted=k==='ceiling'||k==='return';
   this.flipAt=-100;this.pulse=null;this.boss=null;this.wave=0;
   this.burst=-100;this.thornHit=-100;this.thorns=a.group===6;
@@ -99,6 +116,28 @@ class ForestRun extends MoonveilRun{
    this.boss.max=this.boss.hp=400;
    this.boss.spirit.spec.name='Shade of the Veil';
   }
+ }
+ startImps(g){
+  this.impWaiting=false;
+  this.imps=new ImpPair(g,this.areaInfo.floor);
+  if(this.impArrival!==null){
+   const right=ruinsLocal(g.p.x)>560;
+   for(const [i,e] of this.imps.members.entries()){
+    const x=i?926:734;
+    e.x=ruinsWorld(right?W-x:x);e.face=right?1:-1;e.appeared=g.frame;
+   }
+   this.protected=Math.max(this.protected,g.frame+45);
+  }
+ }
+ updateImps(g){
+  if(this.impWaiting&&this.combatClear&&!g.skeletonWarriors.some(w=>w.e.hp>0)){
+   if(this.impArrival===null){
+    this.impArrival=g.frame+45;
+    this.notice(g,'You hear two imps giggling nearby.');
+   }
+   if(g.frame>=this.impArrival)this.startImps(g);
+  }
+  this.imps?.tick();
  }
  solids(g){
   const a=this.areaInfo,y=a.floor,out=super.solids(g);
@@ -149,6 +188,7 @@ class ForestRun extends MoonveilRun{
   this.cleared.add(this.area);this.enter(g,this.area+1);
  }
  resolveForestExit(g,x,exit){
+  if(this.impWaiting||this.imps?.hp)return;
   const k=this.areaInfo.key;
   if(k==='crown'){
    if(!this.done&&this.boss.hp<=0){
@@ -190,6 +230,8 @@ class ForestRun extends MoonveilRun{
   this.phase=(g.frame-this.started)%320<225;
   super.tick(g,update);
   if(this.areaInfo!==a||this.done||this.respawn||!p.hp)return;
+  this.updateImps(g);
+  if(!g.options.impReview||this.area!==3)collectForestItems(g,this);
   const x=ruinsLocal(p.x),t=this.time,y=a.floor;
   if(this.lift||forestGravity(a)){
    if(this.lift)p.x=clamp(p.x,ruinsWorld(201),ruinsWorld(919));
@@ -207,7 +249,25 @@ class ForestRun extends MoonveilRun{
    p.y=FLOOR-(H-(FLOOR-y)+157);p.vy=Math.min(p.vy,0);
   }
   if(k==='shore'&&g.input.y>.5&&x>300){this.next(g);return;}
-  if(a.group===1&&Math.abs(x-560)<190&&t%20===0&&p.hp<p.max){
+  // The path is one-way. After an escape, the next checkpoint has a rest light.
+  // The checkpoint snapshot retains the debt until the item is actually received.
+  if(this.restLight&&Math.abs(x-78)<94&&p.pouch.returnAtRest){
+   const id=p.pouch.returnAtRest;
+   if(putInPouch(p.pouch,id))pouchNotice(g,'Restored · '+impLootName(id));
+   else{
+    this.pickups.push({x:155,id,loose:true});
+    pouchNotice(g,'Pouch full · '+impLootName(id)+' by the light');
+   }
+   delete p.pouch.returnAtRest;
+  }
+  if(this.imps?.leaveSpringFirst&&Math.abs(x-560)>=190)this.imps.leaveSpringFirst=false;
+  if(!this.imps?.hp&&!this.imps?.leaveSpringFirst&&a.group===1&&Math.abs(x-560)<190&&p.pouch.returnAtRest){
+   const id=p.pouch.returnAtRest;
+   if(putInPouch(p.pouch,id)){
+    delete p.pouch.returnAtRest;pouchNotice(g,'Restored · '+impLootName(id));
+   }else pouchNotice(g,'Make space for '+impLootName(id));
+  }
+  if(!this.imps?.hp&&a.group===1&&Math.abs(x-560)<190&&t%20===0&&p.hp<p.max){
    healReina(p,3);g.sound?.('ruinsGrip');
   }
   if(a.group===0&&x>176&&x<325&&p.vy<=0&&p.y<=y+52&&t-this.sprung>35){
@@ -462,6 +522,17 @@ function forestHouse(c,k,t,y,used){
  }
 }
 function forestFront(c,g){
+ if(g.options.impReview&&g.ruins.area===3)return;
+ if(g.ruins.restLight){
+  const y=FLOOR-g.ruins.areaInfo.floor;
+  moonGlow(c,78,y-93,68,'255,208,99',.65);
+  forestLine(c,[[78,y],[78,y-74]],'#664533',6);
+  round(c,67,y-109,22,34,6,'#a96c38');
+  round(c,71,y-105,14,26,4,'#fff7c3');
+  text(c,'✦',78,y-118+4*Math.sin(g.frame*.09),21,'#ffe78a','center',true);
+ }
+ for(const {x,id,taken,loose} of g.ruins.pickups)if(!taken)
+  paintPouchDrop(c,x,FLOOR-g.ruins.areaInfo.floor-32+4*Math.sin(g.frame*.08+x),id,loose);
  const r=g.ruins,t=r.time,a=r.areaInfo;
  c.save();
  if(a.group<9||a.group===10){
@@ -482,7 +553,8 @@ function forestHUD(c,g,dive=null){
  round(c,753,16,348,64,8,'#090e1ed9');
  text(c,'ENCHANTED FOREST   /   '+(a.group+1)+' OF 13     ·     '+a.part+' / '+a.parts,927,37,12,'#c8baee','center',true);
  text(c,dive?'Moonfall Lake · Drowned Village':a.name,927,64,19,'#f5eeff','center',true);
- let hint=a.hint;
+ let hint=r.imps?.hp?'Dodge the stomps   ·   Jump the slide   ·   Move clear of bombs':a.hint;
+ if(r.impWaiting)hint='Clear the patrol   ·   Listen for giggling';
  if(dive)hint='Swim right behind the waterfall. Amber light warns of an attack.';
  if(r.hang)hint='Up or jump   ·   Pull yourself onto the ledge';
  if(k==='tunnel')hint='Beyond the falls   ·   Follow the path to the village.';

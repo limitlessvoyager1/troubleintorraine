@@ -59,6 +59,12 @@ const frost=(area,key)=>()=>{const g=glade({start:'frost',frostArea:area});retur
 const frostDraw=(g,e)=>{ev('art').frost=new Proxy({},{get:()=>({image:{}})});return ev('frostCritterArtFrame')(g,e);};
 
 const ROWS=[
+  ...['snicker','snatch'].map((id,i)=>({
+    id:'snicker-and-snatch',atlas:id,
+    make:()=>{const g=glade({start:'enchanted-forest',forestArea:6,ai:'live'});return [g,g.ruins.imps.members[i]];},
+    draw:(g,e)=>ev('impPose')(g,e),
+    expect:{base:'idle',hurt:'hurt',stagger:'stunned','knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise',frozen:'frozen',thaw:'thaw','defeat-early':'defeat','defeat-late':'defeat'}
+  })),
   {id:'skeleton-warrior',make:()=>{const g=glade({});return [g,new (ev('SkeletonWarrior'))(g,1500).e];},
     draw:(g,e)=>e.skeleton.pose(),expect:{hurt:'hurt','knockdown-early':'fall','knockdown-mid':'down','knockdown-end':'rise','defeat-early':'crumble','defeat-late':'crumble'}},
   {id:'troll',make:()=>{const g=glade({});return [g,g.t];},draw:(g,e)=>ev('trollAtlasDrawing')(g,e),
@@ -101,8 +107,8 @@ const ROWS=[
 ];
 
 for(const row of ROWS){
-  test(`${row.id}: every reaction state draws from a sheet in its manifest`,()=>{
-    const moves=movesOf(row.id);
+  test(`${row.id}${row.atlas?" / "+row.atlas:""}: every reaction state draws from a sheet in its manifest`,()=>{
+    const moves=movesOf(row.atlas??row.id);
     for(const [state,apply] of Object.entries(STATES)){
       const pending=row.pending?.[state];
       if(pending){
