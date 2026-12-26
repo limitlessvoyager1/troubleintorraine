@@ -4,6 +4,8 @@
 const node=typeof module!=='undefined';
 const shark=node?require('./riptide-shark.js'):root;
 const bleed=node?require('./marsh-bleeding.js'):{startReinaBleed,stopReinaBleed};
+const bleedRoll=(g,source,tier)=>typeof applyReinaStatus==='function'?applyReinaStatus(g,'bleed',source,{chance:REINA_STATUS.chance[tier]}):Math.random()<{normal:.1,elite:.35,boss:.5}[tier]&&bleed.startReinaBleed(g,source);
+
 const ABYSSAL_CROWN=Object.freeze({
  hp:180,height:240,bell:150,gap:[100,140],giant:{hp:600,height:420,bell:260,reach:1.4,gap:[80,110],ring:300,curtain:400,grabs:2},
  revealRange:250,reveal:40,hide:40,thresholds:[2/3,1/3],flicker:[180,240],flickerLength:14,swarmRange:250,
@@ -187,7 +189,7 @@ function active(e,a,pool){
  if(id==='grab'){catchReina(e,a);return;}
  if(hurt(a,e,d.damage,d.stun)){
   e.landed=true;
-  if(d.bleed&&Math.random()<d.bleed)bleed.startReinaBleed(a.g,'Hooked arm strike');
+  if(d.bleed)bleedRoll(a.g,e,'normal');
  }
 }
 function tickCrown(e,a,pool){

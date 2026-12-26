@@ -3,6 +3,9 @@
 'use strict';
 const bleed=typeof module!=='undefined'?require('./marsh-bleeding.js'):
  {REINA_BLEED,onReinaBleed,startReinaBleed,stopReinaBleed};
+// Bleeding chance by tier (reina-status.js): the Riptide Shark is an elite.
+const bleedRoll=(g,source,tier)=>typeof applyReinaStatus==='function'?applyReinaStatus(g,'bleed',source,{chance:REINA_STATUS.chance[tier]}):Math.random()<{normal:.1,elite:.35,boss:.5}[tier]&&bleed.startReinaBleed(g,source);
+
 // Future underwater sections opt into a placed encounter with this spawn key.
 const RIPTIDE_SHARK=Object.freeze({
  spawnKey:'riptideShark',
@@ -290,7 +293,7 @@ function sharkInput(a,key,pressed){
    if(e.presses>=D.presses){
     state(e,a,'escape');e.stun=a.frame+D.escapeStun;
     a.takeHit(e,D.escapeDamage,{unavoidable:true,recoil:false});
-    bleed.startReinaBleed(a.g,'Riptide death bite escape');
+    bleedRoll(a.g,e,'elite');
     message(a,'Free! Strike the stunned shark');
    }
   }
@@ -443,7 +446,7 @@ function updateRiptideShark(e,a){
     break;
    }
    const damage=Math.round(d.damage*(e.frenzy?K.damageBoost:1));
-   if(a.takeHit(e,damage)&&Math.random()<d.bleed)bleed.startReinaBleed(a.g,id==='charge'?'Bite':'Ambush Lunge');
+   if(a.takeHit(e,damage))bleedRoll(a.g,e,'elite');
    recoverBite(e,a,id,true);
   }else if(e.x<left-225||e.x>left+1345||e.y<waterTop(a,e.x)-225||e.y>bottom(a,e.x)+225)turn(e,a);
  }

@@ -60,7 +60,7 @@ class MineRun extends RuinsRun{
  get areas(){return MINE_SECTIONS;}
  enter(g,i,x=72){
   super.enter(g,i,x);const a=this.areaInfo;
-  this.spirits=[];this.guardians=[];this.snakes=[];this.lanterns=[];this.mineEnemies=[];this.weaverShots=[];this.hollowShots=[];delete g.p.hollowPoison;this.weaverBarriers=[];this.webBreaks=[];delete g.p.mineWeb;delete g.p.webImmuneUntil;this.webDown=false;this.started=g.frame;this.time=0;this.wheelAngle=0;this.lastR2=-Infinity;this.cast=null;
+  this.spirits=[];this.guardians=[];this.snakes=[];this.lanterns=[];this.mineEnemies=[];this.weaverShots=[];this.hollowShots=[];g.p.poison=null;this.weaverBarriers=[];this.webBreaks=[];delete g.p.mineWeb;delete g.p.webImmuneUntil;this.webDown=false;this.started=g.frame;this.time=0;this.wheelAngle=0;this.lastR2=-Infinity;this.cast=null;
   this.lights=a.lamps.map(([x,y,lit])=>({x,y,lit:Boolean(lit)}));this.webs=(a.webs??[]).map(x=>({x,burnAt:Infinity}));
   this.clouds=[...(a.spores??[]),...(a.gas??[])].map(x=>({x,clearUntil:0,blast:Infinity,last:-Infinity}));
   this.barrels=(a.barrels??[]).map(x=>({x,fuse:Infinity,spent:false,frozenUntil:0}));this.rocks=[];this.bursts=[];this.silk=[];this.iceUntil=0;this.powerUntil=0;this.crystalUntil=0;this.stompAt=-Infinity;this.earthRocks=0;this.events=[];
@@ -70,6 +70,8 @@ class MineRun extends RuinsRun{
   if(a.final){this.lift={left:460,right:636,top:mineTop(a,548)+5,bottom:0,kind:'mineLift'};this.stone.push(this.lift);}
   for(const [kind,local] of a.props)g.looseObjects.push({kind:'metal',mineProp:kind,metal:true,x:ruinsWorld(local),y:mineTop(a,local),vx:0,vy:0,spin:0,angle:0});
   this.detesta=null;
+  // Antidote herbs where venom is (reina-status.js): venom no longer wears off.
+  placeAntidoteHerbs(this,({silkfall:[30],bone:[30],cathedral:[30,1085]}[a.id]??[]).map(x=>[ruinsWorld(x),mineTop(a,x)]));
   if(a.id==='bone'||a.id==='cathedral')void loadDetestaArt(g.currentGem());
   if(!this.cleared.has(i))for(const [local,id,drop] of a.enemies){
    if(id==='detesta'){
@@ -181,11 +183,11 @@ class MineRun extends RuinsRun{
   if(this.lift){const before=this.lift.top;this.lift.top=mineTop(a,548)+64+58*Math.sin(this.time*.022);if(ruinsLocal(p.x)>this.lift.left&&ruinsLocal(p.x)<this.lift.right&&onFloor(p)&&Math.abs(p.y-before)<2)p.y=p.floorY=this.lift.top;}
   const up=g.input.y<-.5,down=g.input.y>.5;
   if(p.mineWeb&&!spiderPaired(g)){if(up&&!this.up)g.activate('fire');else if(down&&!this.webDown)g.activate('ice');}
-  else if(up&&!this.up&&!this.detesta?.paired&&!this.detesta?.envenomed&&!spiderPaired(g)&&onFloor(p)&&ruinsLocal(p.x)<175){const forms=['normal','fire','ice','storm','magnetic','earth'];g.activate(forms[(forms.indexOf(g.currentGem())+1)%forms.length]);this.notice(g,'POWER STONE · '+g.currentGem().toUpperCase());}this.up=up;this.webDown=down;silkTickRestraint(g,this);
+  else if(up&&!this.up&&!this.detesta?.paired&&!spiderPaired(g)&&onFloor(p)&&ruinsLocal(p.x)<175){const forms=['normal','fire','ice','storm','magnetic','earth'];g.activate(forms[(forms.indexOf(g.currentGem())+1)%forms.length]);this.notice(g,'POWER STONE · '+g.currentGem().toUpperCase());}this.up=up;this.webDown=down;silkTickRestraint(g,this);
   if(!this.climb(g))update();if(p.move?.id==='dodge'&&!this.hang)p.x=clamp(p.x,W+60,2*W-60);if(!this.hang)this.catchLedge(g);
   const x=ruinsLocal(p.x);if(p.y<-220){this.startFall(g,'pit');return;}
   if(onFloor(p)&&this.surfaceAt(x,p.y)?.kind==='mineGround')this.safe={x:p.x,y:p.y};
-  this.tickProps(g);this.tickEnemies(g);silkTickProjectiles(g,this);silkTickRestraint(g,this);spiderTickPoison(g);hollowTickPoison(g);hollowTickShots(g,this);
+  this.tickProps(g);this.tickEnemies(g);silkTickProjectiles(g,this);silkTickRestraint(g,this);spiderTickPoison(g);hollowTickPoison(g);tickAntidoteHerbs(g);hollowTickShots(g,this);
   for(const q of this.clouds){
    if(f===q.blast){q.clearUntil=f+500;this.bursts.push({x:q.x,at:f,kind:'gas'});this.damageArea(g,q.x,125,18,'Gas flash','fire');}
    if(q.clearUntil<f&&q.blast>f&&Math.abs(x-q.x)<77&&p.y-mineTop(a,x)<85&&f-q.last>100&&f>this.protected&&Math.sin(this.time*.024+q.x)>.2){q.last=f;g.applyDamage('hero',4,0,1,'Irritant cloud',0,'normal',0,{unblockable:true});}
@@ -366,7 +368,7 @@ function minePaintHUD(c,g,dive=null){
  round(c,688,16,414,67,7,'#13151ee8');text(c,'ABANDONED MINES · '+(r.area+1)+' / 12',895,37,12,'#adbac5','center',true);text(c,a.name,895,63,a.name.length>26?17:23,'#f3ebdc','center',true);
  if(p.mineWeb){round(c,300,17,346,45,7,'#25272ce8');text(c,'MASH ATTACK '+p.mineWeb.presses+' / '+WEAVER.escapePresses+' · ↑ FIRE / ↓ ICE',473,35,12,'#edf5e6','center',true);bar(c,318,43,310,clamp(p.mineWeb.presses/WEAVER.escapePresses,0,1),'#d7e3d8');}
  hollowPaintHUD(c,g);
- if(p.spiderVenomUntil>g.frame&&p.snakeVenom)text(c,'VENOM · '+Math.ceil((p.spiderVenomUntil-g.frame)/60)+'s',32,114,13,'#dca0f9','left',true);
+ if(p.snakeVenom)text(c,'VENOM · find a cure',32,114,13,'#dca0f9','left',true);
  if(a.boss&&r.detesta&&!p.mineWeb){const b=r.detesta.e;round(c,300,17,346,45,7,'#281a30e8');text(c,'DETESTA',473,35,12,'#efcae8','center',true);
   const second=b?.detesta?.phase===2;
   text(c,second?'II':'I',618,35,12,'#ffd5aa','center',true);
@@ -375,7 +377,7 @@ function minePaintHUD(c,g,dive=null){
  if(dive){round(c,832,91,270,43,6,'#12171deb');text(c,'DIVE PROGRESS',967,107,10,'#b7dbea','center',true);bar(c,850,117,235,clamp(dive.x/(MOON_DIVE_SPAN-100),0,1),'#82c2d7');}
  const hint=detestaTrapHint(r.detesta)??(r.flash?.until>g.frame?r.flash.text:a.hint);round(c,70,579,980,35,7,'#12171deb');text(c,hint,W/2,601,14,'#efe5cf','center',true);
  if(r.detesta)paintDetestaStatusHUD(c,g);
- if(!dive&&!r.detesta?.envenomed&&!r.detesta?.wrapped&&ruinsLocal(p.x)<175){round(c,18,104,235,29,5,'#12171de0');text(c,'↑  Cycle power stone',136,123,12,'#e1cf9e','center',true);}
+ if(!dive&&!r.detesta?.wrapped&&ruinsLocal(p.x)<175){round(c,18,104,235,29,5,'#12171de0');text(c,'↑  Cycle power stone',136,123,12,'#e1cf9e','center',true);}
  if(g.chargeGesture&&!g.metalLift)paintChargeMeter(c,g,g.chargeGesture);
 }
 
@@ -396,7 +398,7 @@ function minePaintDamageNumbers(c,g,offset){
  c.restore();
 }
 function mineStatusOutline(g){
- const p=g.p,f=g.frame,poison=p.hollowPoison,venom=p.snakeVenom,tick=f-(p.mineStatusTick?.at??-Infinity);
+ const p=g.p,f=g.frame,poison=p.poison,venom=p.snakeVenom,tick=f-(p.mineStatusTick?.at??-Infinity);
  const status=tick<6?p.mineStatusTick.kind:poison&&f%60<18?'poison':venom&&f%60<18?'venom':null;
  return status?{color:status==='poison'?'#8deb58':'#c783fc',blur:tick<6?13:7}:null;
 }

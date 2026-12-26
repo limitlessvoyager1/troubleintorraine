@@ -24,7 +24,7 @@ function emitReinaBleed(g,type,source){
 }
 function bleedNotice(p,range){return p?.isBleeding?range*REINA_BLEED.notice:range;}
 function healReina(p,amount){
- if(amount>0)p.frogPoison=null;
+ if(amount>0&&p.poison)p.poison=null;
  const before=p.hp;
  p.hp=Math.min(p.max,Math.round((before+amount*(p.isBleeding?REINA_BLEED.healing:1))*100)/100);
  const restored=Math.round((p.hp-before)*100)/100;
@@ -33,8 +33,9 @@ function healReina(p,amount){
 function lightheaded(p){return p.isBleeding&&p.hp<p.max*REINA_BLEED.low;}
 function bleedExertion(g){
  const a=g.underwaterTest,p=g.p;
- if(a?.wet)return REINA_BLEED.waterMoves.includes(a.move?.name);
- return REINA_BLEED.landMoves.includes(p.move?.id);
+ // Any attack Reina makes while bleeding doubles the loss (2% a tick).
+ if(a?.wet)return Boolean(a.move?.name);
+ return Boolean(p.move)&&!['dodge','dash','roll','guard'].includes(p.move.id);
 }
 // Coordinates belong to the current room or pool. Predators read samples without consuming them.
 function tickBloodTrail(g){

@@ -151,6 +151,7 @@ summary{cursor:pointer;color:var(--light)}
 <script src="temple-weather.js"></script>
 <script src="reina-guard.js"></script>
 <script src="marsh-bleeding.js"></script>
+<script src="reina-status.js"></script>
 <script src="blood-mosquitoes.js"></script>
 <script src="marsh-colossus.js"></script>
 <script src="marsh-colossus-art.js"></script>
@@ -2940,7 +2941,7 @@ class Glade{
  activate(type){
   if(this.underwaterTest?.wet)return;
   if(this.underwaterTest?.isMagnus)return;
-  if(type!=='normal'&&(this.ruins?.detesta?.envenomed||this.ruins?.detesta?.paired))return;
+  if(type!=='normal'&&this.ruins?.detesta?.paired)return;
   if(this.ruins?.emreldon?.paired)return;
   if(type!=='normal'&&this.p?.eliminatorCancelled>this.frame)return;
   if(['storm','magnetic'].includes(type)&&this.p?.jackCancelledUntil>this.frame)return;
@@ -3870,7 +3871,11 @@ class Glade{
   const s=this.p.guardState,counter=s?.counter;
   const punish=counter&&counter.target===target&&counter.until>this.frame&&raw>0;
   const before=target.hp;
+  // Status effects: venom halves Reina's defence; poison and venom halve her attacks.
+  if(raw>0)raw*=target===this.p?reinaDefenseFactor(this):reinaAttackFactor(this,source);
   const landed=this.resolveHit(which,punish?raw*REINA_PARRY.boost:raw,force,dir,move,launch,element,part,source);
+  if(target===this.p){if(target.hp<before)reinaStatusOnHit(this,move,element,source);}
+  else if(landed&&element==='fire')maybeBurnEnemy(this,target,raw,before,source);
   if(punish&&(target.hp<before||landed&&this.options.trollHP))s.counter=null;
   return landed;
  }
@@ -4087,7 +4092,6 @@ class Glade{
   }
   if(which==='hero'&&amount>0&&!source?.tree&&source?.owner!==this.d)p.ringoOtherHit=this.frame+RINGO_ONI.flinchGap;
   if(which==='hero'&&amount>0&&sneezeActing(p))this.endSneezeBeat(p.sneeze);
-  if(which==='hero'&&amount>0&&element==='fire'&&!source?.chromashade)startReinaBurn(this);
   if(which==='hero'&&amount>0&&this.ruins?.hang)this.ruins.release(this);
   if(target.jacket){target.jacket.move=null;target.jacket.state='hit';}
   if(target.flameBird)flameBirdHurt(this,target,amount,element);
@@ -9991,7 +9995,7 @@ class Glade{
   if(!visualAdvanced)this.visualFrame++;
   this.frame++;
   if(this.p.isBleeding)this.input.run=false;
-  tickFrogPoison(this);
+  tickReinaStatus(this);
   this.ruins?.detesta?.tickStatuses();
   tickReinaGuard(this);
   if(this.underwaterTest)tickReinaBleed(this);
@@ -11599,6 +11603,10 @@ function reinaContextAtlas(g,form,pose){
    i=left<=6?(left<=3?11:10):beat<first?beat:first+(beat-first)%(last-first+1);
   }
   return match('pinned',i)??match('stagger',2);
+ }
+ if(g.p.burnPat&&g.frame-g.p.burnPat.at<REINA_STATUS.burn.patFrames&&form!=='fire'){
+  const i=Math.min(11,Math.floor((g.frame-g.p.burnPat.at)*12/REINA_STATUS.burn.patFrames));
+  return match('pat',i)??match('stagger',2);
  }
  if(/^(?:spin|stagger)\d*$/.test(pose))return match(pose.startsWith('spin')?'spin':'stagger',pose.startsWith('spin')?3:2);
  if(/^(hanpatsuRepel|hanpatsuPalm|hanpatsuDraw|michiUp|michiDown|michiRecoil)$/.test(pose))return match('dodge',pose==='hanpatsuRepel'?4:6);
@@ -18830,7 +18838,7 @@ function paintGame(c,g,settings={}){
    c.save();
    if(g.ruins?.mines){const status=mineStatusOutline(g);if(status){c.shadowColor=status.color;c.shadowBlur=status.blur;}}
    if(g.p.blight?.until>g.frame&&g.frame%32<10)c.filter='brightness(0)';
-   if(g.p.frogPoison)c.filter="hue-rotate(80deg) saturate(1.6)";
+   if(g.p.poison)c.filter="hue-rotate(80deg) saturate(1.6)";
    const queen=g.ruins?.detesta;
    if(queen?.envenomed)paintVenomTint(c,1,t=>paintHero(t,g,offset),'#97e942');
    else paintHero(c,g,offset);
@@ -18970,6 +18978,8 @@ function paintGame(c,g,settings={}){
  paintBloodTrail(c,g,offset);
  if(!g.ruins?.marsh)paintReinaBleeding(c,g,offset);
  paintCauterize(c,g,offset);
+ paintEnemyBurns(c,g,offset);
+ paintAntidoteHerbs(c,g,offset);
  if(g.ruins?.marsh)paintBloodMosquitoes(c,g,offset);
  if(g.ruins?.jungle)paintJungleFront(c,g);
  if(g.ruins?.forest)forestFront(c,g);else if(g.ruins?.moonveil)moonPaintFront(c,g);

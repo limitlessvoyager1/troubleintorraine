@@ -38,19 +38,14 @@ function hollowGrab(g,r,e){
  const p=g.p,s=e.hollow,f=g.frame;
  s.hold={stage:'hold-lift',start:f,at:f,dir:e.face,form:g.currentGem(),presses:0,squeezes:0};p.move=null;p.recoil=p.vy=p.speed=0;g.comboLink=g.chargeGesture=null;hollowNote(g,e,'grab captured');return true;
 }
-function hollowPoison(g){
- const p=g.p,f=g.frame;if(p.hollowPoison?.until>f)return false;
- p.hollowPoison={unblockable:true,until:f+HOLLOW_SCORPION.poison.duration,next:f+HOLLOW_SCORPION.poison.interval};g.log('Hollow Scorpion · poisoned');return true;
+function hollowPoison(g,e){
+ const ok=applyReinaStatus(g,'poison',e);if(ok)g.log('Hollow Scorpion · poisoned');return ok;
 }
-function hollowTickPoison(g){
- const p=g.p,q=p.hollowPoison,f=g.frame;if(!q)return;
- if(f>=q.next&&q.next<=q.until){if(!g.options.heroHP){p.hp=Math.max(0,p.hp-HOLLOW_SCORPION.poison.damage);p.mineStatusTick={at:f,kind:'poison'};mineNumber(g,p,HOLLOW_SCORPION.poison.damage,'hero');}q.next+=HOLLOW_SCORPION.poison.interval;g.log('Hollow poison tick');}
- if(f>=q.until||p.hp<=0)delete p.hollowPoison;
-}
+function hollowTickPoison(g){}  // the shared Poison status ticks in reina-status.js
 function hollowHit(g,e,damage,move,launch=0,poison=false){
  const p=g.p,before=p.hp,old=p.hurtAt,dir=Math.sign(p.x-e.x)||e.face;
  const hit=g.applyDamage('hero',damage,launch?290:135,dir,move,launch,'normal',0,e);
- if(hit&&(p.hurtAt!==old||p.hp<before)){if(poison)hollowPoison(g);hollowNote(g,e,'hit '+move);return true;}return false;
+ if(hit&&(p.hurtAt!==old||p.hp<before)){if(poison)hollowPoison(g,e);hollowNote(g,e,'hit '+move);return true;}return false;
 }
 function hollowHoldStep(g,r,e){
  const s=e.hollow,h=s.hold,p=g.p,f=g.frame,d=HOLLOW_SCORPION.grab;
@@ -187,9 +182,9 @@ function hollowPaintFX(c,g){const r=g.ruins,p=g.p,f=g.frame;for(const q of r.hol
  const dir=Math.sign(q.tx-q.x0)||1;for(let j=1;j<=4;j++)ellipse(c,x-dir*j*9,y+j*5,Math.max(1,6-j),Math.max(2,7-j),'rgba(136,230,51,'+(1-j*.19)+')');
  ellipse(c,x,y,13,12,'#233216');ellipse(c,x,y,11,10,'#9be73c');ellipse(c,x-4,y-4,4,3,'#e3ffac');}
  r.hollowSplashes=(r.hollowSplashes??[]).filter(q=>f-q.at<24);for(const q of r.hollowSplashes){const t=(f-q.at)/24,x=q.x-W,y=FLOOR-q.y;for(let j=0;j<9;j++){const a=j*Math.PI*2/9;ellipse(c,x+Math.cos(a)*t*28,y+Math.sin(a)*t*19,3*(1-t),3*(1-t),'rgba(150,243,65,'+(1-t)+')');}}
- if(p.hollowPoison){const x=p.x-W,y=FLOOR-p.y;for(let j=0;j<9;j++){const a=f*.04+j*2.4;ellipse(c,x+Math.sin(a)*23,y-20-(f+j*14)%120,2,3,'#9deb70ad');}}
+ if(p.poison){const x=p.x-W,y=FLOOR-p.y;for(let j=0;j<9;j++){const a=f*.04+j*2.4;ellipse(c,x+Math.sin(a)*23,y-20-(f+j*14)%120,2,3,'#9deb70ad');}}
 }
 function hollowPaintHUD(c,g){const p=g.p,h=spiderPaired(g)?.hollow?.hold;
- if(p.hollowPoison)text(c,'POISON · '+Math.ceil((p.hollowPoison.until-g.frame)/60)+'s',32,135,13,'#9fef67','left',true);
+ if(p.poison)text(c,'POISON · '+Math.ceil((p.poison.until-g.frame)/60)+'s',32,135,13,'#9fef67','left',true);
  if(h){const total=12+2*h.squeezes;round(c,390,106,340,40,8,'#1c1917ed');text(c,'MASH ATTACK TO ESCAPE · '+Math.min(h.presses,total)+' / '+total,560,120,14,'#f8e6ca','center',true);round(c,409,136,302,5,2,'#534233');round(c,409,136,302*clamp(h.presses/total,0,1),5,2,'#f4af62');}
 }

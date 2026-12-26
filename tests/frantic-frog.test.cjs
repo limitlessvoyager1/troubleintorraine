@@ -1,4 +1,4 @@
-const {arena,ruinsWorld:X,poisonReina,tickFrogPoison,healReina}=require('./frog-fixture.cjs');
+const {arena,ruinsWorld:X,poisonReina,applyReinaStatus,tickReinaStatus,REINA_STATUS,healReina}=require('./frog-fixture.cjs');
 const test=require('node:test'),assert=require('node:assert/strict');
 test('Element damage, trapped choices, storm cooldown and change protection',()=>{
  const {g,b,e}=arena();b.begin();
@@ -25,12 +25,16 @@ test('Crushing Leap catches airborne targets but a jump avoids the traveling wav
  assert.equal(p.hp,82);assert.ok(p.vy<0);
  p.x=e.x+180;b.waves[1].hit=false;for(let i=0;i<26;i++)b.projectiles();assert.equal(p.hp,82);
 });
-test('Poison refreshes once, does six nonlethal ticks, and healing cures',()=>{
- const {g,p}=arena();poisonReina(g);poisonReina(g);
- for(let i=0;i<360;i++){g.frame++;tickFrogPoison(g);}
- assert.equal(p.hp,91);assert.ok(!p.frogPoison);
- p.hp=2;poisonReina(g);g.frame+=60;tickFrogPoison(g);assert.equal(p.hp,1);
- healReina(p,10);assert.ok(!p.frogPoison);
+test('Toxin hits poison 20% of the time; poison refreshes without stacking, ticks six times, keeps 10% and healing cures',()=>{
+ const {g,p}=arena(),e={frog:true};
+ g.statusRandom=()=>.25;assert.equal(poisonReina(g,e),false);assert.ok(!p.poison);
+ g.statusRandom=()=>.19;assert.equal(poisonReina(g,e),true);assert.ok(p.poison);
+ delete g.statusRandom;
+ applyReinaStatus(g,'poison',e);
+ for(let i=0;i<REINA_STATUS.poison.duration;i++){g.frame++;tickReinaStatus(g);}
+ assert.equal(p.hp,p.max-6);assert.ok(!p.poison);
+ p.hp=p.max*.105;g.frame+=REINA_STATUS.relock;applyReinaStatus(g,'poison',e);g.frame+=60;tickReinaStatus(g);assert.equal(p.hp,p.max*.10);
+ healReina(p,10);assert.ok(!p.poison);
 });
 test('Croak drains a block, stun immunity and frantic mist',()=>{
  const {g,b,e,p}=arena();b.begin();e.x=p.x+130;b.phase=2;

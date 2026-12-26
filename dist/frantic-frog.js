@@ -9,18 +9,10 @@ const FRANTIC_FROG=Object.freeze({
  poison:.25,mist:200,clear:600,arc:30,arcCD:120,shock:1.5,trap:180,fastTrap:120,
  puddle:360,radius:50,drift:.3,cap:6,herb:2700,flies:4,spawn:1200
 });
-const FROG_TOXIN=Object.freeze({duration:360,interval:60,rate:.015});
-function poisonReina(g){
- const p=g.p,f=g.frame;
- p.frogPoison={until:f+FROG_TOXIN.duration,next:p.frogPoison?.next??f+FROG_TOXIN.interval};
-}
-function tickFrogPoison(g){
- const p=g.p,q=p.frogPoison;if(!q)return;
- if(g.frame>=q.next){
-  if(!g.options.heroHP&&p.hp>1)p.hp=Math.max(1,p.hp-p.max*FROG_TOXIN.rate);
-  q.next+=FROG_TOXIN.interval;
- }
- if(g.frame>=q.until||!p.hp)p.frogPoison=null;
+// The toxic puddles and the toxin mist hit again and again until they dissipate; each
+// hit has a 20% chance of poisoning Reina (the shared Poison status, reina-status.js).
+function poisonReina(g,source){
+ return applyReinaStatus(g,'poison',source,{chance:REINA_STATUS.frogToxin});
 }
 class FranticFrog {
  constructor(g,r){
@@ -101,7 +93,7 @@ class FranticFrog {
   if(shocked){this.until.shock=this.f+30;g.fx('number',e.x,e.y+196,{label:'SHOCK',life:30,which:'immune'});}
   if(!e.hp){
    this.start('defeat',144);e.y=0;this.globs=[];this.waves=[];this.puddles.length=0;
-   this.until={};g.p.frogPoison=null;g.sound?.('ruinsGrind');return true;
+   this.until={};g.p.poison=null;g.sound?.('ruinsGrind');return true;
   }
   if(element==='fire'){
    this.burnCloud();
@@ -126,8 +118,8 @@ class FranticFrog {
  }
  damage(rate,poison=false){
   const p=this.g.p,k=FRANTIC_FROG;
-  if(!this.g.options.heroHP)p.hp=Math.max(0,p.hp-p.max*rate*(this.fast?k.damage:1));
-  if(poison&&this.fast&&Math.random()<k.poison)poisonReina(this.g);
+  if(!this.g.options.heroHP)p.hp=Math.max(0,p.hp-p.max*rate*(this.fast?k.damage:1)*reinaDefenseFactor(this.g));
+  if(poison)poisonReina(this.g,this.e);
  }
  strike(id,tip=false){
   const g=this.g,p=g.p,e=this.e,k=FRANTIC_FROG,dir=Math.sign(p.x-e.x)||e.face;
@@ -149,8 +141,9 @@ class FranticFrog {
    guardEffect(g,"guardBreak",dir);p.guardEnergy=0;p.guardState.brokenUntil=this.f+REINA_GUARD.breakTime;lowerGuard(g,true);
   }
   if(block&&id==='croak')p.guardEnergy=Math.max(0,p.guardEnergy-k.guard);
-  this.damage(k.power[id]*(block&&id!=='croak'?.5:1),true);p.flash=this.f+8;
+  this.damage(k.power[id]*(block&&id!=='croak'?.5:1));p.flash=this.f+8;
   if(block)return;
+  if(id==='chomp')applyReinaStatus(g,'bleed',e,{chance:statusChance(g,e)});
   p.move=null;
   if(id==='lash'||id==='croak')this.stun(id==='lash'?k.sweep:k.stun);
   if(id==='lurk')p.vy=640;
@@ -187,7 +180,7 @@ class FranticFrog {
    if(q.underwater&&f>=q.back)q.underwater=false;
    if(q.kind==='lily'){q.stand=q===rider?(q.stand||0)+1:0;if(q.stand>=q.sinkAfter)this.sink(q);}
   }
-  for(const h of this.herbs)if(f>=h.ready&&Math.abs(p.x-h.x)<26&&p.y<25&&(p.hp<p.max||p.frogPoison)){
+  for(const h of this.herbs)if(f>=h.ready&&Math.abs(p.x-h.x)<26&&p.y<25&&(p.hp<p.max||p.poison)){
    healReina(p,30);h.ready=f+k.herb;g.sound?.('snakeCure');
   }
   if(f>=this.until.spawn){this.spawn();this.until.spawn=this.flies.length<4?f+k.spawn:undefined;}
@@ -212,9 +205,9 @@ class FranticFrog {
    toxic||=p.y<=0&&onFloor(p)&&Math.abs(q.x-p.x)<=q.radius;
   }
   this.exposure=toxic?(this.exposure||0)+1:0;
-  if(this.exposure&&this.exposure%30===0)this.damage(.015);
+  if(this.exposure&&this.exposure%30===0)this.damage(.015,true);
   this.cloud=this.mist&&Math.hypot(this.gap,p.y-this.e.y)<=k.mist?(this.cloud||0)+1:0;
-  if(this.cloud&&this.cloud%30===0)this.damage(.01);
+  if(this.cloud&&this.cloud%30===0)this.damage(.01,true);
  }
  projectiles(){
   const p=this.g.p;

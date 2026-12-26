@@ -222,61 +222,48 @@ test('A clear ceiling crossing goes wall to wall and a late dodge changes the la
 // Apply the effects at contact, independently of later attack choreography.
 function statusRoom(form) {
   const room = cathedral(form,false);
+  room.r.antidotes=[];   // keep knockback from carrying Reina onto an antidote herb
   room.tick(40);
   return room;
 }
 
-test('Queen’s Venom drains ten times at 60 Hz, respecting the floor and unlimited HP', () => {
+test('Queen’s Venom is the shared Venom: 1% every half second, never wears off, keeps 10% and respects unlimited HP', () => {
   for (const [max,hp,locked] of [[100,100,false],[240,240,false],[100,11,false],[100,7,false],[100,100,true]]) {
     const {g,d,p,tick}=statusRoom();
     g.options.heroHP=locked;p.max=max;p.hp=hp;
     assert.ok(d.applyVenom());
     for(let i=1;i<=10;i++){
-      const before=p.hp;
-      tick(59);
-      assert.equal(p.hp,before);
-      assert.ok(d.envenomed);
-      tick(1);
-      const expected=locked?hp:Math.min(hp,Math.max(10,hp-max*.015*i));
-      assert.ok(Math.abs(p.hp-expected)<.0001);
+      tick(30);
+      const expected=locked?hp:Math.min(hp,Math.max(max*.1,hp-max*.01*i));
+      assert.ok(Math.abs(p.hp-expected)<.0001,`${max} ${hp} tick ${i}: ${p.hp}`);
     }
-    assert.ok(!d.envenomed);
-    tick(60);assert.equal(p.hp,locked?hp:Math.min(hp,Math.max(10,hp-max*.15)));
+    tick(1200);assert.ok(d.envenomed);
   }
 });
 
-test('Venom refreshes one drain clock, cancels all forms and blocks direct and checkpoint activation', () => {
+test('Venom forces Normal form once, never stacks, and Reina can change form again (Fire doesn’t cure it)', () => {
   for(const form of ['normal','ice','fire','storm','magnetic','earth']){
     const {g,d,p,tick}=statusRoom(form);
     assert.equal(g.currentGem(),form);
     assert.ok(d.applyVenom());
     assert.equal(g.currentGem(),'normal');
-    tick(49);assert.ok(d.applyVenom());
-    g.input.y=-1;tick(1);g.input.y=0;
-    assert.equal(g.currentGem(),'normal');
-    tick(10);assert.equal(p.hp,98.5);
-    tick(588);
-    assert.ok(d.envenomed);
-    assert.equal(p.hp,85);
-    for(const next of ['ice','fire','storm','magnetic','earth']){
-      g.activate(next);
-      assert.equal(g.currentGem(),'normal');
-    }
-    tick(1);assert.ok(!d.envenomed);
+    tick(29);assert.ok(d.applyVenom());tick(1);
+    assert.equal(p.hp,p.max-1);
     g.activate('fire');assert.equal(g.currentGem(),'fire');
+    tick(30);assert.ok(d.envenomed);assert.equal(p.hp,p.max-2);
   }
 });
 
-test('Venom reduces travel and actual sword damage by 30% without changing enemy spacing',()=>{
+test('Venom halves Reina’s sword damage and doubles the damage she takes, without changing travel or spacing',()=>{
   for(const poisoned of [false,true]){
     const {g,p,d,e,place,tick}=statusRoom();
     if(poisoned)d.applyVenom();
-    const factor=poisoned?.7:1;
+    const factor=poisoned?.5:1;
     for(const run of [false,true]){
       g.input.run=run;g.input.x=1;
       const x=p.x;
       tick(10);
-      assert.ok(Math.abs(p.x-x-(run?352:205)*factor/6)<.001);
+      assert.ok(Math.abs(p.x-x-(run?352:205)/6)<.001);
     }
     g.input.run=false;g.input.x=0;
     place(450);p.face=1;e.x=p.x+k.body;d.ground();
@@ -284,9 +271,8 @@ test('Venom reduces travel and actual sword damage by 30% without changing enemy
     assert.equal(e.max-e.hp,10*factor);
     assert.equal(e.meleeBody,k.meleeBody);
     assert.ok(e.x-p.x>=k.body-1);
-    tick(600);const hp=e.hp;
-    g.applyDamage(e,10,0,1,'sword');
-    assert.equal(hp-e.hp,10);
+    const hp=p.hp;g.applyDamage('hero',8,0,-1,'test',0,'normal',0,e);
+    assert.equal(hp-p.hp,8/factor);
   }
 });
 
@@ -338,20 +324,21 @@ test('Fire burns through in 30 frames, even when activated after capture, and Ic
   }
 });
 
-test('Corrosion refreshes eight seconds of increased direct damage but never multiplies venom',()=>{
+test('Corrosion refreshes eight seconds of increased direct damage but never multiplies the venom drain',()=>{
   const {g,d,e,p,tick}=statusRoom();
   const sounds=[];g.sound=cue=>sounds.push(cue);
   const hit=()=>g.applyDamage('hero',8,0,-1,'test',0,'normal',0,e);
-  d.applyVenom();d.applyCorrosion();tick(60);
-  assert.equal(p.hp,98.5);assert.ok(sounds.includes('detestaHiss'));
-  hit();assert.equal(p.hp,88.5);
+  d.applyCorrosion();tick(60);
+  assert.equal(p.hp,p.max);assert.ok(sounds.includes('detestaHiss'));
+  hit();assert.equal(p.hp,p.max-10);
   tick(90);d.applyCorrosion();tick(479);
   assert.ok(d.corroded);
   const hp=p.hp;hit();assert.equal(hp-p.hp,10);
   tick(1);assert.ok(!d.corroded);hit();assert.equal(hp-p.hp,18);
+  d.applyCorrosion();assert.ok(d.applyVenom(),'venom applies');const before=p.hp;tick(31);assert.equal(before-p.hp,1);
 });
 
-test('Checkpoint protection, dodging, and starting a new encounter leave no stale effects',()=>{
+test('Checkpoint protection, dodging and a new encounter leave no stale effects, and venom lasts until an antidote herb',()=>{
   const {g,r,d,p,tick}=cathedral('ice');
   assert.equal(d.applyWrap(),false);assert.equal(d.applyVenom(),false);
   assert.equal(d.applyCorrosion(),false);
@@ -359,9 +346,13 @@ test('Checkpoint protection, dodging, and starting a new encounter leave no stal
   d.applyVenom();d.applyWrap();d.applyCorrosion();
   r.enter(g,5);
   assert.notEqual(r.detesta,d);
-  assert.ok(!r.detesta.wrapped&&!r.detesta.corroded&&!r.detesta.envenomed);
+  assert.ok(!r.detesta.wrapped&&!r.detesta.corroded);
+  assert.ok(r.detesta.envenomed,'venom follows Reina until it is cured');
   g.activate('storm');assert.equal(g.currentGem(),'storm');
-  tick(80);assert.equal(p.hp,p.max);
+  assert.equal(r.antidotes.length,2);
+  const herb=r.antidotes[0];p.x=herb.x;p.y=p.floorY=herb.y;tick(1);
+  assert.ok(!r.detesta.envenomed);assert.equal(herb.ready,g.frame+900);
+  const hp=p.hp;tick(80);assert.equal(p.hp,hp);
 });
 
 test('All six equipped forms have twelve struggling and twelve breaking-free drawings',()=>{
@@ -389,19 +380,18 @@ test('Corroded and Wrapped together prevent parry, keep the guard meter and perm
   tick(1);assert.ok(!d.envenomed&&!d.wrapped&&!d.corroded);
 });
 
-test('Venom reports fractional drain, and never affects an environmental prop or the next room',()=>{
+test('Venom reports its drain, never weakens an environmental prop, and follows Reina into the next room',()=>{
   const {g,d,p,e,r,tick}=statusRoom('fire');
-  d.applyVenom();tick(60);
+  d.applyVenom();tick(30);
   const q=g.effects.find(f=>f.kind==='number'&&f.which==='hero');
-  assert.equal(q.amount,1.5);
-  assert.equal(q.label,'−1.5');
+  assert.equal(q.amount,1);
   const hp=e.hp;
   g.applyDamage(e,34,0,1,'cart',0,'magnetic',0,{mineProp:true});
   assert.equal(hp-e.hp,34);
   r.enter(g,6);
   assert.equal(r.detesta,null);
   g.activate('ice');assert.equal(g.currentGem(),'ice');
-  const left=p.hp;tick(120);assert.equal(p.hp,left);
+  const left=p.hp;tick(120);assert.equal(p.hp,left-4);
 });
 
 function fight(distance=275, dir=-1) {
@@ -663,7 +653,7 @@ test('An unguarded rush knocks Reina down for a struggling pin, then bites once 
     assert.ok(!p.move&&!p.guardState.active);
     tick(23);assert.equal(p.hp,92);
     tick(1);assert.equal(p.hp,74);assert.ok(d.envenomed);
-    assert.equal(d.venom.until-g.frame,600);
+    assert.ok(p.snakeVenom);
     tick(24);assert.equal(d.state,'open');assert.ok(!d.paired);
     assert.equal(p.y,p.floorY);
     assert.ok(Math.abs((p.x-e.x)*dir-(moves.bite.reinaX-art.centerX)*332/432)<.001);

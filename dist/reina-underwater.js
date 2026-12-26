@@ -234,7 +234,7 @@ class UnderwaterPool{
   hit?.add(e);Shark.hitRiptideShark(e,this,damage,p);
  }
  hit(e,damage,kind){
-  const u=UNDERWATER;e.hp=Math.max(0,e.hp-damage);e.stun=kind==='twister'?Math.max(e.stun||0,this.frame+u.moves.twister.stun):this.frame+(kind==='spin'?u.moves.spin.stun:u.stun);e.phase=0;
+  const u=UNDERWATER;if(typeof reinaAttackFactor==='function')damage*=reinaAttackFactor(this.g);e.hp=Math.max(0,e.hp-damage);e.stun=kind==='twister'?Math.max(e.stun||0,this.frame+u.moves.twister.stun):this.frame+(kind==='spin'?u.moves.spin.stun:u.stun);e.phase=0;
   if(kind!=='arrow')this.fx.push({x:e.x,y:e.y,t:0,type:'hit'});
   if(kind==='palm'||kind==='rising'){
    let x=e.x,y=e.y,frames=u.risingLaunchFrames;
@@ -263,6 +263,7 @@ class UnderwaterPool{
   }
   // Local contact puff stays at the actual point struck; synchronized atlas
   // bubbles follow the recoiling body and the skin remains pose-specific.
+  if(typeof reinaDefenseFactor==='function')damage*=reinaDefenseFactor(this.g);   // venom doubles damage taken
   this.g.p.hp=Math.max(0,this.g.p.hp-damage);
   if(!recoil&&this.g.p.hp>0)return true;
   this.fx.push({x:this.x+dx*30,y:this.y+dy*24,t:0,type:'player-hit',angle:Math.atan2(dy,dx)});

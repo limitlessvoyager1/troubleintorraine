@@ -5689,8 +5689,8 @@ test('Reina can crouch under both arrows after pressing a Courtyard plate',()=>{
  assert(Number.isFinite(trap.start));assert.equal(g.p.hp,100);assert.equal(g.p.ruinsFlinch,null);
 });
 
-vm.runInNewContext('this.snakeAPI={startSnakeAttack,makeVenomSnake,snakeHeight,tickSnakeVenom,applySnakeVenom};',context);
-const {startSnakeAttack,makeVenomSnake,snakeHeight,tickSnakeVenom,applySnakeVenom}=context.snakeAPI;
+vm.runInNewContext('this.snakeAPI={startSnakeAttack,makeVenomSnake,snakeHeight,tickSnakeVenom,applySnakeVenom,cureSnakeVenom,tickReinaStatus,REINA_STATUS};',context);
+const {startSnakeAttack,makeVenomSnake,snakeHeight,tickSnakeVenom,applySnakeVenom,cureSnakeVenom,tickReinaStatus,REINA_STATUS}=context.snakeAPI;
 function snakeEncounter(difficulty='normal'){
  const g=new Glade({start:'ruins-test',ruinsArea:1,ai:'idle',snakeDifficulty:difficulty});
  g.d.hp=0;g.extraMoths=[];g.ruins.spirits=[];g.ruins.guardians=[];
@@ -5710,7 +5710,7 @@ test('Venom Snake rears below Reina and normal sword attacks miss its low stance
  assert.equal(g.applyDamage(e,10,0,1,'Sword Combo',0,'normal'),true);
  assert.equal(e.hp,e.max-20);
 });
-test('Venom bite gives its full tell and Fire cures venom immediately',()=>{
+test('Venom bite gives its full tell and envenoms Reina; Fire doesn’t cure venom, a herb does',()=>{
  for(const [difficulty,tell] of [['easy',36],['normal',30],['hard',26]]){
   const [g,e]=snakeEncounter(difficulty);e.snake.up=true;
   assert.ok(startSnakeAttack(g,e,'venom'));
@@ -5720,30 +5720,37 @@ test('Venom bite gives its full tell and Fire cures venom immediately',()=>{
   assert.equal(g.p.hp,93);
   assert.equal(g.p.snakeVenom.stacks,1);
   g.activate('fire');
+  assert.ok(g.p.snakeVenom);
+  assert.equal(cureSnakeVenom(g,'fire'),false);
+  assert.ok(cureSnakeVenom(g,'herb'));
   assert.equal(g.p.snakeVenom,undefined);
-  assert.equal(g.p.snakeCure.source,'fire');
+  assert.equal(g.p.snakeCure.source,'herb');
  }
 });
-test('A bite already in progress still hits Fire but cannot poison it',()=>{
+
+test('Every form can be envenomed: a bite still lands and envenoms Fire form',()=>{
  const [g,e]=snakeEncounter();e.snake.up=true;
  assert.ok(startSnakeAttack(g,e,'venom'));
  for(let i=0;i<20;i++)g.tick();
  g.activate('fire');
  for(let i=0;i<10;i++)g.tick();
  assert.equal(g.p.hp,93);
- assert.equal(g.p.snakeVenom,undefined);
+ assert.ok(g.p.snakeVenom);
 });
-test('Venom stacks, slows travel, and cannot drain HP past the ten percent floor',()=>{
+
+test('Venom never stacks or slows travel, drains 1% every half second, and stops at the ten percent floor',()=>{
  const [g]=snakeEncounter();
  applySnakeVenom(g,-1);applySnakeVenom(g,-1);applySnakeVenom(g,-1);
- assert.equal(g.p.snakeVenom.stacks,2);
+ assert.equal(g.p.snakeVenom.stacks,1);
  g.input.x=1;g.tick();
- assert.equal(g.p.speed,205*.75);
- g.p.hp=12;
- g.frame=60;tickSnakeVenom(g);assert.equal(g.p.hp,10.5);
- g.frame=120;tickSnakeVenom(g);assert.equal(g.p.hp,10);
- g.frame=180;tickSnakeVenom(g);assert.equal(g.p.hp,10);
+ assert.equal(g.p.speed,205);
+ g.input.x=0;g.p.hp=11.5;
+ const v=g.p.snakeVenom;
+ g.frame=v.next;tickReinaStatus(g);assert.equal(g.p.hp,10.5);
+ g.frame=v.next;tickReinaStatus(g);assert.equal(g.p.hp,10);
+ g.frame=v.next;tickReinaStatus(g);assert.equal(g.p.hp,10);
 });
+
 test('Ice hits against a low snake slow it and the third freezes it for ninety frames',()=>{
  const [g,e]=snakeEncounter();
  for(let i=0;i<3;i++)assert.equal(g.applyDamage(e,10,0,1,'Ice shockwave',0,'ice'),true);
@@ -6047,8 +6054,8 @@ test('Marsh multi-hit numbers aggregate by actor and separate distinct bursts',(
  assert.notEqual(first.side,last.side);assert.notEqual(first.lift,last.lift);
  marshTicks(g,45);assert.ok(!g.effects.some(f=>f.marshTarget===e));
 });
-test('A verified Bite applies eight Bleed ticks and fires both Reina status events',()=>{
- const [g,e]=marshFight({x:405,enemy:610});const observed=[];
+test('A verified Bite that opens a wound (35% for the elite Colossus) applies eight Bleed ticks and fires both Reina status events',()=>{
+ const [g,e]=marshFight({x:405,enemy:610});const observed=[];g.statusRandom=()=>0;
  g.mosquitoReady=Infinity; // Isolate the eight bleed ticks from random swarm damage in the former boss room.
  onReinaBleed(g,'OnReinaBleedStart',event=>observed.push(event.isBleeding));
  onReinaBleed(g,'OnReinaBleedEnd',event=>observed.push(event.isBleeding));
@@ -6212,18 +6219,18 @@ test('Snare pulls Reina toward the plant, then bites and releases her',()=>{
  plantTestTicks(g,12);assert.ok(g.p.x>e.x-169&&g.p.x<e.x-65);
  plantTestTicks(g,13);assert.equal(g.ruins.plantHold,null);assert.equal(g.p.hp,86);
 });
-test('Poison Spew grows forward and a hit applies the existing venom status',()=>{
+test('Poison Spew grows forward and a hit poisons Reina; Fire burns the poison away',()=>{
  const [g,e]=plantTestGame(1,224);
  assert.ok(startMarshPlantMove(g,e,'spew'));
  plantTestTicks(g,42);assert.equal(g.p.hp,100);
- plantTestTicks(g,12);assert.equal(g.p.hp,92);assert.equal(g.p.snakeVenom.stacks,1);
- g.activate('fire');assert.equal(g.p.snakeVenom,undefined);
+ plantTestTicks(g,12);assert.equal(g.p.hp,92);assert.ok(g.p.poison);assert.ok(!g.p.snakeVenom);
+ g.activate('fire');g.tick();assert.equal(g.p.poison,null);
 });
-test('Poisonous Swipes, Toxic Snap and Toxic Snare each apply venom on contact',()=>{
+test('Poisonous Swipes, Toxic Snap and Toxic Snare each poison Reina on contact',()=>{
  for(const [move,reach,frames,damage] of [['swipe',129,23,3],['snap',75,17,14],['snare',160,57,18]]){
   const [g,e]=plantTestGame(1,reach);
   assert.ok(startMarshPlantMove(g,e,move));
-  plantTestTicks(g,frames);assert.equal(g.p.hp,100-damage,move);assert.equal(g.p.snakeVenom.stacks,1,move);
+  plantTestTicks(g,frames);assert.equal(g.p.hp,100-damage,move);assert.ok(g.p.poison,move);assert.ok(!g.p.snakeVenom,move);
  }
 });
 test('Poisonous Plant atlas covers the full three-swipe attack, snap, spew and missed snare',()=>{
@@ -7491,8 +7498,8 @@ test('Driftwood logs sink under load and return to the crossing',()=>{
 test('Sulfur Flats warns before a burst and poisons once per exposure cycle',()=>{
  const [g]=marshFight({area:3,x:302});
  marshTicks(g,9);assert.equal(g.p.hp,100);
- marshTicks(g,3);assert.ok(g.p.hp<100);assert.equal(g.p.snakeVenom.stacks,1);
- marshTicks(g,48);assert.equal(g.p.snakeVenom.stacks,1);
+ marshTicks(g,3);assert.ok(g.p.hp<100);assert.ok(g.p.poison);assert.ok(!g.p.snakeVenom);
+ const q=g.p.poison;marshTicks(g,48);assert.equal(g.p.poison,q);
 });
 test('Recoil cannot lift a marsh snake onto the boat or a log',()=>{
  const [g]=marshFight({area:1,x:470});

@@ -115,19 +115,19 @@ function rolls() {
   }
   return values;
 }
-for (const [id,odds,damage] of [['charge',6,14],['ambush',3,28]]) {
-  test(id + ' inflicts its base damage and bleeds on exactly 1 in ' + odds + ' rolls', () => {
+for (const [id,damage] of [['charge',14],['ambush',28]]) {
+  test(id + ' inflicts its base damage and bleeds on 35% of rolls (the shark is an elite)', () => {
     let count = 0;
     for (const roll of rolls()) {
       const r = room();
       attack(r,id);
-      ctx.Math.random = () => roll;
+      ctx.Math.random = () => roll;r.g.statusRandom = () => roll;
       tick(r.g);
       assert.equal(r.g.p.hp,100-damage);
-      assert.equal(!!r.g.p.isBleeding,roll < 1/odds);
+      assert.equal(!!r.g.p.isBleeding,roll < .35);
       if (r.g.p.isBleeding) count++;
     }
-    assert.equal(count,60/odds);
+    assert.equal(count,21);
   });
 }
 
@@ -200,10 +200,10 @@ test('Death bite respects the HP-scaled deadline, carries Reina away, then resto
   }
 });
 
-test('Eight distinct presses escape even on the last tick, always costing 10 HP and causing bleed', () => {
+test('Eight distinct presses escape even on the last tick, always costing 10 HP, with a 35% bleed chance', () => {
   for (const roll of rolls()) {
     const {g,a,e} = caught(20);
-    ctx.Math.random = () => roll;
+    ctx.Math.random = () => roll;g.statusRandom = () => roll;
     for (let i=0;i<8;i++) g.actionInput('attack',true);
     assert.equal(e.presses,1);
     g.actionInput('attack',false);
@@ -213,7 +213,8 @@ test('Eight distinct presses escape even on the last tick, always costing 10 HP 
     press(g);
     assert.equal(e.state,'escape');
     assert.equal(g.p.hp,10);
-    assert.ok(g.p.isBleeding && e.frenzy);
+    assert.equal(!!g.p.isBleeding, roll < .35);
+    if (g.p.isBleeding) assert.ok(e.frenzy);
     assert.equal(e.stun-a.frame,40);
     tick(g,39);
     assert.equal(e.state,'stunned');

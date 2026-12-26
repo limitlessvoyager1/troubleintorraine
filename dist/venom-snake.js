@@ -339,14 +339,16 @@ function snakeTookHit(g,e,dir,element){
  s.hurtRaised=s.up;snakeState(g,e,s.variant==='spitter'?'hurt':s.up?'drop':'hurt');
  s.up=false;
 }
-function applySnakeVenom(g,dir){
- if(g.currentGem()==='fire'||!g.p.hp)return;
- const p=g.p,f=g.frame,stacks=Math.min(2,(p.snakeVenom?.stacks??0)+1);
- p.snakeVenom={unblockable:true,stacks,at:p.snakeVenom?.at??f};p.snakeBite={f,dir};
- g.log(stacks===2?'Venom intensified':'Reina poisoned');
+// Venom (reina-status.js): every form can be envenomed, it never stacks and only a cure ends it.
+function applySnakeVenom(g,dir,source='Venom Snake'){
+ if(!g.p.hp)return false;
+ const ok=applyReinaStatus(g,'venom',source);
+ if(ok)g.p.snakeBite={f:g.frame,dir};
+ return ok;
 }
 function cureSnakeVenom(g,source){
- if(!g.p.snakeVenom)return false;
+ if(!g.p.snakeVenom||source==='fire'||source==='time')return false;   // venom must be cured
+ lockStatus(g,'venom',g.p.snakeVenom.source);
  delete g.p.snakeBite;
  delete g.p.snakeVenom;
  g.p.snakeCure={f:g.frame,source};
@@ -354,21 +356,8 @@ function cureSnakeVenom(g,source){
  g.log(source==='fire'?'Fire Form burned away the venom':'Venom cured');
  return true;
 }
-function tickSnakeVenom(g){
- const p=g.p,v=p.snakeVenom;
- if(!v||p.hp<=0)return;
- if(g.currentGem()==='fire'){cureSnakeVenom(g,'fire');return;}
- if((g.frame-v.at)%HZ!==0)return;
- g.sound?.('snakePulse');
- const floor=p.max*VENOM_SNAKE.poisonFloor;
- if(!g.options.heroHP&&p.hp>floor){
-  const loss=p.max*snakeProfile(g).drain*(v.stacks===2?1+VENOM_SNAKE.stackBonus:1);
-  const before=p.hp;p.hp=Math.max(floor,Math.round((p.hp-loss)*100)/100);if(g.ruins?.mines&&before>p.hp){p.mineStatusTick={at:g.frame,kind:'venom'};mineNumber(g,p,before-p.hp,'hero');}
- }
-}
-function snakeMovementFactor(g){
- return g.p.snakeVenom?1-snakeProfile(g).slow:1;
-}
+function tickSnakeVenom(g){}  // the shared Venom status ticks in reina-status.js
+function snakeMovementFactor(g){return 1;}
 function tickRuinsSnakes(g){
  const r=g.ruins,f=g.frame,p=g.p,nest=r.snakeNest;
  tickSnakeVenom(g);tickSnakeHold(g);tickSnakeShots(g);

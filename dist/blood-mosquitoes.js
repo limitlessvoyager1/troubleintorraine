@@ -75,7 +75,7 @@ function tickBloodMosquitoes(g){
  if(!s.feeding){s.contact=0;return;}
  s.reached=true;s.contact++;
  if(s.contact%k.feed===0&&!g.options.heroHP)p.hp=Math.max(0,p.hp-k.damage);
- if(s.contact%k.refresh===0&&p.hp>0&&Math.random()<k.refreshChance)startReinaBleed(g,'Blood mosquitoes');
+ if(s.contact%k.refresh===0&&p.hp>0)applyReinaStatus(g,'bleed','Blood mosquitoes',{chance:REINA_STATUS.chance.normal});
 }
 function paintBloodMosquitoes(c,g,offset){
  const r=g.ruins,s=r?.mosquitoes,k=BLOOD_MOSQUITO,f=g.frame,burst=r?.mosquitoBurst;

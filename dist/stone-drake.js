@@ -225,7 +225,7 @@ class StoneDrake{
    parryReina(g,null,this.dir,true);stopReinaBleed(g,'parry');return;
   }
   if(block)guardEffect(g,'guardThud',this.dir);
-  if(this.damage(block?.045:.09,0,block?0:15)&&!block&&(this.state==='lunge'||Math.random()<.4))startReinaBleed(g,'Stone Drake');
+  if(this.damage(block?.045:.09,0,block?0:15)&&!block)applyReinaStatus(g,'bleed',this.e,{chance:REINA_STATUS.chance.elite});
  }
  quake(){
   const k=STONE_DRAKE;

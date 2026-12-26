@@ -292,7 +292,7 @@ class SunmirrorDive extends UnderwaterPool{
  paintLakeHUD(c){
   c.save();c.fillStyle='rgba(9,46,48,.74)';c.fillRect(22,16,280,60);c.fillStyle='#e9fff1';c.font='bold 19px system-ui';c.fillText(SCREENS[this.scene],35,39);c.font='13px system-ui';
   c.fillText('HP '+Math.ceil(this.g.p.hp)+'  ·  Special '+Math.floor(this.energy)+'  ·  '+(this.wet?'Gem paused':'Surfacing'),35,59);
-  if(this.lionfishPoison){c.fillStyle='#c9fa85';c.fillText('POISONED · '+Math.ceil((this.lionfishPoison.until-this.frame)/60)+'s',325,42);}
+  if(this.g.p.poison){c.fillStyle='#c9fa85';c.fillText('POISONED · '+Math.ceil((this.g.p.poison.until-this.g.frame)/60)+'s',325,42);}
   if(this.lionfishReview){c.fillStyle='#e9fff1';c.fillText('Attack review · '+{jet:'Water jet',suction:'Suction',bite:'Bite'}[this.lionfishReview],35,92);}
   const progress=clamp((this.x-140)/(SPAN-195),0,1);c.fillStyle='#c4eee24a';c.fillRect(35,68,252,3);c.fillStyle='#e0f8bd';c.fillRect(35,68,progress*252,3);
   c.fillStyle='rgba(9,46,48,.65)';c.fillRect(12,598,690,25);c.font='13px system-ui';c.fillStyle='#e8ffe9';c.fillText((this.shore?'Up + Space / Circle to surface  ·  ':'')+'Arrows / D-pad swim  ·  tap / hold Space or Circle to stroke / surge',22,616);

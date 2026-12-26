@@ -138,7 +138,7 @@ function paintHollowGround(c,g,front){
   for(const q of b.waves)for(let i=0;i<12;i++)hollowOval(c,X(q.x)-q.dir*i*4,Y-6-i*2,5,4+(i*17+f)%17,'#c6faffbb');
   if(b.until.arc>f+90)for(let i=0;i<20;i++)hollowLine(c,'#fff588',3,[360+22*i,Y-14],[370+22*i,Y-32*Math.sin(i+f)],[382+22*i,Y-14]);
   if(b.until.stun>f)for(let i=0;i<4;i++)text(c,'★',X(p.x)+35*Math.sin(f*.13+i*1.57),Y-p.y-163+9*Math.cos(f*.13+i*1.57),20,'#fff47e','center',true);
-  if(p.frogPoison)for(let i=0;i<11;i++)hollowOval(c,X(p.x)+42*Math.sin(i*5+f*.04),Y-p.y-(i*53+f)%161,4,4,'#b1fd5245','#b6fa59');
+  if(p.poison)for(let i=0;i<11;i++)hollowOval(c,X(p.x)+42*Math.sin(i*5+f*.04),Y-p.y-(i*53+f)%161,4,4,'#b1fd5245','#b6fa59');
   if(b.state==='clear')text(c,'EXIT  →',1040,392,22,'#ffeda0','center',true);
   c.restore();return;
  }
@@ -305,7 +305,7 @@ function hollowHUD(c,g){
  text(c,s==='clear'?'Hollow restored':'Frantic Frog — The Toxic Maw',356,66,20,'#ffedc2','left',true);
  bar(c,684,53,387,b.e.hp/b.e.max,b.fast?'#ff803c':'#c1d948');c.fillStyle='#fff';c.fillRect(780,48,2,20);
  text(c,b.fast?'FRANTIC':s==='clear'?'CLEARED':Math.ceil(b.e.hp)+' / 2400',1070,40,13,b.fast?'#ffb267':'#edf7df','right',true);
- if(p.frogPoison)text(c,'☠  POISONED',230,118,13,'#c4ff71','center',true);
+ if(p.poison)text(c,'☠  POISONED',230,118,13,'#c4ff71','center',true);
  const title=s==='intro'&&b.age>=360;
  const hint=title?'Frantic Frog — The Toxic Maw':s==='intro'?'Press any button to skip':s==='clear'?'Toxic Hollow cleared   •   Exit east':s==='held'?'Mash attack or jump to escape':b.until.stun>g.frame?'Stunned':b.trapped?'Legs frozen':({change:'Frantic!',lash:'Tongue Lash',leap:'Crushing Leap',slide:'Belly Slide',spit:'Glob Spit',lurk:'Lurk',croak:'Screeching Croak',snack:'Fly Snack',defeat:'The spell is broken'})[s];
  if(g.ruins.respawn){c.fillStyle='#0c1023aa';c.fillRect(0,0,W,H);text(c,'Returning to Toxic Hollow',560,322,26,'#ffedc7','center',true);}

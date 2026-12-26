@@ -23,7 +23,7 @@ test('Lionfish jet stops at one quarter screen, and can only hit once',()=>{
 });
 test('Suction pulls Reina into poison spines and bite strikes near the jaw',()=>{
  const suction=setup(540);suction.force('suction');suction.advance(32);
- assert(suction.p.x>620&&suction.p.x<660);assert(suction.p.lionfishPoison);
+ assert(suction.p.x>620&&suction.p.x<660);assert(suction.p.g.p.poison);
  assert(suction.hits.some(h=>h.damage===10));
  const bite=setup(665);bite.force('bite');bite.advance(6);
  assert(bite.hits.some(h=>h.damage===23));
@@ -41,7 +41,7 @@ test('Suction stops Reina outside the body even when the pull starts inside the 
    const vertical=dy*Math.cos(e.angle)-dx*Math.sin(e.angle);
    assert((forward/124)**2+(vertical/76)**2>1,'Reina entered the lionfish body');
   }
-  assert(p.lionfishPoison);assert.equal(hits.filter(hit=>hit.damage===10).length,1);
+  assert(p.g.p.poison);assert.equal(hits.filter(hit=>hit.damage===10).length,1);
   assert.equal(Math.sign(p.vx),face);
   assert.equal(e.suctionRepelled,true);
   p.x+=p.vx*3;
@@ -50,15 +50,14 @@ test('Suction stops Reina outside the body even when the pull starts inside the 
   assert.equal(p.x,releasedX,'the same suction must not cancel the bounce');
  }
 });
-test('Spines sting during recovery, refresh poison and stop after defeat',()=>{
+test('Spines sting during recovery, cause the shared Poison status and stop after defeat',()=>{
  const {e,p,hits,advance}=setup(750);
  e.state='hurt';e.stun=1000;advance(65);
- assert.deepEqual(hits.map(h=>h.damage),[10,10,3]);
+ assert.deepEqual(hits.map(h=>h.damage),[10,10]);   // poison ticks now come from reina-status.js
  assert.deepEqual(hits[0].options,{unavoidable:true});
- assert.deepEqual(hits[2].options,{unavoidable:true,recoil:false});
+ assert.ok(p.g.p.poison);
  e.hp=0;advance(301);
  assert.equal(hits.filter(h=>h.damage===10).length,2);
- assert.equal(p.lionfishPoison,undefined);
 });
 const {lionfishMouth}=require('../dist/lionfish.js');
 test('Mouth origin follows the painted head at upward and downward pitches in both facings',()=>{

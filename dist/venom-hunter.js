@@ -74,7 +74,7 @@ function hunterBite(g,r,e,a,d){
  e.hunter.pair=q;e.mine.attack=null;e.x=clamp(anchor+a.dir*HUNTER_OFFSETS[0]*hunterScale(),W+55,2*W-55);e.floorY=e.y=mineTop(r.areaInfo,ruinsLocal(e.x));
  p.x=px;p.y=p.floorY=q.anchorY;p.stagger=Math.max(p.stagger,f+VENOM_HUNTER.painFrames);
  p.move=null;p.recoil=p.vy=0;p.face=-a.dir;p.hurtZone='torso';p.down=f;p.hunterPainUntil=f+VENOM_HUNTER.painFrames;p.hunterPainAt=f;
- if(g.currentGem()!=='fire'){applySnakeVenom(g,a.dir);p.spiderVenomUntil=f+VENOM_HUNTER.venomFrames;}
+ applySnakeVenom(g,a.dir,e);
  hunterNote(g,e,'hit bite',{hp:p.hp,stun:VENOM_HUNTER.painFrames,poison:Boolean(p.snakeVenom)});
  r.notice(g,g.currentGem()==='fire'?'PAINFUL BITE · FIRE RESISTS VENOM':'VENOMOUS BITE · REINA STUNNED IN PAIN');
  return true;
@@ -212,5 +212,5 @@ function hunterTickLeap(g,r,e){
 }
 function spiderPaired(g){return g.ruins?.mineEnemies?.find(e=>(e.hunter?.pair||e.weaver?.pair||e.hollow?.hold)&&e.hp>0);}
 function spiderTickPoison(g){
- const p=g.p;if(!p.snakeVenom){delete p.spiderVenomUntil;return;}if(p.spiderVenomUntil!==undefined){if(g.frame>=p.spiderVenomUntil||g.currentGem()==='fire'){cureSnakeVenom(g,g.currentGem()==='fire'?'fire':'time');delete p.spiderVenomUntil;}else tickSnakeVenom(g);}
+ delete g.p.spiderVenomUntil;  // Venom no longer wears off; reina-status.js ticks it
 }

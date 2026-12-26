@@ -468,18 +468,13 @@ class StormwildRun extends MirkmireRun {
    if(g.currentGem()==='fire'){g.sound?.('snakeSizzle');return false;}
    if(q.used||this.protected>f)return true;
    q.used=true;
-   if(q.kind==='bile')p.poison={until:f+300,next:f+20};
+   if(q.kind==='bile')applyReinaStatus(g,'poison',q.owner??'Spore bile');
    else if(!p.asleep){
     p.asleep={until:f+150,min:f+72};p.move=null;p.vy=0;p.leap=null;p.recoil=0;
     this.call=null;
    }
    return true;
   });
-  if(p.poison&&f>=p.poison.until)p.poison=null;
-  if(p.poison&&f>=p.poison.next){
-   p.poison.next+=20;
-   if(!g.options.heroHP)p.hp=Math.max(0,p.hp-1);
-  }
   if(p.asleep&&f>=p.asleep.until)p.asleep=null;
  }
  tickSecret(g,x,ground){

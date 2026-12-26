@@ -387,7 +387,7 @@ function jackAttackTick(g,e,m){
     const before=p.hp,base=Math.min(15-m.damage,c.damage),damage=base*(g.currentGem()==='ice'?.5:1);
     // Use normal damage for Ice so its explicit half-damage rule is applied exactly once.
     g.applyDamage('hero',damage,0,m.flameDir,'Drone flame',0,g.currentGem()==='ice'?'normal':'fire',0,e);
-    if(p.hp<before||g.options.heroHP){m.damage+=base;startReinaBurn(g);}
+    if(p.hp<before||g.options.heroHP){m.damage+=base;}  // applyDamage rolls for burning (reina-status.js)
    }
   }
   if(m.id==='missiles')for(const [i,at] of [0,JACK_TAYLOR.missileShotGap].entries())jackOnce(m,i,age>=at,()=>jackLaunchMissile(g,e,m));
