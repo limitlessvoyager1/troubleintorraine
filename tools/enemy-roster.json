@@ -8,6 +8,7 @@
     {"id": "bone-colossus", "name": "Bone Colossus", "where": "Necromancer fight only", "note": "Fusion of two Skeleton Warriors. Brief: art-briefs/necromancer.md."},
     {"id": "dread-werewolf", "name": "Dread Werewolf", "where": "Necromancer fight only", "note": "Fusion of two Were-Demons. Brief: art-briefs/necromancer.md."},
     {"id": "bone-fiend", "name": "Bone Fiend", "where": "Necromancer fight only", "note": "Fusion of a Skeleton Warrior and a Were-Demon. Brief: art-briefs/necromancer.md."},
+    {"id": "snicker-and-snatch", "name": "Snicker and Snatch", "where": "Enchanted Forest (Whispering Graveyard, Forsaken Witches’ Village, scattered)", "note": "Elite pair with one shared life meter; steal from Reina’s pouch. No faction. Brief: art-briefs/snicker-snatch.md."},
     {"id": "cloud-serpent", "name": "Cloud serpent", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
     {"id": "twin-headed-drake", "name": "Twin-headed drake", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
     {"id": "roost-boss", "name": "The Roost boss", "where": "Skyscale Steppe", "note": "Dragon faction, design pending. Inactive spawn marker only."},
