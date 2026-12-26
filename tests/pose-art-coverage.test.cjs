@@ -24,6 +24,15 @@ function movesOf(id){
   for(const rel of Object.values(m.forms))Object.assign(all,JSON.parse(fs.readFileSync(path.join(dir,rel),'utf8')).moves);
   return all;
 }
+test('Skeleton Warrior hurt and defeat art has dedicated body and eye layers', () => {
+  const moves = movesOf('skeleton-warrior');
+  for (const key of ['hurt', 'crumble']) {
+    assert.equal(moves[key].file, key + '.png');
+    assert.equal(moves[key].fx, key + '-eyes.png');
+    assert.ok(moves[key].frames >= 12);
+  }
+});
+
 const sheetName=r=>typeof r==='string'?r:Array.isArray(r)?r[0]:r?.name??r?.key??r?.sheet;
 
 // Shared reaction states, written with the field names the engine and most enemies use.

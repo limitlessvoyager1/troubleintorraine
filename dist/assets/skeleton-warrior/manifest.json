@@ -1,0 +1,54 @@
+{
+  "creature": "skeleton-warrior",
+  "cell": [
+    320,
+    288
+  ],
+  "baseline": 265,
+  "centerX": 160,
+  "idleHeight": 238,
+  "moves": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "fx": "idle-eyes.png"
+    },
+    "walk": {
+      "file": "walk.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": true,
+      "fx": "walk-eyes.png"
+    },
+    "turn": {
+      "file": "turn.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "fx": "turn-eyes.png"
+    },
+    "block": {
+      "file": "block.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "fx": "block-eyes.png"
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "fx": "hurt-eyes.png"
+    },
+    "crumble": {
+      "file": "crumble.png",
+      "frames": 12,
+      "cols": 6,
+      "loop": false,
+      "fx": "crumble-eyes.png"
+    }
+  }
+}
