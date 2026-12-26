@@ -167,7 +167,7 @@ One step per session, each on its own branch.
 4. **Attacks:** slaps, stomps, slide, Double Foot Stomp, Magic Shot and Bomb Frenzy.
 5. **Stealing:** Shin Kick and Snatch, Leaping Snatch, the countdown with its three outcomes, consuming, getting items back.
 6. **Imp Ball and the tricks:** the super, batting it back, the ricochet; the decoy, playing dead, the fake gem, taunts and rescues.
-7. **Roster and placing:** add `snicker-and-snatch` to `tools/enemy-roster.json` with a `snicker` marker in `eliteMarks` (`dist/reina-status.js`), add its row to `tests/pose-art-coverage.test.cjs`, and place them in the Whispering Graveyard, the Forsaken Witches’ Village and around the Enchanted Forest.
+7. **Roster and placing:** add `snicker-and-snatch` to `tools/enemy-roster.json` marking each imp with `snicker: true` or `snatch: true` (both already listed in `eliteMarks` in `dist/reina-status.js`), add its row to `tests/pose-art-coverage.test.cjs`, and place them in the Whispering Graveyard, the Forsaken Witches’ Village and around the Enchanted Forest.
 
 ## Tests
 

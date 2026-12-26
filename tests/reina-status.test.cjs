@@ -48,7 +48,7 @@ test('Once a status wears off, the same enemy can’t cause it again for 15 seco
 test('Tiers: normal 10%, elite and mini-boss 35%, boss 50%',()=>{
   const g=game();
   assert.equal(statusTier(g,{}),'normal');
-  for(const k of ['croc','earthGolem','oreman','golem','riptide','emreldon'])assert.equal(statusTier(g,{[k]:true}),'elite',k);
+  for(const k of ['croc','earthGolem','oreman','golem','riptide','emreldon','snicker','snatch'])assert.equal(statusTier(g,{[k]:true}),'elite',k);
   for(const k of ['detesta','frog','altairis','jack','eliminator','chromashade'])assert.equal(statusTier(g,{[k]:true}),'boss',k);
   assert.equal(statusTier(g,{jacket:true}),'normal');
   assert.equal(statusTier(g,{owner:{croc:true}}),'elite','projectiles use their owner');

@@ -30,7 +30,7 @@ const REINA_STATUS=Object.freeze({
  enemyBurn:{duration:180,interval:30,rate:.01,interrupt:.3,flinch:18,chance:.10},
  cutting:/\b(slash|slic|swip|cut|cleav|sword|blade|scythe|sab[er]|axe|chop|hack|claw|talon|rake|maul|bit(e|ing)|fang|chomp|jaw|stab|thrust|impal|gore|horn|spear|lance|pierc|pincer|skewer)/i,
  bossMarks:['jack','altairis','eliminator','detesta','frog','chromashade','darkReina','necromancer'],
- eliteMarks:['croc','earthGolem','emreldon','wyvern','drake','morwen','oreman','golem','riptide','boneColossus','dreadWerewolf','boneFiend'],
+ eliteMarks:['croc','earthGolem','emreldon','wyvern','drake','morwen','oreman','golem','riptide','boneColossus','dreadWerewolf','boneFiend','snicker','snatch'],
 });
 
 // Status rolls use their own seeded generator so a run (and every test) is repeatable.
