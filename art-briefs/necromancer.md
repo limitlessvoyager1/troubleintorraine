@@ -12,7 +12,7 @@ The Necromancer is the boss of Moonveil River. He floats out of reach, fights th
 | --- | --- | --- |
 | Necromancer | The boss | `art-briefs/skeleton-warrior/necromancer-concept.png` |
 | Skeleton Warrior | His summoned soldier; also a regular enemy (`art-briefs/skeleton-warrior.md`) | `art-briefs/skeleton-warrior/concept.png` |
-| Were-Demon | His summoned beast; also a regular enemy | art-briefs/necromancer/were-demon.png |
+| Were-Demon | His summoned beast; also a regular enemy | `art-briefs/necromancer/were-demon.png` |
 | Bone Colossus | Fusion of two fallen skeletons | `art-briefs/necromancer/bone-colossus.png` |
 | Dread Werewolf | Fusion of two fallen were-demons | `art-briefs/necromancer/dread-werewolf.png` |
 | Bone Fiend | Fusion of a fallen skeleton and a fallen were-demon | `art-briefs/necromancer/bone-fiend-standing.png`, `bone-fiend-prowling.png` |
@@ -173,7 +173,7 @@ All three are big, fight only in the Necromancer’s arena, crumble to dust when
 A fast, aggressive demon beast, a regular enemy in Moonveil River and the Enchanted Forest, and the Necromancer’s second kind of summon.
 
 - **Name:** Were-Demon. Roster id `were-demon`.
-- **Look:** the concept art is \`art-briefs/necromancer/were-demon.png\`. An upright demon werewolf, a little taller than Reina: shaggy dark-grey fur over a lean, muscular body, a wolf’s head with long black curved horns, glowing green eyes trailing green smoke, a gaping jaw with long fangs and a green glow in its throat, a ridge of black spines down its back, a big bushy tail, long arms ending in black hooked claws, clawed digitigrade feet, and faint green veins in its forearms. It’s the two-legged, regular-sized cousin of the Dread Werewolf.
+- **Look:** the concept art is `art-briefs/necromancer/were-demon.png`. An upright demon werewolf, a little taller than Reina: shaggy dark-grey fur over a lean, muscular body, a wolf’s head with long black curved horns, glowing green eyes trailing green smoke, a gaping jaw with long fangs and a green glow in its throat, a ridge of black spines down its back, a big bushy tail, long arms ending in black hooked claws, clawed digitigrade feet, and faint green veins in its forearms. It’s the two-legged, regular-sized cousin of the Dread Werewolf.
 - **Health:** about the same as a Skeleton Warrior’s, but much faster and more dangerous on its own.
 - **Elements** (suggested): Fire ×1.5, like the Dread Werewolf it fuses into; everything else normal.
 - **On its own:** it never revives; under the Necromancer it revives after 15 seconds like the skeletons (no three-life limit; suggested).
